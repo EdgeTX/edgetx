@@ -756,6 +756,35 @@ TEST_F(MixerTest, LimitsFromGVar)
   EXPECT_EQ(channelOutputs[0], -410);
 }
 
+TEST_F(MixerTest, OutputMapping)
+{
+  mixAllocAt(0)->destCh = 0;
+  mixAllocAt(0)->srcRaw = SourceRef_(SOURCE_TYPE_MIN, 0);
+  mixAllocAt(0)->weight.setNumeric(100);
+  // the default model has one line per channel: CH3 is line 2
+  mixAllocAt(2)->destCh = 2;
+  mixAllocAt(2)->srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  mixAllocAt(2)->weight.setNumeric(100);
+
+  // default: output 1 takes CH1
+  evalMixes(1);
+  EXPECT_EQ(channelOutputs[0], -1024);
+  EXPECT_EQ(channelOutputs[2], 1024);
+
+  // output 1 takes CH3, with its own limits; CH1 itself is unchanged
+  limitAddress(0)->srcCh = 3;
+  limitAddress(0)->max.setNumeric(-500);  // 50 %
+  evalMixes(1);
+  EXPECT_EQ(channelOutputs[0], 512);
+  EXPECT_EQ(channelOutputs[2], 1024);
+  EXPECT_EQ(ex_chans[0], -1024);
+
+  // output 1 disabled
+  limitAddress(0)->srcCh = -1;
+  evalMixes(1);
+  EXPECT_EQ(channelOutputs[0], 0);
+}
+
 TEST_F(MixerTest, LimitOffsetFromGVar)
 {
   mixAllocAt(0)->destCh = 0;

@@ -550,6 +550,7 @@ static const struct YamlNode struct_LimitData[] = {
   YAML_UNSIGNED( "revert", 1 ),
   YAML_PADDING( 2 ),
   YAML_SIGNED( "curve", 8 ),
+  YAML_SIGNED( "srcCh", 8 ),
   YAML_CUSTOM("name",r_outputName,w_outputName),
   YAML_END
 };
@@ -957,7 +958,7 @@ static const struct YamlNode struct_ModelData[] = {
   YAML_SIGNED( "customThrottleWarningPosition", 8 ),
   YAML_UNSIGNED( "beepANACenter", 16 ),
   YAML_EXTERN_ARRAY("mixData", 232, MAX_MIXERS, struct_MixData, yaml_drv_mix),
-  YAML_ARRAY("limitData", 120, 32, struct_LimitData, output_is_active),
+  YAML_ARRAY("limitData", 128, 32, struct_LimitData, output_is_active),
   YAML_EXTERN_ARRAY("expoData", 216, MAX_EXPOS, struct_ExpoData, yaml_drv_expo),
   YAML_EXTERN_ARRAY("curves", 8, MAX_CURVES, struct_CurveHeader, yaml_drv_curves),
   YAML_EXTERN_ARRAY("points", 8, MAX_CURVE_POINTS, struct_signed_8, yaml_drv_points),
