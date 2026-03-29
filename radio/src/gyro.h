@@ -38,8 +38,8 @@
 bool getImuInversion(uint8_t axis);
 void setImuInversion(uint8_t axis, bool value);
 
-void gyroStart(imu_read_fn fn);
-void gyroWakeup();
+void gyroStart(imu_read_fn fn, etx_i2c_bus_t bus);
+void gyroStop();
 void gyroSetIMU_X(int16_t offset, int16_t range);
 void gyroSetIMU_Y(int16_t offset, int16_t range);
 int16_t gyroScaledX();

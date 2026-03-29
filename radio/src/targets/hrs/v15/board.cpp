@@ -106,8 +106,9 @@ static int imuReadSwapXY(etx_imu_data_t* data)
 
 static void gyroInit()
 {
-  _imuRead = imuDetect(_imu_candidates, DIM(_imu_candidates));
-  gyroStart(_imuRead ? imuReadSwapXY : nullptr);
+  etx_i2c_bus_t bus = 0;
+  _imuRead = imuDetect(_imu_candidates, DIM(_imu_candidates), &bus);
+  gyroStart(_imuRead ? imuReadSwapXY : nullptr, bus);
 }
 
 #if defined(SIXPOS_SWITCH_INDEX)
