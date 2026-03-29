@@ -499,6 +499,8 @@ void readCSD203(void)
 
   if (IICReadStatusFlag == true) return;
 
+  if (!i2c_trylock(I2C_Bus_1)) return;
+
   IICReadStatusFlag = true;
   if (GetSenSorStep == 0 && CSD203MainInitFlag == true) {
     const int32_t rawCurr =
@@ -535,6 +537,7 @@ void readCSD203(void)
         csd203VoltFilt[CSD_CH_EXT], (int32_t)rawVolt, CSD203_VOLT_EMA_SHIFT));
   }
   IICReadStatusFlag = false;
+  i2c_unlock(I2C_Bus_1);
   if (++GetSenSorStep >= 3) {
     GetSenSorStep = 0;
 
