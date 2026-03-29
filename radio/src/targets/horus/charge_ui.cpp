@@ -21,7 +21,7 @@
 
 #if defined(V16_CHARGE_UI)
 
-#include "csd203_sensor.h"
+#include "drivers/csd203.h"
 #include "board.h"
 #include "hal.h"
 #include "hal/gpio.h"
@@ -48,15 +48,6 @@
 extern bool suspendI2CTasks;
 
 namespace charge_ui_detail {
-
-static void pollCsd203Sensors()
-{
-#if !defined(SIMU)
-  for (int i = 0; i < 3; i++) {
-    readCSD203();
-  }
-#endif
-}
 
 static bool chargeCableConnected()
 {
@@ -859,10 +850,10 @@ void shutdownChargeWait()
   // edgeTxClose() has already removed the sleep bitmap and every window via
   // MainWindow::shutdown(). Create the dialog before any LVGL refresh so the
   // empty MainWindow background is never drawn. CSD203 reads were suspended
-  // during edgeTxClose(), so refresh them first (no LVGL, sleep bitmap stays).
+  // during edgeTxClose(): let its timer refresh them first (no LVGL, sleep
+  // bitmap stays).
   for (int i = 0; i < 10; ++i) {
     WDG_RESET();
-    pollCsd203Sensors();
     sleep_ms(5);
   }
   s_monitor.update();
@@ -872,7 +863,6 @@ void shutdownChargeWait()
   while (chargeCableConnected() && !s_shutdownChargeForceQuit) {
     WDG_RESET();
     pollShutdownChargeRtnQuit();
-    pollCsd203Sensors();
     s_monitor.update();
     if (s_chargeDlg) {
       s_chargeDlg->pumpShutdownUi();
