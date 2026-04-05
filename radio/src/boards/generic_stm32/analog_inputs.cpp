@@ -72,6 +72,9 @@ static void adc_deinit()
 
 static bool adc_start_read()
 {
+#if defined(FLYSKY_GIMBAL)
+  flysky_gimbal_start_read();
+#endif
   bool success = stm32_hal_adc_start_read(_ADC_adc, n_ADC, _ADC_inputs, n_inputs);
 #if defined(USE_ADS79XX)
   if (n_ADC_spi > 0) {
@@ -91,6 +94,9 @@ static void adc_wait_completion()
   stm32_hal_adc_wait_completion(_ADC_adc, n_ADC, _ADC_inputs, n_inputs);
 #if defined(SIXPOS_SWITCH_INDEX)
   sixPosUpdateFromAdc();
+#endif
+#if defined(FLYSKY_GIMBAL)
+  flysky_gimbal_wait_completion();
 #endif
 }
 
