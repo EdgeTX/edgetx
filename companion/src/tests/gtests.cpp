@@ -28,6 +28,7 @@
 
 #include "storage.h"
 #include "opentxinterface.h"
+#include "boardfactories.h"
 #include "customdebug.h"
 
 
@@ -130,6 +131,7 @@ int main(int argc, char **argv)
   QCoreApplication app(argc, argv);
 
   CustomDebug::setFilterRules();
+  gBoardFactories = new BoardFactories();
   registerStorageFactories();
   registerOpenTxFirmwares();
 
