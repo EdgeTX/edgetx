@@ -20,6 +20,7 @@
  */
 
 #include "yaml_rawsource.h"
+#include "yaml_sensordata.h"
 #include "eeprominterface.h"
 #include "boardjson.h"
 
@@ -108,21 +109,26 @@ std::string YamlRawSourceEncode(const RawSource& rhs)
       src_str += "Tmr" + std::to_string(sval);
       break;
     case SOURCE_TYPE_TELEMETRY:
+    {
       qr = div(sval - 1, 3);
       src_str += "tele(";
       switch (qr.rem) {
-        case 0:
-          break;
-        case 1:
-          src_str += '-';
-          break;
-        case 2:
-          src_str += '+';
-          break;
+        case 0: break;
+        case 1: src_str += '-'; break;
+        case 2: src_str += '+'; break;
       }
-      src_str += std::to_string(qr.quot);
+      const SensorData* ctx = sensorContext();
+      int ctxCount = sensorContextCount();
+      if (ctx && qr.quot < ctxCount && ctx[qr.quot].protocol != 0) {
+        src_str += formatSensorIdentityKey(ctx[qr.quot].protocol,
+                                           ctx[qr.quot].id,
+                                           ctx[qr.quot].subid);
+      } else {
+        src_str += std::to_string(qr.quot);
+      }
       src_str += ")";
       break;
+    }
     case SOURCE_TYPE_SPACEMOUSE:
       src_str += "SPACEMOUSE_";
       c += sval - 1;
@@ -262,22 +268,32 @@ RawSource YamlRawSourceDecode(const std::string& src_str)
              val[3] == 'e' &&
              val[4] == '(') {
 
-    std::stringstream src(src_str_tmp.substr(5));
+    // Extract content between parentheses
+    std::string inner = src_str_tmp.substr(5);
+    auto closeParen = inner.rfind(')');
+    if (closeParen != std::string::npos)
+      inner = inner.substr(0, closeParen);
 
     // parse sign
     uint8_t sign = 0;
-    char c = src.peek();
-    if (c == '-') {
+    if (!inner.empty() && inner[0] == '-') {
       sign = 1;
-      src.ignore();
-    } else if (c == '+') {
+      inner = inner.substr(1);
+    } else if (!inner.empty() && inner[0] == '+') {
       sign = 2;
-      src.ignore();
+      inner = inner.substr(1);
     }
 
-    int sensor = 0;
-    src >> sensor;
-    if (sensor < CPN_MAX_SENSORS)
+    int sensor = -1;
+    // Try identity format first
+    if (!inner.empty() && !(inner[0] >= '0' && inner[0] <= '9')) {
+      sensor = resolveSensorRef(inner, sensorContext(), sensorContextCount());
+    }
+    // Fall back to numeric
+    if (sensor < 0) {
+      try { sensor = std::stoi(inner); } catch (...) {}
+    }
+    if (sensor >= 0 && sensor < CPN_MAX_SENSORS)
       rhs = RawSource(SOURCE_TYPE_TELEMETRY, sensor * 3 + sign + 1);
 
   } else if (val_len > 3 &&

@@ -20,6 +20,7 @@
  */
 
 #include "yaml_rawswitch.h"
+#include "yaml_sensordata.h"
 #include "eeprominterface.h"
 #include "boardjson.h"
 
@@ -77,9 +78,22 @@ std::string YamlRawSwitchEncode(const RawSwitch& rhs)
     break;
 
   case SWITCH_TYPE_SENSOR:
-    sw_str += "T";
-    sw_str += std::to_string(sval);
+  {
+    const SensorData* ctx = sensorContext();
+    int ctxCount = sensorContextCount();
+    int idx0 = sval - 1;  // convert 1-based to 0-based
+    if (ctx && idx0 >= 0 && idx0 < ctxCount && ctx[idx0].protocol != 0) {
+      sw_str += "T(";
+      sw_str += formatSensorIdentityKey(ctx[idx0].protocol,
+                                        ctx[idx0].id,
+                                        ctx[idx0].subid);
+      sw_str += ")";
+    } else {
+      sw_str += "T";
+      sw_str += std::to_string(sval);
+    }
     break;
+  }
 
   default:
     sw_str += b.getRawSwitchTypeTag(rhs.type);
@@ -159,10 +173,22 @@ RawSwitch YamlRawSwitchDecode(const std::string& sw_str)
   } else if (val_len >= 2 && val[0] == 'T' &&
              (val[1] >= '0' && val[1] <= '9')) {
 
-    // starts at T1
+    // Legacy: T1, T2, ... (1-based)
     int sensor_idx = std::stoi(sw_str_tmp.substr(1, val_len - 1));
     if ((sensor_idx > 0) && (sensor_idx <= CPN_MAX_SENSORS)) {
       rhs = RawSwitch(SWITCH_TYPE_SENSOR, sensor_idx);
+    }
+
+  } else if (val_len > 2 && val[0] == 'T' && val[1] == '(') {
+
+    // Identity: T(Proto-0xHHHH-S)
+    std::string inner = sw_str_tmp.substr(2);
+    auto closeParen = inner.rfind(')');
+    if (closeParen != std::string::npos)
+      inner = inner.substr(0, closeParen);
+    int idx = resolveSensorRef(inner, sensorContext(), sensorContextCount());
+    if (idx >= 0 && idx < CPN_MAX_SENSORS) {
+      rhs = RawSwitch(SWITCH_TYPE_SENSOR, idx + 1);
     }
 
   } else if (sw_str_tmp.substr(0, 4) == std::string("Trim")) {

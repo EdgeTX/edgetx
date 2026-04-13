@@ -1034,6 +1034,8 @@ Node convert<ModelData>::encode(const ModelData& rhs)
 
   bool hasColorLcd = Boards::getCapability(board, Board::HasColorLcd);
 
+  setSensorContext(rhs.sensorData, CPN_MAX_SENSORS);
+
   node["semver"] = VERSION;
 
   Node header;
@@ -1235,7 +1237,16 @@ Node convert<ModelData>::encode(const ModelData& rhs)
 
   for (int i=0; i<CPN_MAX_SENSORS; i++) {
     if (!rhs.sensorData[i].isEmpty()) {
-      node["telemetrySensors"][std::to_string(i)] = rhs.sensorData[i];
+      std::string key;
+      if (rhs.sensorData[i].type == SensorData::TELEM_TYPE_CUSTOM &&
+          rhs.sensorData[i].protocol != 0) {
+        key = formatSensorIdentityKey(rhs.sensorData[i].protocol,
+                                      rhs.sensorData[i].id,
+                                      rhs.sensorData[i].subid);
+      }
+      if (key.empty())
+        key = std::to_string(i);
+      node["telemetrySensors"][key] = rhs.sensorData[i];
     }
   }
 
@@ -1307,6 +1318,7 @@ Node convert<ModelData>::encode(const ModelData& rhs)
   node["modelCustomScriptsDisabled"] = globalOnOffFilterLut << rhs.modelCustomScriptsDisabled;
   node["modelTelemetryDisabled"] = globalOnOffFilterLut << rhs.modelTelemetryDisabled;
 
+  clearSensorContext();
   return node;
 }
 
@@ -1393,6 +1405,41 @@ bool convert<ModelData>::decode(const Node& node, ModelData& rhs)
   node["extendedTrims"] >> rhs.extendedTrims;
   node["throttleReversed"] >> rhs.throttleReversed;
   node["checklistInteractive"] >> rhs.checklistInteractive;
+
+  // Load telemetrySensors early so that identity-based sensor references
+  // in mixes, logical switches, special functions, etc. can be resolved.
+  if (node["telemetrySensors"] && node["telemetrySensors"].IsMap()) {
+    int nextSlot = 0;
+    for (const auto& elmt : node["telemetrySensors"]) {
+      std::string key = elmt.first.Scalar();
+      int idx = -1;
+      unsigned int protocol = 0, id = 0, subid = 0;
+
+      try {
+        idx = std::stoi(key);
+      } catch (...) {
+        if (parseSensorIdentityKey(key, protocol, id, subid)) {
+          while (nextSlot < CPN_MAX_SENSORS && rhs.sensorData[nextSlot].isAvailable())
+            nextSlot++;
+          if (nextSlot < CPN_MAX_SENSORS)
+            idx = nextSlot++;
+        }
+      }
+
+      if (idx < 0 || idx >= CPN_MAX_SENSORS) continue;
+
+      if (elmt.second.IsMap()) {
+        elmt.second >> rhs.sensorData[idx];
+      }
+
+      if (protocol) {
+        rhs.sensorData[idx].protocol = protocol;
+        rhs.sensorData[idx].id = id;
+        rhs.sensorData[idx].subid = subid;
+      }
+    }
+  }
+  setSensorContext(rhs.sensorData, CPN_MAX_SENSORS);
 
   node["flightModeData"] >> rhs.flightModeData;
   node["mixData"] >> rhs.mixData;
@@ -1537,7 +1584,6 @@ bool convert<ModelData>::decode(const Node& node, ModelData& rhs)
   }
 
   node["scriptsData"] >> rhs.scriptData;
-  node["telemetrySensors"] >> rhs.sensorData;
 
   node["toplcdTimer"] >> rhs.toplcdTimer;
 
@@ -1683,6 +1729,7 @@ bool convert<ModelData>::decode(const Node& node, ModelData& rhs)
     }
   }
 
+  clearSensorContext();
   return true;
 }
 

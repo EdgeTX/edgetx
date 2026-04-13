@@ -22,6 +22,38 @@
 #include "yaml_ops.h"
 #include "sensordata.h"
 
+#include <string>
+
+// Sensor context: set before encoding/decoding a model so that
+// sensor reference helpers can resolve identity-based refs.
+void setSensorContext(const SensorData* sensors, int count);
+void clearSensorContext();
+const SensorData* sensorContext();
+int sensorContextCount();
+
+// Parse "Proto-0xHHHH-S" → (protocol, id, subid).  Returns true if valid.
+bool parseSensorIdentityKey(const std::string& key,
+                            unsigned int& protocol,
+                            unsigned int& id,
+                            unsigned int& subid);
+
+// Format a SensorData identity as "Proto-0xHHHH-S".
+// Returns empty string if protocol is unknown (0).
+std::string formatSensorIdentityKey(unsigned int protocol,
+                                    unsigned int id,
+                                    unsigned int subid);
+
+// Find sensor index by identity in the current sensor context.
+// Returns -1 if not found.
+int findSensorByIdentity(const SensorData* sensors, int count,
+                          unsigned int protocol, unsigned int id,
+                          unsigned int subid);
+
+// Resolve a sensor reference that may be identity ("Proto-0xHHHH-S")
+// or a legacy numeric string ("N").  Returns 0-based index, or -1.
+int resolveSensorRef(const std::string& val,
+                     const SensorData* sensors, int count);
+
 namespace YAML
 {
 template <>
