@@ -119,7 +119,9 @@ YAML_ENSURE(telem_sensors, ARENA_TELEM_SENSORS, MAX_TELEMETRY_SENSORS)
 
 static bool telem_sensor_is_active(void* user, uint8_t* data, uint32_t bitoffs)
 {
-  return reinterpret_cast<const TelemetrySensor*>(data + (bitoffs >> 3))->isAvailable();
+  auto ts = reinterpret_cast<const TelemetrySensor*>(data + (bitoffs >> 3));
+  // Write both real sensors (has label) and ghost slots (has identity but no label)
+  return ts->isAvailable() || ts->protocol != 0;
 }
 
 #undef YAML_GET_PTR
@@ -1915,8 +1917,19 @@ static int parseSensorRef(const char* val, uint8_t val_len)
     if (idx >= 0) return idx;
 
     // Create ghost entry so forward references resolve immediately.
-    // postModelLoad() merges ghosts with real sensor data.
-    int slot = availableTelemetryIndex();
+    // The ghost persists until the sensor is discovered at runtime.
+    int count = (int)getSensorCount();
+    int slot = -1;
+    for (int i = 0; i < count; i++) {
+      const TelemetrySensor* s = sensorAddress(i);
+      if (!s->isAvailable() && s->protocol == 0) {
+        slot = i;
+        break;
+      }
+    }
+    if (slot < 0 && count < MAX_TELEMETRY_SENSORS)
+      slot = count;
+
     if (slot >= 0) {
       TelemetrySensor* ts = sensorAllocAt(slot);
       if (ts) {
@@ -3505,8 +3518,20 @@ static uint32_t r_telem_sensor_idx(void* user, const char* val, uint8_t val_len)
     int idx = findSensorByIdentity(protocol, id, subId);
     if (idx >= 0) return (uint32_t)idx;  // reuse ghost slot
 
-    // No ghost — allocate a fresh slot
-    int slot = availableTelemetryIndex();
+    // No ghost — allocate a fresh slot, skipping ghost entries
+    // (ghosts have protocol != 0 but !isAvailable)
+    int count = (int)getSensorCount();
+    int slot = -1;
+    for (int i = 0; i < count; i++) {
+      const TelemetrySensor* s = sensorAddress(i);
+      if (!s->isAvailable() && s->protocol == 0) {
+        slot = i;
+        break;
+      }
+    }
+    if (slot < 0 && count < MAX_TELEMETRY_SENSORS)
+      slot = count;
+
     if (slot >= 0) {
       TelemetrySensor* ts = sensorAllocAt(slot);
       if (ts) {

@@ -33,6 +33,23 @@
 static char _static_str_buffer[32];
 static const char s_charTab[] = "_-.,";
 
+// Copy sensor label into dest (up to TELEM_LABEL_LEN chars).
+// For ghost sensors (no label), falls back to the protocol catalog.
+static char* appendSensorLabel(char* dest, uint8_t sensorIdx)
+{
+  const TelemetrySensor* ts = sensorAddress(sensorIdx);
+  if (ts->isAvailable()) {
+    return strAppend(dest, ts->label, TELEM_LABEL_LEN);
+  }
+  CatalogEntry cat;
+  if (ts->protocol != 0 &&
+      getCatalogEntry((TelemetryProtocol)ts->protocol,
+                      ts->id, ts->subId, cat)) {
+    return strAppend(dest, cat.label, TELEM_LABEL_LEN);
+  }
+  return strAppend(dest, "---", 3);
+}
+
 const char* sanitizeForFilename(const char* name, int len)
 {
   strAppend(_static_str_buffer, name, len);
@@ -523,9 +540,11 @@ char *getSwitchPositionName(char *dest, const SwitchRef& ref)
       strcpy(s, "Trn");
       break;
     case SWITCH_TYPE_SENSOR:
-      strncpy(s, sensorAddress(ref.index)->label, TELEM_LABEL_LEN);
-      s[TELEM_LABEL_LEN] = '\0';
+    {
+      char* end = appendSensorLabel(s, ref.index);
+      *end = '\0';
       break;
+    }
     default:
       *s = '\0';
       break;
@@ -886,8 +905,7 @@ char *getSourceString(char (&destRef)[L], const SourceRef& ref, bool defaultOnly
     {
       div_t qr = div((uint16_t)idx, 3);
       char* pos = strAppend(dest, CHAR_TELEMETRY, 2);
-      pos = strAppend(pos, sensorAddress(qr.quot)->label,
-                      sizeof(sensorAddress(qr.quot)->label));
+      pos = appendSensorLabel(pos, qr.quot);
       if (qr.rem) *pos = (qr.rem == 2 ? '+' : '-');
       *++pos = '\0';
       break;

@@ -341,7 +341,7 @@ TEST(Model, sensorYamlRoundTrip)
   modelArenaInit();
 
   loadModelYamlStr(yaml.c_str());
-  cleanupSensorGhosts();
+
 
   // Verify the real sensor survived the round-trip
   ts = sensorAddress(0);
@@ -382,7 +382,7 @@ TEST(Model, sensorYamlLegacyFormat)
     "      prec: 2\n"
   );
 
-  cleanupSensorGhosts();
+
 
   TelemetrySensor* ts = sensorAddress(0);
   ASSERT_NE(ts, nullptr);
@@ -416,7 +416,7 @@ TEST(Model, sensorYamlLegacyPersistentValue)
     "      persistent: 1\n"
   );
 
-  cleanupSensorGhosts();
+
 
   TelemetrySensor* ts = sensorAddress(0);
   ASSERT_NE(ts, nullptr);
@@ -460,4 +460,153 @@ TEST(Model, sensorCrsfLegacySubIdSwap)
 
   // The value should have been set
   EXPECT_EQ(telemetryItems[0].value, 420);
+}
+
+// Forward reference: logical switch references a sensor defined later in YAML.
+// The parser creates a ghost entry for the forward ref, then the real sensor
+// definition reuses that ghost slot.
+TEST(Model, sensorForwardRefFromLogicalSwitch)
+{
+  MODEL_RESET();
+  TELEMETRY_RESET();
+
+  loadModelYamlStr(
+    "logicalSw:\n"
+    "   0:\n"
+    "      func: FUNC_VNEG\n"
+    "      def: \"tele(CRSF-0x0008-0),45\"\n"
+    "      andsw: \"NONE\"\n"
+    "      lsPersist: 0\n"
+    "      lsState: 0\n"
+    "      delay: 0\n"
+    "      duration: 0\n"
+    "telemetrySensors:\n"
+    "   CRSF-0x0014-2:\n"
+    "      id2:\n"
+    "         instance: 0\n"
+    "      label: \"RQly\"\n"
+    "      type: TYPE_CUSTOM\n"
+    "      unit: 13\n"
+    "      prec: 0\n"
+    "      autoOffset: 0\n"
+    "      filter: 0\n"
+    "      logs: 1\n"
+    "      persistent: 0\n"
+    "      onlyPositive: 0\n"
+    "      cfg:\n"
+    "         custom:\n"
+    "            ratio: 0\n"
+    "            offset: 0\n"
+    "   CRSF-0x0008-0:\n"
+    "      id2:\n"
+    "         instance: 0\n"
+    "      label: \"RxBt\"\n"
+    "      type: TYPE_CUSTOM\n"
+    "      unit: 1\n"
+    "      prec: 1\n"
+    "      autoOffset: 0\n"
+    "      filter: 0\n"
+    "      logs: 1\n"
+    "      persistent: 0\n"
+    "      onlyPositive: 0\n"
+    "      cfg:\n"
+    "         custom:\n"
+    "            ratio: 0\n"
+    "            offset: 0\n"
+  );
+
+  // The LS forward-ref created a ghost for CRSF-0x0008-0 at slot 0.
+  // Then CRSF-0x0014-2 (no ghost) got slot 1.
+  // Then CRSF-0x0008-0 reused the ghost at slot 0.
+  // So: slot 0 = RxBt (0x0008), slot 1 = RQly (0x0014).
+
+  // Verify RxBt sensor (forward-referenced, ghost reused)
+  TelemetrySensor* rxbt = sensorAddress(0);
+  ASSERT_NE(rxbt, nullptr);
+  EXPECT_TRUE(rxbt->isAvailable());
+  EXPECT_EQ(rxbt->protocol, PROTOCOL_TELEMETRY_CROSSFIRE);
+  EXPECT_EQ(rxbt->id, 0x0008);
+  EXPECT_EQ(rxbt->subId, 0);
+  EXPECT_EQ(strncmp(rxbt->label, "RxBt", 4), 0);
+  EXPECT_EQ(rxbt->unit, 1);
+  EXPECT_EQ(rxbt->prec, 1);
+
+  // Verify RQly sensor
+  TelemetrySensor* rqly = sensorAddress(1);
+  ASSERT_NE(rqly, nullptr);
+  EXPECT_TRUE(rqly->isAvailable());
+  EXPECT_EQ(rqly->protocol, PROTOCOL_TELEMETRY_CROSSFIRE);
+  EXPECT_EQ(rqly->id, 0x0014);
+  EXPECT_EQ(rqly->subId, 2);
+  EXPECT_EQ(strncmp(rqly->label, "RQly", 4), 0);
+
+  // Verify logical switch references the correct sensor
+  LogicalSwitchData* ls = lswAddress(0);
+  ASSERT_NE(ls, nullptr);
+  EXPECT_EQ(ls->func, LS_FUNC_VNEG);
+  EXPECT_EQ(ls->v1.source.type, SOURCE_TYPE_TELEMETRY);
+  // Telemetry index = sensor_slot * 3 + sign (sign 0 = value)
+  EXPECT_EQ(ls->v1.source.index, 0 * 3);  // slot 0, no sign
+  EXPECT_EQ(ls->v2.value, 45);
+}
+
+// Ghost persistence: LS references a sensor not listed in telemetrySensors.
+// The ghost should survive a write→read round-trip so the reference remains
+// valid until the sensor is discovered at runtime.
+TEST(Model, sensorGhostPersistsInYaml)
+{
+  MODEL_RESET();
+  TELEMETRY_RESET();
+
+  // Only logical switch — no telemetrySensors section at all
+  loadModelYamlStr(
+    "logicalSw:\n"
+    "   0:\n"
+    "      func: FUNC_VNEG\n"
+    "      def: \"tele(CRSF-0x0008-0),45\"\n"
+    "      andsw: \"NONE\"\n"
+    "      lsPersist: 0\n"
+    "      lsState: 0\n"
+    "      delay: 0\n"
+    "      duration: 0\n"
+  );
+
+  // Ghost should exist at slot 0
+  TelemetrySensor* ghost = sensorAddress(0);
+  ASSERT_NE(ghost, nullptr);
+  EXPECT_FALSE(ghost->isAvailable());  // no label
+  EXPECT_EQ(ghost->protocol, PROTOCOL_TELEMETRY_CROSSFIRE);
+  EXPECT_EQ(ghost->id, 0x0008);
+  EXPECT_EQ(ghost->subId, 0);
+
+  // Write to YAML and reload
+  std::string yaml = writeModelYamlToString();
+
+  // The ghost identity should appear in the output
+  EXPECT_NE(yaml.find("CRSF-0x0008-0"), std::string::npos)
+      << "Ghost identity key not found in YAML output";
+
+  // Clear and reload
+  TELEMETRY_RESET();
+  memset(&g_model, 0, sizeof(g_model));
+  inputNameIndexReset();
+  modelArenaInit();
+
+  loadModelYamlStr(yaml.c_str());
+
+  // Ghost should survive the round-trip
+  ghost = sensorAddress(0);
+  ASSERT_NE(ghost, nullptr);
+  EXPECT_FALSE(ghost->isAvailable());  // still no label
+  EXPECT_EQ(ghost->protocol, PROTOCOL_TELEMETRY_CROSSFIRE);
+  EXPECT_EQ(ghost->id, 0x0008);
+  EXPECT_EQ(ghost->subId, 0);
+
+  // LS should still reference slot 0
+  LogicalSwitchData* ls = lswAddress(0);
+  ASSERT_NE(ls, nullptr);
+  EXPECT_EQ(ls->func, LS_FUNC_VNEG);
+  EXPECT_EQ(ls->v1.source.type, SOURCE_TYPE_TELEMETRY);
+  EXPECT_EQ(ls->v1.source.index, 0 * 3);
+  EXPECT_EQ(ls->v2.value, 45);
 }

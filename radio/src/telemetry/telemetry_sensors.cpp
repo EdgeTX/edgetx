@@ -106,7 +106,9 @@ uint16_t getSensorCount()
 
 static bool sensorIsEmpty(const uint8_t* ptr)
 {
-  return !reinterpret_cast<const TelemetrySensor*>(ptr)->isAvailable();
+  auto ts = reinterpret_cast<const TelemetrySensor*>(ptr);
+  // A ghost slot (has identity but no label) is not empty
+  return !ts->isAvailable() && ts->protocol == 0;
 }
 
 void sensorTrimTrailing()
@@ -722,7 +724,10 @@ int availableTelemetryIndex()
 {
   uint16_t count = getSensorCount();
   for (int index = 0; index < (int)count; index++) {
-    if (!sensorAddress(index)->isAvailable()) {
+    const TelemetrySensor* ts = sensorAddress(index);
+    // Skip ghost slots (have identity but no label) — they may be
+    // referenced by LS/CF/mixes and must only be reused via identity match.
+    if (!ts->isAvailable() && ts->protocol == 0) {
       return index;
     }
   }
@@ -1178,13 +1183,4 @@ bool TelemetrySensor::isSameInstance(TelemetryProtocol protocol, uint8_t instanc
   return false;
 }
 
-// Clean up ghost sensor entries that were never matched by real data.
-// A ghost has identity (protocol, id, subId) but no label (!isAvailable).
-void cleanupSensorGhosts()
-{
-  for (int i = 0; i < (int)getSensorCount(); i++) {
-    TelemetrySensor* ts = sensorAddress(i);
-    if (!ts->isAvailable() && ts->protocol != 0)
-      memset(ts, 0, sizeof(TelemetrySensor));
-  }
-}
+
