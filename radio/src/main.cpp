@@ -27,6 +27,7 @@
 
 #include "edgetx.h"
 #include "lua/lua_states.h"
+#include "model_load_sm.h"
 
 #if defined(COLORLCD)
 #include "view_main.h"
@@ -35,6 +36,7 @@
 #include "etx_lv_theme.h"
 #include "menu.h"
 #include "mainwindow.h"
+#include "model_load_view.h"
 #endif
 
 #if defined(CLI)
@@ -605,7 +607,12 @@ void perMain()
   checkKeysLock();
 
 #if defined(COLORLCD)
+  // Advance the post-model-load checks before driving the UI, so any state
+  // change happens outside lv_timer_handler (flat stack, no re-entrancy).
+  modelLoadStateMachineRun();
   MainWindow::instance()->run();
+  // Reflect the machine's current state in the warning dialogs.
+  modelLoadViewSync();
 #endif
 
 #if defined(RTC_BACKUP_RAM)
