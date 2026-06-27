@@ -19,6 +19,8 @@
 
 #include "mainwindow.h"
 #include "view_main.h"
+#include "warning_checks.h"
+#include "warning_checks_view.h"
 
 // MainWindow::blockUntilClose() runs a nested UI loop, typically from inside
 // an event handler or checkEvents() call further up the stack. Windows closed
@@ -73,8 +75,8 @@ TEST(MainWindow, blockUntilCloseDefersWindowDestruction)
   EXPECT_TRUE(selfClosingDestroyed);
 }
 
-// Moves a switch from within the blocking loop, simulating the user
-// correcting the switch position while the switch warning is displayed.
+// Moves a switch from within the UI loop, simulating the user correcting the
+// switch position while the switch warning is displayed.
 class SwitchMover : public Window
 {
  public:
@@ -98,14 +100,18 @@ class SwitchMover : public Window
   int count = 0;
 };
 
-// Real-world path: the switch warning dialog closes itself once the switch
-// is corrected, while checkSwitches() polls dialog->deleted(). Relies on
-// ASAN (enabled by default for gtests-radio) to report a use-after-free.
+// Real-world path: the warning state machine closes the switch warning dialog
+// once the switch is corrected, driven flat from the main loop like perMain().
+// Relies on ASAN (enabled by default for gtests-radio) to report a
+// use-after-free.
 TEST(MainWindow, switchWarningClosesSafely)
 {
   RADIO_RESET();
   MODEL_RESET();
   initMainView();
+
+  // Only the switch warning: centred sticks would also raise the throttle one
+  g_model.disableThrottleWarning = true;
 
   // Warn unless switch 0 is up; start with it down
   g_model.setSwitchWarning(0, 1);
@@ -114,13 +120,23 @@ TEST(MainWindow, switchWarningClosesSafely)
   uint16_t bad_pots;
   ASSERT_TRUE(isSwitchWarningRequired(bad_pots));
 
-  new SwitchMover(0, -1);
-  checkSwitches();
+  warningChecksStart(WCC_FLIGHT_RESET);
+  warningChecksRun();
+  EXPECT_EQ(activeWarningCheck(), WCS_CHECK_SWITCHES);
 
+  new SwitchMover(0, -1);
+  for (int i = 0; i < 20 && !warningChecksIdle(); i++) {
+    warningChecksRun();
+    MainWindow::instance()->run();
+    warningChecksViewSync();
+  }
+
+  EXPECT_TRUE(warningChecksIdle());
   EXPECT_FALSE(isSwitchWarningRequired(bad_pots));
 
   MainWindow::instance()->run();
   g_model.setSwitchWarning(0, 0);
+  g_model.disableThrottleWarning = false;
 }
 
 #endif
