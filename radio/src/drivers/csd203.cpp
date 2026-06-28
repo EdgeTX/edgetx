@@ -184,6 +184,21 @@ static timer_handle_t csd203_timer = TIMER_INITIALIZER;
 
 #define CSD203_POLL_PERIOD_MS 10
 
+// Read one sensor (bus lock held by the caller)
+static void csd203Sample(uint8_t ch)
+{
+  csd203_t* dev = &csd203_dev[ch];
+  if (!dev->initialized) return;
+
+  int32_t curr = csd203RawToMilliamps(csd203_read_current(dev), dev);
+  csd203CurrMa[ch] = csd203ClampI16(
+      csd203Ema(&csd203CurrFilt[ch], curr, CSD203_CURR_EMA_SHIFT));
+
+  int32_t volt = csd203RawToMillivolts(csd203_read_voltage(dev));
+  csd203VoltMv[ch] = csd203ClampU16(
+      csd203Ema(&csd203VoltFilt[ch], volt, CSD203_VOLT_EMA_SHIFT));
+}
+
 static void csd203TimerCb(timer_handle_t* timer)
 {
   (void)timer;
@@ -191,18 +206,7 @@ static void csd203TimerCb(timer_handle_t* timer)
 
   if (suspendI2CTasks) return;
   if (!i2c_trylock(csd203_bus)) return;
-
-  csd203_t* dev = &csd203_dev[ch];
-  if (dev->initialized) {
-    int32_t curr = csd203RawToMilliamps(csd203_read_current(dev), dev);
-    csd203CurrMa[ch] = csd203ClampI16(
-        csd203Ema(&csd203CurrFilt[ch], curr, CSD203_CURR_EMA_SHIFT));
-
-    int32_t volt = csd203RawToMillivolts(csd203_read_voltage(dev));
-    csd203VoltMv[ch] = csd203ClampU16(
-        csd203Ema(&csd203VoltFilt[ch], volt, CSD203_VOLT_EMA_SHIFT));
-  }
-
+  csd203Sample(ch);
   i2c_unlock(csd203_bus);
   if (++ch >= CSD_CH_COUNT) {
     ch = 0;
@@ -231,6 +235,11 @@ void csd203_start(etx_i2c_bus_t bus)
                 CSD203_CURRENT_LSB);
     any = any || csd203_dev[ch].initialized;
   }
+
+  // Prime the readings so getBatteryVoltage() and the others don't report a
+  // false 0 before the timer's first poll of each sensor. Runs pre-scheduler,
+  // so no bus lock is needed (matches the init reads above).
+  for (uint8_t ch = 0; ch < CSD_CH_COUNT; ch++) csd203Sample(ch);
 
   if (any) {
     timer_create(&csd203_timer, csd203TimerCb, "csd203",
