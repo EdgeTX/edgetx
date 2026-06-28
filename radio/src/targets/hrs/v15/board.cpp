@@ -104,11 +104,21 @@ static int imuReadSwapXY(etx_imu_data_t* data)
   return ret;
 }
 
+static etx_imu_driver_t _imuDriverSwapXY;
+static etx_imu_t _imuSwapXY;
+
 static void gyroInit()
 {
-  etx_i2c_bus_t bus = 0;
-  _imuRead = imuDetect(_imu_candidates, DIM(_imu_candidates), &bus);
-  gyroStart(_imuRead ? imuReadSwapXY : nullptr, bus);
+  const etx_imu_t* imu = imuDetect(_imu_candidates, DIM(_imu_candidates));
+  if (imu) {
+    _imuRead = imu->driver->read;
+    _imuDriverSwapXY = *imu->driver;
+    _imuDriverSwapXY.read = imuReadSwapXY;
+    _imuSwapXY = *imu;
+    _imuSwapXY.driver = &_imuDriverSwapXY;
+    imu = &_imuSwapXY;
+  }
+  gyroStart(imu);
 }
 
 #if defined(SIXPOS_SWITCH_INDEX)
