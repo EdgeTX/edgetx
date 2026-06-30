@@ -382,19 +382,27 @@ class ModelsPageBody : public Window
           TELEMETRY_STREAMING() && !g_eeGeneral.disableRssiPoweroffAlarm;
       if (modelConnected) {
         AUDIO_ERROR_MESSAGE(AU_MODEL_STILL_POWERED);
-        if (!confirmationDialog(STR_MODEL_STILL_POWERED, nullptr, false, []() {
-              tmr10ms_t startTime = getTicks();
-              while (!TELEMETRY_STREAMING()) {
-                if (getTicks() - startTime > TELEMETRY_CHECK_DELAY10ms) break;
-              }
+        // Switching away from a still-powered model: ask first. Non-blocking,
+        // so the switch runs from the confirm callback and cancel just aborts.
+        // The autoResolve predicate auto-confirms once telemetry stops (model
+        // powered off) -- TELEMETRY_STREAMING() has its own hysteresis, so a
+        // plain per-tick poll replaces the old in-predicate busy-wait.
+        uiConfirm(
+            STR_MODEL_STILL_POWERED, nullptr,
+            [=]() { doSelectModel(model); }, nullptr,
+            []() {
               return !TELEMETRY_STREAMING() ||
                      g_eeGeneral.disableRssiPoweroffAlarm;
-            })) {
-          return;  // stop if connected but not confirmed
-        }
+            });
+        return;  // selection continues asynchronously via the callback
       }
     }
 
+    doSelectModel(model);
+  }
+
+  void doSelectModel(ModelCell *model)
+  {
     Messaging::send(Messaging::ON_CLOSE);
 
     // Skip reloading model if re-selecting the active model

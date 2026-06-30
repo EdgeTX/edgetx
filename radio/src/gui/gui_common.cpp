@@ -889,14 +889,16 @@ void setAntennaModeWithConfirm(int8_t newMode, uint8_t storageId,
       (newMode == ANTENNA_MODE_PER_MODEL && modelAntennaMode == ANTENNA_MODE_EXTERNAL);
 
   if (!isExternalAntennaEnabled() && willEnableExternal) {
-    if (confirmationDialog(STR_ANTENNACONFIRM1, STR_ANTENNACONFIRM2)) {
+    // Non-blocking: the change is applied from the confirm callback, cancel
+    // leaves the setting untouched.
+    uiConfirm(STR_ANTENNACONFIRM1, STR_ANTENNACONFIRM2, [=]() {
       setter(newMode);
       storageDirty(storageId);
-      // Consent already obtained above; mark enabled so checkExternalAntenna()
+      // Consent already obtained; mark enabled so checkExternalAntenna()
       // applies the GPIO instead of asking again.
       globalData.externalAntennaEnabled = true;
       checkExternalAntenna();
-    }
+    });
   } else {
     setter(newMode);
     storageDirty(storageId);
