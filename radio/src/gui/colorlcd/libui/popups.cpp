@@ -33,11 +33,11 @@
 static void _run_popup_dialog(const char* title, const char* msg,
                               const char* info = nullptr)
 {
-  auto md = new MessageDialog(title, msg, info);
-
-  MainWindow::instance()->blockUntilClose(true, [=]() {
-    return md->deleted();
-  });
+  // Non-blocking: the MessageDialog lives in the window tree and dismisses
+  // itself on click (MessageDialog::onClicked -> deleteLater), so it is drawn
+  // and ticked by the normal main loop. No nested run loop means
+  // POPUP_INFORMATION/POPUP_WARNING can no longer re-enter the UI.
+  new MessageDialog(title, msg, info);
 }
 
 void POPUP_INFORMATION(const char* message)
