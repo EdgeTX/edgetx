@@ -143,10 +143,12 @@ static void checkRTCBattery()
 }
 
 // Boot-only warning checks that are not part of the runtime warning sequence:
-// stuck keys, low RTC battery, external-antenna configuration. Run once, blocking,
-// in edgeTxInit() before the main loop starts and before arming the model-load
-// state machine for the post-load checks. Keys-stuck runs first so a stuck key
-// cannot auto-skip the machine's interactive "press any key to skip" warnings.
+// stuck keys and low RTC battery. Run once, blocking, in edgeTxInit() before the
+// main loop starts and before arming the model-load state machine for the
+// post-load checks. Keys-stuck runs first so a stuck key cannot auto-skip the
+// machine's interactive "press any key to skip" warnings. (The external-antenna
+// check is part of the state-machine sequence now -- WCS_CHECK_ANTENNA -- so it
+// runs on boot and on every model switch, not just once at boot.)
 void checkBootSpecificWarnings()
 {
 #if defined(COLORLCD)
@@ -192,10 +194,6 @@ void checkBootSpecificWarnings()
     checkRTCBattery();
   }
   disableVBatBridge();
-
-#if defined(EXTERNAL_ANTENNA)
-  checkExternalAntenna();
-#endif
 }
 #endif // GUI
 
@@ -207,11 +205,25 @@ static bool s_ack = false;         // view reported a "press any key to skip"
 
 static char s_warnText[64];
 
+#if defined(EXTERNAL_ANTENNA)
+static AntennaPrompt s_antennaPrompt = ANTENNA_PROMPT_NONE;  // valid while WCS_CHECK_ANTENNA active
+#endif
+
 bool warningChecksIdle() { return s_state == WCS_IDLE; }
 
 WarningCheckState activeWarningCheck()
 {
   return s_warnActive ? s_state : WCS_IDLE;
+}
+
+AntennaPrompt activeAntennaPrompt()
+{
+#if defined(EXTERNAL_ANTENNA)
+  return (s_warnActive && s_state == WCS_CHECK_ANTENNA) ? s_antennaPrompt
+                                                        : ANTENNA_PROMPT_NONE;
+#else
+  return ANTENNA_PROMPT_NONE;
+#endif
 }
 
 const char* warningCheckText() { return s_warnText; }
@@ -255,7 +267,8 @@ static void gotoNextState()
     case WCS_CHECK_SWITCHES:  s_state = WCS_CHECK_FAILSAFE;  break;
     case WCS_CHECK_FAILSAFE:  s_state = WCS_CHECK_MULTI;     break;
     case WCS_CHECK_MULTI:     s_state = WCS_CHECK_CHECKLIST; break;
-    case WCS_CHECK_CHECKLIST: s_state = WCS_COMPLETE;    break;
+    case WCS_CHECK_CHECKLIST: s_state = WCS_CHECK_ANTENNA; break;
+    case WCS_CHECK_ANTENNA:   s_state = WCS_COMPLETE;    break;
     default:                  s_state = WCS_COMPLETE;    break;
   }
 }
@@ -338,6 +351,25 @@ void warningChecksRun()
           s_warnActive = (g_model.displayChecklist && modelHasNotes());
         }
         if (!s_warnActive) { gotoNextState(); continue; }
+        if (s_ack) { s_ack = false; gotoNextState(); continue; }
+        return;
+#else
+        gotoNextState();
+        continue;
+#endif
+
+      case WCS_CHECK_ANTENNA:
+#if defined(EXTERNAL_ANTENNA)
+        if (!s_entered) {
+          s_entered = true;
+          // Applies the flag directly for the silent cases; only an interactive
+          // prompt (confirm/select) keeps the state active for the view.
+          s_antennaPrompt = evalAntennaCheck();
+          s_warnActive = (s_antennaPrompt != ANTENNA_PROMPT_NONE);
+        }
+        if (!s_warnActive) { gotoNextState(); continue; }
+        // The view's dialog/popup sets externalAntennaEnabled; acknowledge just
+        // reports that the user answered, then we advance.
         if (s_ack) { s_ack = false; gotoNextState(); continue; }
         return;
 #else

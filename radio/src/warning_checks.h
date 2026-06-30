@@ -49,7 +49,16 @@ enum WarningCheckState : uint8_t {
   WCS_CHECK_FAILSAFE,   // ack-alert:  failsafe not set
   WCS_CHECK_MULTI,      // ack-alert:  MULTI module low power (skipped if !MULTIMODULE)
   WCS_CHECK_CHECKLIST,  // model checklist / notes
+  WCS_CHECK_ANTENNA,    // external-antenna confirm/select (skipped unless EXTERNAL_ANTENNA)
   WCS_COMPLETE,     // terminal: run the context-specific tail, then -> WCS_IDLE
+};
+
+// The external-antenna prompt the view should currently display while
+// activeWarningCheck() == WCS_CHECK_ANTENNA, or ANTENNA_PROMPT_NONE.
+enum AntennaPrompt : uint8_t {
+  ANTENNA_PROMPT_NONE = 0,  // no prompt; the silent branches already applied the flag
+  ANTENNA_PROMPT_CONFIRM,   // confirm switching the internal module to the external antenna
+  ANTENNA_PROMPT_ASK,       // ask the user to pick internal vs external antenna
 };
 
 // What armed the machine. The set of checks and the terminal action both depend
@@ -82,7 +91,14 @@ WarningCheckState activeWarningCheck();
 // WCS_CHECK_THROTTLE).
 const char* warningCheckText();
 
-// Report a user "press any key to skip" acknowledge to the machine.
+// The external-antenna prompt to display while activeWarningCheck() returns
+// WCS_CHECK_ANTENNA (CONFIRM or ASK), or ANTENNA_PROMPT_NONE otherwise. The view
+// builds the matching dialog/popup; its result is fed back via
+// acknowledgeWarningCheck() (and the dialog itself sets externalAntennaEnabled).
+AntennaPrompt activeAntennaPrompt();
+
+// Report a user "press any key to skip" acknowledge to the machine. Also used by
+// the antenna prompt to report that the user answered (confirm/select/cancel).
 void acknowledgeWarningCheck();
 
 // True when the machine is idle (no model-load sequence pending). Used to gate a
@@ -99,6 +115,16 @@ bool isFailsafeWarningRequired();
 #if defined(MULTIMODULE)
 bool isMultiLowPowerWarningRequired();
 #endif
+
+// Evaluate the external-antenna configuration for the current model. Applies the
+// flag directly for the non-interactive cases (fixed external, or nothing to
+// ask) and returns ANTENNA_PROMPT_NONE; otherwise returns the prompt the view
+// must show (the dialog/popup answer then applies the choice). Implemented in
+// gui/gui_common.cpp next to the antenna UI (only when EXTERNAL_ANTENNA;
+// declared unconditionally so this header is independent of
+// include order relative to the board macros). Also used by the settings screens
+// (checkExternalAntenna) to prompt immediately on an antenna-mode change.
+AntennaPrompt evalAntennaCheck();
 
 // Sound-disabled alarm, shown once at boot.
 void checkAlarm();

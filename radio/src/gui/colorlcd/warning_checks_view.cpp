@@ -112,6 +112,13 @@ void warningChecksViewSync()
       // no notes window could be opened: don't stall the sequence
       if (!dlg) acknowledgeWarningCheck();
       break;
+#if defined(EXTERNAL_ANTENNA)
+    case WCS_CHECK_ANTENNA:
+      // Not an error (no LED). The confirm dialog / selection menu sets
+      // externalAntennaEnabled itself; closing it acknowledges and advances.
+      dlg = createAntennaWarningDialog(activeAntennaPrompt());
+      break;
+#endif
     case WCS_IDLE:
     default:
       // sequence finished: clear the error indication

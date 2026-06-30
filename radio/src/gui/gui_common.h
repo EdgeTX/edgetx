@@ -142,11 +142,19 @@ extern uint8_t MODULE_CHANNELS_ROWS(int moduleIdx);
 
 #if defined(EXTERNAL_ANTENNA)
 void checkExternalAntenna();
+// Apply the antenna choice (flag + antenna-select line where there is one).
+void setExternalAntennaEnabled(bool enabled);
 #if defined(COLORLCD)
 void setAntennaModeWithConfirm(int8_t newMode, uint8_t storageId,
                                 std::function<void(int8_t)> setter);
-#endif
-#if defined(INTERNAL_MODULE_PXX1) && !defined(COLORLCD)
+class Window;
+enum AntennaPrompt : uint8_t;
+// Build the non-blocking external-antenna confirm dialog or selection menu for
+// the given prompt. Used by the COLORLCD warning view (which wires its close
+// handler to acknowledgeWarningCheck()) and by checkExternalAntenna() for the
+// settings-screen prompt.
+Window* createAntennaWarningDialog(AntennaPrompt kind);
+#else
 void onAntennaSwitchConfirm(const char* result);
 void onAntennaSelection(const char* result);
 #endif

@@ -25,6 +25,7 @@
 #include "warning_checks.h"
 #include "menus_common.h"
 #include "strhelpers.h"
+#include "gui_common.h"
 
 #if LCD_W >= 212
   #define SWITCH_WARNING_LIST_X        60
@@ -138,6 +139,44 @@ void warningChecksViewSync(event_t evt)
     if (reusableBuffer.viewText.checklistComplete) acknowledgeWarningCheck();
     return;
   }
+
+#if defined(EXTERNAL_ANTENNA)
+  // The external-antenna prompt is interactive too: drive the B&W confirm popup
+  // or selection menu and report completion once the user answers. The popup
+  // handler (set up on the entering edge) sets externalAntennaEnabled. guiMain
+  // is skipped while this is up, so we render and dispatch the popup ourselves
+  // (mirroring the main-loop popup handling).
+  if (st == WCS_CHECK_ANTENNA) {
+    if (entering) {
+      if (activeAntennaPrompt() == ANTENNA_PROMPT_CONFIRM) {
+        POPUP_CONFIRMATION(STR_ANTENNACONFIRM1, onAntennaSwitchConfirm);
+        SET_WARNING_INFO(STR_ANTENNACONFIRM2, strlen(STR_ANTENNACONFIRM2), 0);
+      } else {  // ANTENNA_PROMPT_ASK
+        POPUP_MENU_START(onAntennaSelection, 2, STR_USE_INTERNAL_ANTENNA,
+                         STR_USE_EXTERNAL_ANTENNA);
+      }
+    }
+
+    event_t pevt = entering ? EVT_ENTRY : evt;
+    lcdRefreshWait();
+    lcdClear();
+    if (warningText) {
+      DISPLAY_WARNING(pevt);
+    } else if (popupMenuItemsCount > 0) {
+      const char* result = runPopupMenu(pevt);
+      if (result) {
+        auto handler = popupMenuHandler;
+        CLEAR_POPUP();
+        handler(result);
+      }
+    }
+    lcdRefresh();
+
+    // The popup clears itself once answered (warningText reset / menu emptied).
+    if (!isEventCaughtByPopup()) acknowledgeWarningCheck();
+    return;
+  }
+#endif
 
   if (entering) playEnterSound(st);
 
