@@ -188,3 +188,54 @@ bool confirmationDialog(const char* title, const char* msg, bool checkPwr,
 
   return confirmed;
 }
+
+//-----------------------------------------------------------------------------
+
+// Non-blocking confirmation dialog backing uiConfirm(). Reuses the
+// WARNING_TYPE_CONFIRM FullScreenDialog (same look as confirmationDialog) but
+// returns immediately: the result is delivered through callbacks instead of a
+// nested run loop. Confirm runs via the base confirmHandler; any other dismissal
+// (Cancel button, RTN key, long-press) leaves !confirmed, so onCancel fires from
+// the destructor. autoResolve is polled each tick and auto-confirms when true.
+class AsyncConfirmDialog : public FullScreenDialog
+{
+ public:
+  AsyncConfirmDialog(const char* title, const char* msg,
+                     std::function<void()> onConfirm,
+                     std::function<void()> onCancel,
+                     std::function<bool()> autoResolve) :
+      FullScreenDialog(WARNING_TYPE_CONFIRM, title ? title : "",
+                       msg ? msg : "", "",
+                       [this, cb = std::move(onConfirm)]() {
+                         confirmed = true;
+                         if (cb) cb();
+                       }),
+      onCancelHandler(std::move(onCancel)),
+      autoResolve(std::move(autoResolve))
+  {
+  }
+
+  ~AsyncConfirmDialog() override
+  {
+    if (!confirmed && onCancelHandler) onCancelHandler();
+  }
+
+  void checkEvents() override
+  {
+    FullScreenDialog::checkEvents();
+    if (!confirmed && autoResolve && autoResolve()) closeDialog();
+  }
+
+ protected:
+  bool confirmed = false;
+  std::function<void()> onCancelHandler;
+  std::function<bool()> autoResolve;
+};
+
+void uiConfirm(const char* title, const char* msg,
+               std::function<void()> onConfirm, std::function<void()> onCancel,
+               std::function<bool()> autoResolve)
+{
+  new AsyncConfirmDialog(title, msg, std::move(onConfirm), std::move(onCancel),
+                         std::move(autoResolve));
+}

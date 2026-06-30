@@ -217,48 +217,11 @@ void bindButtonHandler(event_t event);
 
 uint16_t evalChkSum();
 
-void alert(const char * title, const char * msg, uint8_t sound);
-
-#if !defined(GUI)
-
-  #define RAISE_ALERT(...)
-  #define ALERT(...)
-
-#elif defined(COLORLCD)
-
-#define TELEMETRY_CHECK_DELAY10ms 150
-
-bool confirmationDialog(const char *title, const char *msg, bool checkPwr = true, const std::function<bool(void)>& closeCondition = nullptr);
-
-void raiseAlert(const char *title, const char *msg, const char *info,
-                uint8_t sound);
-
-inline void RAISE_ALERT(const char *title, const char *msg, const char *info,
-                        uint8_t sound)
-{
-  raiseAlert(title, msg, info, sound);
-}
-inline void ALERT(const char *title, const char *msg, uint8_t sound)
-{
-  raiseAlert(title, msg, STR_OK, sound);
-}
-
-#else // !COLORLCD && GUI
-
-#include "popups.h"
-
-inline void RAISE_ALERT(const char *title, const char *msg, const char *info,
-                        uint8_t sound)
-{
-  showAlertBox(title, msg, info, sound);
-}
-
-inline void ALERT(const char *title, const char *msg, uint8_t sound)
-{
-  alert(title, msg, sound);
-}
-
-#endif // !COLORLCD && GUI
+// Alert/confirmation dialog facade (alert/ALERT/RAISE_ALERT/confirmationDialog/
+// uiConfirm). Lives in its own header to keep edgetx.h uncluttered; included
+// here transitionally so existing users keep compiling. New code should include
+// "dialogs.h" directly.
+#include "dialogs.h"
 
 enum PerOutMode {
   e_perout_mode_normal = 0,
