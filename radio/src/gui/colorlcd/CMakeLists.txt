@@ -56,6 +56,7 @@ set(GUI_SRC
   LvglWrapper.cpp
   startup_shutdown.cpp
   warning_checks_view.cpp
+  power_state_view.cpp
 
   model/curveedit.cpp
   model/input_edit.cpp

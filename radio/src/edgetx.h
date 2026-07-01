@@ -217,8 +217,8 @@ void bindButtonHandler(event_t event);
 
 uint16_t evalChkSum();
 
-// Alert/confirmation dialog facade (alert/ALERT/RAISE_ALERT/confirmationDialog/
-// uiConfirm). Lives in its own header to keep edgetx.h uncluttered; included
+// Alert/confirmation dialog facade (alert/ALERT/RAISE_ALERT/uiConfirm). Lives in
+// its own header to keep edgetx.h uncluttered; included
 // here transitionally so existing users keep compiling. New code should include
 // "dialogs.h" directly.
 #include "dialogs.h"
@@ -841,6 +841,12 @@ extern bool modelTelemetryEnabled();
 
 int pwrDelayFromYaml(int delay);
 int pwrDelayToYaml(int delay);
+#if defined(PWR_BUTTON_PRESS) || defined(STARTUP_ANIMATION)
+uint32_t pwrDelayTime(int delay);
+// Whether the power button (or the two-button chord on PWR_BUTTON_DUAL radios)
+// is held for the on/off delay.
+bool pwrDelayHoldActive();
+#endif
 
 void calcBacklightValue(int16_t source);
 void calcVolumeValue(int16_t source);

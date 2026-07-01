@@ -12,6 +12,7 @@ set(GUI_SRC
   ../common/stdlcd/view_text.cpp
   ../common/stdlcd/model_notes.cpp
   ../common/stdlcd/warning_checks_view.cpp
+  ../common/stdlcd/power_state_view.cpp
   ../common/stdlcd/model_curves.cpp
   ../common/stdlcd/radio_hardware.cpp
   ../common/stdlcd/radio_version.cpp

@@ -75,14 +75,11 @@ static void menusTask()
 #endif
 
 #if defined(PWR_BUTTON_PRESS)
+  // pwrCheck() advances the power/shutdown state machine (non-blocking); while a
+  // shutdown is pending it returns e_power_press and perMain() renders the
+  // shutdown UI itself (see drawPowerOffView()), so we just keep looping.
   while (task_running()) {
-    uint32_t pwr_check = pwrCheck();
-    if (pwr_check == e_power_off) {
-      break;
-    } else if (pwr_check == e_power_press) {
-      sleep_ms(MENU_TASK_PERIOD);
-      continue;
-    }
+    if (pwrCheck() == e_power_off) break;
 #else
   while (pwrCheck() != e_power_off) {
 #endif

@@ -513,6 +513,7 @@ set(SRC
   ${SRC}
   edgetx.cpp
   warning_checks.cpp
+  power_state.cpp
   datastructs_model.cpp
   datastructs_radio.cpp
   functions.cpp

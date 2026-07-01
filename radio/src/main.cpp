@@ -28,6 +28,7 @@
 #include "edgetx.h"
 #include "lua/lua_states.h"
 #include "warning_checks.h"
+#include "power_state.h"
 
 #if defined(COLORLCD)
 #include "view_main.h"
@@ -574,6 +575,15 @@ __attribute__((weak)) void customUIActions() {}
 
 void perMain()
 {
+  // A power-off is in progress (button held): render the shutdown animation /
+  // confirmation dialog for the current GUI and skip the rest of the tick. The
+  // state machine was advanced by pwrCheck() in the task loop before perMain().
+  if (drawPowerOffView()) {
+    // state functions only (touch / key lock, backlight, volume)
+    evalUISpecialFunctions(false);
+    return;
+  }
+
 #if defined(CLI_INPUT_INJECT)
   cliCheckModelRequest();
 #endif

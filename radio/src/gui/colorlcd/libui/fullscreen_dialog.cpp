@@ -168,29 +168,6 @@ void raiseAlert(const char* title, const char* msg, const char* action,
   LED_ERROR_END();
 }
 
-// POPUP_CONFIRMATION
-bool confirmationDialog(const char* title, const char* msg, bool checkPwr,
-                        const std::function<bool(void)>& closeCondition)
-{
-  bool confirmed = false;
-  auto dialog = new FullScreenDialog(WARNING_TYPE_CONFIRM, title ? title : "",
-                                     msg ? msg : "", "",
-                                     [&confirmed]() { confirmed = true; });
-
-  MainWindow::instance()->blockUntilClose(checkPwr, [&]() {
-    if (dialog->deleted()) return true;
-    if (closeCondition && closeCondition()) {
-      confirmed = true;
-      dialog->closeWindow();
-    }
-    return confirmed;
-  });
-
-  return confirmed;
-}
-
-//-----------------------------------------------------------------------------
-
 // Non-blocking confirmation dialog backing uiConfirm(). Reuses the
 // WARNING_TYPE_CONFIRM FullScreenDialog (same look as confirmationDialog) but
 // returns immediately: the result is delivered through callbacks instead of a
