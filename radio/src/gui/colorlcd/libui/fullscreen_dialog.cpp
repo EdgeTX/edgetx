@@ -157,8 +157,8 @@ void FullScreenDialog::setMessage(const char* text)
 // Non-blocking alert: shows the WARNING_TYPE_ALERT dialog and returns
 // immediately. The dialog dismisses itself on any key/button (see
 // FullScreenDialog::alertCancel / the action button), and its close handler
-// clears the error LED. Replaces the old blockUntilClose() nested run loop so an
-// ALERT() raised from perMain() or an event handler no longer re-enters run().
+// clears the error LED. Because it returns immediately, an ALERT() raised from
+// perMain() or an event handler runs on a flat stack (it does not re-enter run()).
 void raiseAlert(const char* title, const char* msg, const char* action,
                 uint8_t sound)
 {
@@ -171,11 +171,11 @@ void raiseAlert(const char* title, const char* msg, const char* action,
 }
 
 // Non-blocking confirmation dialog backing uiConfirm(). Reuses the
-// WARNING_TYPE_CONFIRM FullScreenDialog (same look as confirmationDialog) but
-// returns immediately: the result is delivered through callbacks instead of a
-// nested run loop. Confirm runs via the base confirmHandler; any other dismissal
-// (Cancel button, RTN key, long-press) leaves !confirmed, so onCancel fires from
-// the destructor. autoResolve is polled each tick and auto-confirms when true.
+// WARNING_TYPE_CONFIRM FullScreenDialog (same look as confirmationDialog) and
+// returns immediately: the result is delivered through callbacks. Confirm runs
+// via the base confirmHandler; any other dismissal (Cancel button, RTN key,
+// long-press) leaves !confirmed, so onCancel fires from the destructor.
+// autoResolve is polled each tick and auto-confirms when true.
 class AsyncConfirmDialog : public FullScreenDialog
 {
  public:

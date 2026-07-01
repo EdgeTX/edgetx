@@ -112,7 +112,7 @@ static bool trainerStillConnected()
 
 // The confirmation prompt still outstanding, evaluated live each tick so a
 // connection that goes away on its own (USB unplugged, telemetry lost) advances
-// the sequence without any user action (replaces the old closeCondition poll).
+// the sequence without any user action.
 static PowerOffPrompt computePrompt()
 {
   if (usbStillConnected() && !s_usbConfirmed) return PWR_PROMPT_USB;
@@ -227,7 +227,7 @@ uint32_t pwrCheck()
   if (s_state == PWR_ST_ON) {
     if (pwr_press_time == 0) {
       // First tick of a fresh press: arm the timer and announce "still powered".
-      // Stay on the main view for this tick (no animation yet), like the old code.
+      // Stay on the main view for this tick (no animation yet).
       pwr_press_time = get_tmr10ms();
       if (s_message && !g_eeGeneral.disableRssiPoweroffAlarm)
         audioEvent(AU_MODEL_STILL_POWERED);

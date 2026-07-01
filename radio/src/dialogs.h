@@ -23,15 +23,13 @@
 
 #include <functional>
 
-// GUI-agnostic alert/confirmation dialog facade.
-//
-// Extracted from edgetx.h to keep that header from accumulating unrelated
-// declarations. Each GUI provides the backend:
+// GUI-agnostic alert/confirmation dialog facade. Kept in its own header so
+// edgetx.h stays free of GUI-specific declarations. Each GUI provides the
+// backend:
 //   COLORLCD -> gui/colorlcd/libui/popups.h + fullscreen_dialog
 //   B&W      -> gui/<res>/popups.h -> gui/common/stdlcd/popups_common.h
 //
-// The STR_* message strings are expected to be visible at the point of
-// inclusion (as they were when this block lived inline in edgetx.h).
+// The STR_* message strings must be visible at the point of inclusion.
 
 void alert(const char* title, const char* msg, uint8_t sound);
 
@@ -66,8 +64,7 @@ inline void ALERT(const char* title, const char* msg, uint8_t sound)
 // onConfirm() runs when the user confirms, onCancel() when the dialog is
 // dismissed any other way. If autoResolve is set it is polled each tick and,
 // when it returns true, the dialog auto-confirms (used for conditions that
-// clear themselves, e.g. "model still powered" once telemetry stops). Replaces
-// the blocking confirmationDialog()/blockUntilClose() pattern at call sites.
+// clear themselves, e.g. "model still powered" once telemetry stops).
 void uiConfirm(const char* title, const char* msg,
                std::function<void()> onConfirm,
                std::function<void()> onCancel = nullptr,

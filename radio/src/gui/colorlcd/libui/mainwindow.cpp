@@ -140,7 +140,3 @@ bool MainWindow::setBackgroundImage(std::string& fileName)
 
   return false;
 }
-
-// The boot blockers that used to call MainWindow::blockUntilClose() now use the
-// boot-scoped bootBlockUntilClose() free function (see startup_shutdown.h). No
-// runtime code nests the run loop anymore, so the method is gone.

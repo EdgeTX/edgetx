@@ -298,9 +298,9 @@ if(g_model.rssiSource) {
 #if defined(GUI)
   // Runtime model switch (alarms): the mixer was already running, so pulses were
   // stopped in preModelLoad. Hand the post-load warning checks to the polled,
-  // core-owned state machine (driven once per perMain() by both GUIs) instead of
-  // a blocking UI loop. Pulses stay stopped (RX holds failsafe) until the machine
-  // reaches its terminal state, which then runs postModelLoadFinish().
+  // core-owned state machine (driven once per perMain() by both GUIs). Pulses
+  // stay stopped (RX holds failsafe) until the machine reaches its terminal
+  // state, which then runs postModelLoadFinish().
   // Boot loads pass alarms=false (boot arms the machine itself in edgeTxInit).
   if (alarms) {
     warningChecksStart();

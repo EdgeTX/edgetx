@@ -299,7 +299,7 @@ void warningChecksRun()
         if (!s_entered) {
           s_entered = true;
           // Don't check the throttle stick if the radio is not calibrated; the
-          // stick-mode change is exempt (its old direct call never gated on it).
+          // stick-mode change is exempt (it always runs the throttle check).
           s_warnActive = (s_ctx == WCC_STICK_MODE ||
                           g_eeGeneral.chkSum == evalChkSum()) &&
                          isThrottleWarningAlertNeeded();
@@ -379,12 +379,11 @@ void warningChecksRun()
 #endif
 
       case WCS_COMPLETE:
-        // All checks cleared. Mirror the old blocking order: settle into the
-        // silence period, announce the model, then run the context-specific
-        // terminal action (restart pulses/mixer and/or the model-load tail).
-        // The silence period is started before PLAY_MODEL_NAME() and the tail to
-        // match the pre-refactor sequence (checkAll() ended with
-        // START_SILENCE_PERIOD(), then the caller did PLAY_MODEL_NAME() + restart).
+        // All checks cleared. Settle into the silence period, announce the
+        // model, then run the context-specific terminal action (restart
+        // pulses/mixer and/or the model-load tail). The silence period must be
+        // started before PLAY_MODEL_NAME() and the terminal action so the model
+        // announcement and any startup audio aren't clipped.
         if (s_ctx != WCC_STICK_MODE) START_SILENCE_PERIOD();
         if (s_ctx == WCC_MODEL_SWITCH || s_ctx == WCC_BOOT) PLAY_MODEL_NAME();
         switch (s_ctx) {

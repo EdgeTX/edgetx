@@ -385,8 +385,8 @@ class ModelsPageBody : public Window
         // Switching away from a still-powered model: ask first. Non-blocking,
         // so the switch runs from the confirm callback and cancel just aborts.
         // The autoResolve predicate auto-confirms once telemetry stops (model
-        // powered off) -- TELEMETRY_STREAMING() has its own hysteresis, so a
-        // plain per-tick poll replaces the old in-predicate busy-wait.
+        // powered off); TELEMETRY_STREAMING() has its own hysteresis, so the
+        // plain per-tick poll is enough.
         uiConfirm(
             STR_MODEL_STILL_POWERED, nullptr,
             [=]() { doSelectModel(model); }, nullptr,

@@ -36,9 +36,9 @@ void runFatalErrorScreen(const char* message);
 // exists, so there is no main loop to poll them and they must block here.
 //
 // Do NOT call this from inside the main run loop or an event handler: it pumps
-// run(), so a re-entrant call would nest the run loop -- exactly the footgun that
-// MainWindow::blockUntilClose() used to be (now removed). isError forces the
-// backlight on and first waits for the power button to be released.
+// run(), so a re-entrant call would nest the run loop. It is safe only during
+// boot, before perMain() exists. isError forces the backlight on and first
+// waits for the power button to be released.
 void bootBlockUntilClose(const std::function<bool(void)>& closeCondition,
                          bool isError = false);
 

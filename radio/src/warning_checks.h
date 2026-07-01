@@ -63,8 +63,8 @@ enum AntennaPrompt : uint8_t {
 
 // What armed the machine. The set of checks and the terminal action both depend
 // on this, so every warning entry point (model switch, boot, flight reset, the
-// radio-setup stick-mode change) routes through the one machine instead of its
-// own blocking loop.
+// radio-setup stick-mode change) routes through the one machine, selecting its
+// behaviour via this context.
 enum WarningCheckContext : uint8_t {
   WCC_MODEL_SWITCH,   // full sequence; terminal: postModelLoadFinish() (restart pulses + model init)
   WCC_BOOT,           // full sequence; terminal: pulsesStart() (postModelLoadFinish already ran at load)
