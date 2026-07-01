@@ -154,6 +154,11 @@ void FullScreenDialog::setMessage(const char* text)
 
 //-----------------------------------------------------------------------------
 
+// Non-blocking alert: shows the WARNING_TYPE_ALERT dialog and returns
+// immediately. The dialog dismisses itself on any key/button (see
+// FullScreenDialog::alertCancel / the action button), and its close handler
+// clears the error LED. Replaces the old blockUntilClose() nested run loop so an
+// ALERT() raised from perMain() or an event handler no longer re-enters run().
 void raiseAlert(const char* title, const char* msg, const char* action,
                 uint8_t sound)
 {
@@ -162,10 +167,7 @@ void raiseAlert(const char* title, const char* msg, const char* action,
   LED_ERROR_BEGIN();
   auto dialog = new FullScreenDialog(WARNING_TYPE_ALERT, title ? title : "",
                                      msg ? msg : "", action ? action : "");
-  MainWindow::instance()->blockUntilClose(true, [=]() {
-    return dialog->deleted();
-  });
-  LED_ERROR_END();
+  dialog->setCloseHandler([]() { LED_ERROR_END(); });
 }
 
 // Non-blocking confirmation dialog backing uiConfirm(). Reuses the
