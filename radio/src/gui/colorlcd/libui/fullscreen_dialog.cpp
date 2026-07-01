@@ -167,7 +167,7 @@ void raiseAlert(const char* title, const char* msg, const char* action,
   LED_ERROR_BEGIN();
   auto dialog = new FullScreenDialog(WARNING_TYPE_ALERT, title ? title : "",
                                      msg ? msg : "", action ? action : "");
-  dialog->setCloseHandler([]() { LED_ERROR_END(); });
+  dialog->onClosing([]() { LED_ERROR_END(); });
 }
 
 // Non-blocking confirmation dialog backing uiConfirm(). Reuses the

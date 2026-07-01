@@ -166,6 +166,34 @@ class UsbSDConnected : public Window
 };
 
 static UsbSDConnected* usbConnectedWindow = nullptr;
+
+// Set while the radio is left suspended after the SD card was pulled during a USB
+// mass-storage session: we cannot resume without a card, so we show a fatal-error
+// screen and wait for the card to come back. Polled flat from perMain()
+// (usbSDRemovedPoll) instead of a nested blockUntilClose() run loop.
+static Window* sdRemovedWindow = nullptr;
+
+// Poll the "SD removed during USB" wait. Returns true while still waiting (perMain
+// renders the error screen and skips the rest of the tick); false otherwise. Once
+// the card is back, resumes the radio and clears the pending USB mode. Power-off
+// during the wait is handled by the normal task-loop pwrCheck(), as before.
+static bool usbSDRemovedPoll()
+{
+  if (!sdRemovedWindow) return false;
+
+  backlightEnable(BACKLIGHT_LEVEL_MAX);
+
+  if (SD_CARD_PRESENT()) {
+    sdRemovedWindow->closeWindow();
+    sdRemovedWindow = nullptr;
+    edgeTxResume();
+    setSelectedUsbMode(USB_UNSELECTED_MODE);
+    return false;
+  }
+
+  MainWindow::instance()->run();
+  return true;
+}
 #endif
 
 #if defined(STM32) && !defined(SIMU)
@@ -240,14 +268,14 @@ void handleUsbConnection()
 #if defined(COLORLCD)
       usbConnectedWindow->closeWindow();
       usbConnectedWindow = nullptr;
-      // In case the SD card is removed during the session
+      // In case the SD card was removed during the session: can't resume without
+      // it. Show the error and leave the radio suspended; usbSDRemovedPoll()
+      // (driven flat from perMain) resumes and clears the USB mode once the card
+      // is back, so we return early here instead of blocking.
       if (!SD_CARD_PRESENT()) {
-        // Blocks until shutdown or SD card inserted
-        auto w = drawFatalErrorScreen(STR_NO_SDCARD);
-        MainWindow::instance()->blockUntilClose(true, []() {
-          return SD_CARD_PRESENT();
-        }, true);
-        w->closeWindow();
+        sdRemovedWindow = drawFatalErrorScreen(STR_NO_SDCARD);
+        backlightEnable(BACKLIGHT_LEVEL_MAX);
+        return;
       }
       edgeTxResume();
 #else
@@ -598,6 +626,12 @@ void perMain()
   }
 
   handleUsbConnection();
+
+#if defined(COLORLCD)
+  // SD card was pulled during a USB mass-storage session: wait (flat) for it to
+  // come back before running the rest of perMain.
+  if (usbSDRemovedPoll()) return;
+#endif
 
 #if defined(SHARED_DSC_HEADPHONE_JACK)
   handleJackConnection();
