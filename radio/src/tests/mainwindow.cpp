@@ -18,15 +18,15 @@
 #if defined(COLORLCD)
 
 #include "mainwindow.h"
+#include "startup_shutdown.h"
 #include "view_main.h"
 #include "warning_checks.h"
 #include "warning_checks_view.h"
 
-// MainWindow::blockUntilClose() runs a nested UI loop, typically from inside
-// an event handler or checkEvents() call further up the stack. Windows closed
-// during that loop must not be destroyed until control returns to the
-// top-level loop, as callers poll e.g. dialog->deleted() in their close
-// condition, and outer stack frames may still reference the closed windows.
+// bootBlockUntilClose() runs a nested UI loop for the boot-time blockers
+// (keys stuck, splash, fatal error). Windows closed during that loop must not
+// be destroyed until control returns to the top-level loop, as callers poll
+// e.g. dialog->deleted() in their close condition.
 
 // Dialogs are always shown over the main view
 static void initMainView()
@@ -51,7 +51,7 @@ class SelfClosingWindow : public Window
   void checkEvents() override { closeWindow(); }
 };
 
-TEST(MainWindow, blockUntilCloseDefersWindowDestruction)
+TEST(MainWindow, bootBlockUntilCloseDefersWindowDestruction)
 {
   initMainView();
 
@@ -59,7 +59,7 @@ TEST(MainWindow, blockUntilCloseDefersWindowDestruction)
   auto w = new SelfClosingWindow();
 
   bool destroyedWhileBlocked = false;
-  MainWindow::instance()->blockUntilClose(false, [&]() {
+  bootBlockUntilClose([&]() {
     // Must not dereference 'w' if it has already been destroyed
     if (selfClosingDestroyed) {
       destroyedWhileBlocked = true;

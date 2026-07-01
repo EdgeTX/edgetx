@@ -23,10 +23,24 @@
 
 #include <stdint.h>
 
+#include <functional>
+
 class Window;
 
 Window* drawFatalErrorScreen(const char* message);
 void runFatalErrorScreen(const char* message);
+
+// Boot-time modal loop: pumps the UI (MainWindow::run) and the power button until
+// closeCondition() returns true. Used only by the boot blockers (keys-stuck,
+// splash, fatal error), which run sequentially in edgeTxInit() before perMain()
+// exists, so there is no main loop to poll them and they must block here.
+//
+// Do NOT call this from inside the main run loop or an event handler: it pumps
+// run(), so a re-entrant call would nest the run loop -- exactly the footgun that
+// MainWindow::blockUntilClose() used to be (now removed). isError forces the
+// backlight on and first waits for the power button to be released.
+void bootBlockUntilClose(const std::function<bool(void)>& closeCondition,
+                         bool isError = false);
 
 // Screen templates
 void drawSleepBitmap();

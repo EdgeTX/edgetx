@@ -39,6 +39,7 @@
 #include "libui/fullscreen_dialog.h"
 #include "libui/mainwindow.h"
 #include "libui/popups.h"
+#include "startup_shutdown.h"
 #endif
 
 #include <cstdio>
@@ -168,7 +169,7 @@ void checkBootSpecificWarnings()
     }
 
     dlg->setMessage(strKeys.c_str());
-    MainWindow::instance()->blockUntilClose(true, [=]() {
+    bootBlockUntilClose([=]() {
       if (dlg->deleted()) return true;
       if ((tgtime < get_tmr10ms()) || !keyDown()) {
         dlg->closeWindow();
