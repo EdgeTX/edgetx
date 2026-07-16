@@ -147,32 +147,6 @@ void memswap(void * a, void * b, uint8_t size);
 #include "pulses/pulses.h"
 #include "pulses/modules_helpers.h"
 
-#define MASK_CFN_TYPE  uint64_t  // current max = 64 customizable switches
-#define MASK_FUNC_TYPE uint32_t  // current max = 32 functions
-
-struct CustomFunctionsContext {
-  MASK_FUNC_TYPE activeFunctions;
-  MASK_FUNC_TYPE activeUIFunctions;
-  MASK_CFN_TYPE  activeSwitches;
-  MASK_CFN_TYPE  activeUISwitches;
-  tmr10ms_t lastFunctionTime[MAX_SPECIAL_FUNCTIONS];
-
-  inline bool isFunctionActive(uint8_t func)
-  {
-    return (activeFunctions | activeUIFunctions) & ((MASK_FUNC_TYPE)1 << func);
-  }
-
-  inline bool isFunctionSwitchActive(uint8_t functionIdx)
-  {
-    return (activeSwitches | activeUISwitches) & ((MASK_CFN_TYPE)1 << functionIdx);
-  }
-
-  void reset()
-  {
-    memclear(this, sizeof(*this));
-  }
-};
-
 #include "strhelpers.h"
 #if defined(COLORLCD)
 #include "gui_common.h"
@@ -420,7 +394,6 @@ LogicalSwitchData * lswAddress(uint8_t idx);
 USBJoystickChData * usbJChAddress(uint8_t idx);
 
 void applyDefaultTemplate();
-void instantTrim();
 void evalTrims();
 void copyTrimsToOffset(uint8_t ch);
 void copySticksToOffset(uint8_t ch);
@@ -437,44 +410,10 @@ inline bool isMixActive(uint8_t mix)
   return mixState[mix].activeMix;
 }
 
-enum FunctionsActive {
-  FUNCTION_TRAINER_STICK1,
-  FUNCTION_TRAINER_CHANNELS = FUNCTION_TRAINER_STICK1 + MAX_STICKS,
-  FUNCTION_VARIO,
-  FUNCTION_LOGS,
-  FUNCTION_BACKGND_MUSIC,
-  FUNCTION_BACKGND_MUSIC_PAUSE,
-  FUNCTION_BACKLIGHT,
-  FUNCTION_RACING_MODE,
-  FUNCTION_DISABLE_TOUCH,
-  FUNCTION_DISABLE_AUDIO_AMP,
-  FUNCTION_VOLUME,
-  FUNCTION_DISABLE_KEYS,
-};
-
 #define VARIO_FREQUENCY_ZERO   700/*Hz*/
 #define VARIO_FREQUENCY_RANGE  1000/*Hz*/
 #define VARIO_REPEAT_ZERO      500/*ms*/
 #define VARIO_REPEAT_MAX       80/*ms*/
-
-extern CustomFunctionsContext modelFunctionsContext;
-extern CustomFunctionsContext globalFunctionsContext;
-inline bool isFunctionActive(uint8_t func)
-{
-  return globalFunctionsContext.isFunctionActive(func) || modelFunctionsContext.isFunctionActive(func);
-}
-void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext);
-void evalUISpecialFunctions(bool runActions);
-void suspendUISpecialFunctions(bool suspend);
-inline void customFunctionsReset()
-{
-  globalFunctionsContext.reset();
-  modelFunctionsContext.reset();
-}
-
-const char* funcGetLabel(uint8_t func);
-uint8_t getFuncSortIdx(uint8_t func);
-extern Functions cfn_sorted[];
 
 #include "telemetry/telemetry.h"
 #include "crc.h"
@@ -884,6 +823,3 @@ extern bool modelTelemetryEnabled();
 
 int pwrDelayFromYaml(int delay);
 int pwrDelayToYaml(int delay);
-
-void calcBacklightValue(int16_t source);
-void calcVolumeValue(int16_t source);

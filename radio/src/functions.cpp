@@ -27,6 +27,7 @@
 #include "drivers/CI1302_voice_integration.h"
 #endif
 
+#include "hal/adc_driver.h"
 #include "hal/audio_driver.h"
 #include "os/time.h"
 
@@ -40,6 +41,10 @@ void switchToVideo() {};
 
 CustomFunctionsContext modelFunctionsContext = { 0 };
 CustomFunctionsContext globalFunctionsContext = { 0 };
+
+#if defined(OVERRIDE_CHANNEL_FUNCTION)
+safetych_t safetyCh[MAX_OUTPUT_CHANNELS];
+#endif
 
 #if defined(DEBUG)
 /*
@@ -55,6 +60,86 @@ void testFunc()
   // while (1);
 }
 #endif
+
+static void calcBacklightValue(int16_t source)
+{
+  getvalue_t raw = getValue(source);
+#if defined(COLORLCD)
+  requiredBacklightBright = BACKLIGHT_LEVEL_MAX - (g_eeGeneral.blOffBright +
+      ((1024 + raw) * ((BACKLIGHT_LEVEL_MAX - g_eeGeneral.backlightBright) - g_eeGeneral.blOffBright) / 2048));
+#elif OLED_SCREEN
+  requiredBacklightBright = (raw + 1024) * 254 / 2048;
+#else
+  requiredBacklightBright = (1024 - raw) * 100 / 2048;
+#endif
+}
+
+static void calcVolumeValue(int16_t source)
+{
+  // how much must a input value change to actually be considered for new volume setting
+  constexpr int32_t VOLUME_SOURCE_DEADZONE = 10;
+
+  int32_t shifted = 1024 + getValue(source);
+  int32_t v;
+  if (shifted < VOLUME_SOURCE_DEADZONE) {
+    v = 0;
+  } else {
+    v = 1 + ((shifted - VOLUME_SOURCE_DEADZONE) * (VOLUME_LEVEL_MAX - 1)) /
+            (2048 - VOLUME_SOURCE_DEADZONE);
+    if (v > VOLUME_LEVEL_MAX) v = VOLUME_LEVEL_MAX;
+  }
+  requiredSpeakerVolume = (int16_t)v;
+}
+
+void instantTrim()
+{
+  constexpr int16_t INSTANT_TRIM_MARGIN = 10; /* around 1% */
+
+  int16_t anas_0[MAX_INPUTS];
+  evalInputs(e_perout_mode_notrainer | e_perout_mode_nosticks);
+  memcpy(anas_0, anas, sizeof(anas_0));
+
+  evalInputs(e_perout_mode_notrainer);
+
+  auto controls = adcGetMaxInputs(ADC_INPUT_MAIN);
+  for (uint8_t st = 0; st < controls; st++) {
+    uint8_t stick = inputMappingConvertMode(st);
+    if (stick != inputMappingGetThrottle()) { // don't instant trim the throttle stick
+      bool addTrim = false;
+      int16_t delta = 0;
+      uint8_t trimFlightMode = getTrimFlightMode(mixerCurrentFlightMode, stick);
+      for (uint8_t i = 0; i < MAX_EXPOS; i++) {
+        ExpoData * expo = expoAddress(i);
+        if (!EXPO_VALID(expo))
+          break; // end of list
+        if (stick == expo->srcRaw - MIXSRC_FIRST_STICK) {
+          if (expo->trimSource < 0) {
+            // only default trims will be taken into account
+            continue;
+          }
+          auto newDelta = anas[expo->chn] - anas_0[expo->chn];
+          // trim is reversed along with the input, see getSourceTrimValue()
+          if (virtualInputsTrimsReversed[expo->chn]) newDelta = -newDelta;
+          if (addTrim && delta != newDelta) {
+            // avoid 2 different delta values
+            addTrim = false;
+            break;
+          }
+          addTrim = true;
+          delta = newDelta;
+        }
+      }
+      if (addTrim && abs(delta) >= INSTANT_TRIM_MARGIN) {
+        int16_t trim = limit<int16_t>(
+            TRIM_EXTENDED_MIN, (delta + trims[stick]) / 2, TRIM_EXTENDED_MAX);
+        setTrimValue(trimFlightMode, stick, trim);
+      }
+    }
+  }
+
+  storageDirty(EE_MODEL);
+  AUDIO_WARNING2();
+}
 
 PLAY_FUNCTION(playValue, mixsrc_t idx)
 {
@@ -128,7 +213,7 @@ PLAY_FUNCTION(playValue, mixsrc_t idx)
   }
 }
 
-void playCustomFunctionFile(const CustomFunctionData * sd, uint8_t id)
+static void playCustomFunctionFile(const CustomFunctionData * sd, uint8_t id)
 {
   if (sd->play.name[0] != '\0') {
     char filename[sizeof(SOUNDS_PATH) + LEN_FUNCTION_NAME + sizeof(SOUNDS_EXT)] = SOUNDS_PATH "/";
@@ -140,7 +225,7 @@ void playCustomFunctionFile(const CustomFunctionData * sd, uint8_t id)
   }
 }
 
-bool isRepeatDelayElapsed(const CustomFunctionData * functions, CustomFunctionsContext & functionsContext, uint8_t index)
+static bool isRepeatDelayElapsed(const CustomFunctionData * functions, CustomFunctionsContext & functionsContext, uint8_t index)
 {
   const CustomFunctionData * cfn = &functions[index];
   tmr10ms_t tmr10ms = get_tmr10ms();
@@ -710,93 +795,62 @@ void evalUISpecialFunctions(bool runActions)
 const char* funcGetLabel(uint8_t func)
 {
   switch(func) {
-  case FUNC_OVERRIDE_CHANNEL:
-    return STR_SF_SAFETY;
-  case FUNC_TRAINER:
-    return STR_SF_TRAINER;
-  case FUNC_INSTANT_TRIM:
-    return STR_SF_INST_TRIM;
-  case FUNC_RESET:
-    return STR_SF_RESET;
-  case FUNC_SET_TIMER:
-    return STR_SF_SET_TIMER;
+  case FUNC_OVERRIDE_CHANNEL:     return STR_SF_SAFETY;
+  case FUNC_TRAINER:              return STR_SF_TRAINER;
+  case FUNC_INSTANT_TRIM:         return STR_SF_INST_TRIM;
+  case FUNC_RESET:                return STR_SF_RESET;
+  case FUNC_SET_TIMER:            return STR_SF_SET_TIMER;
 #if defined(GVARS)
-  case FUNC_ADJUST_GVAR:
-    return STR_ADJUST_GVAR;
+  case FUNC_ADJUST_GVAR:          return STR_ADJUST_GVAR;
 #endif
-  case FUNC_VOLUME:
-    return STR_SF_VOLUME;
-  case FUNC_SET_FAILSAFE:
-    return STR_SF_FAILSAFE;
-  case FUNC_RANGECHECK:
-    return STR_SF_RANGE_CHECK;
-  case FUNC_BIND:
-    return STR_SF_MOD_BIND;
+  case FUNC_VOLUME:               return STR_SF_VOLUME;
+  case FUNC_SET_FAILSAFE:         return STR_SF_FAILSAFE;
+  case FUNC_RANGECHECK:           return STR_SF_RANGE_CHECK;
+  case FUNC_BIND:                 return STR_SF_MOD_BIND;
 #if defined(AUDIO)
-  case FUNC_PLAY_SOUND:
-    return STR_SOUND;
+  case FUNC_PLAY_SOUND:           return STR_SOUND;
 #endif
-  case FUNC_PLAY_TRACK:
-    return STR_PLAY_TRACK;
-  case FUNC_PLAY_VALUE:
-    return STR_PLAY_VALUE;
+  case FUNC_PLAY_TRACK:           return STR_PLAY_TRACK;
+  case FUNC_PLAY_VALUE:           return STR_PLAY_VALUE;
 #if defined(LUA)
-  case FUNC_PLAY_SCRIPT:
-    return STR_SF_PLAY_SCRIPT;
+  case FUNC_PLAY_SCRIPT:          return STR_SF_PLAY_SCRIPT;
 #endif
-  case FUNC_BACKGND_MUSIC:
-    return STR_SF_BG_MUSIC;
-  case FUNC_BACKGND_MUSIC_PAUSE:
-    return STR_SF_BG_MUSIC_PAUSE;
+  case FUNC_BACKGND_MUSIC:        return STR_SF_BG_MUSIC;
+  case FUNC_BACKGND_MUSIC_PAUSE:  return STR_SF_BG_MUSIC_PAUSE;
 #if defined(VARIO)
-  case FUNC_VARIO:
-    return STR_SF_VARIO;
+  case FUNC_VARIO:                return STR_SF_VARIO;
 #endif
 #if defined(HAPTIC)
-  case FUNC_HAPTIC:
-    return STR_SF_HAPTIC;
+  case FUNC_HAPTIC:               return STR_SF_HAPTIC;
 #endif
-  case FUNC_LOGS:
-    return STR_SF_LOGS;
-  case FUNC_BACKLIGHT:
-#if OLED_SCREEN
-    return STR_BRIGHTNESS;
+  case FUNC_LOGS:                 return STR_SF_LOGS;
+#if defined(OLED_SCREEN)
+  case FUNC_BACKLIGHT:            return STR_BRIGHTNESS;
 #else
-    return STR_SF_BACKLIGHT;
+  case FUNC_BACKLIGHT:            return STR_SF_BACKLIGHT;
 #endif
-  case FUNC_SCREENSHOT:
-    return STR_SF_SCREENSHOT;
-  case FUNC_RACING_MODE:
-    return STR_SF_RACING_MODE;
+  case FUNC_SCREENSHOT:           return STR_SF_SCREENSHOT;
+  case FUNC_RACING_MODE:          return STR_SF_RACING_MODE;
 #if defined(COLORLCD)
-  case FUNC_DISABLE_TOUCH:
-    return STR_SF_DISABLE_TOUCH;
+  case FUNC_DISABLE_TOUCH:        return STR_SF_DISABLE_TOUCH;
 #endif
 #if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
-  case FUNC_DISABLE_KEYS:
-    return STR_SF_DISABLE_KEYS;
+  case FUNC_DISABLE_KEYS:         return STR_SF_DISABLE_KEYS;
 #endif
-  case FUNC_SET_SCREEN:
-    return STR_SF_SET_SCREEN;
-#if defined(AUDIO_MUTE_GPIO)
-  case FUNC_DISABLE_AUDIO_AMP:
-    return STR_SF_DISABLE_AUDIO_AMP;
+  case FUNC_SET_SCREEN:           return STR_SF_SET_SCREEN;
+#if defined(AUDIO_MUTE_GPIO)  
+  case FUNC_DISABLE_AUDIO_AMP:    return STR_SF_DISABLE_AUDIO_AMP;
 #endif
-  case FUNC_RGB_LED:
-    return STR_SF_RGBLEDS;
+  case FUNC_RGB_LED:              return STR_SF_RGBLEDS;
 #if defined(VIDEO_SWITCH)
-  case FUNC_LCD_TO_VIDEO:
-    return STR_SF_LCD_TO_VIDEO;
+  case FUNC_LCD_TO_VIDEO:         return STR_SF_LCD_TO_VIDEO;
 #endif
 #if defined(FUNCTION_SWITCHES)
-  case FUNC_PUSH_CUST_SWITCH:
-    return STR_SF_PUSH_CUST_SWITCH;
+  case FUNC_PUSH_CUST_SWITCH:     return STR_SF_PUSH_CUST_SWITCH;
 #endif
 #if defined(DEBUG)
-  case FUNC_TEST:
-    return STR_SF_TEST;
+  case FUNC_TEST:                 return STR_SF_TEST;
 #endif
-  default:
-    return STR_EMPTY;
+  default:                        return STR_EMPTY;
   }
 }
