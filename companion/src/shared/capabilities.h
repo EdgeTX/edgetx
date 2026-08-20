@@ -1,0 +1,200 @@
+/*
+ * Copyright (C) EdgeTX
+ *
+ * Based on code named
+ *   opentx - https://github.com/opentx/opentx
+ *   th9x - http://code.google.com/p/th9x
+ *   er9x - http://code.google.com/p/er9x
+ *   gruvin9x - http://code.google.com/p/gruvin9x
+ *
+ * License GPLv2: http://www.gnu.org/licenses/gpl-2.0.html
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 as
+ * published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
+
+#pragma once
+
+// these are shared by Firmware and Boards
+// this allows Firmware::getCapability to call Boards::getCapability
+// Note: Firmware::getCapability falls thru to Boards::getCapability
+// Caution: need to watch out for cyclic references triggering an infinite loop
+// TODO add infinite loop test and exit
+
+// Note: keep grouped by return value type to simplify debug dump of all values
+
+enum Capability {
+  // return bool and int
+  Air,
+  Aux2SerialAvailable,
+  AuxSerialAvailable,
+  BacklightBright,
+  BacklightDelay,
+  BacklightLevelMin,
+  BacklightMode,
+  BacklightOffBright,
+  BluetoothAuxPort,
+  BluetoothBuiltin,
+  BluetoothEnabled,
+  BluetoothOptional,
+  ChannelsName,
+  ContrastDefault,
+  DangerousFunctions,
+  DefaultInternalModule,
+  EepromSize,
+  ExtendedTrimsRange,
+  ExternalModuleSize, // TODO remove in modules refactor
+  FlashSize,
+  FlexInputs,
+  FlexSwitches,
+  FlightModes,
+  FlightModesName,
+  FunctionSwitchColors,
+  FunctionSwitches,
+  FunctionSwitchGroups,
+  GlobalFunctions,
+  Gvars,
+  GvarsName,
+  GyroAxes,
+  Gyros,
+  HasAudioMuteGPIO,
+  HasAux2SerialMode,
+  HasAux2SerialPower,
+  HasAuxSerialMode,
+  HasAuxSerialPower,
+  HasBacklightColor,
+  HasBacklightKeys,
+  HasBlingLEDS,
+  HasChargeWhileOn,
+  HasColorLcd,
+  HasCPUF4,
+  HasCPUH5,
+  HasCPUH7,
+  HasExpoNames,
+  HasExternalAntenna,
+  HasExternalModuleSupport,
+  HasFailsafe,
+  HasFlySkyGimbals,
+  HasHaptic,
+  HasHardwareAntennaSwitch,
+  HasHats,
+  HasIMU,
+  HasInternalGPS,
+  HasInternalModuleSupport,
+  HasIntModuleCRSF,
+  HasIntModuleELRS,
+  HasIntModuleFlySky,
+  HasIntModuleMulti,
+  HasKeyLockCombo,
+  HasLCDtoVideo,
+  HasMixerNames,
+  HasModelImage,
+  HasModelLabels,
+  HasModelsList,
+  HasModuleR9MFlex,
+  HasModuleR9MMini,
+  HasPowerOnDelay,
+  HasRTC,
+  HasSDCard,
+  HasSportConnector,
+  HasStatusLedPwm,
+  HasStickDeadZone,
+  HasSwitchableJack,
+  HasTopLcd,
+  HasTrainerEnabled,
+  HasTrainerJackCrossover,
+  HasTrainerModuleCPPM,
+  HasTrainerModuleSBUS,
+  HasVario,
+  HasVarioSink,
+  HasVBat,
+  HasVCPSerialMode,
+  HasVoiceControl,
+  Heli,
+  Inputs,
+  InputsLength,
+  InputSwitches,
+  InternalGPSAvailable,
+  IsLandscape,
+  IsNarrowLayout,
+  IsPortrait,
+  IsWideLayout,
+  Keys,
+  KeyShortcuts,
+  LcdDepth,
+  LcdHeight,
+  LcdOLED,
+  LcdWidth,
+  LogicalSwitches,
+  LuaInputsPerScript,
+  LuaOutputsPerScript,
+  LuaScripts,
+  MavlinkTelemetry, // TODO remove as not used
+  MaxContrast,
+  MaxVolume,
+  MinContrast,
+  Mixes,
+  ModelImageKeepExtn,
+  ModelImageNameLen,
+  ModelName,
+  Models,
+  MultiposPots,
+  MultiposPotsPositions,
+  NumCurvePoints,
+  NumCurves,
+  NumFirstUsableModule,
+  NumFunctionSwitchesPositions,
+  NumModules,
+  NumTrims,
+  NumTrimSwitches,
+  OffsetWeight,
+  Outputs,
+  Pots,
+  PPMCenter,
+  PPMFrameLen,
+  PwrButtonPress,
+  QMFavourites,
+  RotaryEncoderNavigation,
+  SafetyChannelCustomFunction,
+  Sensors,
+  Sliders,
+  SlowRange,
+  SlowScale,
+  SpecialFunctions,
+  SportMaxBaudRate,
+  StandardSwitches,
+  StatusLedColors,
+  StickDeadZone,
+  Sticks,
+  Surface,
+  Switches,
+  SwitchesPositions,
+  TelemetryCustomScreens,
+  TelemetryCustomScreensBars,
+  TelemetryCustomScreensFieldsPerLine,
+  TelemetryCustomScreensLines,
+  Timers,
+  TimersName,
+  TopBarZones,
+  TrainerInputs,
+  TrimsRange,
+  VirtualInputs,
+  VoicesMaxLength,
+
+  // return text
+
+  FirstText,
+  BluetoothName = FirstText,
+  CPU,
+  CPUType,
+  Manufacturer,
+  ModelImageFilters,
+
+  Count,
+};
