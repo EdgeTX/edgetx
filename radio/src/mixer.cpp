@@ -814,16 +814,11 @@ static inline bitfield_channels_t upper_channels_mask(uint16_t ch)
 }
 
 uint8_t mixerCurrentFlightMode;
+uint8_t mixerActiveFlightMode;
 
 void evalFlightModeMixes(uint8_t mode, uint8_t tick10ms)
 {
   evalInputs(mode);
-
-  if (tick10ms) {
-    PERF_START(MIXER_LS);
-    evalLogicalSwitches(mode==e_perout_mode_normal);
-    PERF_STOP(MIXER_LS);
-  }
 
 #if defined(HELI)
   if (modelHeliEnabled()) {
@@ -1227,7 +1222,6 @@ static bool mixerPrimeStep()
 
   uint8_t fm = getFlightMode();
   if (fm != mixerCurrentFlightMode) {
-    logicalSwitchesCopyState(mixerCurrentFlightMode, fm);
     mixerCurrentFlightMode = fm;
   } else if (mixerPrimePass > 0) {
     return true;
@@ -1235,6 +1229,8 @@ static bool mixerPrimeStep()
   if (mixerPrimePass == MAX_PRIMING_PASSES) return true;
   mixerPrimePass++;
 
+  // the mixes read the live logical switch states, not those frozen for a fade
+  mixerActiveFlightMode = fm;
   evalFlightModeMixes(e_perout_mode_inactive_flight_mode, 0);
   for (uint8_t i = 0; i < MAX_OUTPUT_CHANNELS; i++)
     ex_chans[i] = chans[i] / 256;
@@ -1295,7 +1291,7 @@ bool evalMixes(uint8_t tick10ms)
         fp_act[lastFlightMode] = 0;
         fp_act[fm] = MAX_ACT;
       }
-      logicalSwitchesCopyState(lastFlightMode, fm); // push last logical switches state from old to new flight mode
+      lswFreezeState(lastFlightMode);
     }
     lastFlightMode = fm;
   }
@@ -1312,6 +1308,15 @@ bool evalMixes(uint8_t tick10ms)
     }
   }
 
+  mixerCurrentFlightMode = fm;
+  mixerActiveFlightMode = fm;
+
+  if (tick10ms) {
+    PERF_START(MIXER_LS);
+    evalLogicalSwitches();
+    PERF_STOP(MIXER_LS);
+  }
+
   // timed separately: a fade evaluates the mixes of every fading FM
   const bool fading = flightModesFade != 0;
 
@@ -1321,7 +1326,10 @@ bool evalMixes(uint8_t tick10ms)
     for (uint8_t p=0; p<MAX_FLIGHT_MODES; p++) {
       if (flightModesFade & (0x01 << p)) {
         mixerCurrentFlightMode = p;
-        evalFlightModeMixes(p==fm ? e_perout_mode_normal : e_perout_mode_inactive_flight_mode, p==fm ? tick10ms : 0);
+        if (p == fm)
+          evalFlightModeMixes(e_perout_mode_normal, tick10ms);
+        else
+          evalFlightModeMixes(e_perout_mode_inactive_flight_mode, 0);
         for (uint8_t i=0; i<MAX_OUTPUT_CHANNELS; i++)
           sum_chans512[i] += limit<int32_t>(-0x6fff, chans[i] >> 4, 0x6fff) * fp_act[p];
         weight += fp_act[p];
@@ -1330,7 +1338,6 @@ bool evalMixes(uint8_t tick10ms)
     mixerCurrentFlightMode = fm;
   }
   else {
-    mixerCurrentFlightMode = fm;
     evalFlightModeMixes(e_perout_mode_normal, tick10ms);
   }
 
