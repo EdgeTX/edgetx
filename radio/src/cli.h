@@ -26,18 +26,26 @@
 // CLI task function
 void cliStart();
 
-// Input injection commands (key, trim, touch, rotary) are debug-only
-#if defined(CLI) && defined(DEBUG) && !defined(BOOT)
+// Input injection commands (key, trim, switch, stick, touch, rotary) and
+// file access commands (lsl, fread, fwrite, rm, mkdir) are for debug and
+// benchmark (PERF_PROBES) builds only
+#if defined(CLI) && (defined(DEBUG) || defined(PERF_PROBES)) && !defined(BOOT)
 #define CLI_INPUT_INJECT
-// File access commands (lsl, fread, fwrite, rm, mkdir) are debug-only too
 #define CLI_FILE_ACCESS
 #endif
 
 #if defined(CLI_INPUT_INJECT)
+#include "hal/switch_driver.h"
+
 // Key mask held by the "key" CLI command, 0 when none
 uint32_t cliInjectedKeys();
 // Trim switch mask held by the "trim" CLI command, 0 when none
 uint32_t cliInjectedTrims();
+// Switch position held by the "switch" CLI command: false when none
+bool cliInjectedSwitch(uint8_t idx, SwitchHwPos* pos);
+// Value in [-1024..1024] held by the "stick" CLI command for the analog
+// input (ADC index): false when none
+bool cliInjectedAnalog(uint8_t idx, int16_t* value);
 #endif
 
 // Connect serial driver to CLI
