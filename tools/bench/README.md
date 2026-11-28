@@ -66,7 +66,7 @@ Scenarios:
 | scenario | what runs |
 |---|---|
 | `idle` | the inputs of the fixture's first flight mode, held |
-| `fm` | a flight mode change every `--fm-interval` s (2 s), cycling through the fixture's flight modes |
+| `fm` | a flight mode change every `--fm-interval` s (2 s), cycling through the fixture's flight modes, with the model's own fades (`--fade 0` for none) |
 | `fade` | like `fm`, with every flight mode fading in and out over `--fade` (default 10 = 1 s) |
 
 Before measuring, `fm` and `fade` step through the flight modes once and
