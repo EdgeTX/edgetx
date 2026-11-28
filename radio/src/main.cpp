@@ -570,6 +570,10 @@ __attribute__((weak)) void customUIActions() {}
 
 void perMain()
 {
+#if defined(CLI_INPUT_INJECT)
+  cliCheckModelRequest();
+#endif
+
   PERF_START(UI_PERIODIC);
 
   checkSpeakerVolume();
