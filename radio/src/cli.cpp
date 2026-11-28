@@ -1858,13 +1858,7 @@ void printAudioVars()
 }
 #endif
 
-#if defined(DEBUG)
-
 #include "hal/switch_driver.h"
-
-#if defined(DISK_CACHE)
-#include "disk_cache.h"
-#endif
 
 #if defined(CLI_INPUT_INJECT)
 static uint32_t injKeys, injKeysUntil;
@@ -2074,6 +2068,12 @@ static int cliTouch(const char ** argv)
 #endif
 
 #endif // CLI_INPUT_INJECT
+
+#if defined(DEBUG)
+
+#if defined(DISK_CACHE)
+#include "disk_cache.h"
+#endif
 
 int cliDisplay(const char ** argv)
 {
