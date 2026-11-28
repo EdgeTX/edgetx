@@ -1,0 +1,11 @@
+{
+  "_comment": "Per-radio renames of the X10 controls the fixtures use. 'usb' is matched against the USB serial port's product name; 'remap' maps a fixture control to the radio's. Map to plain switches: function switches (SW1..) read a per-model logical state that the CLI injection doesn't drive.",
+  "tx15": {
+    "usb": "TX15",
+    "remap": {
+      "SH": "SD",
+      "SL1": "P1",
+      "SL2": "P1"
+    }
+  }
+}
