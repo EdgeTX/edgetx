@@ -80,6 +80,7 @@ SCENARIOS = ("idle", "fm", "fade")
 
 PERF_LINE = re.compile(
     r"^(\S+)\s+(\d+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+(\d+):([\d,]+)$")
+PERF_COUNTER = re.compile(r"^(\S+)\s+(\d+)$")
 PERF_HEADER = re.compile(
     r"^perf: (\d+) MHz, ([\d.]+) s since reset, cpu load (\d+)%")
 
@@ -273,7 +274,7 @@ class Radio:
 
     def perf(self):
         out = self.cmd("perf", timeout=5)
-        res: dict = {"probes": {}}
+        res: dict = {"probes": {}, "counters": {}}
         for line in out:
             m = PERF_HEADER.match(line)
             if m:
@@ -294,6 +295,10 @@ class Radio:
                     "hist_first": int(m.group(6)),
                     "hist": [int(c) for c in m.group(7).split(",")],
                 }
+                continue
+            m = PERF_COUNTER.match(line)
+            if m:
+                res["counters"][m.group(1)] = int(m.group(2))
         if "mhz" not in res:
             raise CliError(f"perf: unexpected output {out[:3]}")
         return res
@@ -608,6 +613,15 @@ def merged(result):
     return out
 
 
+def merged_counters(result):
+    """Event counters summed over all runs."""
+    out = {}
+    for run in result["runs"]:
+        for name, n in run.get("counters", {}).items():
+            out[name] = out.get(name, 0) + n
+    return out
+
+
 def cmd_ports(args):
     for p in list_ports.comports():
         if p.vid == USB_VID and p.pid == USB_PID:
@@ -640,6 +654,12 @@ def cmd_compare(args):
         print(f"{name:18} {x['avg_us']:14.1f} {y['avg_us']:14.1f} "
               f"{pct(x['avg_us'], y['avg_us'])} {x['max_us']:14.1f} "
               f"{y['max_us']:14.1f} {pct(x['max_us'], y['max_us'])}")
+    ca, cb = merged_counters(a_res), merged_counters(b_res)
+    common = [n for n in ca if n in cb]
+    if common:
+        print(f"\n{'counter':18} {la:>14} {lb:>14}")
+        for name in common:
+            print(f"{name:18} {ca[name]:14d} {cb[name]:14d}")
 
 
 def compare_series(args):
