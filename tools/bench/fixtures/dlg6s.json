@@ -1,0 +1,47 @@
+{
+  "model": "../../../radio/src/tests/mixer_models/dlg6s.yml",
+  "description": "DLG 6S 2.2.0, by Mike Shellim: 46 mixes, 30 logical switches, 7 flight modes (Launch/Zoom not cycled)",
+  "source": "https://rc-soar.com/edgetx/setups/dlg6s/",
+  "inputs": {
+    "Thr": 100,
+    "SA": "mid",
+    "SF": "up",
+    "SH": "up"
+  },
+  "flight_modes": [
+    {
+      "name": "Cruise",
+      "fm": 0,
+      "inputs": {}
+    },
+    {
+      "name": "Speed",
+      "fm": 5,
+      "inputs": {
+        "SA": "up"
+      }
+    },
+    {
+      "name": "Thermal1",
+      "fm": 7,
+      "inputs": {
+        "SA": "down"
+      }
+    },
+    {
+      "name": "Thermal2",
+      "fm": 6,
+      "inputs": {
+        "SA": "down",
+        "SF": "down"
+      }
+    },
+    {
+      "name": "Landing",
+      "fm": 4,
+      "inputs": {
+        "Thr": -100
+      }
+    }
+  ]
+}
