@@ -47,6 +47,12 @@
 
 #include "cli.h"
 
+#if defined(CLI_INPUT_INJECT) && defined(COLORLCD)
+#include "storage/modelslist.h"
+// gui/colorlcd/model/model_select.cpp
+const char* modelSelectLoad(ModelCell* model, bool alarms);
+#endif
+
 #include <ctype.h>
 #include <malloc.h>
 #include <new>
@@ -1934,6 +1940,63 @@ static int cliTrim(const char ** argv)
   return -1;
 }
 
+// "model" request, run by the UI task (cliCheckModelRequest())
+enum { MODEL_REQ_IDLE, MODEL_REQ_PENDING, MODEL_REQ_DONE };
+static char modelReqFilename[LEN_MODEL_FILENAME + 1];
+static const char * modelReqError;
+static volatile uint8_t modelReqState = MODEL_REQ_IDLE;
+
+void cliCheckModelRequest()
+{
+  if (modelReqState != MODEL_REQ_PENDING) return;
+#if defined(COLORLCD)
+  ModelCell * model = modelCellManager.getModel(modelReqFilename);
+  if (!model) {
+    // uploaded after the models list was read
+    modelCellManager.load();
+    model = modelCellManager.getModel(modelReqFilename);
+  }
+  modelReqError = model ? modelSelectLoad(model, false) : "not found";
+#else
+  modelReqError = "not supported";
+#endif
+  modelReqState = MODEL_REQ_DONE;
+}
+
+// model <file>: loads /MODELS/<file> (model<digits>.yml) without the
+// startup checks, even if it is the current model (to reload it)
+static int cliModel(const char ** argv)
+{
+  if (!argv[1] || !argv[1][0]) {
+    // current model file
+    char name[LEN_MODEL_FILENAME + 1];
+    strAppend(name, g_eeGeneral.currModelFilename, LEN_MODEL_FILENAME);
+    cliSerialPrint("%s", name);
+    return 0;
+  }
+  if (strlen(argv[1]) > LEN_MODEL_FILENAME) {
+    cliSerialPrint("%s: usage: model [<model file>]", argv[0]);
+    return -1;
+  }
+  strcpy(modelReqFilename, argv[1]);
+  modelReqState = MODEL_REQ_PENDING;
+  for (int i = 0; i < 1000 && modelReqState == MODEL_REQ_PENDING; i++) {
+    sleep_ms(10);
+  }
+  if (modelReqState != MODEL_REQ_DONE) {
+    // let a late UI task finish it, but report the timeout
+    cliSerialPrint("ERR timeout");
+    return -1;
+  }
+  modelReqState = MODEL_REQ_IDLE;
+  if (modelReqError) {
+    cliSerialPrint("ERR %s", modelReqError);
+    return -1;
+  }
+  cliSerialPrint("OK");
+  return 0;
+}
+
 #if defined(COLORLCD) && (defined(ROTARY_ENCODER_NAVIGATION) || defined(USE_HATS_AS_KEYS))
 void lvglInjectRotary(int steps);
 
@@ -2344,6 +2407,7 @@ const CliCommand cliCommands[] = {
 #if defined(CLI_INPUT_INJECT)
   { "key", cliKey, "<key label> [<ms>]" },
   { "trim", cliTrim, "<label><+|-> [<ms>]" },
+  { "model", cliModel, "[<model file>]" },
 #if defined(COLORLCD) && (defined(ROTARY_ENCODER_NAVIGATION) || defined(USE_HATS_AS_KEYS))
   { "rotary", cliRotary, "<steps>" },
 #endif
