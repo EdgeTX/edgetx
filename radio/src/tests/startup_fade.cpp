@@ -64,11 +64,16 @@ static bool loadModelFile(const char* name)
   return true;
 }
 
-static void setThrottle(int percent)
+// returns false without a "Thr" stick (surface radios)
+static bool setThrottle(int percent)
 {
-  for (int i = 0; i < adcGetMaxInputs(ADC_INPUT_MAIN); i++)
-    if (!strcmp(getMainControlLabel(i), "Thr"))
+  for (int i = 0; i < adcGetMaxInputs(ADC_INPUT_MAIN); i++) {
+    if (!strcmp(getMainControlLabel(i), "Thr")) {
       anaSetFiltered(inputMappingConvertMode(i), percent * RESX / 100);
+      return true;
+    }
+  }
+  return false;
 }
 
 // A startup special function (SWSRC_ONE): sets Timer3 to 42 s. Timers only
@@ -146,33 +151,46 @@ static void coldStart(int sa)
   lastFlightMode = 255;
   g_tmr10ms = 100000;
   simuSetSwitch(0, sa);
-  setThrottle(100);  // crow off
+  if (!setThrottle(100)) GTEST_SKIP() << "no Thr stick";  // crow off
   ASSERT_TRUE(loadModelFile("esoarplus310.yml"));
   addStartupFunction();
 }
 
+// coldStart() skipping or failing only returns from coldStart()
+#define COLD_START(sa)                                                \
+  coldStart(sa);                                                      \
+  if (::testing::Test::IsSkipped() || ::testing::Test::HasFatalFailure()) \
+  return
+
+// Cruise is SA in the middle: not on radios with a 2-position SA (PL18)
+#define SKIP_WITHOUT_3POS_SA()                 \
+  if (g_model.getSwitchType(0) != SWITCH_3POS) \
+  GTEST_SKIP() << "SA is not a 3-position switch"
+
 TEST(StartupFade, bootInCruise)
 {
-  coldStart(0);  // SA mid
+  COLD_START(0);  // SA mid
+  SKIP_WITHOUT_3POS_SA();
   runAndCheck("boot in Cruise", 4);
 }
 
 TEST(StartupFade, bootInThermal)
 {
-  coldStart(1);  // SA down
+  COLD_START(1);  // SA down
   runAndCheck("boot in Thermal", 0);
 }
 
 TEST(StartupFade, bootInSpeed)
 {
-  coldStart(-1);  // SA up
+  COLD_START(-1);  // SA up
   runAndCheck("boot in Speed", 5);
 }
 
 TEST(StartupFade, modelChangeInCruise)
 {
   // another model ran before: its channels are left in ex_chans
-  coldStart(0);
+  COLD_START(0);
+  SKIP_WITHOUT_3POS_SA();
   ASSERT_TRUE(loadModelFile("f3f.yml"));
   setThrottle(-100);
   for (int k = 0; k < 100; k++) {
