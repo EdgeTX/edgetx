@@ -49,7 +49,6 @@ static bool loadModelFile(const char* name)
   std::string text = ss.str();
 
   memset(&g_model, 0, sizeof(g_model));
-  g_model.clearUserData();
   YamlTreeWalker tree;
   tree.reset(get_modeldata_nodes(), (uint8_t*)&g_model);
   YamlParser yp;
