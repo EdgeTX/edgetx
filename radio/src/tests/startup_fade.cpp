@@ -249,4 +249,40 @@ TEST(StartupFade, flightResetInCruise)
                             << movedCycles << " cycles:" << moved.str();
 }
 
+// One 3 ms mixer cycle at time ms, as the mixer task runs it
+static bool mixerCycle(int& ms)
+{
+  uint8_t tick10ms = (ms + 3) / 10 - ms / 10;
+  g_tmr10ms += tick10ms;
+  bool outputs = evalMixes(tick10ms);
+  if (outputs) {
+    s_mixer_first_run_done = true;  // doMixerPeriodicUpdates()
+    if ((ms + 3) / 100 != ms / 100) logicalSwitchesTimerTick();
+  }
+  ms += 3;
+  return outputs;
+}
+
+// The startup special functions (SWSRC_ONE) run again after a flight reset,
+// wherever the reset falls between two 10 ms ticks: SWSRC_ONE only lasts
+// until the first cycle with outputs, and special functions only run on a
+// 10 ms tick.
+TEST(StartupFade, flightResetRunsStartupFunctions)
+{
+  for (int shift = 0; shift < 4; shift++) {
+    COLD_START(1);  // Thermal: any SA
+    runAndCheck("boot in Thermal", 0);
+    int ms = 600;  // where runAndCheck() stopped
+    for (int k = 0; k < shift; k++) mixerCycle(ms);
+    int resetAt = ms % 10;
+
+    timersStates[2].val = 0;
+    flightReset(false);
+    for (int k = 0; k < 20; k++) mixerCycle(ms);
+    EXPECT_EQ(timersStates[2].val, 42)
+        << "flight reset " << resetAt
+        << " ms after a 10 ms tick: startup special function missed";
+  }
+}
+
 #endif
