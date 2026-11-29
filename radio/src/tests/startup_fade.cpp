@@ -63,16 +63,18 @@ static bool loadModelFile(const char* name)
   return true;
 }
 
-// returns false without a "Thr" stick (surface radios)
-static bool setThrottle(int percent)
+// -1 without a "Thr" stick (surface radios)
+static int throttleInput()
 {
-  for (int i = 0; i < adcGetMaxInputs(ADC_INPUT_MAIN); i++) {
-    if (!strcmp(getMainControlLabel(i), "Thr")) {
-      anaSetFiltered(inputMappingConvertMode(i), percent * RESX / 100);
-      return true;
-    }
-  }
-  return false;
+  for (int i = 0; i < adcGetMaxInputs(ADC_INPUT_MAIN); i++)
+    if (!strcmp(getMainControlLabel(i), "Thr"))
+      return inputMappingConvertMode(i);
+  return -1;
+}
+
+static void setThrottle(int percent)
+{
+  anaSetFiltered(throttleInput(), percent * RESX / 100);
 }
 
 // A startup special function (SWSRC_ONE): sets Timer3 to 42 s. Timers only
@@ -144,13 +146,15 @@ static void runAndCheck(const char* what, uint8_t expectedFm,
 
 static void coldStart(int sa)
 {
+  // before any reset: a skipped test leaves the radio settings alone
+  if (throttleInput() < 0) GTEST_SKIP() << "no Thr stick";
   SYSTEM_RESET();
   MODEL_RESET();
   MIXER_RESET();  // ex_chans all 0, as at boot
   lastFlightMode = 255;
   g_tmr10ms = 100000;
   simuSetSwitch(0, sa);
-  if (!setThrottle(100)) GTEST_SKIP() << "no Thr stick";  // crow off
+  setThrottle(100);  // crow off
   ASSERT_TRUE(loadModelFile("esoarplus310.yml"));
   addStartupFunction();
 }
