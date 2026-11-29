@@ -1415,3 +1415,5 @@
 #define TR_LONG_PRESS                   "Långt tryck"
 #define TR_OPEN_QUICK_MENU              "Öppna snabbmeny"
 #define TR_QUICK_MENU_FAVORITES         "Snabbmenyfavoriter"
+
+#define TR_HRS_TOOLS              "HRS Tools"
