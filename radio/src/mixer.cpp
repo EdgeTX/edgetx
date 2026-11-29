@@ -1256,12 +1256,14 @@ bool evalMixes(uint8_t tick10ms)
 #endif
 
   if (mixerPrimePending) {
-    // the 10ms ticks of the priming cycles go to the first real pass: the
-    // special functions it evaluates include the startup ones (SWSRC_ONE)
+    // the 10ms ticks of the priming cycles go to the first real pass
     mixerPrimeTicks = min<uint16_t>(255, mixerPrimeTicks + tick10ms);
     if (!mixerPrimeStep()) return false;
     mixerPrimePending = false;
-    tick10ms = mixerPrimeTicks;
+    // SWSRC_ONE (startup special functions) only lasts for this first real
+    // pass, and special functions only run on 10ms ticks: this pass counts
+    // as one, even when no 10ms tick elapsed since the flight reset
+    tick10ms = max<uint8_t>(1, mixerPrimeTicks);
     // the settled flight mode applies at once, without a fade
     flightModesFade = 0;
     memclear(fp_act, sizeof(fp_act));
