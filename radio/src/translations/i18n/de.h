@@ -1402,3 +1402,5 @@
 #define TR_LONG_PRESS                  "Langer Druck"
 #define TR_OPEN_QUICK_MENU             "Quick Menü öffnen"
 #define TR_QUICK_MENU_FAVORITES        "Quick Menü Favoriten"
+
+#define TR_HRS_TOOLS              "HRS Tools"

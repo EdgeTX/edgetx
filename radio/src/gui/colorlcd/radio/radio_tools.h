@@ -45,6 +45,13 @@ class RadioToolsPage : public PageGroupContent
   void build() override;
 
  protected:
-  void rebuild();
   uint8_t linesCount = 0;
+};
+
+struct BuiltinTool {
+  STR_TYP name;
+  std::function<bool()> available;
+  ToolExec run;
+
+  BuiltinTool(STR_TYP(name), std::function<bool()> available, ToolExec run);
 };
