@@ -55,6 +55,12 @@
   X(TIMER_10MS, "timer.10ms")         /* per10ms() */                    \
   X(TIMER_10MS_PERIOD, "timer.10ms.period")                              \
   X(TELEMETRY, "timer.telemetry")     /* telemetryWakeup() */            \
+  X(TELEMETRY_PERIOD, "timer.telemetry.period") /* 2 ms timer interval */ \
+  /* frame-triggered telemetry (CRSF): the serial interrupt defers the */ \
+  /* decoding to the timer task (priority 2) */                           \
+  X(TELEMETRY_FRAME_DELAY, "telemetry.frame_delay") /* IRQ to decoding */ \
+  X(TELEMETRY_FRAME, "telemetry.frame") /* one deferred decoding job */   \
+  X(TELEMETRY_VALUE, "telemetry.value") /* one sensor value stored */     \
   X(LOGS, "timer.logs")               /* logsWrite() */                  \
   X(SPACEMOUSE, "timer.spacemouse")                                      \
   X(HAPTIC, "haptic")                 /* per5ms() */                     \
@@ -78,7 +84,14 @@ typedef enum { PERF_PROBE_LIST(PERF_PROBE_ENUM) PERF_PROBE_COUNT } PerfProbe;
 // X(id, name): the name is what "perf" prints.
 #define PERF_COUNTER_LIST(X)                                               \
   /* audio buffers queued while playing (10 ms each) */                   \
-  X(AUDIO_BUFFERS, "audio.buffers")
+  X(AUDIO_BUFFERS, "audio.buffers")                                        \
+  /* telemetry bytes received from the modules */                          \
+  X(TELEMETRY_BYTES, "telemetry.bytes")                                    \
+  /* frame interrupts while the previous decoding job was still waiting: */ \
+  /* handled by that job (written from the serial interrupts) */           \
+  X(TELEMETRY_FRAME_MERGED, "telemetry.frame_merged")                      \
+  /* CRSF packets decoded, possibly several per job */                     \
+  X(TELEMETRY_CRSF_PACKETS, "telemetry.crsf_packets")
 
 #define PERF_COUNTER_ENUM(id, name) PERF_CNT_##id,
 typedef enum {
