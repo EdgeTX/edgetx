@@ -97,8 +97,8 @@ set(GUI_SRC
   radio/radio_tools.cpp
   radio/radio_trainer.cpp
   radio/radio_version.cpp
-  radio/radio_gps_tool.cpp
-  radio/radio_mic_recorder.cpp
+  radio/tools/radio_gps_tool.cpp
+  radio/tools/radio_mic_recorder.cpp
   )
 
 macro(add_gui_src src)
@@ -141,7 +141,7 @@ if(HELI)
 endif()
 
 if(MULTIMODULE)
-  add_gui_src(radio/radio_spectrum_analyser.cpp)
+  add_gui_src(radio/tools/radio_spectrum_analyser.cpp)
 endif()
 
 if(CROSSFIRE)
@@ -171,7 +171,7 @@ if(PXX2)
 endif()
 
 if(GHOST)
-  add_gui_src(radio/radio_ghost_module_config.cpp)
+  add_gui_src(radio/tools/radio_ghost_module_config.cpp)
 endif()
 
 if(BLUETOOTH)
