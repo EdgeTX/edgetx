@@ -17,7 +17,8 @@
 // selected through logical switches must start straight in the flight mode
 // its switches select: no detour through other modes, no fade, and outputs
 // that don't move in the first cycles. While the mixer primes, it produces
-// no outputs at all, and the startup special functions still run.
+// no outputs at all, and the startup special functions still run. A flight
+// reset in flight must not move any output either.
 //
 // E-Soar Plus 3.1: Landing (FM3, 0.3 s fades) is L27 = CH17 < 100%, CH17
 // follows the throttle stick (crow); Cruise (FM4) is L41, from SA. Before
@@ -205,6 +206,47 @@ TEST(StartupFade, modelChangeInCruise)
   ASSERT_TRUE(loadModelFile("esoarplus310.yml"));
   addStartupFunction();
   runAndCheck("model change in Cruise", 4);
+}
+
+TEST(StartupFade, flightResetInCruise)
+{
+  // flying in Cruise
+  COLD_START(0);
+  SKIP_WITHOUT_3POS_SA();
+  runAndCheck("boot in Cruise", 4);
+  int16_t steady[MAX_OUTPUT_CHANNELS];
+  memcpy(steady, channelOutputs, sizeof(steady));
+
+  // the logical switches restart false: before priming, the flight mode
+  // dropped to Thermal until their next evaluation, outputs included
+  flightReset(false);
+
+  // no stale tick here: the mixer task keeps its 10 ms rhythm
+  std::ostringstream moved;
+  int primingCycles = 0, movedCycles = 0;
+  for (int ms = 0; ms < 300; ms += 3) {
+    uint8_t tick10ms = (ms + 3) / 10 - ms / 10;
+    g_tmr10ms += tick10ms;
+    if (!evalMixes(tick10ms)) {
+      primingCycles++;
+      continue;
+    }
+    s_mixer_first_run_done = true;
+    if ((ms + 3) / 100 != ms / 100) logicalSwitchesTimerTick();
+
+    bool off = mixerCurrentFlightMode != 4;
+    for (int ch = 0; ch < MAX_OUTPUT_CHANNELS; ch++)
+      if (channelOutputs[ch] != steady[ch]) off = true;
+    if (off && movedCycles++ < 3) {
+      moved << " " << ms + 3 << "ms:FM" << (int)mixerCurrentFlightMode;
+      for (int ch = 0; ch < MAX_OUTPUT_CHANNELS; ch++)
+        if (channelOutputs[ch] != steady[ch])
+          moved << ",CH" << ch + 1 << "=" << channelOutputs[ch];
+    }
+  }
+  EXPECT_LE(primingCycles, 3);
+  EXPECT_EQ(movedCycles, 0) << "flight reset: outputs off Cruise in "
+                            << movedCycles << " cycles:" << moved.str();
 }
 
 #endif
