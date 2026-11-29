@@ -29,8 +29,12 @@
 
     PERF_MARK(MIXER_PERIOD);      // records the time since the last mark
 
-  Every probe must be recorded from a single context (one task or one
-  interrupt). Without PERF_PROBES, all macros compile to nothing.
+    PERF_COUNT(AUDIO_BUFFERS);    // counts an event (PERF_COUNTER_LIST)
+    PERF_ADD(AUDIO_BUFFERS, n);   // adds n
+
+  Every probe and counter must be recorded from a single context (one task
+  or one interrupt), or tolerate a rare lost update. Without PERF_PROBES,
+  all macros compile to nothing.
 */
 
 #include <stdint.h>
@@ -57,6 +61,8 @@
   X(AUDIO, "audio")                   /* one audio task cycle */         \
   X(AUDIO_PERIOD, "audio.period")                                        \
   X(AUDIO_CONSUME, "audio.consume")                                      \
+  /* how late a buffer came after the queued audio ran out: likely gap */ \
+  X(AUDIO_UNDERRUN, "audio.underrun")                                    \
   X(UI, "ui")                         /* perMain() */                    \
   X(UI_PERIODIC, "ui.periodic")       /* perMain() housekeeping */       \
   X(UI_GUI, "ui.gui")                 /* guiMain() */                    \
@@ -67,6 +73,18 @@
 #define PERF_PROBE_ENUM(id, name) PERF_##id,
 typedef enum { PERF_PROBE_LIST(PERF_PROBE_ENUM) PERF_PROBE_COUNT } PerfProbe;
 #undef PERF_PROBE_ENUM
+
+// Event counters, cleared with the probes.
+// X(id, name): the name is what "perf" prints.
+#define PERF_COUNTER_LIST(X)                                               \
+  /* audio buffers queued while playing (10 ms each) */                   \
+  X(AUDIO_BUFFERS, "audio.buffers")
+
+#define PERF_COUNTER_ENUM(id, name) PERF_CNT_##id,
+typedef enum {
+  PERF_COUNTER_LIST(PERF_COUNTER_ENUM) PERF_COUNTER_COUNT
+} PerfCounter;
+#undef PERF_COUNTER_ENUM
 
 #if defined(__cplusplus) && defined(PERF_PROBES) && !defined(SIMU) && \
     !defined(BOOT)
@@ -95,6 +113,9 @@ void perfReset();
 // recorded since the last reset.
 bool perfGetStats(PerfProbe probe, PerfStats& stats);
 const char* perfProbeName(PerfProbe probe);
+void perfAdd(PerfCounter counter, uint32_t n);
+uint32_t perfGetCount(PerfCounter counter);
+const char* perfCounterName(PerfCounter counter);
 uint32_t perfMsSinceReset();
 uint32_t perfCyclesPerUs();
 bool perfCounterRunning();
@@ -103,6 +124,8 @@ bool perfCounterRunning();
 #define PERF_STOP(p) perfRecord(PERF_##p, ticksNow() - _perf_t0_##p)
 #define PERF_STOP_AS(p, probe) perfRecord(probe, ticksNow() - _perf_t0_##p)
 #define PERF_MARK(p) perfMark(PERF_##p)
+#define PERF_COUNT(c) perfAdd(PERF_CNT_##c, 1)
+#define PERF_ADD(c, n) perfAdd(PERF_CNT_##c, n)
 
 #else
 
@@ -111,5 +134,7 @@ bool perfCounterRunning();
 #define PERF_STOP(p) (void)0
 #define PERF_STOP_AS(p, probe) (void)(probe)
 #define PERF_MARK(p) (void)0
+#define PERF_COUNT(c) (void)0
+#define PERF_ADD(c, n) (void)(n)
 
 #endif

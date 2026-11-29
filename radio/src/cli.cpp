@@ -1812,7 +1812,7 @@ static void perfPrintProbe(PerfProbe probe, uint32_t cpu)
   PerfStats s;
   if (!perfGetStats(probe, s)) return;
 
-  cliSerialPrintf("%-18s %8u", perfProbeName(probe), s.count);
+  cliSerialPrintf("%-22s %8u", perfProbeName(probe), s.count);
   perfPrintUs(s.min, cpu);
   perfPrintUs(s.sum / s.count, cpu);
   perfPrintUs(s.max, cpu);
@@ -1846,12 +1846,17 @@ static int cliPerf(const char ** argv)
   if (!perfCounterRunning()) {
     cliSerialPrint("perf: cycle counter stopped (debugger?), run 'perf reset'");
   }
-  cliSerialPrint("%-18s %8s %9s %9s %9s  %s", "probe", "count", "min us",
+  cliSerialPrint("%-22s %8s %9s %9s %9s  %s", "probe", "count", "min us",
                  "avg us", "max us", "hist");
   for (int p = 0; p < PERF_PROBE_COUNT; p++) {
     perfPrintProbe((PerfProbe)p, cpu);
   }
   cliSerialPrint("hist: <first bucket>:<counts>, bucket b = [2^(b-1), 2^b) us");
+  cliSerialPrint("%-22s %8s", "counter", "count");
+  for (int c = 0; c < PERF_COUNTER_COUNT; c++) {
+    cliSerialPrint("%-22s %8u", perfCounterName((PerfCounter)c),
+                   perfGetCount((PerfCounter)c));
+  }
   return 0;
 }
 #endif

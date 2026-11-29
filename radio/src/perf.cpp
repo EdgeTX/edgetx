@@ -25,7 +25,18 @@ static const char* const _perf_names[PERF_PROBE_COUNT] = {
     PERF_PROBE_LIST(PERF_PROBE_NAME)};
 #undef PERF_PROBE_NAME
 
+#define PERF_COUNTER_NAME(id, name) name,
+static const char* const _perf_counter_names[PERF_COUNTER_COUNT] = {
+    PERF_COUNTER_LIST(PERF_COUNTER_NAME)};
+#undef PERF_COUNTER_NAME
+
 static PerfStats _perf_stats[PERF_PROBE_COUNT];
+
+struct PerfCount {
+  uint32_t epoch;
+  uint32_t count;
+};
+static PerfCount _perf_counts[PERF_COUNTER_COUNT];
 
 // Stats whose epoch differs are stale: they are cleared by their own
 // writer on the next record, so a reset never races with a writer.
@@ -110,6 +121,29 @@ bool perfGetStats(PerfProbe probe, PerfStats& stats)
 const char* perfProbeName(PerfProbe probe)
 {
   return probe < PERF_PROBE_COUNT ? _perf_names[probe] : "?";
+}
+
+void perfAdd(PerfCounter counter, uint32_t n)
+{
+  PerfCount& c = _perf_counts[counter];
+  uint32_t epoch = _perf_epoch;
+  if (c.epoch != epoch) {
+    c.count = 0;
+    c.epoch = epoch;
+  }
+  c.count += n;
+}
+
+uint32_t perfGetCount(PerfCounter counter)
+{
+  if (counter >= PERF_COUNTER_COUNT) return 0;
+  PerfCount c = _perf_counts[counter];
+  return c.epoch == _perf_epoch ? c.count : 0;
+}
+
+const char* perfCounterName(PerfCounter counter)
+{
+  return counter < PERF_COUNTER_COUNT ? _perf_counter_names[counter] : "?";
 }
 
 uint32_t perfMsSinceReset() { return time_get_ms() - _perf_reset_ms; }
