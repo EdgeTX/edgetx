@@ -1200,12 +1200,52 @@ void evalFlightModeMixes(uint8_t mode, uint8_t tick10ms)
 
 
 #define MAX_ACT 0xffff
-uint8_t lastFlightMode = 255; // TODO reinit everything here when the model changes, no???
+uint8_t lastFlightMode = 255;
+
+// set by flightReset(): boot, model load, session reset
+static bool mixerPrimePending = true;
+static uint8_t mixerPrimePass;
+static uint8_t mixerPrimeTicks;
+
+void mixerPrimeNextRun()
+{
+  mixerPrimePass = 0;
+  mixerPrimeTicks = 0;
+  mixerPrimePending = true;
+}
+
+// After flightReset() the logical switches are all false, and those reading
+// channels see ex_chans from before: 0 at boot, the previous model's values
+// after a model load. Flight modes selected through them would go through
+// modes the model is not in, each change starting a fade (#5976). Settle the
+// flight mode first: one mixer pass per cycle, without output, followed by
+// the logical switches, until the flight mode no longer changes. A priming
+// cycle costs no more than a normal one. Returns true once settled.
+static bool mixerPrimeStep()
+{
+  constexpr uint8_t MAX_PRIMING_PASSES = 3;
+
+  uint8_t fm = getFlightMode();
+  if (fm != mixerCurrentFlightMode) {
+    logicalSwitchesCopyState(mixerCurrentFlightMode, fm);
+    mixerCurrentFlightMode = fm;
+  } else if (mixerPrimePass > 0) {
+    return true;
+  }
+  if (mixerPrimePass == MAX_PRIMING_PASSES) return true;
+  mixerPrimePass++;
+
+  evalFlightModeMixes(e_perout_mode_inactive_flight_mode, 0);
+  for (uint8_t i = 0; i < MAX_OUTPUT_CHANNELS; i++)
+    ex_chans[i] = chans[i] / 256;
+  evalLogicalSwitches(false);
+  return false;
+}
 
 tmr10ms_t flightModeTransitionTime;
 uint8_t   flightModeTransitionLast = 255;
 
-void evalMixes(uint8_t tick10ms)
+bool evalMixes(uint8_t tick10ms)
 {
   PERF_START(MIXER_EVAL);
 
@@ -1219,6 +1259,19 @@ void evalMixes(uint8_t tick10ms)
   // see #6159
   _poll_switches();
 #endif
+
+  if (mixerPrimePending) {
+    // the 10ms ticks of the priming cycles go to the first real pass: the
+    // special functions it evaluates include the startup ones (SWSRC_ONE)
+    mixerPrimeTicks = min<uint16_t>(255, mixerPrimeTicks + tick10ms);
+    if (!mixerPrimeStep()) return false;
+    mixerPrimePending = false;
+    tick10ms = mixerPrimeTicks;
+    // the settled flight mode applies at once, without a fade
+    flightModesFade = 0;
+    memclear(fp_act, sizeof(fp_act));
+    lastFlightMode = 255;
+  }
 
   uint8_t fm = getFlightMode();
 
@@ -1345,6 +1398,7 @@ void evalMixes(uint8_t tick10ms)
   }
 
   PERF_STOP_AS(MIXER_EVAL, fading ? PERF_MIXER_EVAL_FADE : PERF_MIXER_EVAL);
+  return true;
 }
 
 #if defined(THRTRACE)
