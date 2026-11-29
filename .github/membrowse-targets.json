@@ -99,6 +99,15 @@
     "linker_vars": "__flash_size=1M"
   },
   {
+    "target_name": "n14",
+    "build_cmd": "cmake -S . -B build/membrowse -DCMAKE_BUILD_TYPE=Release -DPCB=N14 && cmake --build build/membrowse --target arm-none-eabi-configure && cmake --build build/membrowse/arm-none-eabi --target firmware --parallel 4",
+    "elf": "build/membrowse/arm-none-eabi/firmware.elf",
+    "ld": "radio/src/boards/generic_stm32/linker/firmware.ld",
+    "ld_include_dirs": "radio/src/boards/generic_stm32/linker radio/src/boards/generic_stm32/linker/stm32h562",
+    "map_file": "build/membrowse/arm-none-eabi/radio/src/firmware.map",
+    "linker_vars": ""
+  },
+  {
     "target_name": "nb4p",
     "build_cmd": "cmake -S . -B build/membrowse -DCMAKE_BUILD_TYPE=Release -DPCB=PL18 -DPCBREV=NB4P && cmake --build build/membrowse --target arm-none-eabi-configure && cmake --build build/membrowse/arm-none-eabi --target firmware --parallel 4",
     "elf": "build/membrowse/arm-none-eabi/firmware.elf",
