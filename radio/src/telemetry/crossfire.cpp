@@ -380,8 +380,12 @@ void processCrossfireTelemetryFrame(uint8_t module, uint8_t* rxBuffer,
     case FLIGHT_MODE_ID:
     {
       const CrossfireSensor & sensor = crossfireSensors[FLIGHT_MODE_INDEX];
-      auto textLength = min<int>(16, rxBuffer[1]);
-      rxBuffer[textLength] = '\0';
+      // rxBuffer[1] is the CRSF frame length, which includes the type and CRC
+      // bytes, so the text length is length - 2. Keep one byte free for the
+      // terminating NUL as setTelemetryText() uses strncpy().
+      const auto textLength =
+          min<int>(TELEMETRY_SENSOR_TEXT_LENGTH - 1, rxBuffer[1] - 2);
+      rxBuffer[3 + textLength] = '\0';
       setTelemetryText(PROTOCOL_TELEMETRY_CROSSFIRE, sensor.id, 0, sensor.subId,
                        (const char *)rxBuffer + 3);
       break;
