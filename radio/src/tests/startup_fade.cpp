@@ -78,6 +78,14 @@ static void setThrottle(int percent)
   anaSetFiltered(throttleInput(), percent * RESX / 100);
 }
 
+// All sticks but the throttle centred
+static void centerSticks()
+{
+  for (int i = 0; i < adcGetMaxInputs(ADC_INPUT_MAIN); i++)
+    if (strcmp(getMainControlLabel(i), "Thr"))
+      anaSetFiltered(inputMappingConvertMode(i), 0);
+}
+
 // A startup special function (SWSRC_ONE): sets Timer3 to 42 s. Timers only
 // run in doMixerPeriodicUpdates(), not called here: nothing else moves it.
 static void addStartupFunction()
@@ -145,7 +153,7 @@ static void runAndCheck(const char* what, uint8_t expectedFm,
       << what << ": startup special function missed";
 }
 
-static void coldStart(int sa)
+static void coldStart(int sa, const char* model = "esoarplus310.yml")
 {
   // before any reset: a skipped test leaves the radio settings alone
   if (throttleInput() < 0) GTEST_SKIP() << "no Thr stick";
@@ -156,13 +164,13 @@ static void coldStart(int sa)
   g_tmr10ms = 100000;
   simuSetSwitch(0, sa);
   setThrottle(100);  // crow off
-  ASSERT_TRUE(loadModelFile("esoarplus310.yml"));
+  ASSERT_TRUE(loadModelFile(model));
   addStartupFunction();
 }
 
 // coldStart() skipping or failing only returns from coldStart()
-#define COLD_START(sa)                                                \
-  coldStart(sa);                                                      \
+#define COLD_START(sa, ...)                                           \
+  coldStart(sa, ##__VA_ARGS__);                                       \
   if (::testing::Test::IsSkipped() || ::testing::Test::HasFatalFailure()) \
   return
 
@@ -188,6 +196,30 @@ TEST(StartupFade, bootInSpeed)
 {
   COLD_START(-1);  // SA up
   runAndCheck("boot in Speed", 5);
+}
+
+// E-Soar Plus 3.1, X-tail variant as Mike Shellim set it up on a TX16S:
+// camber and crow preset, Thermal fading in over 2 s and out over 3 s.
+// Before the fix, the detour at boot (Thermal -> Landing -> Cruise) faded
+// Thermal out over 3 s.
+//
+// Sticks centred: a special function sets GV8 (aileron differential) from
+// CH14, and the GV8 saved in the model differs. Special functions run after
+// the mixing, so with the aileron off centre CH1 moves once after the first
+// output, on any firmware: priming doesn't run special functions.
+TEST(StartupFade, xTailBootInCruise)
+{
+  COLD_START(0, "esoarplus310x.yml");  // SA mid
+  SKIP_WITHOUT_3POS_SA();
+  centerSticks();
+  runAndCheck("X-tail boot in Cruise", 4);
+}
+
+TEST(StartupFade, xTailBootInThermal)
+{
+  COLD_START(1, "esoarplus310x.yml");  // SA down
+  centerSticks();
+  runAndCheck("X-tail boot in Thermal", 0);
 }
 
 TEST(StartupFade, modelChangeInCruise)
