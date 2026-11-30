@@ -34,9 +34,11 @@ the receiver configuration bindings, currently supplied by this TX15 firmware bu
   after boot. Receiver writes use RAM. The saved baud is tried with the
   verified handshake. If 230400 fails, EdgeTX tries 115200 while retaining
   the saved preference. The Settings page shows the restore result.
-- **CSV logging** starts or stops with the touchscreen Log CSV button, or
-  with **ENTER** on the three diagnostic views. It records one navigation
-  sample per second in /LOGS with filenames beginning EdgeTX-GPS-.
+- **CSV shortcut** starts or stops logging with three quick taps on the
+  **Overview** tab or three quick presses of **ENTER** on color radios.
+  Black-and-white radios use one press of **ENTER** on a diagnostic view.
+  Logging records one navigation sample per second in /LOGS with filenames
+  beginning EdgeTX-GPS-.
 
 The receiver can report satellites before it has a position fix. The radio
 polls NAV-SAT about every three seconds while reports are fresh and

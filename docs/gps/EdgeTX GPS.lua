@@ -1,5 +1,5 @@
 -- EdgeTX internal GPS diagnostics. Install in /SCRIPTS/TOOLS.
-local filename, logError
+local filename, logError, logStoppedAt
 local nextLog = 0
 
 local function number(value, divisor)
@@ -244,11 +244,28 @@ local function showSetting()
 end
 
 local function toggleLog(now)
-  if filename then filename = nil else startLog(now) end
+  if filename then
+    filename, logStoppedAt = nil, now
+  else
+    logStoppedAt = nil
+    startLog(now)
+  end
 end
 
 local palette, layout
 local touchTargets, dragY = {}, nil
+local firstOverviewTap, overviewTaps = nil, 0
+local function registerOverviewPress(now)
+  if not firstOverviewTap or now < firstOverviewTap or now - firstOverviewTap > 120 then
+    firstOverviewTap, overviewTaps = now, 0
+  end
+  overviewTaps = overviewTaps + 1
+  if overviewTaps == 3 then
+    firstOverviewTap, overviewTaps = nil, 0
+    toggleLog(now)
+  end
+end
+
 if colorDisplay then
   palette = {
     bg = lcd.RGB(0x0B1421), bar = lcd.RGB(0x101D2F),
@@ -258,18 +275,17 @@ if colorDisplay then
     tealPanel = lcd.RGB(0x164441), amber = lcd.RGB(0xFFC070),
   }
   local margin = math.max(8, math.min(24, math.floor(width * 0.028)))
-  local header = height >= 300 and 44 or 34
-  local tabs = height >= 300 and 34 or 28
+  local tabY, tabH = 4, height >= 300 and 34 or 28
   layout = {
-    x = margin, w = width - 2 * margin, header = header, tabs = tabs,
-    y = header + tabs + 6, bottom = height - (height >= 300 and 32 or 28),
+    x = margin, w = width - 2 * margin, tabY = tabY, tabH = tabH,
+    y = tabY + tabH + 6, bottom = height - 8,
     compact = width < 400, gap = width < 400 and 6 or 8,
   }
   layout.h = layout.bottom - layout.y
   layout.satRow = height >= 360 and 29 or 22
-  layout.settingsRow = height >= 360 and 29 or 25
+  layout.settingsRow = height >= 360 and 29 or 24
   rowsPerPage = math.max(1, math.floor((layout.h - 54) / layout.satRow))
-  settingsPerPage = math.max(1, math.floor((layout.h - 78) / layout.settingsRow))
+  settingsPerPage = math.max(1, math.floor((layout.h - 72) / layout.settingsRow))
 else
   rowsPerPage = math.max(1, math.floor((height - 22) / 9))
   settingsPerPage = rowsPerPage
@@ -311,46 +327,51 @@ local function button(x, y, w, h, label, action, value, selected)
   target(x, y, w, h, action, value)
 end
 
-local function drawColorHeader(data)
+local function drawColorTabs()
   local l, p = layout, palette
   fill(0, 0, width, height, p.bg)
-  fill(0, 0, width, l.header, p.bar)
-  fill(l.x, 10, 3, l.header - 20, p.teal)
-  text(l.x + 11, 0, l.w - 98, l.header, "EdgeTX GPS", valueFont, p.text)
-  local good = data and data.fix
-  local badge = good and "Fix reported" or (data and "No fix" or "GPS offline")
-  fill(width - l.x - 90, 7, 90, l.header - 14, good and p.tealPanel or p.panel)
-  text(width - l.x - 87, 7, 84, l.header - 14, badge, smallFont,
-       good and p.teal or p.amber, true)
 
   local tabWidth = math.floor(l.w / #pageNames)
   for i, label in ipairs(pageNames) do
     local x = l.x + (i - 1) * tabWidth
     local w = (i == #pageNames and l.w - (i - 1) * tabWidth or tabWidth) - 2
-    button(x, l.header + 2, w, l.tabs - 3, label, "page", i, i == page)
-    if i == page then fill(x, l.header + l.tabs - 3, w, 2, p.teal) end
+    button(x, l.tabY, w, l.tabH, label, "page", i, i == page)
+    if i == page then fill(x, l.tabY + l.tabH - 2, w, 2, p.teal) end
+    if i == 1 and filename then
+      lcd.drawFilledCircle(x + w - 7, l.tabY + 6, 2, p.amber)
+    end
   end
 end
 
-local function drawColorOverview(data)
+local function drawColorOverview(data, now)
   local l, p = layout, palette
   local d = data or {}
   local fresh = snapshot and snapshot.fresh
+  local fix = d.fix and "Fix reported" or (data and "No fix reported" or "GPS offline")
+  local statusW = math.floor(l.w / 2)
+  text(l.x, l.y, statusW, 18, fix, smallFont, d.fix and p.teal or p.amber)
+  local logStatus = logError and "CSV write error" or
+                    (filename and "CSV recording" or
+                    (logStoppedAt and now >= logStoppedAt and now - logStoppedAt < 200 and "CSV stopped"))
+  if logStatus then
+    text(l.x + statusW, l.y, l.w - statusW, 18, logStatus, captionFont, p.amber, true)
+  end
   local metrics = {
     {"Used", display(d.sats, "%d")},
     {"Reported", display(fresh and snapshot.reported or nil, "%d")},
     {"Peak dB-Hz", display(fresh and snapshot.maxCn0 > 0 and snapshot.maxCn0 or nil, "%d")},
   }
+  local cardY = l.y + 20
   local cardW = math.floor((l.w - l.gap * 2) / 3)
   local cardH = math.max(38, math.min(68, math.floor(l.h * 0.31)))
   for i, metric in ipairs(metrics) do
     local x = l.x + (i - 1) * (cardW + l.gap)
     local w = i == 3 and l.x + l.w - x or cardW
-    fill(x, l.y, w, cardH, p.panel)
-    text(x + 8, l.y + 2, w - 16, 17, metric[1], captionFont, p.muted)
-    text(x + 8, l.y + 17, w - 16, cardH - 18, metric[2], valueFont, i == 1 and p.teal or p.text)
+    fill(x, cardY, w, cardH, p.panel)
+    text(x + 8, cardY + 2, w - 16, 17, metric[1], captionFont, p.muted)
+    text(x + 8, cardY + 17, w - 16, cardH - 18, metric[2], valueFont, i == 1 and p.teal or p.text)
   end
-  local y = l.y + cardH + l.gap
+  local y = cardY + cardH + l.gap
   local h = l.bottom - y - 20
   fill(l.x, y, l.w, h, p.panel)
   local cells = {
@@ -368,7 +389,8 @@ local function drawColorOverview(data)
     text(x, yy, nameW, cellH, cell[1], captionFont, p.muted)
     text(x + nameW, yy, cellW - nameW, cellH, cell[2], smallFont, p.text)
   end
-  text(l.x, l.bottom - 19, l.w, 18, satStatus(), captionFont, fresh and p.muted or p.amber)
+  local satAge = fresh and string.format("NAV-SAT updated %.1fs ago", snapshot.ageMs / 1000) or satStatus()
+  text(l.x, l.bottom - 19, l.w, 18, satAge, captionFont, fresh and p.muted or p.amber)
 end
 
 local function drawColorList()
@@ -524,27 +546,6 @@ local function drawColorEdit()
   button(x + w - 12 - actionW, y + 95, actionW, 31, "Apply", "apply", nil, true)
 end
 
-local function drawColorFooter()
-  local l, p = layout, palette
-  local h = height - l.bottom
-  fill(0, l.bottom, width, h, p.bar)
-  local scrollPage = page == 2 or page == 4
-  local statusW = l.w - (scrollPage and 155 or 95)
-  local status = logError or (filename and "CSV recording" or "")
-  if page == 4 and not filename and settingsData then
-    local last = math.min(#settingsRows, firstSetting + settingsPerPage - 1)
-    status = firstSetting .. "-" .. last .. " / " .. #settingsRows
-  end
-  text(l.x, l.bottom, statusW, h, status, captionFont, filename and p.teal or p.muted)
-  if scrollPage then
-    local x = width - l.x - 154
-    button(x, l.bottom + 3, 31, h - 6, "<", "scroll", -1)
-    button(x + 34, l.bottom + 3, 31, h - 6, ">", "scroll", 1)
-  end
-  button(width - l.x - 84, l.bottom + 3, 84, h - 6,
-         filename and "Stop CSV" or "Log CSV", "log", nil, filename ~= nil)
-end
-
 local monochromeDetails = false
 local function drawMonochrome(data)
   local d = data or {}
@@ -611,6 +612,7 @@ end
 local function selectPage(index)
   page, editing, nextSettingsRead = index, false, nil
   dragY = nil
+  if index ~= 1 then firstOverviewTap, overviewTaps = nil, 0 end
 end
 
 local function scroll(step)
@@ -624,8 +626,11 @@ end
 
 local function touchAction(item, x, y, now)
   local action, value = item[5], item[6]
-  if action == "page" then selectPage(value)
-  elseif action == "scroll" then scroll(value)
+  if action == "page" then
+    selectPage(value)
+    if value == 1 then
+      registerOverviewPress(now)
+    end
   elseif action == "satellite" then selectedSv = value
   elseif action == "plot" then
     local limit = 14 * 14
@@ -636,7 +641,6 @@ local function touchAction(item, x, y, now)
         selectedSv = satId(point.sat)
       end
     end
-  elseif action == "log" then toggleLog(now)
   elseif action == "editRow" then
     settingsRow = value
     handleSettings(EVT_VIRTUAL_ENTER)
@@ -664,10 +668,12 @@ local function handleTouch(event, touch, now)
     for i = #touchTargets, 1, -1 do
       local item = touchTargets[i]
       if x >= item[1] and x < item[1] + item[3] and y >= item[2] and y < item[2] + item[4] then
+        if item[5] ~= "page" or item[6] ~= 1 then firstOverviewTap, overviewTaps = nil, 0 end
         touchAction(item, x, y, now)
-        break
+        return
       end
     end
+    firstOverviewTap, overviewTaps = nil, 0
   end
 end
 
@@ -697,19 +703,22 @@ local function run(event, touch)
   elseif page == 2 and (event == EVT_VIRTUAL_PREV or event == EVT_VIRTUAL_PREV_REPT) then
     scroll(-1)
   elseif event == EVT_VIRTUAL_ENTER then
-    toggleLog(now)
+    if not colorDisplay then
+      toggleLog(now)
+    elseif page == 1 then
+      registerOverviewPress(now)
+    end
   end
 
   if page == 4 then readSettings(now) end
   if filename and now >= nextLog then writeLog(now, data) end
   if colorDisplay then
     touchTargets = {}
-    drawColorHeader(data)
-    if page == 1 then drawColorOverview(data)
+    drawColorTabs()
+    if page == 1 then drawColorOverview(data, now)
     elseif page == 2 then drawColorList()
     elseif page == 3 then drawColorSky()
     else drawColorSettings() end
-    drawColorFooter()
     if page == 4 and editing then drawColorEdit() end
   else
     drawMonochrome(data)
