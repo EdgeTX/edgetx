@@ -33,6 +33,9 @@
 #include "hal/watchdog_driver.h"
 
 #include "edgetx.h"
+#if defined(INTERNAL_GPS)
+#include "gps_ubx.h"
+#endif
 #include "os/sleep.h"
 #include "os/time.h"
 #include "os/task.h"
@@ -2181,7 +2184,106 @@ int cliShowJitter(const char ** argv)
 int cliGps(const char ** argv)
 {
 
-  if (cliArg(argv, 1)[0] == '$') {
+  if (strcmp(cliArg(argv, 1), "status") == 0) {
+    int port = serialGetModePort(UART_MODE_GPS);
+    cliSerialPrint("GPS protocol=%u baud=%lu packets=%lu errors=%lu",
+                   unsigned(gpsGetProtocol()),
+                   (unsigned long)(port >= 0 ? serialGetBaudrate(port) : 0),
+                   (unsigned long)gpsData.packetCount,
+                   (unsigned long)gpsData.errorCount);
+    bool navFresh = gpsGetProtocol() == GPS_PROTOCOL_UBX ?
+      (gpsData.lastUbxPvtTick != 0 &&
+       uint32_t(get_tmr10ms() - gpsData.lastUbxPvtTick) <= 200) :
+      (gpsGetProtocol() == GPS_PROTOCOL_NMEA &&
+       gpsData.lastGgaTick != 0 &&
+       uint32_t(get_tmr10ms() - gpsData.lastGgaTick) <= 200);
+    cliSerialPrint("GPS fix=%s HDOP=%s NMEA_GGA=%lu NMEA_GSV=%lu",
+                   !navFresh ? "N/A (stale/missing)" :
+                     (gpsData.fix ? "valid" : "no fix"),
+                   gpsHdopFresh() ? "available" : "N/A",
+                   (unsigned long)gpsData.ggaCount,
+                   (unsigned long)gpsData.gsvCount);
+    if (gpsNavigationFresh())
+      cliSerialPrint("GPS satellites used=%u", unsigned(gpsData.numSat));
+    else
+      cliSerialPrint("GPS satellites used=N/A");
+    if (gpsHdopFresh())
+      cliSerialPrint("GPS HDOP=%u (0.01 units)", unsigned(gpsData.hdop));
+    cliSerialPrint("UBX PVT=%lu fixType=%u NAV-SAT frames=%lu RF=%s",
+                   (unsigned long)gpsData.ubxPvtCount, unsigned(gpsData.ubxFixType),
+                   (unsigned long)gpsData.ubxSatCount,
+                   gpsRfFresh() ? "fresh" : "unavailable/stale");
+    if (gpsGetProtocol() == GPS_PROTOCOL_UBX && gpsRfFresh())
+      cliSerialPrint("UBX NAV-SAT visible=%u CN0max=%u used=%u",
+                     unsigned(gpsData.ubxSatsVisible), unsigned(gpsData.ubxMaxCn0),
+                     unsigned(gpsData.ubxSatsUsed));
+    if (gpsUbxQualityFresh()) {
+      cliSerialPrint("UBX estimates H=%lu mm V=%lu mm speed=%lu mm/s PDOP=%u (0.01) flags=0x%02x",
+                     (unsigned long)gpsData.ubxHAccMm,
+                     (unsigned long)gpsData.ubxVAccMm,
+                     (unsigned long)gpsData.ubxSAccMms,
+                     unsigned(gpsData.ubxPDop), unsigned(gpsData.ubxFixFlags));
+    } else {
+      cliSerialPrint("UBX accuracy/PDOP=N/A (no current valid UBX fix)");
+    }
+    if (gpsData.ubxAckCount)
+      cliSerialPrint("UBX ACK count=%lu last=%s for %02x/%02x (receipt only; not applied-state proof)",
+                     (unsigned long)gpsData.ubxAckCount,
+                     gpsData.ubxAckType ? "ACK" : "NAK",
+                     unsigned(gpsData.ubxAckClass), unsigned(gpsData.ubxAckId));
+    else
+      cliSerialPrint("UBX ACK=N/A (none received)");
+    cliSerialPrint("UBX version=%s", gpsData.ubxVersion[0] ? gpsData.ubxVersion : "not received");
+    if (gpsGetProtocol() == GPS_PROTOCOL_UBX && navFresh)
+      cliSerialPrint("UBX NAV-PVT interval=%lu ms", (unsigned long)gpsData.ubxPvtIntervalMs);
+#if defined(PCBTX15)
+    cliSerialPrint("GPS baud change=%s receiver=%lu", gpsBaudStatus(),
+                   (unsigned long)gpsData.ubxUartBaud);
+    cliSerialPrint("GPS profile=%s", gpsUbxProfileStatus());
+#endif
+  }
+#if defined(PCBTX15)
+  else if (!strcmp(cliArg(argv, 1), "baud")) {
+    int baud = 0;
+    if (argv[2] && toInt(argv, 2, &baud) > 0 && gpsRequestBaud(baud))
+      cliSerialPrint("GPS baud change queued (%d, RAM only); check gps status", baud);
+    else
+      cliSerialPrint("gps baud: use 115200 or 230400 with a connected, idle UBX GPS");
+  }
+#endif
+  else if (!strcmp(cliArg(argv, 1), "rate")) {
+    int hz = 0;
+    if (gpsGetProtocol() != GPS_PROTOCOL_UBX ||
+        !argv[2] || toInt(argv, 2, &hz) <= 0 || hz < 1 || hz > 10 ||
+        !gpsUbxSetRate((uint8_t)hz)) {
+      cliSerialPrint("gps rate: use 1, 2, 5, or 10 Hz with UBX GPS");
+    } else {
+      cliSerialPrint("GPS rate request sent (%d Hz, volatile); NOT VERIFIED; check actual PVT timestamps", hz);
+    }
+  }
+  else if (!strcmp(cliArg(argv, 1), "constellation")) {
+    const char * const name = cliArg(argv, 2);
+    const char * const state = cliArg(argv, 3);
+    uint32_t key = 0;
+    if (!strcmp(name, "gps")) key = 0x1031001f;
+    else if (!strcmp(name, "sbas")) key = 0x10310020;
+    else if (!strcmp(name, "galileo")) key = 0x10310021;
+    else if (!strcmp(name, "beidou")) key = 0x10310022;
+    else if (!strcmp(name, "qzss")) key = 0x10310024;
+    else if (!strcmp(name, "glonass")) key = 0x10310025;
+    bool enable = !strcmp(state, "on");
+    bool disable = !strcmp(state, "off");
+    if (gpsGetProtocol() != GPS_PROTOCOL_UBX || !key ||
+        (!enable && !disable) ||
+        // Prevent accidental loss of the primary GNSS reference.
+        (key == 0x1031001f && disable) ||
+        !gpsUbxSetConstellation(key, enable)) {
+      cliSerialPrint("gps constellation: <gps|sbas|galileo|beidou|qzss|glonass> <on|off> (GPS off blocked)");
+    } else {
+      cliSerialPrint("GPS constellation %s %s requested (volatile); NOT VERIFIED; check actual reception", name, state);
+    }
+  }
+  else if (cliArg(argv, 1)[0] == '$') {
     // send command to GPS
     gpsSendFrame(cliArg(argv, 1));
   }
@@ -2393,7 +2495,11 @@ const CliCommand cliCommands[] = {
   { "jitter", cliShowJitter, "" },
 #endif
 #if defined(INTERNAL_GPS)
-  { "gps", cliGps, "<baudrate>|$<command>|trace" },
+  { "gps", cliGps, "status|rate <1|2|5|10>|constellation <name> <on|off>|$<command>|trace"
+#if defined(PCBTX15)
+                   "|baud <115200|230400>"
+#endif
+  },
 #endif
 #if defined(SPACEMOUSE)
   { "spacemouse", cliSpaceMouse, "poll | tare | startstreaming | stopstreaming | trace" },
