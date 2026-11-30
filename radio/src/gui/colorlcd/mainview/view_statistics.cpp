@@ -46,8 +46,6 @@ static const lv_coord_t dbg_3col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1),
                                           LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
 #endif
 
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
-
 static LAYOUT_ORIENTATION(DBG_COL_CNT, 4, 3)
 static LAYOUT_ORIENTATION(DBG_B_WIDTH, (LCD_W - 20) / 4, (LCD_W - 20) / 2)
 static LAYOUT_VAL_SCALED(DBG_B_HEIGHT, 20)
@@ -144,7 +142,7 @@ void StatisticsViewPage::build(Window* window)
   window->padLeft(PAD_SMALL);
   window->padRight(PAD_SMALL);
 
-  FlexGridLayout grid(col_dsc, row_dsc, PAD_ZERO);
+  FlexGridLayout grid(col_dsc, PAD_ZERO);
 
   auto line = window->newLine(grid);
   line->padAll(PAD_ZERO);
@@ -221,11 +219,11 @@ void DebugViewPage::build(Window* window)
   window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
 
 #if LANDSCAPE
-  FlexGridLayout grid(dbg_4col_dsc, row_dsc, PAD_ZERO);
-  FlexGridLayout grid2(dbg_4col_dsc, row_dsc, PAD_ZERO);
+  FlexGridLayout grid(dbg_4col_dsc, PAD_ZERO);
+  FlexGridLayout grid2(dbg_4col_dsc, PAD_ZERO);
 #else
-  FlexGridLayout grid(dbg_2col_dsc, row_dsc, PAD_ZERO);
-  FlexGridLayout grid2(dbg_3col_dsc, row_dsc, PAD_ZERO);
+  FlexGridLayout grid(dbg_2col_dsc, PAD_ZERO);
+  FlexGridLayout grid2(dbg_3col_dsc, PAD_ZERO);
 #endif
 
   auto line = window->newLine(grid);

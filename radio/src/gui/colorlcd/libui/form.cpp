@@ -21,20 +21,34 @@
 
 #include "etx_lv_theme.h"
 
+const lv_coord_t default_row_dsc[] = {LV_GRID_CONTENT, LV_GRID_CONTENT,
+                                     LV_GRID_TEMPLATE_LAST};
+
+FlexGridLayout::FlexGridLayout(const lv_coord_t col_dsc[],
+                PaddingSize padding) :
+    col_dsc(col_dsc), padding(padding)
+{
+}
+
+FlexGridLayout::FlexGridLayout(const FlexGridLayout& g) :
+    col_dsc(g.col_dsc), padding(g.padding)
+{
+}
+
 void FlexGridLayout::apply(Window* w)
 {
   w->padAll(padding);
 
   // layout
   lv_obj_set_layout(w->getLvObj(), LV_LAYOUT_GRID);
-  if (col_dsc && row_dsc) {
-    lv_obj_set_grid_dsc_array(w->getLvObj(), col_dsc, row_dsc);
+  if (col_dsc) {
+    lv_obj_set_grid_dsc_array(w->getLvObj(), col_dsc, default_row_dsc);
   }
 }
 
 void FlexGridLayout::add(Window* w)
 {
-  if (col_dsc && row_dsc) {
+  if (col_dsc) {
     lv_obj_set_grid_cell(w->getLvObj(), LV_GRID_ALIGN_START, col_pos, col_span,
                          LV_GRID_ALIGN_CENTER, row_pos, row_span);
   }

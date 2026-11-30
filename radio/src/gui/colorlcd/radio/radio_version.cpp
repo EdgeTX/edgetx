@@ -50,7 +50,6 @@ char* getVersion(char* str, PXX2Version version)
 
 static const lv_coord_t col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(2),
                                      LV_GRID_TEMPLATE_LAST};
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
 
 class VersionDialog : public BaseDialog
 {
@@ -99,7 +98,7 @@ class VersionDialog : public BaseDialog
 #endif
 
     // define grid layout
-    FlexGridLayout grid(col_dsc, row_dsc);
+    FlexGridLayout grid(col_dsc);
 
     auto g = lv_group_get_default();
     lv_group_set_editing(g, true);

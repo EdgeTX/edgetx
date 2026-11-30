@@ -49,22 +49,6 @@ struct HWInputEdit : public RadioTextEdit {
   static LAYOUT_VAL_SCALED(HW_INP_W, 64)
 };
 
-static const lv_coord_t col_two_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(2),
-                                         LV_GRID_TEMPLATE_LAST};
-static const lv_coord_t col_three_dsc[] = {
-    LV_GRID_FR(8), LV_GRID_FR(12), LV_GRID_FR(20), LV_GRID_TEMPLATE_LAST};
-
-#if LANDSCAPE
-static const lv_coord_t pots_col_dsc[] = {LV_GRID_FR(2), LV_GRID_FR(2),
-                                          LV_GRID_FR(5), LV_GRID_FR(2),
-                                          LV_GRID_TEMPLATE_LAST};
-#else
-static const lv_coord_t pots_col_dsc[] = {LV_GRID_FR(13), LV_GRID_FR(7),
-                                          LV_GRID_TEMPLATE_LAST};
-#endif
-
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
-
 HWSticks::HWSticks(Window* parent) : Window(parent, {0, 0, LV_PCT(100), LV_SIZE_CONTENT})
 {
   padAll(PAD_TINY);

@@ -54,8 +54,6 @@ static const lv_coord_t col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(2),
                                      LV_GRID_TEMPLATE_LAST};
 #endif
 
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
-
 RadioHardwarePage::RadioHardwarePage(const PageDef& pageDef) :
     PageGroupItem(pageDef, PAD_TINY)
 {
@@ -212,7 +210,7 @@ void RadioHardwarePage::build(Window* window)
 
   SetupLine::showLines(window, 0, SubPage::EDT_X, padding, setupLines);
 
-  FlexGridLayout grid(col_dsc, row_dsc, PAD_TINY);
+  FlexGridLayout grid(col_dsc, PAD_TINY);
 
 #if defined(HARDWARE_INTERNAL_MODULE)
   new Subtitle(window, STR_INTERNALRF);

@@ -32,8 +32,6 @@
 
 static const lv_coord_t default_col_dsc[] = {LV_GRID_CONTENT,
                                              LV_GRID_TEMPLATE_LAST};
-static const lv_coord_t default_row_dsc[] = {LV_GRID_CONTENT,
-                                             LV_GRID_TEMPLATE_LAST};
 
 class CurveEdit : public Curve
 {
@@ -283,7 +281,7 @@ void CurveEditWindow::buildBody(Window* window)
 
   window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
 
-  FlexGridLayout grid(default_col_dsc, default_row_dsc, PAD_ZERO);
+  FlexGridLayout grid(default_col_dsc, PAD_ZERO);
 
   auto line = window->newLine(grid);
   line->padAll(PAD_ZERO);
@@ -312,7 +310,7 @@ void CurveEditWindow::buildBody(Window* window)
   form->padAll(PAD_ZERO);
   form->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
 
-  FlexGridLayout iGrid(controls_col_dsc, default_row_dsc, PAD_ZERO);
+  FlexGridLayout iGrid(controls_col_dsc, PAD_ZERO);
 
   auto iLine = form->newLine(iGrid);
   iLine->padAll(PAD_TINY);

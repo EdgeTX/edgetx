@@ -60,8 +60,6 @@ static const lv_coord_t col_dsc5[] = {LV_GRID_FR(5), LV_GRID_FR(4),
                                       LV_GRID_FR(4), LV_GRID_FR(4),
                                       LV_GRID_TEMPLATE_LAST};
 
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
-
 class TSStyle
 {
  public:
@@ -921,7 +919,7 @@ void ModelTelemetryPage::build(Window* window)
   sensorWindow->padAll(PAD_TINY);
   sensorWindow->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
 
-  FlexGridLayout grid4(col_dsc4, row_dsc);
+  FlexGridLayout grid4(col_dsc4);
 
   // Autodiscover button
   auto line = window->newLine(grid4);
@@ -978,7 +976,7 @@ void ModelTelemetryPage::build(Window* window)
                        LV_GRID_ALIGN_CENTER, 0, 1);
 #endif
 
-  FlexGridLayout grid(col_dsc, row_dsc, PAD_TINY);
+  FlexGridLayout grid(col_dsc, PAD_TINY);
 
   // Show instance IDs button
   line = window->newLine(grid);
@@ -1016,7 +1014,7 @@ void ModelTelemetryPage::build(Window* window)
   // Vario
   new Subtitle(window, STR_VARIO);
 
-  FlexGridLayout grid5(col_dsc5, row_dsc);
+  FlexGridLayout grid5(col_dsc5);
 
   line = window->newLine(grid5);
   line->padLeft(PAD_LARGE);

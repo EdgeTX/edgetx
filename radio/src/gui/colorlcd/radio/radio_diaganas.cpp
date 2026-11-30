@@ -48,14 +48,12 @@ static const lv_coord_t col_dsc[] = {LV_GRID_FR(30), LV_GRID_FR(30),
 
 #endif
 
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
-
 class AnaViewWindow : public Window
 {
  public:
   AnaViewWindow(Window* parent) :
       Window(parent, {0, 0, parent->width(), parent->height()}),
-      grid(col_dsc, row_dsc, PAD_ZERO)
+      grid(col_dsc, PAD_ZERO)
   {
     parent->padAll(PAD_ZERO);
     padAll(PAD_TINY);
