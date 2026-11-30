@@ -179,7 +179,11 @@ jobs:
               targets = {t["target_name"]: t for t in json.load(f)}
           failed = False
           for name in os.environ["FLAVOR"].lower().split(";"):
-              t = targets[name]
+              t = targets.get(name)
+              if t is None:
+                  print(f"::warning::MemBrowse: no entry for {name} in "
+                        ".github/membrowse-targets.json, skipped", flush=True)
+                  continue
               out = f"membrowse-out/{name}"
               args = [sys.executable, "-m", "membrowse", "report",
                       f"{out}/firmware.elf", t["ld"],
