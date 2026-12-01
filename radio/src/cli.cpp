@@ -47,6 +47,7 @@
 #include "cli.h"
 
 #include <ctype.h>
+#include <limits>
 #include <malloc.h>
 #include <new>
 #include <stdarg.h>
@@ -572,14 +573,16 @@ int cliRead(const char ** argv)
 {
   FIL file;
   uint32_t bytesRead = 0;
-  long long bufferSize = 0;
-  const int parsed = toLongLongInt(argv, 2, &bufferSize);
+  long long requestedSize = 0;
+  const int parsed = toLongLongInt(argv, 2, &requestedSize);
   if (parsed < 0) return 0;
-  if (parsed == 0 || bufferSize <= 0 || bufferSize > 4096) {
+  if (parsed == 0 || requestedSize <= 0 ||
+      requestedSize > std::numeric_limits<UINT>::max()) {
     cliSerialPrint("%s: Invalid buffer size \"%s\"", argv[0], cliArg(argv, 2));
     return 0;
   }
 
+  const UINT bufferSize = static_cast<UINT>(requestedSize);
   uint8_t * buffer = (uint8_t*) malloc(bufferSize);
   if (!buffer) {
     cliSerialPrint("Not enough memory");
@@ -597,7 +600,7 @@ int cliRead(const char ** argv)
 
   while (true) {
     UINT read;
-    result = f_read(&file, buffer, (UINT)bufferSize, &read);
+    result = f_read(&file, buffer, bufferSize, &read);
     if (result != FR_OK || read == 0) break;
     bytesRead += read;
   }
@@ -2335,7 +2338,7 @@ const CliCommand cliCommands[] = {
   { "rm", cliRm, "<path>" },
   { "mkdir", cliMkdir, "<path>" },
 #endif
-  { "read", cliRead, "<filename> <buffer size (1-4096 bytes)>" },
+  { "read", cliRead, "<filename> <buffer size (bytes)>" },
   { "readsd", cliReadSD, "<start sector> <sectors count> <read buffer size (sectors)>" },
   { "testsd", cliTestSD, "" },
   { "play", cliPlay, "<filename>" },
