@@ -366,8 +366,11 @@ bool YamlTreeWalker::toChild()
         if (is_array) {
             // Direct descent into an extern array from a struct attribute.
             // Call get_ptr/ensure to set up data_override for the first time.
+            // Only the parser needs room for the first element: growing
+            // here while writing added an empty element to every empty
+            // section (curves, logical switches, functions) on each save.
             auto* drv = attr->u._extern_array.driver;
-            if (drv->ensure_capacity) {
+            if (drv->ensure_capacity && !writing) {
                 drv->ensure_capacity(this, 1);
             }
 
@@ -452,6 +455,13 @@ bool YamlTreeWalker::isElmtEmpty(uint8_t* data_param)
     uint32_t bit_ofs = 0;
 
     if (node->type == YDT_EXTERN_ARRAY) {
+        // Past the end of the section (e.g. an empty one) the data belongs
+        // to the next section
+        uint16_t count = 0;
+        node->u._extern_array.driver->get_ptr(this, &count);
+        if (getElmts() >= count)
+            return true;
+
         bit_ofs = ((uint32_t)getElmts()) * node->size;
 
         if (node->u._extern_array.driver->is_active)
@@ -562,6 +572,12 @@ void YamlTreeWalker::setAttrValue(const char* buf, uint16_t len)
 
 bool YamlTreeWalker::generate(yaml_writer_func wf, void* opaque)
 {
+    struct WritingGuard {
+        bool& flag;
+        explicit WritingGuard(bool& f) : flag(f) { flag = true; }
+        ~WritingGuard() { flag = false; }
+    } guard(writing);
+
     bool new_elmt = false;
     
     while (true) {
