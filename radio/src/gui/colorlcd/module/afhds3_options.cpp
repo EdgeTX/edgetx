@@ -147,12 +147,16 @@ AFHDS3_Options::AFHDS3_Options(uint8_t moduleIdx) : Page(ICON_MODEL_SETUP)
       std::string portName = "NP";
       portName += 'A' + i;
       new StaticText(line, rect_t{}, portName.c_str());
-      new Choice(line, rect_t{}, STR_AFHDS3_PORT_TYPES_V1,
-                 afhds3::SES_NPT_PWM, afhds3::SES_NPT_IBUS2,
-                 GET_DEFAULT(afhds3::getDisplayPortType(vCfg->NewPortTypes[i])),
-                 [=](int32_t newValue) {
-                   afhds3::setPortType(cfg, i, newValue);
-                 });
+      auto portType = new Choice(
+          line, rect_t{}, STR_AFHDS3_PORT_TYPES_V1, afhds3::SES_NPT_PWM,
+          afhds3::SES_NPT_IBUS2,
+          GET_DEFAULT(afhds3::getDisplayPortType(vCfg->NewPortTypes[i])),
+          [=](int32_t newValue) { afhds3::setPortType(cfg, i, newValue); });
+      // only offer types that don't conflict with the other ports
+      portType->setAvailableHandler([=](int value) {
+        return afhds3::getDisplayPortType(vCfg->NewPortTypes[i]) == value ||
+               afhds3::isPortTypeAllowed(cfg, i, value);
+      });
     }
   }
   auto line = body->newLine(grid);
