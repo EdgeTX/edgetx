@@ -41,8 +41,12 @@ if(EdgeTX_SUPERBUILD)
   get_cmake_property(CACHE_VARS CACHE_VARIABLES)
   foreach(CACHE_VAR ${CACHE_VARS})
     get_property(CACHE_VAR_HELPSTRING CACHE ${CACHE_VAR} PROPERTY HELPSTRING)
-    if(CACHE_VAR_HELPSTRING STREQUAL "No help, variable specified on the command line.")
-      get_property(CACHE_VAR_TYPE CACHE ${CACHE_VAR} PROPERTY TYPE)
+    get_property(CACHE_VAR_TYPE CACHE ${CACHE_VAR} PROPERTY TYPE)
+    # Untyped -D values are UNINITIALIZED. Check that as well as the help string,
+    # because CMake gives some built-in variables (e.g. CMAKE_NO_SYSTEM_FROM_IMPORTED
+    # since CMake 4.4) their own help string even when set on the command line.
+    if(CACHE_VAR_HELPSTRING STREQUAL "No help, variable specified on the command line."
+       OR CACHE_VAR_TYPE STREQUAL "UNINITIALIZED")
       if(CACHE_VAR_TYPE STREQUAL "UNINITIALIZED")
         set(CACHE_VAR_TYPE)
       else()
