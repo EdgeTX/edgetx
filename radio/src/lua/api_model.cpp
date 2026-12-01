@@ -762,11 +762,7 @@ static int luaModelInsertInput(lua_State *L)
       }
       else if (!strcmp(key, "inputName")) {
         const char * name = luaL_checkstring(L, -1);
-        if (name[0]) {
-          strncpy(inputNameAlloc(chn), name, LEN_INPUT_NAME);
-        } else {
-          inputNameClear(chn);
-        }
+        inputNameSet(chn, name);
       }
       else if (!strcmp(key, "source")) {
         expo->srcRaw = SourceRef::fromUint32(luaL_checkinteger(L, -1));

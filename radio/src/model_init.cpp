@@ -48,7 +48,7 @@ void setDefaultInputs()
     expo->chn = i;
     expo->weight.setNumeric(100);
     expo->mode = 3; // TODO constant
-    strncpy(inputNameAlloc(i), getMainControlLabel(stick_index), LEN_INPUT_NAME);
+    inputNameSet(i, getMainControlLabel(stick_index));
   }
   updateExpoCount();
   storageDirty(EE_MODEL);
