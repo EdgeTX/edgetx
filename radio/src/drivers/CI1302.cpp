@@ -566,22 +566,13 @@ bool CI1302_voiceSwitchSuppressMovedAudio(uint8_t idx, bool startup)
   return startup || CI1302_voiceSwitchBootGuardActive();
 }
 
-bool CI1302_voiceSwitchIsSwitchSource(swsrc_t swtch)
+bool CI1302_voiceSwitchIsSwitchSource(const SwitchRef& swtch)
 {
-  int idx = swtch;
-  if (idx < 0) {
-    idx = -idx;
-  }
-
-  if (idx < SWSRC_FIRST_SWITCH || idx > SWSRC_LAST_SWITCH) {
-    return false;
-  }
-
-  div_t swinfo = div(idx - SWSRC_FIRST_SWITCH, 3);
-  return CI1302_voiceSwitchIsIndex(swinfo.quot);
+  return swtch.type == SWITCH_TYPE_SWITCH &&
+         CI1302_voiceSwitchIsIndex(swtch.index / 3);
 }
 
-bool CI1302_voiceSwitchShouldSuppressFunctionAudio(swsrc_t swtch, bool risingEdge)
+bool CI1302_voiceSwitchShouldSuppressFunctionAudio(const SwitchRef& swtch, bool risingEdge)
 {
   if (!risingEdge || !CI1302_voiceSwitchBootGuardActive()) {
     return false;

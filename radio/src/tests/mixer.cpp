@@ -20,10 +20,13 @@
  */
 
 #include "gtests.h"
+#include "mixes.h"
+#include "expos.h"
+#include "curves.h"
+#include "model_arena.h"
 #include "hal/adc_driver.h"
 
 class TrimsTest : public EdgeTxTest {};
-extern int32_t getSourceNumFieldValue(int16_t val, int16_t min, int16_t max);
 
 class MixerTest : public EdgeTxTest {};
 
@@ -281,7 +284,7 @@ TEST_F(TrimsTest, throttleTrimWithZeroWeightOnThrottle)
   g_model.thrTrim = 1;
   // the input already exists
   ExpoData *expo = expoAddress(THR_STICK);
-  expo->weight = makeSourceNumVal(0);
+  expo->weight.setNumeric(0);
   // stick max + trim max
   anaSetFiltered(inputMappingConvertMode(THR_STICK),  +1024);
   setTrimValue(0, THR_STICK, TRIM_MAX);
@@ -352,7 +355,7 @@ TEST_F(TrimsTest, invertedThrottlePlusthrottleTrimWithZeroWeightOnThrottle)
   g_model.thrTrim = 1;
   // the input already exists
   ExpoData *expo = expoAddress(THR_STICK);
-  expo->weight = makeSourceNumVal(0);
+  expo->weight.setNumeric(0);
   // stick max + trim max
   anaSetFiltered(inputMappingConvertMode(THR_STICK),  +1024);
   setTrimValue(0, THR_STICK, TRIM_MAX);
@@ -420,10 +423,10 @@ TEST_F(TrimsTest, invertedThrottlePlusthrottleTrimWithZeroWeightOnThrottle)
 TEST_F(TrimsTest, CopyTrimsToOffset)
 {
   setTrimValue(0, MIXSRC_TRIMELE - MIXSRC_FIRST_TRIM, -100); // -100 on elevator/steering
-  evalFunctions(g_model.customFn, modelFunctionsContext); // it disables all safety channels
+  evalFunctions(customFnAddress(0), g_modelArena.sectionCount(ARENA_CUSTOM_FN), modelFunctionsContext); // it disables all safety channels
   copyTrimsToOffset(ELE_CHAN);
   EXPECT_EQ(getTrimValue(0, ELE_STICK), -100); // unchanged
-  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset, makeLimitNumVal(-195));
+  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset.numericValue(), -195);
 }
 
 TEST_F(TrimsTest, CopySticksToOffset)
@@ -432,9 +435,9 @@ TEST_F(TrimsTest, CopySticksToOffset)
   evalMixes(1);
   copySticksToOffset(ELE_CHAN);
 #if defined(STICK_DEAD_ZONE)
-  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset, makeLimitNumVal(-93));
+  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset.numericValue(), -93);
 #else
-  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset, makeLimitNumVal(-97));
+  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset.numericValue(), -97);
 #endif
 }
 
@@ -449,9 +452,9 @@ TEST_F(TrimsTest, MoveTrimsToOffsets)
   EXPECT_EQ(channelOutputs[THR_CHAN], TRIM_SCALE(200));  // THR output value is reflecting 100 trim
   moveTrimsToOffsets();
   EXPECT_EQ(getTrimValue(0, MIXSRC_TRIMTHR - MIXSRC_FIRST_TRIM), 0);  // back to neutral
-  EXPECT_EQ(g_model.limitData[THR_CHAN].offset, makeLimitNumVal(TRIM_SCALE(195))); // value transferred
+  EXPECT_EQ(g_model.limitData[THR_CHAN].offset.numericValue(), TRIM_SCALE(195)); // value transferred
   EXPECT_EQ(getTrimValue(0, MIXSRC_TRIMELE - MIXSRC_FIRST_TRIM), 0);  // back to neutral
-  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset, makeLimitNumVal(-195)); // value transferred
+  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset.numericValue(), -195); // value transferred
   evalMixes(1);
 #if defined(SURFACE_RADIO)
   EXPECT_EQ(channelOutputs[THR_CHAN], 99); // THR output value is still reflecting 100 trim
@@ -465,8 +468,8 @@ TEST_F(TrimsTest, MoveTrimsToOffsetsWithTrimIdle)
   // Trim idle only
   g_model.thrTrim = 1;
   anaSetFiltered(inputMappingConvertMode(THR_STICK),  THR_STICK_MIN_THR_POS);  // Min stick
-  g_model.limitData[THR_CHAN].offset = 0;
-  g_model.limitData[ELE_CHAN].offset = 0;
+  g_model.limitData[THR_CHAN].offset.setNumeric(0);
+  g_model.limitData[ELE_CHAN].offset.setNumeric(0);
   setTrimValue(0, MIXSRC_TRIMTHR - MIXSRC_FIRST_TRIM, 100);
   setTrimValue(0, MIXSRC_TRIMELE - MIXSRC_FIRST_TRIM, -100);
   evalMixes(1);
@@ -479,16 +482,16 @@ TEST_F(TrimsTest, MoveTrimsToOffsetsWithTrimIdle)
 
   // Trim affecting Throttle should not be affected
   EXPECT_EQ(getTrimValue(0, MIXSRC_TRIMTHR - MIXSRC_FIRST_TRIM), 100);  // unchanged
-  EXPECT_EQ(g_model.limitData[2].offset, makeLimitNumVal(0)); // unchanged
+  EXPECT_EQ(g_model.limitData[2].offset.numericValue(), 0); // unchanged
 
   // Other trims should
   EXPECT_EQ(getTrimValue(0, MIXSRC_TRIMELE - MIXSRC_FIRST_TRIM), 0);  // back to neutral
 #if defined(SURFACE_RADIO)
-  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset, makeLimitNumVal(-195)); // value transferred
+  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset.numericValue(), -195); // value transferred
   evalMixes(1);
   EXPECT_EQ(channelOutputs[THR_CHAN], 228);  // THR output value is reflecting 100 trim idle
 #else
-  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset, makeLimitNumVal(-195)); // value transferred
+  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset.numericValue(), -195); // value transferred
   evalMixes(1);
   EXPECT_EQ(channelOutputs[THR_CHAN], -568);  // THR output value is reflecting 100 trim idle
 #endif
@@ -499,8 +502,8 @@ TEST_F(TrimsTest, MoveTrimsToOffsetsWithCrossTrims)
   // No trim idle only
   // Cross trims
   g_model.thrTrim = 0;
-  g_model.limitData[THR_CHAN].offset = 0;
-  g_model.limitData[ELE_CHAN].offset = 0;
+  g_model.limitData[THR_CHAN].offset.setNumeric(0);
+  g_model.limitData[ELE_CHAN].offset.setNumeric(0);
   g_model.setThrottleStickTrimSource(MIXSRC_TRIMELE);
   ExpoData *expo = expoAddress(THR_CHAN);
   expo->trimSource = ELE_TRIM_SOURCE;
@@ -522,17 +525,17 @@ TEST_F(TrimsTest, MoveTrimsToOffsetsWithCrossTrims)
   EXPECT_EQ(channelOutputs[THR_CHAN], 200);  // THR output value remains unchanged
 #endif
   EXPECT_EQ(getTrimValue(0, MIXSRC_TRIMTHR - MIXSRC_FIRST_TRIM), 0);  // back to neutral
-  EXPECT_EQ(g_model.limitData[THR_CHAN].offset, makeLimitNumVal(TRIM_SCALE(195))); // value transferred
+  EXPECT_EQ(g_model.limitData[THR_CHAN].offset.numericValue(), TRIM_SCALE(195)); // value transferred
   EXPECT_EQ(getTrimValue(0, MIXSRC_TRIMELE - MIXSRC_FIRST_TRIM), 0);  // back to neutral
-  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset, makeLimitNumVal(-195)); // value transferred
+  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset.numericValue(), -195); // value transferred
 }
 
 TEST_F(TrimsTest, MoveTrimsToOffsetsWithCrosstrimsAndTrimIdle)
 {
   // Trim idle only
   // Cross trims
-  g_model.limitData[THR_CHAN].offset = 0;
-  g_model.limitData[ELE_CHAN].offset = 0;
+  g_model.limitData[THR_CHAN].offset.setNumeric(0);
+  g_model.limitData[ELE_CHAN].offset.setNumeric(0);
   g_model.thrTrim = 1;
   g_model.thrTrimSw = ELE_THRTRIMSW;
   ExpoData *expo = expoAddress(THR_CHAN);
@@ -552,11 +555,11 @@ TEST_F(TrimsTest, MoveTrimsToOffsetsWithCrosstrimsAndTrimIdle)
 
   // Trim affecting Throttle (now Ele because of crosstrims) should not be affected
   EXPECT_EQ(getTrimValue(0, MIXSRC_TRIMELE - MIXSRC_FIRST_TRIM), 100);  // unchanged
-  EXPECT_EQ(g_model.limitData[2].offset, makeLimitNumVal(0)); // THR chan offset unchanged
+  EXPECT_EQ(g_model.limitData[2].offset.numericValue(), 0); // THR chan offset unchanged
 
   // Other trims should
   EXPECT_EQ(getTrimValue(0, MIXSRC_TRIMTHR - MIXSRC_FIRST_TRIM), 0);  // back to neutral
-  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset, makeLimitNumVal(-195)); // Ele chan offset transferred
+  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset.numericValue(), -195); // Ele chan offset transferred
   evalMixes(1);
 #if defined(SURFACE_RADIO)
   EXPECT_EQ(channelOutputs[THR_CHAN], 228);  // THR output value is still reflecting 100 trim idle
@@ -581,12 +584,15 @@ TEST_F(TrimsTest, InstantTrimNegativeCurve)
 {
   ExpoData *expo = expoAddress(AIL_STICK);
   expo->curve.type = CURVE_REF_CUSTOM;
-  expo->curve.value = makeSourceNumVal(1);
-  g_model.points[0] = -100;
-  g_model.points[1] = -75;
-  g_model.points[2] = -50;
-  g_model.points[3] = -25;
-  g_model.points[4] = 0;
+  expo->curve.value.setNumeric(1);
+  curveHeaderAllocAt(0);  // allocate curve header
+  g_modelArena.ensureSectionCapacity(ARENA_POINTS, 5);
+  g_modelArena.ensureSectionCapacity(ARENA_POINTS, 5);
+  curvePointsBase()[0] = -100;
+  curvePointsBase()[1] = -75;
+  curvePointsBase()[2] = -50;
+  curvePointsBase()[3] = -25;
+  curvePointsBase()[4] = 0;
   anaSetFiltered(AIL_STICK, 512);
   instantTrim();
 #if defined(STICK_DEAD_ZONE)
@@ -600,9 +606,9 @@ TEST_F(TrimsTest, InstantTrimNegativeCurve)
 static int expoDestChannel(uint8_t expo)
 {
   auto input = expoAddress(expo)->chn;
-  for (uint8_t i = 0; i < MAX_MIXERS; i++) {
-    MixData *md = &g_model.mixData[i];
-    if (md->srcRaw == MIXSRC_FIRST_INPUT + input) return md->destCh;
+  for (uint8_t i = 0; i < g_modelArena.sectionCount(ARENA_MIXES); i++) {
+    MixData *md = mixAddress(i);
+    if (md->srcRaw == SourceRef_(SOURCE_TYPE_INPUT, input)) return md->destCh;
   }
   return -1;
 }
@@ -620,7 +626,7 @@ TEST_F(TrimsTest, ReversedInputTrim)
 
   // a negative input weight reverses the trim along with the stick
   ExpoData *expo = expoAddress(AIL_STICK);
-  expo->weight = makeSourceNumVal(-100);
+  expo->weight.setNumeric(-100);
   evalMixes(1);
   EXPECT_EQ(channelOutputs[ch], -normal);
 
@@ -637,11 +643,14 @@ TEST_F(TrimsTest, ReversedInputTrim)
 
 static void setCurvePoints(int8_t p0, int8_t p1, int8_t p2, int8_t p3, int8_t p4)
 {
-  g_model.points[0] = p0;
-  g_model.points[1] = p1;
-  g_model.points[2] = p2;
-  g_model.points[3] = p3;
-  g_model.points[4] = p4;
+  curveHeaderAllocAt(0);  // 5 point standard curve
+  g_modelArena.ensureSectionCapacity(ARENA_POINTS, 5);
+  int8_t *points = curvePointsBase();
+  points[0] = p0;
+  points[1] = p1;
+  points[2] = p2;
+  points[3] = p3;
+  points[4] = p4;
 }
 
 TEST_F(TrimsTest, ReversedInputCurveTrim)
@@ -660,19 +669,19 @@ TEST_F(TrimsTest, ReversedInputCurveTrim)
 
   // inverted curve reference (!CV1) reverses the trim
   setCurvePoints(-100, -50, 0, 50, 100);
-  expo->curve.value = makeSourceNumVal(-1);
+  expo->curve.value.setNumeric(-1);
   evalMixes(1);
   EXPECT_EQ(channelOutputs[ch], -normal);
 
   // ... and combined with a negative weight cancels out
-  expo->weight = makeSourceNumVal(-100);
+  expo->weight.setNumeric(-100);
   evalMixes(1);
   EXPECT_EQ(channelOutputs[ch], normal);
 
   // a decreasing curve reverses the trim
-  expo->weight = makeSourceNumVal(100);
+  expo->weight.setNumeric(100);
   setCurvePoints(100, 50, 0, -50, -100);
-  expo->curve.value = makeSourceNumVal(1);
+  expo->curve.value.setNumeric(1);
   evalMixes(1);
   EXPECT_EQ(channelOutputs[ch], -normal);
 
@@ -688,7 +697,7 @@ TEST_F(TrimsTest, InstantTrimReversedInput)
   ASSERT_GE(ch, 0);
 
   ExpoData *expo = expoAddress(AIL_STICK);
-  expo->weight = makeSourceNumVal(-100);
+  expo->weight.setNumeric(-100);
   anaSetFiltered(AIL_STICK, 50);
   evalMixes(1);
   auto held = channelOutputs[ch];
@@ -707,8 +716,11 @@ TEST(Curves, LinearIntpol)
   MODEL_RESET();
   MIXER_RESET();
   setModelDefaults();
+  curveHeaderAllocAt(0);  // allocate curve header slot 0
+  g_modelArena.ensureSectionCapacity(ARENA_POINTS, 5);
+  g_modelArena.ensureSectionCapacity(ARENA_POINTS, 5);
   for (int8_t i=-2; i<=2; i++) {
-    g_model.points[2+i] = 50*i;
+    curvePointsBase()[2+i] = 50*i;
   }
   EXPECT_EQ(applyCustomCurve(-1024, 0), -1024);
   EXPECT_EQ(applyCustomCurve(0, 0), 0);
@@ -720,13 +732,13 @@ TEST(Curves, LinearIntpol)
 
 TEST_F(MixerTest, LimitsFromGVar)
 {
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.limitData[0].max = makeLimitNumVal(MIXSRC_FIRST_GVAR, true);
-  g_model.limitData[0].min = makeLimitNumVal(-(MIXSRC_FIRST_GVAR + 1), true);
-  g_model.gvars[0].prec = 0;
-  g_model.gvars[1].prec = 0;
+  mixAllocAt(0)->destCh = 0;
+  mixAllocAt(0)->srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  mixAllocAt(0)->weight.setNumeric(100);
+  limitAddress(0)->max.setSource(SourceRef_(SOURCE_TYPE_GVAR, 0));
+  limitAddress(0)->min.setSource(SourceRef_(SOURCE_TYPE_GVAR, 1, SOURCE_FLAG_INVERTED));
+  gvarDataAddress(0)->prec = 0;
+  gvarDataAddress(1)->prec = 0;
 
   // gvars without decimals are whole percent
   GVAR_VALUE(0, 0) = 50;
@@ -738,7 +750,7 @@ TEST_F(MixerTest, LimitsFromGVar)
   EXPECT_EQ(channelOutputs[0], 256);
 
   // negated gvar gives the lower limit
-  g_model.mixData[0].srcRaw = MIXSRC_MIN;
+  mixAllocAt(0)->srcRaw = SourceRef_(SOURCE_TYPE_MIN, 0);
   GVAR_VALUE(1, 0) = 40;
   evalMixes(1);
   EXPECT_EQ(channelOutputs[0], -410);
@@ -746,63 +758,63 @@ TEST_F(MixerTest, LimitsFromGVar)
 
 TEST_F(MixerTest, LimitOffsetFromGVar)
 {
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].srcRaw = MIXSRC_FIRST_GVAR + 2;
-  g_model.mixData[0].weight = makeSourceNumVal(0);
-  g_model.limitData[0].offset = makeLimitNumVal(MIXSRC_FIRST_GVAR, true);
-  g_model.gvars[0].prec = 0;
+  mixAllocAt(0)->destCh = 0;
+  mixAllocAt(0)->srcRaw = SourceRef_(SOURCE_TYPE_GVAR, 2);
+  mixAllocAt(0)->weight.setNumeric(0);
+  limitAddress(0)->offset.setSource(SourceRef_(SOURCE_TYPE_GVAR, 0));
+  gvarDataAddress(0)->prec = 0;
 
   GVAR_VALUE(0, 0) = 10;
   evalMixes(1);
   EXPECT_EQ(channelOutputs[0], 102);
 
   // plain number still works
-  g_model.limitData[0].offset = makeLimitNumVal(-100);
+  limitAddress(0)->offset.setNumeric(-100);
   evalMixes(1);
   EXPECT_EQ(channelOutputs[0], -102);
 }
 
 TEST_F(MixerTest, LimitsFromOtherSources)
 {
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
+  mixAllocAt(0)->destCh = 0;
+  mixAllocAt(0)->srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  mixAllocAt(0)->weight.setNumeric(100);
 
   // fixed source: max = MIN (-100%) squeezes the output to the bottom
-  g_model.limitData[0].max = makeLimitNumVal(MIXSRC_MIN, true);
+  limitAddress(0)->max.setSource(SourceRef_(SOURCE_TYPE_MIN, 0));
   evalMixes(1);
   EXPECT_EQ(channelOutputs[0], -1024);
 
   // half of another channel's output
-  g_model.mixData[1].destCh = 1;
-  g_model.mixData[1].srcRaw = MIXSRC_MAX;
-  g_model.mixData[1].weight = makeSourceNumVal(50);
-  g_model.limitData[0].max = makeLimitNumVal(MIXSRC_FIRST_CH + 1, true);
+  mixAllocAt(1)->destCh = 1;
+  mixAllocAt(1)->srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  mixAllocAt(1)->weight.setNumeric(50);
+  limitAddress(0)->max.setSource(SourceRef_(SOURCE_TYPE_CHANNEL, 1));
   evalMixes(1);
   evalMixes(1);  // channel sources are one cycle behind
   EXPECT_NEAR(channelOutputs[0], 512, 1);
 
   // inverted source
-  g_model.limitData[0].max = makeLimitNumVal(-MIXSRC_MIN, true);
+  limitAddress(0)->max.setSource(SourceRef_(SOURCE_TYPE_MIN, 0, SOURCE_FLAG_INVERTED));
   evalMixes(1);
   EXPECT_EQ(channelOutputs[0], 1024);
 }
 
 TEST_F(MixerTest, LimitGVarPrecision)
 {
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.limitData[0].max = makeLimitNumVal(MIXSRC_FIRST_GVAR, true);
+  mixAllocAt(0)->destCh = 0;
+  mixAllocAt(0)->srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  mixAllocAt(0)->weight.setNumeric(100);
+  limitAddress(0)->max.setSource(SourceRef_(SOURCE_TYPE_GVAR, 0));
 
   // one decimal: 250 is 25.0%
-  g_model.gvars[0].prec = 1;
+  gvarDataAddress(0)->prec = 1;
   GVAR_VALUE(0, 0) = 250;
   evalMixes(1);
   EXPECT_EQ(channelOutputs[0], 256);
 
   // no decimal: 25 is 25%
-  g_model.gvars[0].prec = 0;
+  gvarDataAddress(0)->prec = 0;
   GVAR_VALUE(0, 0) = 25;
   evalMixes(1);
   EXPECT_EQ(channelOutputs[0], 256);
@@ -810,13 +822,13 @@ TEST_F(MixerTest, LimitGVarPrecision)
 
 TEST_F(MixerTest, LimitGVarIsClamped)
 {
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.limitData[0].max = makeLimitNumVal(MIXSRC_FIRST_GVAR, true);
-  g_model.limitData[0].offset = makeLimitNumVal(MIXSRC_FIRST_GVAR + 1, true);
-  g_model.gvars[0].prec = 0;
-  g_model.gvars[1].prec = 0;
+  mixAllocAt(0)->destCh = 0;
+  mixAllocAt(0)->srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  mixAllocAt(0)->weight.setNumeric(100);
+  limitAddress(0)->max.setSource(SourceRef_(SOURCE_TYPE_GVAR, 0));
+  limitAddress(0)->offset.setSource(SourceRef_(SOURCE_TYPE_GVAR, 1));
+  gvarDataAddress(0)->prec = 0;
+  gvarDataAddress(1)->prec = 0;
 
   // way above 150% / 100%
   GVAR_VALUE(0, 0) = 900;
@@ -831,8 +843,8 @@ TEST_F(MixerTest, LimitGVarIsClamped)
 
 TEST_F(MixerTest, LimitGVarFollowsFlightMode)
 {
-  g_model.limitData[0].max = makeLimitNumVal(MIXSRC_FIRST_GVAR, true);
-  g_model.gvars[0].prec = 0;
+  limitAddress(0)->max.setSource(SourceRef_(SOURCE_TYPE_GVAR, 0));
+  gvarDataAddress(0)->prec = 0;
   GVAR_VALUE(0, 0) = 30;
   GVAR_VALUE(0, 1) = 60;
 
@@ -847,49 +859,52 @@ TEST_F(MixerTest, InvertedHighSourceIsNotTakenForGVar)
 {
   // a negated telemetry/timer/tx voltage source sits above the gvar range
   // and used to be read as an out of range gvar
-  g_model.gvars[0].prec = 0;
-  int32_t v = getSourceNumFieldValue(makeSourceNumVal(-MIXSRC_TX_VOLTAGE, true), -100, 100);
-  int32_t expected = calcRESXto1000(getValue(-MIXSRC_TX_VOLTAGE));
-  EXPECT_EQ(v, limit<int32_t>(-1000, expected, 1000));
-  EXPECT_EQ(getLimitNumFieldValue(makeLimitNumVal(-MIXSRC_TX_VOLTAGE, true), 0, -1000, 1000),
+  gvarDataAddress(0)->prec = 0;
+  SourceRef txVoltage = SourceRef_(SOURCE_TYPE_TX_VOLTAGE, 0, SOURCE_FLAG_INVERTED);
+  ValueOrSource vs = {};
+  vs.setSource(txVoltage);
+  int32_t expected = calcRESXto1000(getValue(txVoltage));
+  EXPECT_EQ(getLimitNumFieldValue(vs, 0, -1000, 1000),
             limit<int32_t>(-1000, expected, 1000));
 }
 
 TEST_F(MixerTest, TrimToSubtrimLeavesSourceOffsets)
 {
-  g_model.limitData[0].offset = makeLimitNumVal(MIXSRC_FIRST_GVAR, true);
-  g_model.limitData[1].offset = makeLimitNumVal(20);
+  limitAddress(0)->offset.setSource(SourceRef_(SOURCE_TYPE_GVAR, 0));
+  limitAddress(1)->offset.setNumeric(20);
   moveTrimsToOffsets();
-  EXPECT_EQ(g_model.limitData[0].offset, makeLimitNumVal(MIXSRC_FIRST_GVAR, true));
+  EXPECT_TRUE(limitAddress(0)->offset.isSource);
+  EXPECT_EQ(limitAddress(0)->offset.toSourceRef(), SourceRef_(SOURCE_TYPE_GVAR, 0));
 
   copyTrimsToOffset(0);
-  EXPECT_EQ(g_model.limitData[0].offset, makeLimitNumVal(MIXSRC_FIRST_GVAR, true));
+  EXPECT_TRUE(limitAddress(0)->offset.isSource);
+  EXPECT_EQ(limitAddress(0)->offset.toSourceRef(), SourceRef_(SOURCE_TYPE_GVAR, 0));
 }
 
 TEST_F(MixerTest, CopyMinMaxKeepsSources)
 {
-  g_model.limitData[0].min = makeLimitNumVal(-(MIXSRC_FIRST_GVAR + 1), true);
-  g_model.limitData[0].max = makeLimitNumVal(MIXSRC_FIRST_GVAR, true);
-  g_model.limitData[0].ppmCenter = 12;
+  limitAddress(0)->min.setSource(SourceRef_(SOURCE_TYPE_GVAR, 1, SOURCE_FLAG_INVERTED));
+  limitAddress(0)->max.setSource(SourceRef_(SOURCE_TYPE_GVAR, 0));
+  limitAddress(0)->ppmCenter = 12;
   copyMinMaxToOutputs(0);
   for (int i = 1; i < MAX_OUTPUT_CHANNELS; i++) {
-    EXPECT_EQ(g_model.limitData[i].min, g_model.limitData[0].min) << i;
-    EXPECT_EQ(g_model.limitData[i].max, g_model.limitData[0].max) << i;
-    EXPECT_EQ(g_model.limitData[i].ppmCenter, 12) << i;
+    EXPECT_EQ(limitAddress(i)->min, limitAddress(0)->min) << i;
+    EXPECT_EQ(limitAddress(i)->max, limitAddress(0)->max) << i;
+    EXPECT_EQ(limitAddress(i)->ppmCenter, 12) << i;
   }
 }
 
 TEST_F(MixerTest, InfiniteRecursiveChannels)
 {
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].srcRaw = MIXSRC_FIRST_CH + 1;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[1].destCh = 1;
-  g_model.mixData[1].srcRaw = MIXSRC_FIRST_CH + 2;
-  g_model.mixData[1].weight = makeSourceNumVal(100);
-  g_model.mixData[2].destCh = 2;
-  g_model.mixData[2].srcRaw = MIXSRC_FIRST_CH;
-  g_model.mixData[2].weight = makeSourceNumVal(100);
+  (*mixAddress(0)).destCh = 0;
+  (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_CHANNEL, 1);
+  (*mixAddress(0)).weight.setNumeric(100);
+  (*mixAddress(1)).destCh = 1;
+  (*mixAddress(1)).srcRaw = SourceRef_(SOURCE_TYPE_CHANNEL, 2);
+  (*mixAddress(1)).weight.setNumeric(100);
+  (*mixAddress(2)).destCh = 2;
+  (*mixAddress(2)).srcRaw = SourceRef_(SOURCE_TYPE_CHANNEL, 0);
+  (*mixAddress(2)).weight.setNumeric(100);
   evalFlightModeMixes(e_perout_mode_normal, 0);
   EXPECT_EQ(chans[2], 0);
   EXPECT_EQ(chans[1], 0);
@@ -898,26 +913,26 @@ TEST_F(MixerTest, InfiniteRecursiveChannels)
 
 TEST_F(MixerTest, BlockingChannel)
 {
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].srcRaw = MIXSRC_FIRST_CH;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
+  (*mixAddress(0)).destCh = 0;
+  (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_CHANNEL, 0);
+  (*mixAddress(0)).weight.setNumeric(100);
   evalFlightModeMixes(e_perout_mode_normal, 0);
   EXPECT_EQ(chans[0], 0);
 }
 
 TEST_F(MixerTest, RecursiveAddChannel)
 {
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(50);
-  g_model.mixData[1].destCh = 0;
-  g_model.mixData[1].mltpx = MLTPX_ADD;
-  g_model.mixData[1].srcRaw = MIXSRC_FIRST_CH + 1;
-  g_model.mixData[1].weight = makeSourceNumVal(100);
-  g_model.mixData[2].destCh = 1;
-  g_model.mixData[2].srcRaw = MIXSRC_FIRST_STICK;
-  g_model.mixData[2].weight = makeSourceNumVal(100);
+  (*mixAddress(0)).destCh = 0;
+  (*mixAddress(0)).mltpx = MLTPX_ADD;
+  (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAddress(0)).weight.setNumeric(50);
+  (*mixAddress(1)).destCh = 0;
+  (*mixAddress(1)).mltpx = MLTPX_ADD;
+  (*mixAddress(1)).srcRaw = SourceRef_(SOURCE_TYPE_CHANNEL, 1);
+  (*mixAddress(1)).weight.setNumeric(100);
+  (*mixAddress(2)).destCh = 1;
+  (*mixAddress(2)).srcRaw = SourceRef_(SOURCE_TYPE_STICK, 0);
+  (*mixAddress(2)).weight.setNumeric(100);
 
   anaSetFiltered(0, 0);
   evalFlightModeMixes(e_perout_mode_normal, 0);
@@ -928,21 +943,22 @@ TEST_F(MixerTest, RecursiveAddChannel)
 TEST_F(MixerTest, RecursiveAddChannelAfterInactivePhase)
 {
   if (switchGetMaxAllSwitches() < 4) return;
-  
-  g_model.flightModeData[1].swtch = SWSRC_FIRST_SWITCH + 1;
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = MIXSRC_FIRST_CH + 1;
-  g_model.mixData[0].flightModes = 0b11110;
-  g_model.mixData[0].weight = makeSourceNumVal(50);
-  g_model.mixData[1].destCh = 0;
-  g_model.mixData[1].mltpx = MLTPX_ADD;
-  g_model.mixData[1].srcRaw = MIXSRC_MAX;
-  g_model.mixData[1].flightModes = 0b11101;
-  g_model.mixData[1].weight = makeSourceNumVal(50);
-  g_model.mixData[2].destCh = 1;
-  g_model.mixData[2].srcRaw = MIXSRC_MAX;
-  g_model.mixData[2].weight = makeSourceNumVal(100);
+  if (adcGetMaxInputs(ADC_INPUT_MAIN) < 3) return;  // needs 3 default mixes
+
+  flightModeAddress(1)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 1);
+  (*mixAddress(0)).destCh = 0;
+  (*mixAddress(0)).mltpx = MLTPX_ADD;
+  (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_CHANNEL, 1);
+  (*mixAddress(0)).flightModes = 0b11110;
+  (*mixAddress(0)).weight.setNumeric(50);
+  (*mixAddress(1)).destCh = 0;
+  (*mixAddress(1)).mltpx = MLTPX_ADD;
+  (*mixAddress(1)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAddress(1)).flightModes = 0b11101;
+  (*mixAddress(1)).weight.setNumeric(50);
+  (*mixAddress(2)).destCh = 1;
+  (*mixAddress(2)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAddress(2)).weight.setNumeric(100);
   simuSetSwitch(3, -1);
   evalMixes(1);
   EXPECT_EQ(chans[0], CHANNEL_MAX/2);
@@ -956,14 +972,14 @@ TEST_F(MixerTest, RecursiveAddChannelAfterInactivePhase)
 
 TEST_F(MixerTest, SlowOnPhase)
 {
-  g_model.flightModeData[1].swtch = SWSRC_FIRST_SWITCH;
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[0].flightModes = 0x2 + 0x4 + 0x8 + 0x10 /*only enabled in phase 0*/;
-  g_model.mixData[0].speedUp = 50;
-  g_model.mixData[0].speedDown = 50;
+  flightModeAddress(1)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 0);
+  (*mixAddress(0)).destCh = 0;
+  (*mixAddress(0)).mltpx = MLTPX_ADD;
+  (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAddress(0)).weight.setNumeric(100);
+  (*mixAddress(0)).flightModes = 0x2 + 0x4 + 0x8 + 0x10 /*only enabled in phase 0*/;
+  (*mixAddress(0)).speedUp = 50;
+  (*mixAddress(0)).speedDown = 50;
 
   s_mixer_first_run_done = true;
   mixerCurrentFlightMode = 0;
@@ -981,12 +997,12 @@ TEST_F(MixerTest, SlowOnSwitchSource)
   int sw = findHwSwitch(SWITCH_3POS);
   if (sw < 0) return;
 
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = sw + MIXSRC_FIRST_SWITCH;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[0].speedUp = 50;
-  g_model.mixData[0].speedDown = 50;
+  (*mixAddress(0)).destCh = 0;
+  (*mixAddress(0)).mltpx = MLTPX_ADD;
+  (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_SWITCH, (uint16_t)sw);
+  (*mixAddress(0)).weight.setNumeric(100);
+  (*mixAddress(0)).speedUp = 50;
+  (*mixAddress(0)).speedDown = 50;
 
   s_mixer_first_run_done = true;
 
@@ -1000,15 +1016,15 @@ TEST_F(MixerTest, SlowOnSwitchSource)
 
 TEST_F(MixerTest, SlowOnPhasePrec10ms)
 {
-  g_model.flightModeData[1].swtch = SWSRC_FIRST_SWITCH;
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[0].flightModes = 0x2 + 0x4 + 0x8 + 0x10 /*only enabled in phase 0*/;
-  g_model.mixData[0].speedUp = 50;
-  g_model.mixData[0].speedDown = 50;
-  g_model.mixData[0].speedPrec = 1;
+  flightModeAddress(1)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 0);
+  (*mixAddress(0)).destCh = 0;
+  (*mixAddress(0)).mltpx = MLTPX_ADD;
+  (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAddress(0)).weight.setNumeric(100);
+  (*mixAddress(0)).flightModes = 0x2 + 0x4 + 0x8 + 0x10 /*only enabled in phase 0*/;
+  (*mixAddress(0)).speedUp = 50;
+  (*mixAddress(0)).speedDown = 50;
+  (*mixAddress(0)).speedPrec = 1;
 
   s_mixer_first_run_done = true;
   mixerCurrentFlightMode = 0;
@@ -1026,13 +1042,13 @@ TEST_F(MixerTest, SlowOnSwitchSourcePrec10ms)
   int sw = findHwSwitch(SWITCH_3POS);
   if (sw < 0) return;
 
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = sw + MIXSRC_FIRST_SWITCH;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[0].speedUp = 50;
-  g_model.mixData[0].speedDown = 50;
-  g_model.mixData[0].speedPrec = 1;
+  (*mixAddress(0)).destCh = 0;
+  (*mixAddress(0)).mltpx = MLTPX_ADD;
+  (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_SWITCH, (uint16_t)sw);
+  (*mixAddress(0)).weight.setNumeric(100);
+  (*mixAddress(0)).speedUp = 50;
+  (*mixAddress(0)).speedDown = 50;
+  (*mixAddress(0)).speedPrec = 1;
 
   s_mixer_first_run_done = true;
 
@@ -1046,12 +1062,12 @@ TEST_F(MixerTest, SlowOnSwitchSourcePrec10ms)
 
 TEST_F(MixerTest, SlowDisabledOnStartup)
 {
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[0].speedUp = 50;
-  g_model.mixData[0].speedDown = 50;
+  (*mixAddress(0)).destCh = 0;
+  (*mixAddress(0)).mltpx = MLTPX_ADD;
+  (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAddress(0)).weight.setNumeric(100);
+  (*mixAddress(0)).speedUp = 50;
+  (*mixAddress(0)).speedDown = 50;
 
   evalFlightModeMixes(e_perout_mode_normal, 0);
   EXPECT_EQ(chans[0], CHANNEL_MAX);
@@ -1061,15 +1077,15 @@ TEST_F(MixerTest, DelayOnSwitch)
 {
   int sw = findHwSwitch(SWITCH_3POS);
   if (sw < 0) return;
-  int swPos = (sw * 3) + SWSRC_FIRST_SWITCH + 2;
+  uint16_t swPos = (uint16_t)(sw * 3 + 2);
 
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[0].swtch = swPos;
-  g_model.mixData[0].delayUp = 50;
-  g_model.mixData[0].delayDown = 50;
+  (*mixAddress(0)).destCh = 0;
+  (*mixAddress(0)).mltpx = MLTPX_ADD;
+  (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAddress(0)).weight.setNumeric(100);
+  (*mixAddress(0)).swtch = SwitchRef_(SWITCH_TYPE_SWITCH, swPos);
+  (*mixAddress(0)).delayUp = 50;
+  (*mixAddress(0)).delayDown = 50;
 
   simuSetSwitch(sw, -1);
 
@@ -1094,12 +1110,12 @@ TEST_F(MixerTest, DelayOnSwitch2)
   int sw = findHwSwitch(SWITCH_3POS);
   if (sw < 0) return;
 
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = sw + MIXSRC_FIRST_SWITCH;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[0].delayUp = 50;
-  g_model.mixData[0].delayDown = 50;
+  (*mixAddress(0)).destCh = 0;
+  (*mixAddress(0)).mltpx = MLTPX_ADD;
+  (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_SWITCH, (uint16_t)sw);
+  (*mixAddress(0)).weight.setNumeric(100);
+  (*mixAddress(0)).delayUp = 50;
+  (*mixAddress(0)).delayDown = 50;
 
   simuSetSwitch(sw, -1);
 
@@ -1121,17 +1137,17 @@ TEST_F(MixerTest, DelayOnSwitch2)
 
 TEST_F(MixerTest, SlowOnMultiply)
 {
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[1].destCh = 0;
-  g_model.mixData[1].mltpx = MLTPX_MUL;
-  g_model.mixData[1].srcRaw = MIXSRC_MAX;
-  g_model.mixData[1].weight = makeSourceNumVal(100);
-  g_model.mixData[1].swtch = SWSRC_FIRST_SWITCH;
-  g_model.mixData[1].speedUp = 50;
-  g_model.mixData[1].speedDown = 50;
+  (*mixAddress(0)).destCh = 0;
+  (*mixAddress(0)).mltpx = MLTPX_ADD;
+  (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAddress(0)).weight.setNumeric(100);
+  (*mixAddress(1)).destCh = 0;
+  (*mixAddress(1)).mltpx = MLTPX_MUL;
+  (*mixAddress(1)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAddress(1)).weight.setNumeric(100);
+  (*mixAddress(1)).swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 0);
+  (*mixAddress(1)).speedUp = 50;
+  (*mixAddress(1)).speedDown = 50;
 
   s_mixer_first_run_done = true;
 
@@ -1147,18 +1163,18 @@ TEST_F(MixerTest, SlowOnMultiply)
 
 TEST_F(MixerTest, SlowOnMultiplyPrec10ms)
 {
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[1].destCh = 0;
-  g_model.mixData[1].mltpx = MLTPX_MUL;
-  g_model.mixData[1].srcRaw = MIXSRC_MAX;
-  g_model.mixData[1].weight = makeSourceNumVal(100);
-  g_model.mixData[1].swtch = SWSRC_FIRST_SWITCH;
-  g_model.mixData[1].speedUp = 50;
-  g_model.mixData[1].speedDown = 50;
-  g_model.mixData[1].speedPrec = 1;
+  (*mixAddress(0)).destCh = 0;
+  (*mixAddress(0)).mltpx = MLTPX_ADD;
+  (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAddress(0)).weight.setNumeric(100);
+  (*mixAddress(1)).destCh = 0;
+  (*mixAddress(1)).mltpx = MLTPX_MUL;
+  (*mixAddress(1)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAddress(1)).weight.setNumeric(100);
+  (*mixAddress(1)).swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 0);
+  (*mixAddress(1)).speedUp = 50;
+  (*mixAddress(1)).speedDown = 50;
+  (*mixAddress(1)).speedPrec = 1;
 
   s_mixer_first_run_done = true;
 
@@ -1201,25 +1217,26 @@ TEST(Heli, BasicTest)
   MODEL_RESET();
   MIXER_RESET();
   setModelDefaults();
-  g_model.swashR.collectiveSource = MIXSRC_THR;
-  g_model.swashR.elevatorSource = MIXSRC_ELE;
-  g_model.swashR.aileronSource = MIXSRC_AIL;
+  g_model.swashR.collectiveSource = SourceRef_(SOURCE_TYPE_STICK, (uint16_t)THR_CHAN);
+  g_model.swashR.elevatorSource = SourceRef_(SOURCE_TYPE_STICK, (uint16_t)ELE_CHAN);
+  g_model.swashR.aileronSource = SourceRef_(SOURCE_TYPE_STICK, (uint16_t)AIL_STICK);
   g_model.swashR.collectiveWeight = 100;
   g_model.swashR.elevatorWeight = 100;
   g_model.swashR.aileronWeight = 100;
   g_model.swashR.type = SWASH_TYPE_120;
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = MIXSRC_CYC1;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[1].destCh = 1;
-  g_model.mixData[1].mltpx = MLTPX_ADD;
-  g_model.mixData[1].srcRaw = MIXSRC_CYC2;
-  g_model.mixData[1].weight = makeSourceNumVal(100);
-  g_model.mixData[2].destCh = 2;
-  g_model.mixData[2].mltpx = MLTPX_ADD;
-  g_model.mixData[2].srcRaw = MIXSRC_CYC3;
-  g_model.mixData[2].weight = makeSourceNumVal(100);
+  (*mixAllocAt(0)).destCh = 0;
+  (*mixAllocAt(0)).mltpx = MLTPX_ADD;
+  (*mixAllocAt(0)).srcRaw = SourceRef_(SOURCE_TYPE_HELI, 0);
+  (*mixAllocAt(0)).weight.setNumeric(100);
+  (*mixAllocAt(1)).destCh = 1;
+  (*mixAllocAt(1)).mltpx = MLTPX_ADD;
+  (*mixAllocAt(1)).srcRaw = SourceRef_(SOURCE_TYPE_HELI, 1);
+  (*mixAllocAt(1)).weight.setNumeric(100);
+  (*mixAllocAt(2)).destCh = 2;
+  (*mixAllocAt(2)).mltpx = MLTPX_ADD;
+  (*mixAllocAt(2)).srcRaw = SourceRef_(SOURCE_TYPE_HELI, 2);
+  (*mixAllocAt(2)).weight.setNumeric(100);
+  updateMixCount();
   anaSetFiltered(inputMappingConvertMode(THR_STICK), 0);
   anaSetFiltered(inputMappingConvertMode(ELE_STICK), 1024);
   anaSetFiltered(inputMappingConvertMode(AIL_STICK), 0);
@@ -1237,25 +1254,26 @@ TEST(Heli, Mode2Test)
   setModelDefaults();
   g_eeGeneral.templateSetup = 2;
   applyDefaultTemplate();
-  g_model.swashR.collectiveSource = MIXSRC_THR;
-  g_model.swashR.elevatorSource = MIXSRC_ELE;
-  g_model.swashR.aileronSource = MIXSRC_AIL;
+  g_model.swashR.collectiveSource = SourceRef_(SOURCE_TYPE_STICK, (uint16_t)THR_CHAN);
+  g_model.swashR.elevatorSource = SourceRef_(SOURCE_TYPE_STICK, (uint16_t)ELE_CHAN);
+  g_model.swashR.aileronSource = SourceRef_(SOURCE_TYPE_STICK, (uint16_t)AIL_STICK);
   g_model.swashR.collectiveWeight = 100;
   g_model.swashR.elevatorWeight = 100;
   g_model.swashR.aileronWeight = 100;
   g_model.swashR.type = SWASH_TYPE_120;
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = MIXSRC_CYC1;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[1].destCh = 1;
-  g_model.mixData[1].mltpx = MLTPX_ADD;
-  g_model.mixData[1].srcRaw = MIXSRC_CYC2;
-  g_model.mixData[1].weight = makeSourceNumVal(100);
-  g_model.mixData[2].destCh = 2;
-  g_model.mixData[2].mltpx = MLTPX_ADD;
-  g_model.mixData[2].srcRaw = MIXSRC_CYC3;
-  g_model.mixData[2].weight = makeSourceNumVal(100);
+  (*mixAllocAt(0)).destCh = 0;
+  (*mixAllocAt(0)).mltpx = MLTPX_ADD;
+  (*mixAllocAt(0)).srcRaw = SourceRef_(SOURCE_TYPE_HELI, 0);
+  (*mixAllocAt(0)).weight.setNumeric(100);
+  (*mixAllocAt(1)).destCh = 1;
+  (*mixAllocAt(1)).mltpx = MLTPX_ADD;
+  (*mixAllocAt(1)).srcRaw = SourceRef_(SOURCE_TYPE_HELI, 1);
+  (*mixAllocAt(1)).weight.setNumeric(100);
+  (*mixAllocAt(2)).destCh = 2;
+  (*mixAllocAt(2)).mltpx = MLTPX_ADD;
+  (*mixAllocAt(2)).srcRaw = SourceRef_(SOURCE_TYPE_HELI, 2);
+  (*mixAllocAt(2)).weight.setNumeric(100);
+  updateMixCount();
   anaSetFiltered(inputMappingConvertMode(THR_STICK), 0);
   anaSetFiltered(inputMappingConvertMode(ELE_STICK), 1024);
   anaSetFiltered(inputMappingConvertMode(AIL_STICK), 0);
@@ -1273,12 +1291,12 @@ TEST(Trainer, UnpluggedTest)
   MODEL_RESET();
   MIXER_RESET();
   setModelDefaults();
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = MIXSRC_FIRST_TRAINER;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[0].delayUp = 50;
-  g_model.mixData[0].delayDown = 50;
+  (*mixAddress(0)).destCh = 0;
+  (*mixAddress(0)).mltpx = MLTPX_ADD;
+  (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_TRAINER, 0);
+  (*mixAddress(0)).weight.setNumeric(100);
+  (*mixAddress(0)).delayUp = 50;
+  (*mixAddress(0)).delayDown = 50;
   trainerSetTimer(0);
   trainerInput[0] = 1024;
   CHECK_DELAY(0, 5000);
@@ -1288,27 +1306,25 @@ TEST_F(MixerTest, flightModeTransition)
 {
   int sw = findHwSwitch(SWITCH_3POS);
   if (sw < 0) return;
-  int swPos = (sw * 3) + SWSRC_FIRST_SWITCH + 2;
-
   SYSTEM_RESET();
   MODEL_RESET();
   MIXER_RESET();
   setModelDefaults();
-  g_model.flightModeData[1].swtch = swPos;
-  g_model.flightModeData[0].fadeIn = 100;
-  g_model.flightModeData[0].fadeOut = 100;
-  g_model.flightModeData[1].fadeIn = 100;
-  g_model.flightModeData[1].fadeOut = 100;
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_REPL;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].flightModes = 0b11110;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[1].destCh = 0;
-  g_model.mixData[1].mltpx = MLTPX_REPL;
-  g_model.mixData[1].srcRaw = MIXSRC_MAX;
-  g_model.mixData[1].flightModes = 0b11101;
-  g_model.mixData[1].weight = makeSourceNumVal(-10);
+  flightModeAddress(1)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, (uint16_t)(sw * 3 + 2));
+  flightModeAddress(0)->fadeIn = 100;
+  flightModeAddress(0)->fadeOut = 100;
+  flightModeAddress(1)->fadeIn = 100;
+  flightModeAddress(1)->fadeOut = 100;
+  (*mixAddress(0)).destCh = 0;
+  (*mixAddress(0)).mltpx = MLTPX_REPL;
+  (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAddress(0)).flightModes = 0b11110;
+  (*mixAddress(0)).weight.setNumeric(100);
+  (*mixAddress(1)).destCh = 0;
+  (*mixAddress(1)).mltpx = MLTPX_REPL;
+  (*mixAddress(1)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAddress(1)).flightModes = 0b11101;
+  (*mixAddress(1)).weight.setNumeric(-10);
   evalMixes(1);
   simuSetSwitch(sw, 1);
   CHECK_FLIGHT_MODE_TRANSITION(0, 1000, 1024, -102);
@@ -1320,14 +1336,14 @@ TEST_F(MixerTest, flightModeOverflow)
   MODEL_RESET();
   MIXER_RESET();
   setModelDefaults();
-  g_model.flightModeData[1].swtch = SWSRC_FIRST_SWITCH + 2;
-  g_model.flightModeData[0].fadeIn = 100;
-  g_model.flightModeData[0].fadeOut = 100;
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_REPL;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].flightModes = 0;
-  g_model.mixData[0].weight = makeSourceNumVal(250);
+  flightModeAddress(1)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 2);
+  flightModeAddress(0)->fadeIn = 100;
+  flightModeAddress(0)->fadeOut = 100;
+  (*mixAddress(0)).destCh = 0;
+  (*mixAddress(0)).mltpx = MLTPX_REPL;
+  (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAddress(0)).flightModes = 0;
+  (*mixAddress(0)).weight.setNumeric(250);
   evalMixes(1);
   simuSetSwitch(0, 1);
   CHECK_FLIGHT_MODE_TRANSITION(0, 1000, 1024, 1024);
@@ -1512,14 +1528,14 @@ TEST_F(TrimsTest, invertedThrottlePlusThrottleTrimWithCrossTrims)
 // Multiplex ADD: lines accumulate additively on the same channel.
 TEST_F(MixerTest, MultiplexAdd)
 {
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(60);
-  g_model.mixData[1].destCh = 0;
-  g_model.mixData[1].mltpx = MLTPX_ADD;
-  g_model.mixData[1].srcRaw = MIXSRC_MAX;
-  g_model.mixData[1].weight = makeSourceNumVal(40);
+  (*mixAllocAt(0)).destCh = 0;
+  (*mixAllocAt(0)).mltpx = MLTPX_ADD;
+  (*mixAllocAt(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAllocAt(0)).weight.setNumeric(60);
+  (*mixAllocAt(1)).destCh = 0;
+  (*mixAllocAt(1)).mltpx = MLTPX_ADD;
+  (*mixAllocAt(1)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAllocAt(1)).weight.setNumeric(40);
 
   evalFlightModeMixes(e_perout_mode_normal, 0);
   EXPECT_EQ(chans[0], CHANNEL_MAX);  // 60% + 40% = 100%
@@ -1528,14 +1544,14 @@ TEST_F(MixerTest, MultiplexAdd)
 // Multiplex REPL: second line replaces whatever the first produced.
 TEST_F(MixerTest, MultiplexReplace)
 {
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[1].destCh = 0;
-  g_model.mixData[1].mltpx = MLTPX_REPL;
-  g_model.mixData[1].srcRaw = MIXSRC_MAX;
-  g_model.mixData[1].weight = makeSourceNumVal(-50);
+  (*mixAllocAt(0)).destCh = 0;
+  (*mixAllocAt(0)).mltpx = MLTPX_ADD;
+  (*mixAllocAt(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAllocAt(0)).weight.setNumeric(100);
+  (*mixAllocAt(1)).destCh = 0;
+  (*mixAllocAt(1)).mltpx = MLTPX_REPL;
+  (*mixAllocAt(1)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAllocAt(1)).weight.setNumeric(-50);
 
   evalFlightModeMixes(e_perout_mode_normal, 0);
   EXPECT_EQ(chans[0], -CHANNEL_MAX / 2);  // REPL overwrites to -50%
@@ -1544,14 +1560,14 @@ TEST_F(MixerTest, MultiplexReplace)
 // Multiplex MUL: multiplies with the result of all lines above.
 TEST_F(MixerTest, MultiplexMultiplyBasic)
 {
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[1].destCh = 0;
-  g_model.mixData[1].mltpx = MLTPX_MUL;
-  g_model.mixData[1].srcRaw = MIXSRC_MAX;
-  g_model.mixData[1].weight = makeSourceNumVal(50);
+  (*mixAllocAt(0)).destCh = 0;
+  (*mixAllocAt(0)).mltpx = MLTPX_ADD;
+  (*mixAllocAt(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAllocAt(0)).weight.setNumeric(100);
+  (*mixAllocAt(1)).destCh = 0;
+  (*mixAllocAt(1)).mltpx = MLTPX_MUL;
+  (*mixAllocAt(1)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAllocAt(1)).weight.setNumeric(50);
 
   evalFlightModeMixes(e_perout_mode_normal, 0);
   EXPECT_EQ(chans[0], CHANNEL_MAX / 2);  // 100% * 50% = 50%
@@ -1561,18 +1577,18 @@ TEST_F(MixerTest, MultiplexMultiplyBasic)
 TEST_F(MixerTest, MultiplexMultiplyOrderSensitive)
 {
   // Case A: ADD(60) + ADD(40) + MUL(50) = (60+40)*50% = 50%
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(60);
-  g_model.mixData[1].destCh = 0;
-  g_model.mixData[1].mltpx = MLTPX_ADD;
-  g_model.mixData[1].srcRaw = MIXSRC_MAX;
-  g_model.mixData[1].weight = makeSourceNumVal(40);
-  g_model.mixData[2].destCh = 0;
-  g_model.mixData[2].mltpx = MLTPX_MUL;
-  g_model.mixData[2].srcRaw = MIXSRC_MAX;
-  g_model.mixData[2].weight = makeSourceNumVal(50);
+  (*mixAllocAt(0)).destCh = 0;
+  (*mixAllocAt(0)).mltpx = MLTPX_ADD;
+  (*mixAllocAt(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAllocAt(0)).weight.setNumeric(60);
+  (*mixAllocAt(1)).destCh = 0;
+  (*mixAllocAt(1)).mltpx = MLTPX_ADD;
+  (*mixAllocAt(1)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAllocAt(1)).weight.setNumeric(40);
+  (*mixAllocAt(2)).destCh = 0;
+  (*mixAllocAt(2)).mltpx = MLTPX_MUL;
+  (*mixAllocAt(2)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAllocAt(2)).weight.setNumeric(50);
 
   evalFlightModeMixes(e_perout_mode_normal, 0);
   int32_t caseA = chans[0];
@@ -1580,18 +1596,18 @@ TEST_F(MixerTest, MultiplexMultiplyOrderSensitive)
 
   // Case B: ADD(60) + MUL(50) + ADD(40) = 60*50% + 40 = 30+40 = 70%
   MIXER_RESET();
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(60);
-  g_model.mixData[1].destCh = 0;
-  g_model.mixData[1].mltpx = MLTPX_MUL;
-  g_model.mixData[1].srcRaw = MIXSRC_MAX;
-  g_model.mixData[1].weight = makeSourceNumVal(50);
-  g_model.mixData[2].destCh = 0;
-  g_model.mixData[2].mltpx = MLTPX_ADD;
-  g_model.mixData[2].srcRaw = MIXSRC_MAX;
-  g_model.mixData[2].weight = makeSourceNumVal(40);
+  (*mixAllocAt(0)).destCh = 0;
+  (*mixAllocAt(0)).mltpx = MLTPX_ADD;
+  (*mixAllocAt(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAllocAt(0)).weight.setNumeric(60);
+  (*mixAllocAt(1)).destCh = 0;
+  (*mixAllocAt(1)).mltpx = MLTPX_MUL;
+  (*mixAllocAt(1)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAllocAt(1)).weight.setNumeric(50);
+  (*mixAllocAt(2)).destCh = 0;
+  (*mixAllocAt(2)).mltpx = MLTPX_ADD;
+  (*mixAllocAt(2)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAllocAt(2)).weight.setNumeric(40);
 
   evalFlightModeMixes(e_perout_mode_normal, 0);
   int32_t caseB = chans[0];
@@ -1602,10 +1618,10 @@ TEST_F(MixerTest, MultiplexMultiplyOrderSensitive)
 // Weight-then-offset: output = (source * weight) + offset.
 TEST_F(MixerTest, WeightThenOffset)
 {
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].srcRaw = MIXSRC_FIRST_STICK;
-  g_model.mixData[0].weight = makeSourceNumVal(50);
-  g_model.mixData[0].offset = makeSourceNumVal(50);
+  (*mixAllocAt(0)).destCh = 0;
+  (*mixAllocAt(0)).srcRaw = SourceRef_(SOURCE_TYPE_STICK, 0);
+  (*mixAllocAt(0)).weight.setNumeric(50);
+  (*mixAllocAt(0)).offset.setNumeric(50);
 
   // Stick at +100%: 50% of 1024 + 50% offset
   anaSetFiltered(inputMappingConvertMode(0), +1024);
@@ -1633,13 +1649,13 @@ TEST_F(MixerTest, WeightThenOffset)
 TEST_F(MixerTest, CascadedChannelBypassesOutputClipping)
 {
   // CH0: stick at 200% weight (overdrives to 200% internally)
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].srcRaw = MIXSRC_FIRST_STICK;
-  g_model.mixData[0].weight = makeSourceNumVal(200);
+  (*mixAllocAt(0)).destCh = 0;
+  (*mixAllocAt(0)).srcRaw = SourceRef_(SOURCE_TYPE_STICK, 0);
+  (*mixAllocAt(0)).weight.setNumeric(200);
   // CH1: reads CH0 at 50% weight — if unclipped, 200%*50% = 100%
-  g_model.mixData[1].destCh = 1;
-  g_model.mixData[1].srcRaw = MIXSRC_FIRST_CH;
-  g_model.mixData[1].weight = makeSourceNumVal(50);
+  (*mixAllocAt(1)).destCh = 1;
+  (*mixAllocAt(1)).srcRaw = SourceRef_(SOURCE_TYPE_CHANNEL, 0);
+  (*mixAllocAt(1)).weight.setNumeric(50);
 
   anaSetFiltered(inputMappingConvertMode(0), +1024);
   evalMixes(1);
@@ -1661,33 +1677,33 @@ TEST_F(MixerTest, FlightModePriority)
   int sw2 = findHwSwitch(SWITCH_3POS, sw1);
   if (sw2 < 0) return;  // not enough switches on this target
 
-  int sw1Up = (sw1 * 3) + SWSRC_FIRST_SWITCH;
-  int sw2Up = (sw2 * 3) + SWSRC_FIRST_SWITCH;
+  auto sw1Up = SwitchRef_(SWITCH_TYPE_SWITCH, (uint16_t)(sw1 * 3));
+  auto sw2Up = SwitchRef_(SWITCH_TYPE_SWITCH, (uint16_t)(sw2 * 3));
 
   // FM1 activated by sw1↑, FM2 by sw2↑
-  g_model.flightModeData[1].swtch = sw1Up;
-  g_model.flightModeData[2].swtch = sw2Up;
+  flightModeAddress(1)->swtch = sw1Up;
+  flightModeAddress(2)->swtch = sw2Up;
 
   // Three REPL mix lines, one per FM, using distinguishable weights:
   //   FM0-only: weight=10  FM1-only: weight=20  FM2-only: weight=30
   // flightModes bitmask: bit set = DISABLED in that FM.
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_REPL;
-  g_model.mixData[0].srcRaw = MIXSRC_MAX;
-  g_model.mixData[0].weight = makeSourceNumVal(10);
-  g_model.mixData[0].flightModes = ~1u & 0x1FF;  // enabled only in FM0
+  (*mixAllocAt(0)).destCh = 0;
+  (*mixAllocAt(0)).mltpx = MLTPX_REPL;
+  (*mixAllocAt(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAllocAt(0)).weight.setNumeric(10);
+  (*mixAllocAt(0)).flightModes = ~1u & 0x1FF;  // enabled only in FM0
 
-  g_model.mixData[1].destCh = 0;
-  g_model.mixData[1].mltpx = MLTPX_REPL;
-  g_model.mixData[1].srcRaw = MIXSRC_MAX;
-  g_model.mixData[1].weight = makeSourceNumVal(20);
-  g_model.mixData[1].flightModes = ~2u & 0x1FF;  // enabled only in FM1
+  (*mixAllocAt(1)).destCh = 0;
+  (*mixAllocAt(1)).mltpx = MLTPX_REPL;
+  (*mixAllocAt(1)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAllocAt(1)).weight.setNumeric(20);
+  (*mixAllocAt(1)).flightModes = ~2u & 0x1FF;  // enabled only in FM1
 
-  g_model.mixData[2].destCh = 0;
-  g_model.mixData[2].mltpx = MLTPX_REPL;
-  g_model.mixData[2].srcRaw = MIXSRC_MAX;
-  g_model.mixData[2].weight = makeSourceNumVal(30);
-  g_model.mixData[2].flightModes = ~4u & 0x1FF;  // enabled only in FM2
+  (*mixAllocAt(2)).destCh = 0;
+  (*mixAllocAt(2)).mltpx = MLTPX_REPL;
+  (*mixAllocAt(2)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  (*mixAllocAt(2)).weight.setNumeric(30);
+  (*mixAllocAt(2)).flightModes = ~4u & 0x1FF;  // enabled only in FM2
 
   // Neither switch active → FM0 (fallback)
   simuSetSwitch(sw1, 0);
@@ -1712,12 +1728,12 @@ TEST_F(MixerTest, FlightModePriority)
 // CH0 = stick * 80%, CH1 = CH0 * 25% → CH1 should be stick * 20%.
 TEST_F(MixerTest, CascadedWeightMultiplication)
 {
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].srcRaw = MIXSRC_FIRST_STICK;
-  g_model.mixData[0].weight = makeSourceNumVal(80);
-  g_model.mixData[1].destCh = 1;
-  g_model.mixData[1].srcRaw = MIXSRC_FIRST_CH;
-  g_model.mixData[1].weight = makeSourceNumVal(25);
+  (*mixAllocAt(0)).destCh = 0;
+  (*mixAllocAt(0)).srcRaw = SourceRef_(SOURCE_TYPE_STICK, 0);
+  (*mixAllocAt(0)).weight.setNumeric(80);
+  (*mixAllocAt(1)).destCh = 1;
+  (*mixAllocAt(1)).srcRaw = SourceRef_(SOURCE_TYPE_CHANNEL, 0);
+  (*mixAllocAt(1)).weight.setNumeric(25);
 
   anaSetFiltered(inputMappingConvertMode(0), +1024);
   evalMixes(1);
@@ -1745,9 +1761,11 @@ TEST_F(MixerTest, SequencerSlowRampThroughCurve)
   //   Segment 2 (-50..0):    ramp from -100 to 0
   //   Segment 3 (0..+50):    flat at 0 (pause)
   //   Segment 4 (+50..+100): ramp from 0 to +100
-  g_model.curves[0].type = CURVE_TYPE_STANDARD;
-  g_model.curves[0].smooth = 0;  // linear interpolation, no smoothing
-  g_model.curves[0].points = 0;  // 0 means 5 points (default)
+  CurveHeader* crv = curveHeaderAllocAt(0);
+  ASSERT_NE(crv, nullptr);
+  crv->type = CURVE_TYPE_STANDARD;
+  crv->smooth = 0;  // linear interpolation, no smoothing
+  crv->points = 0;  // 0 means 5 points (default)
   int8_t *pts = curveAddress(0);
   pts[0] = -100;  // x=-100%
   pts[1] = -100;  // x=-50%  (flat: pause)
@@ -1757,20 +1775,20 @@ TEST_F(MixerTest, SequencerSlowRampThroughCurve)
 
   // --- CH0: timebase — switch source with slow ---
   // speedUp=10 → 1.0s full traversal (-100% to +100%), 100 ticks
-  g_model.mixData[0].destCh = 0;
-  g_model.mixData[0].mltpx = MLTPX_ADD;
-  g_model.mixData[0].srcRaw = sw + MIXSRC_FIRST_SWITCH;
-  g_model.mixData[0].weight = makeSourceNumVal(100);
-  g_model.mixData[0].speedUp = 10;    // 1.0s
-  g_model.mixData[0].speedDown = 10;  // 1.0s
+  (*mixAllocAt(0)).destCh = 0;
+  (*mixAllocAt(0)).mltpx = MLTPX_ADD;
+  (*mixAllocAt(0)).srcRaw = SourceRef_(SOURCE_TYPE_SWITCH, (uint16_t)sw);
+  (*mixAllocAt(0)).weight.setNumeric(100);
+  (*mixAllocAt(0)).speedUp = 10;    // 1.0s
+  (*mixAllocAt(0)).speedDown = 10;  // 1.0s
 
   // --- CH1: servo — reads CH0 through curve ---
-  g_model.mixData[1].destCh = 1;
-  g_model.mixData[1].mltpx = MLTPX_ADD;
-  g_model.mixData[1].srcRaw = MIXSRC_FIRST_CH;
-  g_model.mixData[1].weight = makeSourceNumVal(100);
-  g_model.mixData[1].curve.type = CURVE_REF_CUSTOM;
-  g_model.mixData[1].curve.value = makeSourceNumVal(1);  // curve index 0 (1-based)
+  (*mixAllocAt(1)).destCh = 1;
+  (*mixAllocAt(1)).mltpx = MLTPX_ADD;
+  (*mixAllocAt(1)).srcRaw = SourceRef_(SOURCE_TYPE_CHANNEL, 0);
+  (*mixAllocAt(1)).weight.setNumeric(100);
+  (*mixAllocAt(1)).curve.type = CURVE_REF_CUSTOM;
+  (*mixAllocAt(1)).curve.value.setNumeric(1);  // curve index 0 (1-based)
 
   s_mixer_first_run_done = true;
 
@@ -1845,3 +1863,36 @@ TEST_F(MixerTest, SequencerSlowRampThroughCurve)
   EXPECT_NEAR(channelOutputs[0], -1024, 20) << "Timebase should return to -100%";
   EXPECT_NEAR(channelOutputs[1], -1024, 40) << "Servo should return to start via reversed curve";
 }
+
+#if defined(GVARS)
+
+class LimitSourceTest : public EdgeTxTest {};
+
+TEST_F(LimitSourceTest, InvertedNonGVarSourceKeepsFlag)
+{
+  LimitData *ld = limitAddress(0);
+  ld->max.setSource(SourceRef_(SOURCE_TYPE_CHANNEL, 3, SOURCE_FLAG_INVERTED));
+  SourceRef ref = ld->max.toSourceRef();
+  EXPECT_EQ(ref.type, SOURCE_TYPE_CHANNEL);
+  EXPECT_EQ(ref.index, 3);
+  EXPECT_TRUE(ref.isInverted());
+}
+
+TEST_F(LimitSourceTest, NumericLimitNegativeValues)
+{
+  MixData *mix = mixAllocAt(0);
+  mix->destCh = 0;
+  mix->srcRaw = SourceRef_(SOURCE_TYPE_STICK, 0);
+  mix->weight.setNumeric(100);
+
+  LimitData *ld = limitAddress(0);
+  ld->offset.setNumeric(-200);
+  EXPECT_FALSE(ld->offset.isSource);
+  EXPECT_EQ(LIMIT_OFS(ld), -200);
+
+  anaSetFiltered(inputMappingConvertMode(0), 0);
+  evalMixes(1);
+  EXPECT_LT(channelOutputs[0], 0);
+}
+
+#endif // GVARS

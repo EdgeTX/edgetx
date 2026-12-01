@@ -458,7 +458,7 @@ void guiMain(event_t evt)
     char s[30], *p;
     p = strAppendStringWithIndex(s, STR_GV, gvarLastChanged + 1);
     p = strAppend(p, " ", 1);
-    p = strAppend(p, g_model.gvars[gvarLastChanged].name, LEN_GVAR_NAME);
+    p = strAppend(p, gvarDataAddress(gvarLastChanged)->name, LEN_GVAR_NAME);
     p = strAppend(p, " = ", 3);
     p = strAppendSigned(p, GVAR_VALUE(gvarLastChanged, getGVarFlightMode(mixerCurrentFlightMode, gvarLastChanged)));
     POPUP_BUBBLE(s, gvarDisplayTimer * 10, GV_POPUP_WIDTH);
@@ -650,9 +650,13 @@ void perMain()
 #endif
 
   if (radioGFEnabled())
-    evalUIFunctions(g_eeGeneral.customFn, globalFunctionsContext);
+    evalUIFunctions(globalFnAddress(0),
+                    g_radioArena.sectionCount(RADIO_ARENA_CUSTOM_FN),
+                    globalFunctionsContext);
   if (modelSFEnabled())
-    evalUIFunctions(g_model.customFn, modelFunctionsContext);
+    evalUIFunctions(customFnAddress(0),
+                    g_modelArena.sectionCount(ARENA_CUSTOM_FN),
+                    modelFunctionsContext);
 
 #if defined(GUI)
   DEBUG_TIMER_START(debugTimerGuiMain);
@@ -670,7 +674,7 @@ void perMain()
 
 #if defined(PCBX9E) && !defined(SIMU)
   toplcdRefreshStart();
-  setTopFirstTimer(getValue(MIXSRC_FIRST_TIMER + g_model.toplcdTimer));
+  setTopFirstTimer(getValue(SourceRef_(SOURCE_TYPE_TIMER, g_model.toplcdTimer)));
   setTopSecondTimer(g_eeGeneral.globalTimer + sessionTimer);
   setTopRssi(TELEMETRY_RSSI());
   setTopBatteryValue(g_vbat100mV);

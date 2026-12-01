@@ -42,9 +42,9 @@ class OutputEditWindow : public Page
   uint8_t channel;
   int value = 0;
   StaticText *minText;
-  LimitNumberEdit* minEdit;
+  SourceNumberEdit* minEdit;
   StaticText *maxText;
-  LimitNumberEdit* maxEdit;
+  SourceNumberEdit* maxEdit;
   OutputEditStatusBar *statusBar = nullptr;
 
   void checkEvents() override;

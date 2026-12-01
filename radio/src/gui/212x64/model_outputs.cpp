@@ -69,9 +69,9 @@ void onLimitsMenu(const char *result)
 
   if (result == STR_RESET) {
     LimitData *ld = limitAddress(ch);
-    ld->min = 0;
-    ld->max = 0;
-    ld->offset = 0;
+    ld->min.setNumeric(0);
+    ld->max.setNumeric(0);
+    ld->offset.setNumeric(0);
     ld->ppmCenter = 0;
     ld->revert = false;
     ld->curve = 0;
@@ -161,58 +161,43 @@ void menuModelLimits(event_t event)
           break;
 
         case ITEM_LIMITS_OFFSET: {
-          uint16_t raw = ld->offset;
-          if (editLimitNumSource(LIMITS_OFFSET_POS, y, raw, RIGHT|attr, event)) {
-            ld->offset = raw;
+          ValueOrSource& v = *&ld->offset;  // packed field: no direct reference
+          if (editLimitNumSource(LIMITS_OFFSET_POS, y, &v, RIGHT|attr, event))
             break;
-          }
 
-          LimitNumVal v;
-          v.rawValue = raw;
           if (g_eeGeneral.ppmunit == PPM_US) {
             lcdDrawNumber(LIMITS_OFFSET_POS, y, ((int32_t)v.value*128) / 25, attr|PREC1|RIGHT);
           } else {
             lcdDrawNumber(LIMITS_OFFSET_POS, y, v.value, attr|PREC1|RIGHT);
           }
           if (active) {
-            raw = makeLimitNumVal(checkIncDec(event, v.value, -1000, 1000, EE_MODEL, nullptr, stops1000));
+            v.setNumeric(checkIncDec(event, v.value, -1000, 1000, EE_MODEL, nullptr, stops1000));
           }
           else if (attr && event==EVT_KEY_LONG(KEY_MENU)) {
             killEvents(event);
             copySticksToOffset(k);
             s_editMode = 0;
           }
-          ld->offset = raw;
           break;
         }
 
         case ITEM_LIMITS_MIN: {
-          uint16_t raw = ld->min;
-          if (editLimitNumSource(LIMITS_MIN_POS, y, raw, RIGHT|attr, event)) {
-            ld->min = raw;
+          ValueOrSource& v = *&ld->min;  // packed field: no direct reference
+          if (editLimitNumSource(LIMITS_MIN_POS, y, &v, RIGHT|attr, event))
             break;
-          }
 
-          LimitNumVal v;
-          v.rawValue = raw;
           lcdDrawNumber(LIMITS_MIN_POS, y, minMaxDisplay(v.value-LIMITS_MIN_MAX_OFFSET), attr|PREC1|RIGHT);
-          if (active) raw = makeLimitNumVal(LIMITS_MIN_MAX_OFFSET + checkIncDec(event, v.value-LIMITS_MIN_MAX_OFFSET, -limit, 0, EE_MODEL, nullptr, stops1000));
-          ld->min = raw;
+          if (active) v.setNumeric(LIMITS_MIN_MAX_OFFSET + checkIncDec(event, v.value-LIMITS_MIN_MAX_OFFSET, -limit, 0, EE_MODEL, nullptr, stops1000));
           break;
         }
 
         case ITEM_LIMITS_MAX: {
-          uint16_t raw = ld->max;
-          if (editLimitNumSource(LIMITS_MAX_POS, y, raw, RIGHT|attr, event)) {
-            ld->max = raw;
+          ValueOrSource& v = *&ld->max;  // packed field: no direct reference
+          if (editLimitNumSource(LIMITS_MAX_POS, y, &v, RIGHT|attr, event))
             break;
-          }
 
-          LimitNumVal v;
-          v.rawValue = raw;
           lcdDrawNumber(LIMITS_MAX_POS, y, minMaxDisplay(v.value+LIMITS_MIN_MAX_OFFSET), attr|PREC1|RIGHT);
-          if (active) raw = makeLimitNumVal(-LIMITS_MIN_MAX_OFFSET + checkIncDec(event, v.value+LIMITS_MIN_MAX_OFFSET, 0, +limit, EE_MODEL, nullptr, stops1000));
-          ld->max = raw;
+          if (active) v.setNumeric(-LIMITS_MIN_MAX_OFFSET + checkIncDec(event, v.value+LIMITS_MIN_MAX_OFFSET, 0, +limit, EE_MODEL, nullptr, stops1000));
           break;
         }
 
