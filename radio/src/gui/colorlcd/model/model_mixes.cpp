@@ -258,19 +258,13 @@ void ModelMixesPage::newMix()
   Menu* menu = new Menu();
   menu->setTitle(STR_MENU_CHANNELS);
 
+  uint8_t count = getMixCount();
   uint8_t index = 0;
-  MixData* line = mixAddress(0);
 
   // search for unused channels
   for (uint8_t ch = 0; ch < MAX_OUTPUT_CHANNELS; ch++) {
-    if (index >= MAX_MIXERS) break;
-    bool skip_mix = (ch == 0 && is_memclear(line, sizeof(MixData)));
-    if (line->destCh == ch && !skip_mix) {
-      while (index < MAX_MIXERS && (line->destCh == ch) && !skip_mix) {
-        ++index;
-        ++line;
-        skip_mix = (ch == 0 && is_memclear(line, sizeof(MixData)));
-      }
+    if (index < count && mixAddress(index)->destCh == ch) {
+      while (index < count && mixAddress(index)->destCh == ch) index++;
     } else {
       std::string ch_name(getSourceString(SourceRef_(SOURCE_TYPE_CHANNEL, (uint16_t)ch)));
       menu->addLineBuffered(ch_name.c_str(), [=]() { insertMix(ch, index); });

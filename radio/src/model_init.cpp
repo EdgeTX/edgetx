@@ -26,6 +26,7 @@
 #include "mixes.h"
 #include "expos.h"
 #include "model_arena.h"
+#include "tasks/mixer_task.h"
 
 #if defined(COLORLCD)
 #include "layout.h"
@@ -33,8 +34,11 @@
 
 void clearInputs()
 {
-  memset(g_modelArena.sectionBase(ARENA_EXPOS), 0,
-         getExpoCount() * sizeof(ExpoData));
+  mixerTaskStop();
+  g_modelArena.trimSectionTo(ARENA_EXPOS, 0);
+  updateExpoCount();
+  mixerTaskStart();
+  storageDirty(EE_MODEL);
 }
 
 void setDefaultInputs()
@@ -56,8 +60,12 @@ void setDefaultInputs()
 
 void clearMixes()
 {
-  memset(g_modelArena.sectionBase(ARENA_MIXES), 0,
-         getMixCount() * sizeof(MixData));
+  mixerTaskStop();
+  g_modelArena.trimSectionTo(ARENA_MIXES, 0);
+  updateMixCount();
+  memset(act, 0, sizeof(act));
+  mixerTaskStart();
+  storageDirty(EE_MODEL);
 }
 
 void setDefaultMixes()

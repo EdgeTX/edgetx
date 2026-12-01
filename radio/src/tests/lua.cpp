@@ -307,6 +307,43 @@ static std::string luaInvalidRoundTrips(const char* rt)
   return s;
 }
 
+TEST(Lua, deleteMixesKeepsInputs)
+{
+  MODEL_RESET();
+  setModelDefaults();
+  uint8_t expos = getExpoCount();
+  ASSERT_GT(expos, 0);
+  ASSERT_GT(getMixCount(), 0);
+  ExpoData first = *expoAddress(0);
+
+  luaExecStr("model.deleteMixes()");
+  EXPECT_EQ(getMixCount(), 0);
+  EXPECT_EQ(g_modelArena.sectionCount(ARENA_MIXES), 0);
+  EXPECT_EQ(getExpoCount(), expos);
+  EXPECT_EQ(memcmp(expoAddress(0), &first, sizeof(ExpoData)), 0);
+
+  luaExecStr("model.deleteInputs()");
+  EXPECT_EQ(getExpoCount(), 0);
+  EXPECT_EQ(g_modelArena.sectionCount(ARENA_EXPOS), 0);
+}
+
+TEST(Lua, insertMixAfterLastChannel)
+{
+  MODEL_RESET();
+  setModelDefaults();
+  uint8_t mixes = getMixCount();
+  ASSERT_GT(mixes, 0);
+  ASSERT_LT(mixAddress(mixes - 1)->destCh, 9);
+
+  // no mix on CH10 yet: the new line goes after all the others
+  luaExecStr("model.insertMix(9, 0, {name='last', weight=50})");
+  ASSERT_EQ(getMixCount(), mixes + 1);
+  EXPECT_EQ(mixAddress(mixes)->destCh, 9);
+  EXPECT_STRNEQ("last", mixAddress(mixes)->name);
+  luaExecStr("if model.getMixesCount(9) ~= 1 then error('getMixesCount(9)') end");
+  luaExecStr("if model.getMixesCount(10) ~= 0 then error('getMixesCount(10)') end");
+}
+
 TEST(Lua, insertMixValidValues)
 {
   MODEL_RESET();
