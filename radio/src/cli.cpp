@@ -572,8 +572,10 @@ int cliRead(const char ** argv)
 {
   FIL file;
   uint32_t bytesRead = 0;
-  int bufferSize;
-  if (toInt(argv, 2, &bufferSize) == 0 || bufferSize <= 0 || bufferSize > 4096 ) {
+  long long bufferSize = 0;
+  const int parsed = toLongLongInt(argv, 2, &bufferSize);
+  if (parsed < 0) return 0;
+  if (parsed == 0 || bufferSize <= 0 || bufferSize > 4096) {
     cliSerialPrint("%s: Invalid buffer size \"%s\"", argv[0], cliArg(argv, 2));
     return 0;
   }
@@ -596,22 +598,20 @@ int cliRead(const char ** argv)
   while (true) {
     UINT read;
     result = f_read(&file, buffer, (UINT)bufferSize, &read);
-    if (result != FR_OK) {
-      cliSerialPrint("%s: SD read failed (%u)", argv[0], (unsigned)result);
-      break;
-    }
-    if (read == 0) {
-      // end of file
-      break;
-    }
+    if (result != FR_OK || read == 0) break;
     bytesRead += read;
   }
   f_close(&file);
+  free(buffer);
+  if (result != FR_OK) {
+    cliSerialPrint("%s: SD read failed (%u)", argv[0], (unsigned)result);
+    return 0;
+  }
+
   uint32_t elapsedTime = (get_tmr10ms() - start) * 10;
   if (elapsedTime == 0) elapsedTime = 1;
   uint32_t speed = bytesRead / elapsedTime;
   cliSerialPrint("Read %d bytes in %d ms, speed %d kB/s", bytesRead, elapsedTime, speed);
-  free(buffer);
   return 0;
 }
 
@@ -2334,7 +2334,7 @@ const CliCommand cliCommands[] = {
   { "rm", cliRm, "<path>" },
   { "mkdir", cliMkdir, "<path>" },
 #endif
-  { "read", cliRead, "<filename>" },
+  { "read", cliRead, "<filename> <buffer size (1-4096 bytes)>" },
   { "readsd", cliReadSD, "<start sector> <sectors count> <read buffer size (sectors)>" },
   { "testsd", cliTestSD, "" },
   { "play", cliPlay, "<filename>" },
