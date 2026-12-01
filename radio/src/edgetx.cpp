@@ -730,6 +730,17 @@ void checkStatusLed()
 #endif
 }
 
+void statusLedInvalidate()
+{
+  // the LED was turned off behind our back (e.g. RGB strip cleared):
+  // force the next checkStatusLed() to rewrite it
+  _statusLedColor = STATUS_LED_COLOR_DEFAULT;
+
+  // checkStatusLed() leaves the boot colour alone, so restore it here
+  // (the boot model load clears the strip)
+  if (_statusLedPhase == STATUS_LED_PHASE_BOOT) ledBoot();
+}
+
 void statusLedSetPhase(uint8_t phase)
 {
   // perMain does not run during the long operations that report an error
