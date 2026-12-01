@@ -1038,7 +1038,7 @@
 #define TR_MODELIDUNIQUE               "ID er entydig"
 #define TR_MODULE                      "Modul"
 #define TR_RX_NAME                     "Rx Navn"
-#define TR_TELEMETRY_TYPE              TR("Type", "Telemetri type")
+#define TR_TELEMETRY_TYPE              TR("Tel. type", "Telemetri type")
 #define TR_TELEMETRY_SENSORS           "Sensorer"
 #define TR_VALUE                       "Værdi"
 #define TR_PERIOD                      "Periode"

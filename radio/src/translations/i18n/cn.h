@@ -1033,7 +1033,7 @@
 #define TR_MODELIDUNIQUE               "ID is unique"
 #define TR_MODULE                      "模块"
 #define TR_RX_NAME                     "接收机名称"
-#define TR_TELEMETRY_TYPE              TR("类型", "回传类型")
+#define TR_TELEMETRY_TYPE              TR("回传", "回传类型")
 #define TR_TELEMETRY_SENSORS           "传感器"
 #define TR_VALUE                       "数值"
 #define TR_PERIOD                      "周期"

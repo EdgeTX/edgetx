@@ -143,6 +143,8 @@ enum MenuModelSetupItems {
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_SYNCSTATUS,
 #endif
 #if defined(AFHDS3)
+  ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_PHY_MODE,
+  ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_REGION,
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_MODE,
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_STATUS,
 #endif
@@ -390,7 +392,7 @@ inline uint8_t TIMER_ROW(uint8_t timer, uint8_t value)
 inline uint8_t EXTERNAL_MODULE_TYPE_ROW()
 {
   if (isModuleXJT(EXTERNAL_MODULE) || isModuleR9MNonAccess(EXTERNAL_MODULE) ||
-      isModuleDSM2(EXTERNAL_MODULE) || isModuleAFHDS3(EXTERNAL_MODULE) ||
+      isModuleDSM2(EXTERNAL_MODULE) ||
       isModuleSBUS(EXTERNAL_MODULE) || isModulePPM(EXTERNAL_MODULE))
     return 1;
   else
@@ -573,6 +575,7 @@ void menuModelSetup(event_t event)
       MULTIMODULE_TYPE_ROW(EXTERNAL_MODULE)             // ITEM_MODEL_SETUP_EXTERNAL_MODULE_PROTOCOL
       MULTIMODULE_DSM_CLONED_RAW(EXTERNAL_MODULE),      // ITEM_MODEL_SETUP_EXTERNAL_MODULE_DSM_CLONED
       MULTIMODULE_STATUS_ROWS(EXTERNAL_MODULE)          // ITEM_MODEL_SETUP_EXTERNAL_MODULE_STATUS + ITEM_MODEL_SETUP_EXTERNAL_MODULE_SYNCSTATUS
+      AFHDS3_TYPE_ROWS(EXTERNAL_MODULE)                 // ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_PHY_MODE + ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_REGION
       AFHDS3_MODE_ROWS(EXTERNAL_MODULE)                 // ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_MODE + ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_STATUS
       DSMP_STATUS_ROWS(EXTERNAL_MODULE)                 // ITEM_MODEL_SETUP_EXTERNAL_MODULE_DSMP_STATUS + ITEM_MODEL_SETUP_EXTERNAL_MODULE_DSMP_ENABLE_AETR
       MODULE_CHANNELS_ROWS(EXTERNAL_MODULE),            // ITEM_MODEL_SETUP_EXTERNAL_MODULE_CHANNELS
@@ -1118,11 +1121,6 @@ void menuModelSetup(event_t event)
           lcdDrawTextAtIndex(lcdNextPos + 3, y, STR_DSM_PROTOCOLS, g_model.moduleData[EXTERNAL_MODULE].subType, menuHorizontalPosition==1 ? attr : 0);
         else if (isModuleR9MNonAccess(EXTERNAL_MODULE))
           lcdDrawTextAtIndex(lcdNextPos + 3, y, STR_R9M_REGION, g_model.moduleData[EXTERNAL_MODULE].subType, (menuHorizontalPosition==1 ? attr : 0));
-#if defined(AFHDS3)
-        else if (isModuleAFHDS3(EXTERNAL_MODULE)) {
-          lcdDrawTextAtIndex(lcdNextPos + 3, y, STR_AFHDS3_PROTOCOLS, g_model.moduleData[EXTERNAL_MODULE].subType, (menuHorizontalPosition==1 ? attr : 0));
-        }
-#endif
         if (attr && menuHorizontalPosition == 0) {
           if (s_editMode > 0) {
             g_model.moduleData[EXTERNAL_MODULE].type = MODULE_TYPE_NONE;
@@ -1185,13 +1183,6 @@ void menuModelSetup(event_t event)
                       MODULE_SUBTYPE_R9M_FCC, MODULE_SUBTYPE_R9M_LAST,
                       EE_MODEL);
                 }
-#if defined(AFHDS3)
-                else if (isModuleAFHDS3(EXTERNAL_MODULE)) {
-                  CHECK_INCDEC_MODELVAR(
-                      event, g_model.moduleData[EXTERNAL_MODULE].subType,
-                      AFHDS_SUBTYPE_FIRST, AFHDS_SUBTYPE_LAST);
-                }
-#endif
                 else {
                   g_model.moduleData[EXTERNAL_MODULE].subType = checkIncDec(
                       event, g_model.moduleData[EXTERNAL_MODULE].subType,
@@ -1880,8 +1871,16 @@ void menuModelSetup(event_t event)
 #endif
 
 #if defined (AFHDS3)
+    case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_PHY_MODE:
+      editAfhds3PhyMode(MODEL_SETUP_2ND_COLUMN, y, EXTERNAL_MODULE, attr, event);
+      break;
+
+    case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_REGION:
+      editAfhds3Region(MODEL_SETUP_2ND_COLUMN, y, EXTERNAL_MODULE, attr, event);
+      break;
+
     case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_MODE:
-      lcdDrawTextIndented(y, STR_TYPE);
+      lcdDrawTextIndented(y, STR_TELEMETRY_TYPE);
       lcdDrawText(MODEL_SETUP_2ND_COLUMN, y,
           g_model.moduleData[EXTERNAL_MODULE].afhds3.telemetry ? STR_AFHDS3_ONE_TO_ONE_TELEMETRY : STR_AFHDS3_ONE_TO_MANY);
       break;

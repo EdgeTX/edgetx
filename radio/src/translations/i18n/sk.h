@@ -1036,7 +1036,7 @@
 #define TR_MODELIDUNIQUE               "ID je unikátne"
 #define TR_MODULE                      "Modul"
 #define TR_RX_NAME                     "Meno RX"
-#define TR_TELEMETRY_TYPE              TR("Typ", "Typ telemetrie")
+#define TR_TELEMETRY_TYPE              TR("Typ tel.", "Typ telemetrie")
 #define TR_TELEMETRY_SENSORS           "Senzory"
 #define TR_VALUE                       "Hodnota"
 #define TR_PERIOD                      "Perióda"

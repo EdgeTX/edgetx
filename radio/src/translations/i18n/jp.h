@@ -1032,7 +1032,7 @@
 #define TR_MODELIDUNIQUE               "IDはユニークです"
 #define TR_MODULE                      "モジュール"
 #define TR_RX_NAME                     "受信名称"
-#define TR_TELEMETRY_TYPE              TR("Type", "テレメトリータイプ")
+#define TR_TELEMETRY_TYPE              TR("Tel. type", "テレメトリータイプ")
 #define TR_TELEMETRY_SENSORS           "センサー"
 #define TR_VALUE                       "値"
 #define TR_PERIOD                      "ピリオド"

@@ -1079,7 +1079,7 @@
 #define TR_MODELIDUNIQUE                  "ID가 고유합니다"
 #define TR_MODULE                         "모듈"
 #define TR_RX_NAME                        "수신기 이름"
-#define TR_TELEMETRY_TYPE                 TR("유형", "텔레메트리 유형")
+#define TR_TELEMETRY_TYPE                 TR("Tel. 유형", "텔레메트리 유형")
 #define TR_TELEMETRY_SENSORS              "센서 목록"
 #define TR_VALUE                          "값"
 #define TR_PERIOD                         "주기"

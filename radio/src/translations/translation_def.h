@@ -83,7 +83,6 @@
 #define TR_SBUS_PROTOCOLS               TR("No Telem", "No Telemetry"),"SPort"
 #define TR_MULTI_POWER                  "1.6mW","2.0mW","2.5mW","3.2mW","4.0mW","5.0mW","6.3mW","7.9mW","10mW","13mW","16mW","20mW","25mW","32mW","40mW","50mW"
 #define TR_MULTI_WBUS_MODE              "WBUS","PPM"
-#define TR_AFHDS3_PROTOCOLS             "PWM/IBUS","PWM/SBUS","PPM/IBUS","PPM/SBUS"
 #define TR_AFHDS3_POWERS                "25mW","50mW","100mW","250mW","500mW","1W","2W"
 #define TR_AFHDS3_PHY_MODES             TR("Classic 18","Classic 18ch"),TR("C-Fast 10","C-Fast 10ch"),TR("Routine 18","Routine 18ch"),TR("Fast 8","Fast 8ch"),TR("Lora 12","Lora 12ch")
 #define TR_AFHDS3_REGIONS               "CE","FCC"

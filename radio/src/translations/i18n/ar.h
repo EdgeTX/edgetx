@@ -1043,7 +1043,7 @@
 #define TR_MODELIDUNIQUE               "ID فريد"
 #define TR_MODULE                      "الموديول"
 #define TR_RX_NAME                     "اسم Rx"
-#define TR_TELEMETRY_TYPE              TR("النوع", "نوع Telemetry")
+#define TR_TELEMETRY_TYPE              TR("Telem.", "نوع Telemetry")
 #define TR_TELEMETRY_SENSORS           "المستشعرات"
 #define TR_VALUE                       "القيمة"
 #define TR_PERIOD                      "الفترة"

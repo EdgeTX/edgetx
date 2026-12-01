@@ -1031,7 +1031,7 @@
 #define TR_MODELIDUNIQUE               "ID is unique"
 #define TR_MODULE                      "模塊"
 #define TR_RX_NAME                     "接收機名稱"
-#define TR_TELEMETRY_TYPE              TR("類型", "回傳類型")
+#define TR_TELEMETRY_TYPE              TR("回傳", "回傳類型")
 #define TR_TELEMETRY_SENSORS           "傳感器"
 #define TR_VALUE                       "數值"
 #define TR_PERIOD                      "週期"

@@ -1035,7 +1035,7 @@
 #define TR_MODELIDUNIQUE               "ID уникален"
 #define TR_MODULE                      "Модуль"
 #define TR_RX_NAME                     "Rx Имя"
-#define TR_TELEMETRY_TYPE              TR("Тип", "Тип")
+#define TR_TELEMETRY_TYPE              TR("Тип тел.", "Тип телеметрии")
 #define TR_TELEMETRY_SENSORS           "Сенсоры"
 #define TR_VALUE                       "Значен"
 #define TR_PERIOD                      "Период"

@@ -1035,7 +1035,7 @@
 #define TR_MODELIDUNIQUE               "מספר המקלט פנוי לשימוש"
 #define TR_MODULE                      "מודול"
 #define TR_RX_NAME                     "שם מקלט"
-#define TR_TELEMETRY_TYPE              TR("סוג", "סוג טלמטריה")
+#define TR_TELEMETRY_TYPE              TR("טלמטריה", "סוג טלמטריה")
 #define TR_TELEMETRY_SENSORS           "חיישנים"
 #define TR_VALUE                       "ערך"
 #define TR_PERIOD                      "פרק זמן"
