@@ -94,3 +94,14 @@ void editAfhds3Options(coord_t x, coord_t y, uint8_t moduleIdx, LcdFlags attr,
     pushMenu(menuModelAfhds3Options);
   }
 }
+
+void editAfhds3Sensors(coord_t x, coord_t y, uint8_t moduleIdx, LcdFlags attr,
+                       event_t event)
+{
+  lcdDrawTextIndented(y, STR_TELEMETRY_SENSORS);
+  lcdDrawText(x, y, STR_SET, attr);
+  if (attr && event == EVT_KEY_BREAK(KEY_ENTER)) {
+    g_moduleIdx = moduleIdx;
+    pushMenu(menuModelAfhds3Sensors);
+  }
+}

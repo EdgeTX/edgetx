@@ -145,6 +145,7 @@ void menuModelSelect(event_t event);
 void menuModelSetup(event_t event);
 void menuModelFailsafe(event_t event);
 void menuModelAfhds3Options(event_t event);
+void menuModelAfhds3Sensors(event_t event);
 void menuModelHeli(event_t event);
 void menuModelFlightModesAll(event_t event);
 void menuModelExpoOne(event_t event);

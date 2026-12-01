@@ -26,6 +26,7 @@
 #include "edgetx.h"
 #include "pulses/afhds3.h"
 #include "pulses/afhds3_config.h"
+#include "telemetry/sensor_names.h"
 
 extern uint8_t g_moduleIdx;
 
@@ -302,6 +303,138 @@ void menuModelAfhds3Options(event_t event)
       case AFHDS3_OPT_SIGNAL_OUTPUT:
         drawSignalOutputRow(y, channels, attr, event);
         break;
+    }
+  }
+}
+
+// AFHDS3 iBUS2 sensor calibration (same settings as the colour UI page)
+
+enum Afhds3SensorRow {
+  AFHDS3_SENSOR_IMU,   // GPS sensor: gyro calibration
+  AFHDS3_SENSOR_DIST,  // GPS sensor: distance reset
+  AFHDS3_SENSOR_ALT,   // GPS or pressure sensor: altitude reset
+  AFHDS3_SENSOR_IBC,   // IBC01: voltage calibration
+  AFHDS3_SENSOR_ROWS_MAX
+};
+
+static bool isIbus2SensorOnline(const afhds3::Config_u* cfg, uint8_t sensor)
+{
+  return cfg->others.sensorOnLine & (1 << sensor);
+}
+
+static uint8_t afhds3SensorRows(const afhds3::Config_u* cfg, uint8_t* rows)
+{
+  uint8_t count = 0;
+  if (isIbus2SensorOnline(cfg, afhds3::IBUS2_SENSOR_GPS)) {
+    rows[count++] = AFHDS3_SENSOR_IMU;
+    rows[count++] = AFHDS3_SENSOR_DIST;
+  }
+  if (isIbus2SensorOnline(cfg, afhds3::IBUS2_SENSOR_GPS) ||
+      isIbus2SensorOnline(cfg, afhds3::IBUS2_SENSOR_PRES)) {
+    rows[count++] = AFHDS3_SENSOR_ALT;
+  }
+  if (isIbus2SensorOnline(cfg, afhds3::IBUS2_SENSOR_IBC)) {
+    rows[count++] = AFHDS3_SENSOR_IBC;
+  }
+  return count;
+}
+
+// simple word wrap for messages wider than the screen
+static void drawWrappedText(coord_t y, const char* s)
+{
+  const uint8_t maxChars = LCD_W / FW;
+  while (*s && y < LCD_H) {
+    uint8_t len = strlen(s);
+    if (len > maxChars) {
+      len = maxChars;
+      while (len > 0 && s[len] != ' ') len--;
+      if (len == 0) len = maxChars;
+    }
+    lcdDrawSizedText(0, y, s, len);
+    s += len;
+    while (*s == ' ') s++;
+    y += FH;
+  }
+}
+
+// action button: right aligned, triggered with ENTER
+static bool editRightButton(coord_t y, const char* label, LcdFlags attr,
+                            event_t event)
+{
+  LcdFlags flags = (attr ? INVERS : 0) | RIGHT;
+  if (label[0] == '[') {
+    lcdDrawText(AFHDS3_OPT_RIGHT, y, label, flags);
+  } else {
+    // show plain labels as buttons too, like BUTTON() strings
+    lcdDrawText(AFHDS3_OPT_RIGHT, y, "]", flags);
+    lcdDrawText(lcdLastLeftPos, y, label, flags);
+    lcdDrawText(lcdLastLeftPos, y, "[", flags);
+  }
+  if (attr && event == EVT_KEY_BREAK(KEY_ENTER)) {
+    s_editMode = 0;
+    return true;
+  }
+  return false;
+}
+
+void menuModelAfhds3Sensors(event_t event)
+{
+  auto cfg = afhds3::getConfig(g_moduleIdx);
+
+  // V0 receivers have no iBUS2 ports
+  if (!afhds3::isIbus2Mode(cfg)) {
+    SIMPLE_SUBMENU(STR_TELEMETRY_SENSORS, 0);
+    drawWrappedText(MENU_HEADER_HEIGHT + 1, STR_IBUS2_SENSORS_MODE_ONLY);
+    return;
+  }
+
+  uint8_t rowTypes[AFHDS3_SENSOR_ROWS_MAX];
+  uint8_t rows = afhds3SensorRows(cfg, rowTypes);
+
+  SIMPLE_SUBMENU(STR_TELEMETRY_SENSORS, rows);
+  if (rows && menuVerticalPosition >= rows) menuVerticalPosition = rows - 1;
+
+  for (uint8_t i = 0; i < NUM_BODY_LINES; i++) {
+    uint8_t k = i + menuVerticalOffset;
+    if (k >= rows) break;
+
+    coord_t y = MENU_HEADER_HEIGHT + 1 + i * FH;
+    LcdFlags attr = (menuVerticalPosition == k)
+                        ? (s_editMode > 0 ? BLINK | INVERS : INVERS)
+                        : 0;
+
+    switch (rowTypes[k]) {
+      case AFHDS3_SENSOR_IMU:
+        lcdDrawText(0, y, STR_IMU);
+        if (editRightButton(y, STR_CALIBRATION, attr, event))
+          DIRTY_CMD(cfg, afhds3::DirtyConfig::DC_RX_CMD_CALIB_GYRO);
+        break;
+
+      case AFHDS3_SENSOR_DIST:
+        lcdDrawText(0, y, STR_SENSOR_DIST);
+        if (editRightButton(y, STR_RESET, attr, event))
+          DIRTY_CMD(cfg, afhds3::DirtyConfig::DC_RX_CMD_CALIB_DIST);
+        break;
+
+      case AFHDS3_SENSOR_ALT:
+        lcdDrawText(0, y, STR_ALTSENSOR);
+        if (editRightButton(y, STR_RESET, attr, event))
+          DIRTY_CMD(cfg, afhds3::DirtyConfig::DC_RX_CMD_CALIB_ALT);
+        break;
+
+      case AFHDS3_SENSOR_IBC: {
+        // sent to the receiver by the driver when the value changes
+        short ibc = cfg->others.calibData[afhds3::IBUS2_SENSOR_IBC];
+        lcdDrawText(0, y, "IBC01");
+        lcdDrawText(AFHDS3_OPT_RIGHT, y, "v", RIGHT);
+        lcdDrawNumber(lcdLastLeftPos, y, ibc, attr | PREC1 | RIGHT);
+        if (attr) {
+          ibc = checkIncDec(event, ibc, 0, 120, 0);
+          if (checkIncDec_Ret)
+            cfg->others.calibData[afhds3::IBUS2_SENSOR_IBC] = ibc;
+        }
+        break;
+      }
     }
   }
 }
