@@ -95,7 +95,6 @@ static const lv_coord_t d_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(3),
                                        LV_GRID_TEMPLATE_LAST};
 static const lv_coord_t b_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1),
                                        LV_GRID_TEMPLATE_LAST};
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
 
 class ThemeDetailsDialog : public BaseDialog
 {
@@ -108,7 +107,7 @@ class ThemeDetailsDialog : public BaseDialog
       theme(theme),
       saveHandler(saveHandler)
   {
-    FlexGridLayout grid(d_col_dsc, row_dsc, PAD_TINY);
+    FlexGridLayout grid(d_col_dsc, PAD_TINY);
 
     strAppend(name, this->theme.getName().c_str(), SELECTED_THEME_NAME_LEN);
     strAppend(author, this->theme.getAuthor().c_str(), ThemeFile::AUTHOR_LENGTH);
@@ -130,7 +129,7 @@ class ThemeDetailsDialog : public BaseDialog
     lv_obj_set_grid_cell(te->getLvObj(), LV_GRID_ALIGN_STRETCH, 1, 1,
                          LV_GRID_ALIGN_CENTER, 0, 1);
 
-    FlexGridLayout grid2(b_col_dsc, row_dsc, PAD_TINY);
+    FlexGridLayout grid2(b_col_dsc, PAD_TINY);
 
     line = form->newLine(grid2);
     line->padAll(PAD_TINY);
