@@ -28,11 +28,8 @@
 #if LANDSCAPE
 static const lv_coord_t col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1),
                                      LV_GRID_TEMPLATE_LAST};
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
 #else
 static const lv_coord_t col_dsc[] = {LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_CONTENT,
-                                     LV_GRID_TEMPLATE_LAST};
 #endif
 
 class ColorEditorPopup : public BaseDialog
@@ -80,7 +77,7 @@ class ColorEditorPopup : public BaseDialog
       BaseDialog(STR_COLOR_PICKER, false, COLOR_EDIT_WIDTH, COLOR_EDIT_HEIGHT),
       origColor(color), setValue(std::move(_setValue)), format(fmt)
   {
-    FlexGridLayout grid(col_dsc, row_dsc);
+    FlexGridLayout grid(col_dsc);
     auto line = form->newLine(grid);
 
     rect_t r{0, 0, CE_W, CE_H};

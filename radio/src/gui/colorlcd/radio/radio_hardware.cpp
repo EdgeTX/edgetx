@@ -54,8 +54,6 @@ static const lv_coord_t col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(2),
                                      LV_GRID_TEMPLATE_LAST};
 #endif
 
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
-
 RadioHardwarePage::RadioHardwarePage(const PageDef& pageDef) :
     PageGroupItem(pageDef, PAD_TINY)
 {
@@ -137,7 +135,7 @@ const static SetupLineDef setupLines[] = {
                        GET_SET_INVERTED(g_eeGeneral.disableRtcWarning));
 
       // RTC Batt display
-      new DynamicNumber<uint16_t>(
+      new DynamicNumber(DN_UNSIGNED, 
           parent,
           {x + ToggleSwitch::TOGGLE_W + PAD_SMALL, y + PAD_SMALL + 1, 0, 0},
           [] { return getRTCBatteryVoltage(); }, COLOR_THEME_PRIMARY1_INDEX, PREC2,
@@ -212,7 +210,7 @@ void RadioHardwarePage::build(Window* window)
 
   SetupLine::showLines(window, 0, SubPage::EDT_X, padding, setupLines);
 
-  FlexGridLayout grid(col_dsc, row_dsc, PAD_TINY);
+  FlexGridLayout grid(col_dsc, PAD_TINY);
 
 #if defined(HARDWARE_INTERNAL_MODULE)
   new Subtitle(window, STR_INTERNALRF);

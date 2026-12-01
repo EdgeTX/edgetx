@@ -214,9 +214,6 @@ BindRxChoiceMenu::BindRxChoiceMenu(uint8_t moduleIdx,
 static const lv_coord_t line_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1),
                                           LV_GRID_TEMPLATE_LAST};
 
-static const lv_coord_t line_row_dsc[] = {LV_GRID_CONTENT,
-                                          LV_GRID_TEMPLATE_LAST};
-
 ReceiverButton::ReceiverButton(Window* parent, rect_t rect, uint8_t moduleIdx,
                                uint8_t receiverIdx) :
     TextButton(parent, rect, STR_BIND,
@@ -324,7 +321,7 @@ RegisterDialog::RegisterDialog(uint8_t moduleIdx) :
                LV_SIZE_CONTENT),
     moduleIdx(moduleIdx)
 {
-  FlexGridLayout grid(line_col_dsc, line_row_dsc);
+  FlexGridLayout grid(line_col_dsc);
 
   // Register ID
   auto line = form->newLine(grid);

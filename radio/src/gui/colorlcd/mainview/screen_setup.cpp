@@ -106,8 +106,6 @@ static const lv_coord_t line_col_dsc[] = {LV_GRID_FR(2), LV_GRID_FR(1),
 static const lv_coord_t line_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1),
                                           LV_GRID_TEMPLATE_LAST};
 #endif
-static const lv_coord_t line_row_dsc[] = {LV_GRID_CONTENT,
-                                          LV_GRID_TEMPLATE_LAST};
 
 ScreenSetupPage::ScreenSetupPage(unsigned index, const PageDef& pageDef) :
     PageGroupItem(pageDef), customScreenIndex(index)
@@ -118,7 +116,7 @@ void ScreenSetupPage::build(Window* window)
 {
   window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
 
-  FlexGridLayout grid(line_col_dsc, line_row_dsc);
+  FlexGridLayout grid(line_col_dsc);
 
   // Layout choice...
   auto line = window->newLine(grid);
@@ -231,7 +229,7 @@ void ScreenSetupPage::buildLayoutOptions()
 {
   if (!layoutOptions) return;
 
-  FlexGridLayout grid(line_col_dsc, line_row_dsc);
+  FlexGridLayout grid(line_col_dsc);
   layoutOptions->setFlexLayout();
 
   // Layout options...
