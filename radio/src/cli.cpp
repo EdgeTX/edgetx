@@ -602,13 +602,14 @@ int cliRead(const char ** argv)
     bytesRead += read;
   }
   f_close(&file);
+  const tmr10ms_t end = get_tmr10ms();
   free(buffer);
   if (result != FR_OK) {
     cliSerialPrint("%s: SD read failed (%u)", argv[0], (unsigned)result);
     return 0;
   }
 
-  uint32_t elapsedTime = (get_tmr10ms() - start) * 10;
+  uint32_t elapsedTime = (end - start) * 10;
   if (elapsedTime == 0) elapsedTime = 1;
   uint32_t speed = bytesRead / elapsedTime;
   cliSerialPrint("Read %d bytes in %d ms, speed %d kB/s", bytesRead, elapsedTime, speed);
