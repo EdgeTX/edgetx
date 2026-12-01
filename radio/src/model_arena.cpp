@@ -20,6 +20,7 @@
  */
 
 #include "model_arena.h"
+#include "tasks/mixer_task.h"
 #include "dataconstants.h"
 #include "datastructs_private.h"
 
@@ -71,6 +72,7 @@ Arena g_radioArena;
 void Arena::attach(const ArenaDesc* desc, uint8_t* buf,
                    uint32_t capacity, uint32_t maxCapacity)
 {
+  MixerPause pause;
   _desc = desc;
   _base = buf;
   _capacity = capacity;
@@ -83,6 +85,7 @@ void Arena::attach(const ArenaDesc* desc, uint8_t* buf,
 
 void Arena::release()
 {
+  MixerPause pause;
   if (_heapOwned && _base) {
     free(_base);
   }
@@ -102,6 +105,7 @@ uint8_t* Arena::detachHeapBuffer()
 
 bool Arena::shrinkToFit(uint32_t headroom)
 {
+  MixerPause pause;
   if (!_heapOwned)
     return true;
 
@@ -130,6 +134,7 @@ bool Arena::shrinkToFit(uint32_t headroom)
 
 bool Arena::grow(uint32_t minCapacity)
 {
+  MixerPause pause;
   if (minCapacity > _maxCapacity)
     return false;
 
@@ -167,6 +172,7 @@ bool Arena::grow(uint32_t minCapacity)
 
 void Arena::layout(const uint16_t counts[])
 {
+  MixerPause pause;
   uint32_t offset = 0;
   for (uint8_t i = 0; i < _desc->numSections; i++) {
     _counts[i] = counts[i];
@@ -178,6 +184,7 @@ void Arena::layout(const uint16_t counts[])
 
 void Arena::clear()
 {
+  MixerPause pause;
   if (_base) {
     memset(_base, 0, _capacity);
   }
@@ -185,6 +192,7 @@ void Arena::clear()
 
 bool Arena::insertSlot(uint32_t byteOffset, uint32_t slotSize)
 {
+  MixerPause pause;
   if (_usedBytes + slotSize > _capacity) {
     if (!grow(_usedBytes + slotSize))
       return false;
@@ -202,6 +210,7 @@ bool Arena::insertSlot(uint32_t byteOffset, uint32_t slotSize)
 
 void Arena::deleteSlot(uint32_t byteOffset, uint32_t slotSize)
 {
+  MixerPause pause;
   uint32_t tailStart = byteOffset + slotSize;
   uint32_t tailSize = _usedBytes - tailStart;
   if (tailSize > 0) {
@@ -215,6 +224,7 @@ void Arena::deleteSlot(uint32_t byteOffset, uint32_t slotSize)
 bool Arena::insertInSection(uint8_t section, uint32_t indexInSection,
                             uint32_t elementSize)
 {
+  MixerPause pause;
   uint32_t byteOffset = _offsets[section] + indexInSection * elementSize;
 
   if (!insertSlot(byteOffset, elementSize))
@@ -231,6 +241,7 @@ bool Arena::insertInSection(uint8_t section, uint32_t indexInSection,
 void Arena::deleteFromSection(uint8_t section, uint32_t indexInSection,
                               uint32_t elementSize)
 {
+  MixerPause pause;
   uint32_t byteOffset = _offsets[section] + indexInSection * elementSize;
 
   deleteSlot(byteOffset, elementSize);
@@ -243,6 +254,7 @@ void Arena::deleteFromSection(uint8_t section, uint32_t indexInSection,
 
 bool Arena::ensureSectionCapacity(uint8_t section, uint16_t minCount)
 {
+  MixerPause pause;
   uint32_t elemSize = _desc->elemSizes[section];
   uint32_t currentCount = _counts[section];
 
@@ -277,6 +289,7 @@ bool Arena::ensureSectionCapacity(uint8_t section, uint16_t minCount)
 uint16_t Arena::trimTrailingEmpty(uint8_t section,
                                   bool (*isEmpty)(const uint8_t*))
 {
+  MixerPause pause;
   uint32_t elemSize = _desc->elemSizes[section];
   uint16_t count = _counts[section];
   if (count == 0) return 0;
@@ -311,6 +324,7 @@ uint16_t Arena::trimTrailingEmpty(uint8_t section,
 
 uint16_t Arena::trimSectionTo(uint8_t section, uint16_t newCount)
 {
+  MixerPause pause;
   uint16_t count = _counts[section];
   if (newCount >= count) return 0;
 
