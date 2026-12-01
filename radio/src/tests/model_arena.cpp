@@ -592,6 +592,7 @@ TEST_F(ArenaInsertDeleteTest, YamlRoundTrip)
   uint8_t savedCfnCount = g_modelArena.sectionCount(ARENA_CUSTOM_FN);
   uint16_t savedCurveCount = g_modelArena.sectionCount(ARENA_CURVES);
   uint16_t savedPointCount = g_modelArena.sectionCount(ARENA_POINTS);
+  uint16_t savedNameCount = g_modelArena.sectionCount(ARENA_INPUT_NAMES);
   EXPECT_GT(savedMixCount, (uint8_t)0);
   EXPECT_EQ(savedLsCount, 3);  // lswAllocAt(2) allocates slots 0-2
   EXPECT_EQ(savedCfnCount, 1);
@@ -626,6 +627,8 @@ TEST_F(ArenaInsertDeleteTest, YamlRoundTrip)
   EXPECT_EQ(g_modelArena.sectionCount(ARENA_CUSTOM_FN), savedCfnCount);
   EXPECT_EQ(g_modelArena.sectionCount(ARENA_CURVES), savedCurveCount);
   EXPECT_EQ(g_modelArena.sectionCount(ARENA_POINTS), savedPointCount);
+  // No slot left unused by the input-name reader
+  EXPECT_EQ(g_modelArena.sectionCount(ARENA_INPUT_NAMES), savedNameCount);
 
   // Verify arena has correct used bytes
   EXPECT_GT(g_modelArena.usedBytes(), (uint32_t)0);

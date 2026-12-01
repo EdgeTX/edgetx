@@ -215,8 +215,20 @@ char* inputNameAlloc(uint8_t input)
   if (slot != INPUT_NAME_NO_SLOT)
     return _inputNameSlot(slot);
 
-  // Append a new slot
+  // Take the last slot if no input owns it: the YAML array reader reserves
+  // one per element before reading which input it belongs to.
   uint16_t count = g_modelArena.sectionCount(ARENA_INPUT_NAMES);
+  if (count > 0) {
+    bool owned = false;
+    for (uint8_t i = 0; i < MAX_INPUTS; i++)
+      if (g_model.inputNameIndex[i] == count - 1) owned = true;
+    if (!owned) {
+      g_model.inputNameIndex[input] = count - 1;
+      return _inputNameSlot(count - 1);
+    }
+  }
+
+  // Append a new slot
   if (!g_modelArena.ensureSectionCapacity(ARENA_INPUT_NAMES, count + 1))
     return nullptr;
 
