@@ -477,7 +477,9 @@ void ModelFlightModesPage::rebuild(Window* form)
 {
   auto scroll_y = lv_obj_get_scroll_y(form->getLvObj());
   form->clear();
+  isRebuilding = true;
   build(form);
+  isRebuilding = false;
   lv_obj_scroll_to_y(form->getLvObj(), scroll_y, LV_ANIM_OFF);
 }
 
@@ -490,6 +492,7 @@ void ModelFlightModesPage::editFlightMode(Window* form, uint8_t index)
   (new FlightModeEdit(index))->onClosing([=]() {
     // a flight mode left at its defaults is freed
     flightModesGVarsTrimTrailing();
+    focusIndex = (index == 0 || !isFlightModeEmpty(index)) ? index : FOCUS_ADD;
     rebuild(form);
   });
 }
@@ -499,10 +502,14 @@ void ModelFlightModesPage::build(Window* form)
   form->padAll(PAD_ZERO);
   form->padBottom(PAD_LARGE);
 
+  // opening the page starts on FM0
+  if (!isRebuilding) focusIndex = 0;
+
   // FM0 always, the other flight modes once set up. They are referenced
   // by number (trims, GVars), so "+" takes the lowest free one.
   int row = 0;
   bool hasFree = false;
+  Window* toFocus = nullptr;
   for (int i = 0; i < getFlightModeCount(); i++) {
     if (i > 0 && isFlightModeEmpty(i)) {
       hasFree = true;
@@ -510,6 +517,8 @@ void ModelFlightModesPage::build(Window* form)
     }
 
     auto btn = new FlightModeBtn(form, i);
+    // the focused flight mode, or the closest one before it if cleared
+    if (focusIndex != FOCUS_ADD && i <= focusIndex) toFocus = btn;
     lv_obj_set_pos(btn->getLvObj(), PAD_SMALL, row * (FlightModeBtn::BTN_H + PAD_THREE) + PAD_SMALL);
     btn->setWidth(ListLineButton::GRP_W);
     row += 1;
@@ -523,6 +532,7 @@ void ModelFlightModesPage::build(Window* form)
         menu->addLine(STR_CLEAR, [=]() {
           flightModeClear(i);
           SET_DIRTY();
+          focusIndex = i;
           rebuild(form);
         });
       }
@@ -531,7 +541,7 @@ void ModelFlightModesPage::build(Window* form)
   }
 
   if (hasFree) {
-    new TextButton(
+    auto addButton = new TextButton(
         form, rect_t{PAD_SMALL, row * (FlightModeBtn::BTN_H + PAD_THREE) + PAD_SMALL, ListLineButton::GRP_W, FlightModeBtn::BTN_H},
         LV_SYMBOL_PLUS, [=]() -> uint8_t {
           uint8_t i = 1;
@@ -539,6 +549,7 @@ void ModelFlightModesPage::build(Window* form)
           if (i < getFlightModeCount()) editFlightMode(form, i);
           return 0;
         });
+    if (focusIndex == FOCUS_ADD) toFocus = addButton;
     row += 1;
   }
 
@@ -550,6 +561,8 @@ void ModelFlightModesPage::build(Window* form)
           trimsCheckTimer = 200;  // 2 seconds trims cancelled
         return trimsCheckTimer;
       });
+
+  if (toFocus) lv_group_focus_obj(toFocus->getLvObj());
 }
 
 void ModelFlightModesPage::checkEvents()
