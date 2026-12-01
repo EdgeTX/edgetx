@@ -283,8 +283,9 @@ const static SetupLineDef soundPageSetupLines[] = {
     // Volume source
     STR_DEF(STR_CONTROL),
     [](Window* parent, coord_t x, coord_t y) {
-      auto choice = new SourceChoice(parent, {x, y, 0, 0}, MIXSRC_NONE, MIXSRC_LAST_SWITCH,
-              GET_SET_DEFAULT(g_eeGeneral.volumeSrc), true);
+      auto choice = new SourceChoice(parent, {x, y, 0, 0},
+              [=]() { return g_eeGeneral.volumeSrc; },
+              [=](SourceRef ref) { g_eeGeneral.volumeSrc = ref; SET_DIRTY(); }, true);
       choice->setAvailableHandler(isSourceAvailableForBacklightOrVolume);
       new ControlTextOverride(parent, x, y, FUNCTION_VOLUME);
       }
@@ -562,8 +563,9 @@ const static SetupLineDef backlightSetupLines[] = {
     // Backlight/Brightness source
     STR_DEF(STR_CONTROL),
     [](Window* parent, coord_t x, coord_t y) {
-      auto choice = new SourceChoice(parent, {x, y, 0, 0}, MIXSRC_NONE, MIXSRC_LAST_SWITCH,
-              GET_SET_DEFAULT(g_eeGeneral.backlightSrc), true);
+      auto choice = new SourceChoice(parent, {x, y, 0, 0},
+              [=]() { return g_eeGeneral.backlightSrc; },
+              [=](SourceRef ref) { g_eeGeneral.backlightSrc = ref; SET_DIRTY(); }, true);
       choice->setAvailableHandler(isSourceAvailableForBacklightOrVolume);
       new ControlTextOverride(parent, x, y, FUNCTION_BACKLIGHT);
     }
@@ -598,8 +600,9 @@ const static SetupLineDef statusLedSetupLines[] = {
     // Status LED brightness source
     STR_DEF(STR_CONTROL),
     [](Window* parent, coord_t x, coord_t y) {
-      auto choice = new SourceChoice(parent, {x, y, 0, 0}, MIXSRC_NONE, MIXSRC_LAST_SWITCH,
-              GET_SET_DEFAULT(g_eeGeneral.statusLedSrc), true);
+      auto choice = new SourceChoice(parent, {x, y, 0, 0},
+              [=]() { return g_eeGeneral.statusLedSrc; },
+              [=](SourceRef ref) { g_eeGeneral.statusLedSrc = ref; SET_DIRTY(); }, true);
       choice->setAvailableHandler(isSourceAvailableForBacklightOrVolume);
     }
   },

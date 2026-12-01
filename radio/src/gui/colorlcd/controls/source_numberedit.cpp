@@ -26,19 +26,18 @@
 
 SourceNumberEdit::SourceNumberEdit(Window* parent,
                                    int32_t vmin, int32_t vmax,
-                                   std::function<int32_t()> getValue,
-                                   std::function<void(int32_t)> setValue,
-                                   int16_t sourceMin,
-                                   LcdFlags textFlags, int32_t voffset,
-                                   int32_t vdefault) :
+                                   ValueOrSource* vos,
+                                   std::function<void()> onChanged,
+                                   LcdFlags textFlags,
+                                   int32_t vdefault,
+                                   int32_t voffset) :
     Window(parent, {0, 0, EdgeTxStyles::EDIT_FLD_WIDTH_NARROW + SRC_BTN_W + PAD_TINY * 3, EdgeTxStyles::UI_ELEMENT_HEIGHT + PAD_TINY * 2}),
     vmin(vmin),
     vmax(vmax),
-    sourceMin(sourceMin),
-    sourceDefault(sourceMin),
-    getValue(getValue),
-    setValue(setValue),
-    voffset(voffset)
+    voffset(voffset),
+    sourceDefault(SourceRef_(SOURCE_TYPE_GVAR, 0)),
+    vos(vos),
+    onChanged(std::move(onChanged))
 {
   setTextFlag(textFlags);
 
@@ -47,23 +46,37 @@ SourceNumberEdit::SourceNumberEdit(Window* parent,
   lv_obj_set_style_flex_cross_place(lvobj, LV_FLEX_ALIGN_CENTER, 0);
   lv_obj_set_size(lvobj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
 
-  // Source field
+  // Source field — reads/writes ValueOrSource directly
   source_field = new SourceChoice(
-      this, {0, 0, EdgeTxStyles::EDIT_FLD_WIDTH_NARROW, 0}, sourceMin, INPUTSRC_LAST,
-      [=]() { return decode(); },
-      [=](int newValue) { setValue(encode(newValue, true)); }, true);
+      this, {0, 0, EdgeTxStyles::EDIT_FLD_WIDTH_NARROW, 0},
+      [=]() -> SourceRef { return this->vos->toSourceRef(); },
+      [=](SourceRef ref) {
+        this->vos->setSource(ref);
+        changed();
+      }, true);
 
+  // Numbers may be stored relative to an offset (e.g. output limits are
+  // stored relative to -/+100%)
   num_field = new NumberEdit(
       this, {0, 0, EdgeTxStyles::EDIT_FLD_WIDTH_NARROW, 0}, vmin, vmax,
-      [=]() { return decode() + voffset; },
-      [=](int newValue) { setValue(encode(newValue - voffset, false)); },
+      [=]() { return this->vos->value + this->voffset; },
+      [=](int newValue) {
+        this->vos->setNumeric(newValue - this->voffset);
+        changed();
+      },
       textFlags);
   num_field->setDefault(vdefault);
 
   // The Source button
   m_srcBtn = new TextButton(this, {EdgeTxStyles::EDIT_FLD_WIDTH_NARROW + PAD_TINY, 0, SRC_BTN_W, 0}, "SRC", [=]() {
-    switchSourceMode();
-    return isSource();
+    // Toggle source mode
+    if (this->vos->isSource)
+      this->vos->setNumeric(0);
+    else
+      this->vos->setSource(sourceDefault);
+    changed();
+    update();
+    return this->vos->isSource != 0;
   });
 
   delayLoad();
@@ -71,35 +84,7 @@ SourceNumberEdit::SourceNumberEdit(Window* parent,
 
 void SourceNumberEdit::delayedInit()
 {
-  m_srcBtn->check(isSource());
-
-  // update field type based on value
-  update();
-}
-
-bool SourceNumberEdit::isSource()
-{
-  SourceNumVal v;
-  v.rawValue = getValue();
-  return v.isSource;
-}
-
-int16_t SourceNumberEdit::decode()
-{
-  SourceNumVal v;
-  v.rawValue = getValue();
-  return v.value;
-}
-
-int32_t SourceNumberEdit::encode(int16_t value, bool isSource)
-{
-  return makeSourceNumVal(value, isSource);
-}
-
-void SourceNumberEdit::switchSourceMode()
-{
-  // TODO: convert value???
-  setValue(encode(isSource() ? 0 : sourceDefault, !isSource()));
+  m_srcBtn->check(vos->isSource);
 
   // update field type based on value
   update();
@@ -123,7 +108,7 @@ void SourceNumberEdit::update()
   source_field->hide();
   num_field->hide();
 
-  if (isSource()) {
+  if (vos->isSource) {
     // Source mode
     act_field = source_field;
     source_field->show();
@@ -135,28 +120,9 @@ void SourceNumberEdit::update()
     num_field->update();
   }
 
-  m_srcBtn->check(isSource());
+  m_srcBtn->check(vos->isSource);
 
   if (has_focus) {
     lv_group_focus_obj(act_field->getLvObj());
   }
-}
-
-bool LimitNumberEdit::isSource()
-{
-  LimitNumVal v;
-  v.rawValue = getValue();
-  return v.isSource;
-}
-
-int16_t LimitNumberEdit::decode()
-{
-  LimitNumVal v;
-  v.rawValue = getValue();
-  return v.value;
-}
-
-int32_t LimitNumberEdit::encode(int16_t value, bool isSource)
-{
-  return makeLimitNumVal(value, isSource);
 }

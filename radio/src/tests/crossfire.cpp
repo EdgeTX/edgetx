@@ -99,7 +99,7 @@ TEST(Crossfire, ExpressLRSArmingExtension_SwitchMode)
   }
 
   g_model.moduleData[EXTERNAL_MODULE].crsf.crsfArmingMode = ARMING_MODE_SWITCH;
-  g_model.moduleData[EXTERNAL_MODULE].crsf.crsfArmingTrigger = SWSRC_NONE;
+  g_model.moduleData[EXTERNAL_MODULE].crsf.crsfArmingTrigger = SwitchRef{};
 
   uint8_t len = createCrossfireChannelsFrame(EXTERNAL_MODULE, crossfire, pulsesStart);
 

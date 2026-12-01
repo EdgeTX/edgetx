@@ -388,13 +388,11 @@ void boardInit()
   audioInit();
 
 #if defined(RTCLOCK)
-  rtcInit(); // RTC must be initialized before rambackupRestore() is called
+  rtcInit();
 #endif
 
   gyroInit();
 }
-
-extern void rtcDisableBackupReg();
 
 void boardOff()
 {
@@ -408,8 +406,6 @@ void boardOff()
 
   // Shutdown the Haptic
   hapticDone();
-
-  rtcDisableBackupReg();
 
 #if !defined(BOOT)
   rgbLedClearAll();

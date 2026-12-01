@@ -28,5 +28,6 @@
 #define __DMA          __attribute__((section(".ram"), aligned(32)))
 #define __DMA_NO_CACHE __attribute__((section(".dram"), aligned(4)))
 #define __FLASH        __attribute__((section(".flash")))
+#define __PERSIST      __attribute__((section(".persist"), aligned(4)))
 #define __IRAM         __attribute__((section(".iram")))
 #define __SDRAM        __attribute__((section(".sdram"), aligned(4)))

@@ -119,14 +119,12 @@ void boardInit()
   // hapticInit();
 
 #if defined(RTCLOCK)
-  rtcInit(); // RTC must be initialized before rambackupRestore() is called
+  rtcInit();
 #endif
 
   delay_ms(50); // GT911 is a bit slow on power ON
   touchPanelInit();
 }
-
-extern void rtcDisableBackupReg();
 
 void boardOff()
 {
@@ -143,7 +141,6 @@ void boardOff()
   hapticDone();
 #endif
 
-  rtcDisableBackupReg();
   pwrOff();
 
   // We reach here only in forced power situations, such as hw-debugging with external power  

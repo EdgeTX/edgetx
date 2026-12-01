@@ -349,7 +349,6 @@ void boardInit()
   adcInit(&_adc_driver);
   hapticInit();
 
-  // RTC must be initialized before rambackupRestore() is called
   rtcInit();
 
 #if !defined(BOOT)
@@ -360,8 +359,6 @@ void boardInit()
 
   gyroInit();
 }
-
-extern void rtcDisableBackupReg();
 
 void boardOff()
 {
@@ -379,8 +376,6 @@ void boardOff()
 #if !defined(BOOT)
   v15ChatUartDeinit();
 #endif
-
-  rtcDisableBackupReg();
 
   pwrOff();
 

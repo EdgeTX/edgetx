@@ -22,11 +22,14 @@ EXTRAM_SIZE = DEFINED(__EXTRAM_SIZE__) ? __EXTRAM_SIZE__ : 8192K;
 /* Highest heap address */
 HEAP_ADDRESS = EXTRAM_START + EXTRAM_SIZE;
 
+/* PERSIST: live data kept across a watchdog reset (storage/persistent_ram.h).
+   Top of the RAM holding .bss: no bootloader writes there. */
 /* Specify the memory areas */
 MEMORY
 {
   FLASH (rx)      : ORIGIN = 0x08000000, LENGTH = 2048K
-  RAM (xrw)       : ORIGIN = 0x20000000, LENGTH = 192K
+  RAM (xrw)       : ORIGIN = 0x20000000, LENGTH = 192K - 14K
+  PERSIST (rw)    : ORIGIN = 0x20000000 + 192K - 14K, LENGTH = 14K
   CCM (xrw)       : ORIGIN = 0x10000000, LENGTH = 64K
   SDRAM(xrw)      : ORIGIN = EXTRAM_START, LENGTH = EXTRAM_SIZE
 }
@@ -39,3 +42,5 @@ REGION_ALIAS("REGION_TEXT_STORAGE", FLASH);
 REGION_ALIAS("REGION_DATA", CCM);
 REGION_ALIAS("REGION_BSS", RAM);
 REGION_ALIAS("REGION_RAM", RAM);
+REGION_ALIAS("REGION_PERSIST", PERSIST);
+REGION_ALIAS("REGION_REBOOT", CCM);

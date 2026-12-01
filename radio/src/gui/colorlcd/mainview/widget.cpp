@@ -76,14 +76,53 @@ bool WidgetPersistentData::hasOption(int idx)
   return idx < (int)options.size();
 }
 
+// Up to EdgeTX 3.0, switch options were saved as plain numbers. This is the
+// numbering used then: it must not follow later changes of the limits.
+static SwitchRef switchRefFromOldNumber(int32_t value)
+{
+  constexpr uint16_t OLD_TRIMS = NUM_TRIMS > 6 ? 8 : 6;
+#if defined(STM32H7)
+  constexpr uint16_t OLD_SENSORS = 99;
+#else
+  constexpr uint16_t OLD_SENSORS = 60;
+#endif
+
+  static const struct {
+    uint8_t type;
+    uint8_t count;
+  } ranges[] = {
+      {SWITCH_TYPE_NONE, 1},
+      {SWITCH_TYPE_SWITCH, 20 * 3},
+      {SWITCH_TYPE_MULTIPOS, 16 * 6},
+      {SWITCH_TYPE_TRIM, OLD_TRIMS * 2},
+      {SWITCH_TYPE_LOGICAL, 64},
+      {SWITCH_TYPE_ON, 1},
+      {SWITCH_TYPE_ONE, 1},
+      {SWITCH_TYPE_FLIGHT_MODE, 9},
+      {SWITCH_TYPE_TELEMETRY, 1},
+      {SWITCH_TYPE_SENSOR, OLD_SENSORS},
+      {SWITCH_TYPE_RADIO_ACTIVITY, 1},
+      {SWITCH_TYPE_TRAINER, 1},
+  };
+
+  uint8_t flags = value < 0 ? SWITCH_FLAG_INVERTED : SWITCH_FLAG_NONE;
+  uint32_t index = value < 0 ? 0 - (uint32_t)value : value;
+  for (const auto& range : ranges) {
+    if (index < range.count) return SwitchRef_(range.type, index, flags);
+    index -= range.count;
+  }
+  return SwitchRef{};
+}
+
 void WidgetPersistentData::setDefault(int idx, const WidgetOption* opt, bool forced)
 {
   addEntry(idx);
   auto optType = widgetValueEnumFromType(opt->type);
   if (!forced && optType == WOV_Switch && options[idx].type == WOV_Unsigned) {
-    // Switch options used to be saved as plain numbers: keep the value, it is
-    // saved by name from now on
+    // Number from an older version: it is saved by name from now on
     options[idx].type = WOV_Switch;
+    options[idx].value.unsignedValue =
+        switchRefFromOldNumber(options[idx].value.signedValue).toUint32();
   }
   if (forced || options[idx].type != optType) {
     // reset to default value
