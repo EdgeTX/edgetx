@@ -23,6 +23,7 @@
 
 #include "curve_param.h"
 #include "curveedit.h"
+#include "dialog.h"
 #include "edgetx.h"
 #include "etx_lv_theme.h"
 #include "fm_matrix.h"
@@ -31,6 +32,30 @@
 #include "source_numberedit.h"
 #include "switchchoice.h"
 #include "textedit.h"
+
+// Edits a copy of the input name and stores it with inputNameSet():
+// a pointer into the arena would go stale if a curve gets created
+// from this page, and an unnamed input should not take a slot.
+class InputNameEdit : public TextEdit
+{
+ public:
+  InputNameEdit(Window* parent, uint8_t input,
+                std::function<void(void)> onChange) :
+      TextEdit(parent, rect_t{}, buf, LEN_INPUT_NAME, [=]() {
+        if (!inputNameSet(input, buf))
+          new MessageDialog(STR_WARNING, STR_MEMORYWARNING);
+        storageDirty(EE_MODEL);
+        if (onChange) onChange();
+      })
+  {
+    const char* name = inputName(input);
+    if (name) strncpy(buf, name, LEN_INPUT_NAME);
+    update();
+  }
+
+ protected:
+  char buf[LEN_INPUT_NAME + 1] = {};
+};
 
 #define SET_DIRTY() storageDirty(EE_MODEL)
 
@@ -156,11 +181,7 @@ void InputEditWindow::buildBody(Window* form)
   // Input Name
   auto line = form->newLine(grid);
   new StaticText(line, rect_t{}, STR_INPUTNAME);
-  new ModelTextEdit(line, rect_t{}, inputNameAlloc(input->chn),
-                    LEN_INPUT_NAME,
-                    [=]() {
-                      setTitle();
-                    });
+  new InputNameEdit(line, input->chn, [=]() { setTitle(); });
 
   // Line Name
   line = form->newLine(grid);

@@ -65,6 +65,12 @@ char* inputNameAlloc(uint8_t input);
 // Remove the name for 'input', freeing the arena slot (swap-with-last).
 void inputNameClear(uint8_t input);
 
+// Set the name of 'input' (up to LEN_INPUT_NAME chars). An empty name
+// frees the slot. Returns false if the model arena is full.
+// Editors must use this instead of keeping a pointer into the arena:
+// allocating anything else (e.g. a curve) can move the name.
+bool inputNameSet(uint8_t input, const char* name);
+
 // Clear the entire inputNameIndex (set all to 0xFF).
 // Called on model init / clear before loading names.
 void inputNameIndexReset();

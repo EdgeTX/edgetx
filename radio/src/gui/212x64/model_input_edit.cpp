@@ -89,10 +89,19 @@ void menuModelExpoOne(event_t event)
 
     switch (i) {
       case EXPO_FIELD_INPUT_NAME:
-        editSingleName(EXPO_ONE_2ND_COLUMN, y, STR_INPUTNAME,
-                       inputNameAlloc(ed->chn), LEN_INPUT_NAME, event, attr,
-                       old_editMode);
+      {
+        // Edit a copy: the arena slot only exists once the name is not empty
+        char name[LEN_INPUT_NAME + 1] = {};
+        const char* cur = inputName(ed->chn);
+        if (cur) strncpy(name, cur, LEN_INPUT_NAME);
+        editSingleName(EXPO_ONE_2ND_COLUMN, y, STR_INPUTNAME, name,
+                       LEN_INPUT_NAME, event, attr, old_editMode);
+        if (strncmp(name, cur ? cur : "", LEN_INPUT_NAME) != 0 &&
+            !inputNameSet(ed->chn, name)) {
+          POPUP_WARNING(STR_MEMORYWARNING);
+        }
         break;
+      }
 
       case EXPO_FIELD_LINE_NAME:
         editSingleName(EXPO_ONE_2ND_COLUMN, y, STR_EXPONAME, ed->name,

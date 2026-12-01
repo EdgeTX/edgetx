@@ -1105,6 +1105,45 @@ TEST_F(InputNameTest, ClearSwapWithLast)
   EXPECT_EQ(g_modelArena.sectionCount(ARENA_INPUT_NAMES), 0);
 }
 
+TEST_F(InputNameTest, SetOnlyAllocatesNonEmptyNames)
+{
+  // Empty or blank names do not take a slot
+  EXPECT_TRUE(inputNameSet(1, ""));
+  EXPECT_TRUE(inputNameSet(1, "   "));
+  EXPECT_FALSE(hasInputName(1));
+  EXPECT_EQ(g_modelArena.sectionCount(ARENA_INPUT_NAMES), 0);
+
+  EXPECT_TRUE(inputNameSet(1, "Ail"));
+  EXPECT_TRUE(hasInputName(1));
+  EXPECT_EQ(strncmp(inputName(1), "Ail", LEN_INPUT_NAME), 0);
+
+  // Renaming reuses the slot, longer names are cut to LEN_INPUT_NAME
+  EXPECT_TRUE(inputNameSet(1, "Aileron"));
+  EXPECT_EQ(g_modelArena.sectionCount(ARENA_INPUT_NAMES), 1);
+  EXPECT_EQ(strncmp(inputName(1), "Aileron", LEN_INPUT_NAME), 0);
+
+  // Clearing the name frees the slot
+  EXPECT_TRUE(inputNameSet(1, ""));
+  EXPECT_FALSE(hasInputName(1));
+  EXPECT_EQ(g_modelArena.sectionCount(ARENA_INPUT_NAMES), 0);
+}
+
+TEST_F(InputNameTest, SetFailsWhenArenaFull)
+{
+  // Use up all free space with curve points
+  uint16_t points = g_modelArena.sectionCount(ARENA_POINTS);
+  ASSERT_TRUE(g_modelArena.ensureSectionCapacity(
+      ARENA_POINTS, points + g_modelArena.freeBytes()));
+  ASSERT_LT(g_modelArena.freeBytes(), (uint32_t)LEN_INPUT_NAME);
+
+  EXPECT_FALSE(inputNameSet(2, "Ele"));
+  EXPECT_FALSE(hasInputName(2));
+  EXPECT_TRUE(inputNameSet(2, ""));  // clearing never needs space
+
+  g_modelArena.trimSectionTo(ARENA_POINTS, points);
+  EXPECT_TRUE(inputNameSet(2, "Ele"));
+}
+
 TEST_F(InputNameTest, ClearNoOp)
 {
 

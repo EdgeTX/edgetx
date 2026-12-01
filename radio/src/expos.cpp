@@ -224,6 +224,26 @@ char* inputNameAlloc(uint8_t input)
   return _inputNameSlot(count);
 }
 
+bool inputNameSet(uint8_t input, const char* name)
+{
+  bool empty = true;
+  for (uint8_t i = 0; i < LEN_INPUT_NAME && name[i]; i++) {
+    if (name[i] != ' ') {
+      empty = false;
+      break;
+    }
+  }
+  if (empty) {
+    inputNameClear(input);
+    return true;
+  }
+
+  char* slot = inputNameAlloc(input);
+  if (!slot) return false;
+  strncpy(slot, name, LEN_INPUT_NAME);
+  return true;
+}
+
 void inputNameClear(uint8_t input)
 {
   uint8_t slot = g_model.inputNameIndex[input];
