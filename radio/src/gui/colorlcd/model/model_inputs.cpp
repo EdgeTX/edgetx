@@ -130,7 +130,7 @@ ModelInputsPage::ModelInputsPage(const PageDef& pageDef) : InputMixPageBase(page
 
 bool ModelInputsPage::reachExposLimit()
 {
-  if (getExpoCount() >= MAX_EXPOS_HARD ||
+  if (getExpoCount() >= MAX_EXPOS ||
       g_modelArena.freeBytes() < sizeof(ExpoData)) {
     new MessageDialog(STR_WARNING, STR_NOFREEEXPO);
     return true;

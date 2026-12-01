@@ -422,17 +422,17 @@ TEST_F(ArenaInsertDeleteTest, AllocAtReturnsNullWhenFull)
 {
   // Fill the arena by allocating many large elements
   bool full = false;
-  for (uint8_t i = 0; i < MAX_MIXERS_HARD; i++) {
+  for (uint8_t i = 0; i < MAX_MIXERS; i++) {
     if (!mixAllocAt(i)) {
       full = true;
       break;
     }
   }
-  // Arena should eventually run out of space (or hit HARD max)
+  // Arena should eventually run out of space (or hit MAX_MIXERS)
   // Either way, verify freeBytes is small
   if (!full) {
-    // Hit HARD max before arena full — try LS to consume remaining
-    for (uint8_t i = 0; i < MAX_LOGICAL_SWITCHES_HARD; i++) {
+    // Hit MAX_MIXERS before the arena is full — try LS to consume remaining
+    for (uint8_t i = 0; i < MAX_LOGICAL_SWITCHES; i++) {
       if (!lswAllocAt(i)) {
         full = true;
         break;
@@ -525,9 +525,9 @@ TEST(BitFieldCapacity, CurveRefValueRoundTrip)
 
   MixData* mix = mixAddress(0);
   mix->curve.type = CURVE_REF_CUSTOM;
-  mix->curve.value.setNumeric(MAX_CURVES_HARD);
-  EXPECT_EQ(mix->curve.value.numericValue(), (int16_t)MAX_CURVES_HARD)
-      << "MAX_CURVES_HARD should round-trip through CurveRef.value";
+  mix->curve.value.setNumeric(MAX_CURVES);
+  EXPECT_EQ(mix->curve.value.numericValue(), (int16_t)MAX_CURVES)
+      << "MAX_CURVES should round-trip through CurveRef.value";
 }
 
 TEST(BitFieldCapacity, LimitCurveCanHoldAllCurves)
@@ -535,8 +535,8 @@ TEST(BitFieldCapacity, LimitCurveCanHoldAllCurves)
   // LimitData.curve is int8_t, range -1..127 (0=none, 1-based index)
   constexpr int limitCurveMax = 127;
 
-  EXPECT_LE((int)MAX_CURVES_HARD, limitCurveMax)
-      << "MAX_CURVES_HARD (" << MAX_CURVES_HARD
+  EXPECT_LE((int)MAX_CURVES, limitCurveMax)
+      << "MAX_CURVES (" << MAX_CURVES
       << ") exceeds LimitData.curve:int8_t range (" << limitCurveMax << ")";
 }
 

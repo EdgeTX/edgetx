@@ -27,8 +27,8 @@ constexpr int DEFAULT_POINTS = 5;
 constexpr int STD_CURVE_POINTS(int p) { return p + DEFAULT_POINTS; }
 constexpr int CUSTOM_CURVE_POINTS(int p) { return 2 * p + (2 * DEFAULT_POINTS - 2); }
 
-int8_t * curveEnd[MAX_CURVES_HARD];
-static uint32_t curveUsedFlags[(MAX_CURVES_HARD + 31) / 32];
+int8_t * curveEnd[MAX_CURVES];
+static uint32_t curveUsedFlags[(MAX_CURVES + 31) / 32];
 
 uint16_t getCurveCount()
 {
