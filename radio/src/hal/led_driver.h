@@ -53,11 +53,6 @@
   #define STATUS_LED_COLORS
 #endif
 
-#if defined(STATUS_LED_COLORS)
-// all status LEDs, until the radio signals it is ready
-void ledBoot();
-#endif
-
 #if defined(STATUS_LED_PWM)
 
 #define STATUS_LED_BRIGHT_MAX 100
