@@ -81,3 +81,16 @@ void editAfhds3Region(coord_t x, coord_t y, uint8_t moduleIdx, LcdFlags attr,
                           afhds3::LNK_ES_FCC);
   }
 }
+
+void editAfhds3Options(coord_t x, coord_t y, uint8_t moduleIdx, LcdFlags attr,
+                       event_t event)
+{
+  lcdDrawTextIndented(y, STR_OPTIONS);
+  lcdDrawText(x, y, STR_SET, attr);
+  if (attr && event == EVT_KEY_BREAK(KEY_ENTER)) {
+    // as on colour: make the receiver config match the selected phy mode
+    afhds3::applyModelConfig(moduleIdx);
+    g_moduleIdx = moduleIdx;
+    pushMenu(menuModelAfhds3Options);
+  }
+}
