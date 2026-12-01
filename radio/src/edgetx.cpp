@@ -503,7 +503,7 @@ uint16_t evalChkSum()
 bool isInputRecursive(int index)
 {
   ExpoData * line = expoAddress(0);
-  for (int i=0; i<MAX_EXPOS; i++, line++) {
+  for (int i=0; i<getExpoCount(); i++, line++) {
     if (line->chn > index)
       break;
     else if (line->chn < index)
@@ -1397,7 +1397,7 @@ void instantTrim()
       bool addTrim = false;
       int16_t delta = 0;
       uint8_t trimFlightMode = getTrimFlightMode(mixerCurrentFlightMode, stick);
-      for (uint8_t i = 0; i < MAX_EXPOS; i++) {
+      for (uint8_t i = 0; i < getExpoCount(); i++) {
         ExpoData * expo = expoAddress(i);
         if (!EXPO_VALID(expo))
           break; // end of list

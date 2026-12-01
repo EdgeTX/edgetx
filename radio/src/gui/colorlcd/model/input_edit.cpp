@@ -280,7 +280,7 @@ void InputEditWindow::checkEvents()
   }
 
   uint8_t activeIdx = 255;
-  for (int i = 0; i < MAX_EXPOS; i += 1) {
+  for (int i = 0; i < getExpoCount(); i += 1) {
     auto inp = expoAddress(i);
     if (inp->chn == input->chn) {
       if (getSwitch(inp->swtch)) {

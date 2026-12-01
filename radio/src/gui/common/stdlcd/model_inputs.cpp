@@ -323,7 +323,7 @@ void menuModelExposAll(event_t event)
   for (int ch=1; ch<=MAX_INPUTS; ch++) {
     ExpoData * ed;
     coord_t y = MENU_HEADER_HEIGHT+1+(cur-menuVerticalOffset)*FH;
-    if (i<MAX_EXPOS && (ed=expoAddress(i))->chn+1 == ch && EXPO_VALID(ed)) {
+    if (i<getExpoCount() && (ed=expoAddress(i))->chn+1 == ch && EXPO_VALID(ed)) {
       if (cur-menuVerticalOffset >= 0 && cur-menuVerticalOffset < NUM_BODY_LINES) {
         drawSource(0, y, SourceRef_(SOURCE_TYPE_INPUT, (uint16_t)(ch - 1)), ((s_copyMode || sub != cur) ? 0 : INVERS));
       }
@@ -359,10 +359,10 @@ void menuModelExposAll(event_t event)
           }
         }
         cur++; y+=FH; mixCnt++; i++; ed++;
-        if (sub == cur && ed->chn+1 == ch) {
+        if (sub == cur && i<getExpoCount() && ed->chn+1 == ch) {
           lcdDrawText(INDENT_WIDTH, y, "->", ((s_copyMode || sub != cur) ? 0 : INVERS));
         }
-      } while (i<MAX_EXPOS && ed->chn+1 == ch && EXPO_VALID(ed));
+      } while (i<getExpoCount() && ed->chn+1 == ch && EXPO_VALID(ed));
       if (s_copyMode == MOVE_MODE && cur-menuVerticalOffset >= 0 && cur-menuVerticalOffset < NUM_BODY_LINES && s_copySrcCh == ch && i == (s_copySrcIdx + (s_copyTgtOfs<0))) {
         lcdDrawRect(EXPO_LINE_SELECT_POS, y-1, LCD_W-EXPO_LINE_SELECT_POS, 9, DOTTED);
         cur++;

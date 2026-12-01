@@ -43,7 +43,7 @@ uint8_t switchToMix(uint8_t source)
 
 bool isInputAvailable(int input)
 {
-  for (int i=0; i<MAX_EXPOS; i++) {
+  for (int i=0; i<getExpoCount(); i++) {
     ExpoData * expo = expoAddress(i);
     if (!EXPO_VALID(expo))
       break;
@@ -145,7 +145,7 @@ bool isTelemetryFieldComparisonAvailable(int index)
 
 bool isChannelUsed(int channel)
 {
-  for (int i=0; i<MAX_MIXERS; ++i) {
+  for (int i=0; i<getMixCount(); ++i) {
     MixData *md = mixAddress(i);
     if (md->srcRaw.isNone()) return false;
     if (md->destCh == channel) return true;
@@ -158,7 +158,7 @@ int getChannelsUsed()
 {
   int result = 0;
   int lastCh = -1;
-  for (int i=0; i<MAX_MIXERS; ++i) {
+  for (int i=0; i<getMixCount(); ++i) {
     MixData *md = mixAddress(i);
     if (md->srcRaw.isNone()) return result;
     if (md->destCh != lastCh) { ++result; lastCh = md->destCh; }

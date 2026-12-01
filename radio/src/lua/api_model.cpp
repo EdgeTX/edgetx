@@ -489,19 +489,19 @@ static void luaCheckCurveRef(CurveRef& curve)
 
 static unsigned int getFirstInput(unsigned int chn)
 {
-  for (unsigned int i=0; i<MAX_EXPOS; i++) {
+  for (unsigned int i=0; i<getExpoCount(); i++) {
     ExpoData * expo = expoAddress(i);
     if (expo->srcRaw.isNone() || expo->chn >= chn) {
       return i;
     }
   }
-  return 0;
+  return getExpoCount();
 }
 
 static unsigned int getInputsCountFromFirst(unsigned int chn, unsigned int first)
 {
   unsigned int count = 0;
-  for (unsigned int i=first; i<MAX_EXPOS; i++) {
+  for (unsigned int i=first; i<getExpoCount(); i++) {
     ExpoData * expo = expoAddress(i);
     if (expo->srcRaw.isNone() || expo->chn!=chn) break;
     count++;
@@ -856,19 +856,19 @@ static int luaModelDefaultInputs(lua_State *L)
 
 static unsigned int getFirstMix(unsigned int chn)
 {
-  for (unsigned int i=0; i<MAX_MIXERS; i++) {
+  for (unsigned int i=0; i<getMixCount(); i++) {
     MixData * mix = mixAddress(i);
     if (mix->srcRaw.isNone() || mix->destCh>=chn) {
       return i;
     }
   }
-  return 0;
+  return getMixCount();
 }
 
 static unsigned int getMixesCountFromFirst(unsigned int chn, unsigned int first)
 {
   unsigned int count = 0;
-  for (unsigned int i=first; i<MAX_MIXERS; i++) {
+  for (unsigned int i=first; i<getMixCount(); i++) {
     MixData * mix = mixAddress(i);
     if (mix->srcRaw.isNone() || mix->destCh!=chn) break;
     count++;
@@ -1090,7 +1090,7 @@ Remove all mixers
 */
 static int luaModelDeleteMixes(lua_State *L)
 {
-  memset(mixAddress(0), 0, sizeof(MixData) * MAX_MIXERS);
+  clearMixes();
   return 0;
 }
 

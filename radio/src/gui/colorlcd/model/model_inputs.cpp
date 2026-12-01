@@ -220,24 +220,17 @@ void ModelInputsPage::newInput()
   Menu* menu = new Menu();
   menu->setTitle(STR_MENU_INPUTS);
 
-  uint8_t chn = 0;
+  uint8_t count = getExpoCount();
   uint8_t index = 0;
-  ExpoData* line = expoAddress(0);
 
-  // search for unused channels
-  for (uint8_t i = 0; i < MAX_EXPOS && chn < MAX_INPUTS; i++) {
-    if (!EXPO_VALID(line) || (line->chn > chn)) {
-      uint8_t chnEnd = EXPO_VALID(line) ? line->chn : chn + 1;
-      for (; chn < chnEnd; chn += 1) {
-        std::string name(getSourceString(SourceRef_(SOURCE_TYPE_INPUT, (uint16_t)chn)));
-        menu->addLineBuffered(name.c_str(), [=]() { insertInput(chn, index); });
-      }
+  // search for unused inputs
+  for (uint8_t chn = 0; chn < MAX_INPUTS; chn++) {
+    if (index < count && expoAddress(index)->chn == chn) {
+      while (index < count && expoAddress(index)->chn == chn) index++;
+    } else {
+      std::string name(getSourceString(SourceRef_(SOURCE_TYPE_INPUT, (uint16_t)chn)));
+      menu->addLineBuffered(name.c_str(), [=]() { insertInput(chn, index); });
     }
-    if (EXPO_VALID(line)) {
-      chn = line->chn + 1;
-      index += 1;
-    }
-    ++line;
   }
 
   menu->updateLines();
@@ -362,13 +355,13 @@ void ModelInputsPage::build(Window* window)
   uint8_t index = 0;
   ExpoData* line = expoAddress(0);
   for (uint8_t input = 0; input < MAX_INPUTS; input++) {
-    if (index >= MAX_EXPOS) break;
+    if (index >= getExpoCount()) break;
 
     if (line->chn == input && EXPO_VALID(line)) {
       // one group for the complete input channel
       auto group = createGroup(form, SourceRef_(SOURCE_TYPE_INPUT, (uint16_t)input));
       groups.emplace_back(group);
-      while (index < MAX_EXPOS && line->chn == input && EXPO_VALID(line)) {
+      while (index < getExpoCount() && line->chn == input && EXPO_VALID(line)) {
         // one button per input line
         auto btn = createLineButton(group, index);
         if (!focusSet) {
