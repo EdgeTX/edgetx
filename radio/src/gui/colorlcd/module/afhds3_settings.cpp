@@ -26,18 +26,6 @@
 #include "edgetx.h"
 #include "getset_helpers.h"
 
-static const char* const _afhds3_region[] = {"CE", "FCC"};
-
-static const char* const _afhds3_phy_mode[] = {
-    // V0
-    "Classic 18ch",
-    "C-Fast 10ch",
-    // V1
-    "Routine 18ch",
-    "Fast 8ch",
-    "Lora 12ch",
-};
-
 #include "pulses/afhds3.h"
 #include "pulses/afhds3_config.h"
 #include "pulses/flysky.h"
@@ -76,11 +64,11 @@ AFHDS3Settings::AFHDS3Settings(Window* parent, const FlexGridLayout& g,
                                      LV_GRID_ALIGN_STRETCH, 0);
 
   afhds3PhyMode =
-      new Choice(afhds3TypeForm, rect_t{}, _afhds3_phy_mode, 0,
+      new Choice(afhds3TypeForm, rect_t{}, STR_AFHDS3_PHY_MODES, 0,
                  afhds3::PHYMODE_MAX, GET_SET_DEFAULT(md->afhds3.phyMode));
 
   afhds3Emi =
-      new Choice(afhds3TypeForm, rect_t{}, _afhds3_region, afhds3::LNK_ES_CE,
+      new Choice(afhds3TypeForm, rect_t{}, STR_AFHDS3_REGIONS, afhds3::LNK_ES_CE,
                  afhds3::LNK_ES_FCC, GET_SET_DEFAULT(md->afhds3.emi));
 
   new TextButton(afhds3TypeForm, rect_t{}, STR_MODULE_OPTIONS, [=]() {

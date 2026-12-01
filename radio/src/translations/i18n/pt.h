@@ -729,6 +729,7 @@
 #define TR_AFHDS3_ONE_TO_MANY          "Multicast"
 #define TR_AFHDS3_ACTUAL_POWER         TR("Pot.atual", "Potência atual")
 #define TR_IBUS2_SENSORS_MODE_ONLY     "Sensores só podem ser configurados no modo iBUS2."
+#define TR_REGION                      "Região"
 #define TR_GPS_COORDS_FORMAT           TR("Coord. GPS", "Formato coordenadas")
 #define TR_VARIO                       TR("Vario", "Variômetro")
 #define TR_PITCH_AT_ZERO               "Tom no zero"

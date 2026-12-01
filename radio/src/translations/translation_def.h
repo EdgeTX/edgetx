@@ -85,6 +85,12 @@
 #define TR_MULTI_WBUS_MODE              "WBUS","PPM"
 #define TR_AFHDS3_PROTOCOLS             "PWM/IBUS","PWM/SBUS","PPM/IBUS","PPM/SBUS"
 #define TR_AFHDS3_POWERS                "25mW","50mW","100mW","250mW","500mW","1W","2W"
+#define TR_AFHDS3_PHY_MODES             TR("Classic 18","Classic 18ch"),TR("C-Fast 10","C-Fast 10ch"),TR("Routine 18","Routine 18ch"),TR("Fast 8","Fast 8ch"),TR("Lora 12","Lora 12ch")
+#define TR_AFHDS3_REGIONS               "CE","FCC"
+#define TR_AFHDS3_BUS_TYPES_V0          "iBUS OUT","iBUS IN","SBUS"
+#define TR_AFHDS3_PORT_TYPES_V1         "PWM","PPM","SBUS","iBUS IN","iBUS OUT","iBUS2"
+#define TR_AFHDS3_PWM_FREQS_V0          TR_ANALOG_SERVO,TR_DIGITAL_SERVO,TR_MULTI_CUSTOM
+#define TR_AFHDS3_PWM_FREQS_V1          TR_ANALOG_SERVO,TR_DIGITAL_SERVO,"SR833HZ","SFR1000HZ",TR_MULTI_CUSTOM
 #define TR_FLYSKY_PULSE_PROTO           "PWM","PPM"
 #define TR_FLYSKY_SERIAL_PROTO          "iBUS","SBUS"
 #define TR_PPM_POL                      "-","+"
