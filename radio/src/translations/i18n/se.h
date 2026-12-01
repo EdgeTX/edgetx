@@ -200,8 +200,8 @@
 #define TR_VBEEPCOUNTDOWN_2             "Pip"
 #define TR_VBEEPCOUNTDOWN_3             "Röst"
 #define TR_VBEEPCOUNTDOWN_4             "Vibrera"
-#define TR_VBEEPCOUNTDOWN_5             TR("P & Vib","Pip & Vibrera")
-#define TR_VBEEPCOUNTDOWN_6             TR("R & Vib","Röst & Vibrera")
+#define TR_VBEEPCOUNTDOWN_5             TR("Pip&Vib","Pip & Vibrera")
+#define TR_VBEEPCOUNTDOWN_6             TR("Rst&Vib","Röst & Vibrera")
 #define TR_VVARIOCENTER_1               "Pip"
 #define TR_VVARIOCENTER_2               "Tyst"
 #define TR_CURVE_TYPES_1                "Normal"
@@ -376,7 +376,7 @@
 
 #define TR_IMU_VSRCRAW_1                "TltX"
 #define TR_IMU_VSRCRAW_2                "TltY"
-#define TR_IMU_VSRCRAW_3             "Accl"
+#define TR_IMU_VSRCRAW_3                "Accl"
 
 #define TR_CYC_VSRCRAW_1                "CYK1"
 #define TR_CYC_VSRCRAW_2                "CYK2"
@@ -572,9 +572,9 @@
 #define TR_TRAINER_SHUTDOWN_ALARM       TR("Lärare alarm", "Kolla läraranslutningen")
 #define TR_MODEL_STILL_POWERED          TR("Modell på","Modellen är på")
 #define TR_TRAINER_STILL_CONNECTED      "Lärare fortfarande ansluten"
-#define TR_TRAINER_JACK_MODE           "Trainer lead"
-#define TR_TRAINER_JACK_MODES_1        "Crossover"
-#define TR_TRAINER_JACK_MODES_2        "Standard"
+#define TR_TRAINER_JACK_MODE            "Lärarsladd"
+#define TR_TRAINER_JACK_MODES_1         "Crossover"
+#define TR_TRAINER_JACK_MODES_2         "Standard"
 #define TR_USB_STILL_CONNECTED          "USB är ansluten"
 #define TR_MODEL_SHUTDOWN               "Stänga av?"
 #define TR_PRESS_ENTER_TO_CONFIRM       "Tryck [ENTER] för att bekräfta"
@@ -738,8 +738,8 @@
 #define TR_REPEAT_AT_ZERO               TR("Rep. vid noll", "Repetera vid noll")
 #define TR_BATT_CALIB                   TR("Kalib. batt." ,"Kalibrera batteri")
 #define TR_VOLTAGE                      "Volt"
-#define TR_MODULE_SENSOR_VOLTAGE       "Spänning"
-#define TR_MODULE_SENSOR_CURRENT       "Ström"
+#define TR_MODULE_SENSOR_VOLTAGE        "Spänning"
+#define TR_MODULE_SENSOR_CURRENT        "Ström"
 #define TR_SELECT_MODEL                 "Välj modell"
 #define TR_SELECT_MODE                  "Välj läge"
 #define TR_CREATE_MODEL                 "Skapa modell"
