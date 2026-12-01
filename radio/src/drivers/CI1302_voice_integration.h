@@ -15,6 +15,7 @@
 #include "edgetx_constants.h"
 #include "edgetx_types.h"
 #include "hal/switch_driver.h"
+#include "sourceref.h"
 
 #define VOICE_SWITCH_COUNT 2
 
@@ -55,8 +56,8 @@ void CI1302_voiceSwitchInitBootGuard();
 bool CI1302_voiceSwitchBootGuardActive();
 bool CI1302_voiceSwitchSuppressMovedAudio(uint8_t idx, bool startup);
 
-bool CI1302_voiceSwitchIsSwitchSource(swsrc_t swtch);
-bool CI1302_voiceSwitchShouldSuppressFunctionAudio(swsrc_t swtch, bool risingEdge);
+bool CI1302_voiceSwitchIsSwitchSource(const SwitchRef& swtch);
+bool CI1302_voiceSwitchShouldSuppressFunctionAudio(const SwitchRef& swtch, bool risingEdge);
 
 // --- motion control (mixer hook) ---
 

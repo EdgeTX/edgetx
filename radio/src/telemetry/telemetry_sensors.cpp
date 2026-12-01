@@ -413,13 +413,13 @@ void TelemetryItem::eval(const TelemetrySensor & sensor)
         if (calcSourceIsGVar(source)) {
 #if defined(GVARS)
           uint8_t gvIdx = calcSourceGVarIndex(source);
-          if (gvIdx >= MAX_GVARS)
+          if (gvIdx >= getGVarCount())
             continue;
           // GVar value is used as displayed, with its own precision:
           // a plain factor for multiply / divide, a value in the unit of
           // this sensor otherwise
           int32_t gvarValue = getGVarValue(gvIdx, mixerCurrentFlightMode);
-          uint8_t gvarPrec = g_model.gvars[gvIdx].prec;
+          uint8_t gvarPrec = gvarDataAddress(gvIdx)->prec;
           count += 1;
           if (sensor.formula == TELEM_FORMULA_MULTIPLY) {
             if (source < 0) {

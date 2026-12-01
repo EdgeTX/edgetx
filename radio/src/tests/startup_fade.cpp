@@ -30,6 +30,9 @@
 #include <string>
 
 #include "gtests.h"
+#include "customfn.h"
+#include "expos.h"
+#include "mixes.h"
 #include "hal/adc_driver.h"
 #include "input_mapping.h"
 #include "location.h"
@@ -49,8 +52,18 @@ static bool loadModelFile(const char* name)
   ss << f.rdbuf();
   std::string text = ss.str();
 
+  // as readModelYaml(): the arena sections grow while parsing
+  modelArenaInit();
   memset(&g_model, 0, sizeof(g_model));
+  inputNameIndexReset();
   g_model.clearUserData();
+  // GVars not set in a flight mode follow FM0
+  g_modelArena.ensureSectionCapacity(ARENA_FLIGHT_MODES, MAX_FLIGHT_MODES);
+  g_modelArena.ensureSectionCapacity(ARENA_GVAR_DATA, MAX_GVARS);
+  g_modelArena.ensureSectionCapacity(ARENA_GVAR_VALUES,
+                                     MAX_FLIGHT_MODES * MAX_GVARS);
+  for (int p = 1; p < getFlightModeCount(); p++)
+    for (int i = 0; i < getGVarCount(); i++) GVAR_VALUE(i, p) = GVAR_MAX + 1;
   YamlTreeWalker tree;
   tree.reset(get_modeldata_nodes(), (uint8_t*)&g_model);
   YamlParser yp;
@@ -58,6 +71,8 @@ static bool loadModelFile(const char* name)
   yp.parse(text.c_str(), text.size());
 
   // as postModelLoad()
+  updateMixCount();
+  updateExpoCount();
   loadCurves();
   flightReset(false);
   customFunctionsReset();
@@ -91,8 +106,8 @@ static void centerSticks()
 // run in doMixerPeriodicUpdates(), not called here: nothing else moves it.
 static void addStartupFunction()
 {
-  CustomFunctionData* cfn = &g_model.customFn[MAX_SPECIAL_FUNCTIONS - 1];
-  cfn->swtch = SWSRC_ONE;
+  CustomFunctionData* cfn = customFnAllocAt(getCustomFnCount());
+  cfn->swtch = SwitchRef_(SWITCH_TYPE_ONE, 0);
   cfn->func = FUNC_SET_TIMER;
   cfn->all.param = 2;  // Timer3
   cfn->all.val = 42;
