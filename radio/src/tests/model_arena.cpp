@@ -732,6 +732,32 @@ TEST_F(ArenaInsertDeleteTest, TrimPreservesSubsequentSection)
   EXPECT_EQ(customFnAddress(0)->func, FUNC_PLAY_SOUND);
 }
 
+TEST_F(ArenaInsertDeleteTest, YamlWriteDoesNotGrowSections)
+{
+  char tmpDir[] = "/tmp/edgetx_test_XXXXXX";
+  ASSERT_NE(mkdtemp(tmpDir), nullptr);
+  char modelsDir[256];
+  snprintf(modelsDir, sizeof(modelsDir), "%s/MODELS", tmpDir);
+  mkdir(modelsDir, 0755);
+  simuFatfsSetPaths(tmpDir, nullptr);
+  MODEL_RESET();
+  setModelDefaults();
+
+  // The default model has no curves, logical switches or functions
+  uint16_t before[MODEL_ARENA_NUM_SECTIONS];
+  for (uint8_t s = 0; s < MODEL_ARENA_NUM_SECTIONS; s++)
+    before[s] = g_modelArena.sectionCount(s);
+  ASSERT_EQ(before[ARENA_CUSTOM_FN], 0);
+  ASSERT_EQ(before[ARENA_LOGICAL_SW], 0);
+  ASSERT_EQ(before[ARENA_CURVES], 0);
+
+  const char* err = writeModelYaml("test_write_counts.yml");
+  ASSERT_EQ(err, nullptr) << err;
+
+  for (uint8_t s = 0; s < MODEL_ARENA_NUM_SECTIONS; s++)
+    EXPECT_EQ(g_modelArena.sectionCount(s), before[s]) << "section " << (int)s;
+}
+
 TEST_F(ArenaInsertDeleteTest, TrimAllocRoundTrip)
 {
   uint32_t emptyBytes = g_modelArena.usedBytes();

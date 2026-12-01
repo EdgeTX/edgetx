@@ -49,6 +49,9 @@ class YamlTreeWalker
     uint8_t virt_level;
     uint8_t anon_union;
 
+    // Set while generate() runs: writing must not grow extern arrays
+    bool writing = false;
+
     uint8_t* data;
 
     // Get the effective data pointer for the current level.
