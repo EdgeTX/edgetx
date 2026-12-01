@@ -44,7 +44,7 @@ MixData* mixAllocAt(uint8_t idx) {
 uint8_t getMixCount() { return _nb_mix_lines; }
 
 // Slow up/down calculation array
-extern int32_t act [MAX_MIXERS_HARD];
+extern int32_t act [MAX_MIXERS];
 
 constexpr SourceTypeMask insertMixMask =
   SRC_TYPE_BIT(SOURCE_TYPE_INPUT) |

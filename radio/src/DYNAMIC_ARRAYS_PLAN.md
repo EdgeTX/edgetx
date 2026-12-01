@@ -76,14 +76,16 @@ All bridge functions (`sourceRefToMixSrc`, `mixSrcToSourceRef`, `switchRefToSwSr
 
 **Current arena element sizes** (updated):
 
-| Array | Element size | Per-radio max | Hard cap (F4) | Hard cap (H7+) |
-|-------|-------------|---------------|---------------|----------------|
-| mixData | 35 B | 64 | 64 | 128 |
-| expoData | 33 B | 64 | 64 | 128 |
-| curves | 4 B | 32 | 64 | 64 |
-| points | 1 B | 512 | 1024 | 1024 |
-| logicalSw | 18 B | 64 | 64 | 64 |
-| customFn | 14 B | 64 | 64 | 64 |
+| Array | Element size | Max (F4) | Max (others) |
+|-------|-------------|----------|--------------|
+| mixData | 35 B | 64 | 128 |
+| expoData | 33 B | 64 | 128 |
+| curves | 4 B | 32 | 32 |
+| points | 1 B | 512 | 512 |
+| logicalSw | 18 B | 64 | 64 |
+| customFn | 14 B | 64 | 64 |
+
+One limit per object (`MAX_MIXERS`, `MAX_CURVES`, ...), the same for the editors, YAML load and Lua. The arena size is the other bound: an object is only created when the arena has room for it.
 
 Default arena usage: 64×35 + 64×33 + 32×4 + 512 + 64×18 + 64×14 = **6,976 B** (up from 4,352 due to larger structs).
 
@@ -96,7 +98,7 @@ Platform arena sizes (after Phase 6 growable arena):
 | STM32H7/H7RS/H5 | 1024 B | 32768 B | static | 32768 B in RAM_D1 |
 | SIMU | 1024 B | 65536 B | heap | 0 (heap-allocated) |
 
-**F4 RAM impact**: ~+192 B net vs mainline (ModelData shrink offsets arena + backup additions). `MAX_MIXERS_HARD`/`MAX_EXPOS_HARD` capped at 64 on F4. RTC backup arena capped to `MODEL_ARENA_INITIAL_SIZE`.
+**F4 RAM impact**: ~+192 B net vs mainline (ModelData shrink offsets arena + backup additions). `MAX_MIXERS`/`MAX_EXPOS` stay at 64 on F4. RTC backup arena capped to `MODEL_ARENA_INITIAL_SIZE`.
 
 ---
 
@@ -175,9 +177,9 @@ Arena is now dynamically sized to actual model usage after load.
 - ✅ 4.7: `ensureSectionCapacity()` for grow-on-demand (LS/CF position-indexed sections)
 - ✅ 4.8: `lswAddress()`/`customFnAddress()` return static dummy for out-of-range reads
 - ✅ 4.9: Mixer hot path uses `getMixCount()`/`getExpoCount()` instead of MAX constants
-- ✅ 4.10: GUI capacity checks use `freeBytes() < sizeof(Element)` + HARD max
+- ✅ 4.10: GUI capacity checks use `freeBytes() < sizeof(Element)` + object limit
 - ✅ 4.11: Model memory usage indicator on colorlcd model setup page
-- ✅ 4.12: `curveEnd[]` sized to `MAX_CURVES_HARD` (was `MAX_CURVES`)
+- ✅ 4.12: `curveEnd[]` sized to `MAX_CURVES`
 - ✅ 4.13: Fix YAML round-trip for IDX extern arrays — `toNextElmt()` was growing arena during `generate()` (infinite loop producing duplicate output); `toChild()` after IDX lost element index for extern arrays (data written to element 0)
 - ✅ 4.14: `trimTrailingEmpty()` reclaims arena space when UI allocates sparse indexed slots (LS/CF) then backs out without changes or clears trailing slots. Called from close handlers and clear actions.
 - ✅ 4.15: Extract `lswAddress`/`lswAllocAt`/`lswTrimTrailing` into `logicalsw.h` (mirrors `customfn.h`)

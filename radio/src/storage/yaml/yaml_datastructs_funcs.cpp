@@ -80,29 +80,29 @@ static uint8_t* yaml_get_##name##_ptr(void*, uint16_t* count) { \
   return g_modelArena.sectionBase(section); \
 }
 
-#define YAML_ENSURE(name, section, hard_max) \
+#define YAML_ENSURE(name, section, max_count) \
 static bool yaml_ensure_##name##_capacity(void*, uint16_t min_count) { \
-  if (min_count > hard_max) return false; \
+  if (min_count > max_count) return false; \
   return g_modelArena.ensureSectionCapacity(section, min_count); \
 }
 
 YAML_GET_PTR(mix, ARENA_MIXES)
-YAML_ENSURE(mix, ARENA_MIXES, MAX_MIXERS_HARD)
+YAML_ENSURE(mix, ARENA_MIXES, MAX_MIXERS)
 
 YAML_GET_PTR(expo, ARENA_EXPOS)
-YAML_ENSURE(expo, ARENA_EXPOS, MAX_EXPOS_HARD)
+YAML_ENSURE(expo, ARENA_EXPOS, MAX_EXPOS)
 
 YAML_GET_PTR(curves, ARENA_CURVES)
-YAML_ENSURE(curves, ARENA_CURVES, MAX_CURVES_HARD)
+YAML_ENSURE(curves, ARENA_CURVES, MAX_CURVES)
 
 YAML_GET_PTR(points, ARENA_POINTS)
-YAML_ENSURE(points, ARENA_POINTS, MAX_CURVE_POINTS_HARD)
+YAML_ENSURE(points, ARENA_POINTS, MAX_CURVE_POINTS)
 
 YAML_GET_PTR(logical_sw, ARENA_LOGICAL_SW)
-YAML_ENSURE(logical_sw, ARENA_LOGICAL_SW, MAX_LOGICAL_SWITCHES_HARD)
+YAML_ENSURE(logical_sw, ARENA_LOGICAL_SW, MAX_LOGICAL_SWITCHES)
 
 YAML_GET_PTR(custom_fn, ARENA_CUSTOM_FN)
-YAML_ENSURE(custom_fn, ARENA_CUSTOM_FN, MAX_SPECIAL_FUNCTIONS_HARD)
+YAML_ENSURE(custom_fn, ARENA_CUSTOM_FN, MAX_SPECIAL_FUNCTIONS)
 
 YAML_GET_PTR(fmd, ARENA_FLIGHT_MODES)
 YAML_ENSURE(fmd, ARENA_FLIGHT_MODES, MAX_FLIGHT_MODES)
@@ -124,7 +124,7 @@ static uint8_t* yaml_get_radio_cfn_ptr(void*, uint16_t* count) {
 }
 
 static bool yaml_ensure_radio_cfn_capacity(void*, uint16_t min_count) {
-  if (min_count > MAX_SPECIAL_FUNCTIONS_HARD) return false;
+  if (min_count > MAX_SPECIAL_FUNCTIONS) return false;
   return g_radioArena.ensureSectionCapacity(RADIO_ARENA_CUSTOM_FN, min_count);
 }
 

@@ -813,13 +813,13 @@ PACK(struct ModelData {
   BeepANACenter beepANACenter;
 
   // Dynamic arrays stored in arena (see model_arena.h)
-  CUST_EXTERN_ARRAY_NOIDX(mixData, struct_MixData, MAX_MIXERS_HARD, yaml_drv_mix);
+  CUST_EXTERN_ARRAY_NOIDX(mixData, struct_MixData, MAX_MIXERS, yaml_drv_mix);
   LimitData limitData[MAX_OUTPUT_CHANNELS];
-  CUST_EXTERN_ARRAY_NOIDX(expoData, struct_ExpoData, MAX_EXPOS_HARD, yaml_drv_expo);
-  CUST_EXTERN_ARRAY(curves, struct_CurveHeader, MAX_CURVES_HARD, yaml_drv_curves);
-  CUST_EXTERN_ARRAY_NOIDX(points, struct_signed_8, MAX_CURVE_POINTS_HARD, yaml_drv_points);
-  CUST_EXTERN_ARRAY(logicalSw, struct_LogicalSwitchData, MAX_LOGICAL_SWITCHES_HARD, yaml_drv_logical_sw);
-  CUST_EXTERN_ARRAY(customFn, struct_CustomFunctionData, MAX_SPECIAL_FUNCTIONS_HARD, yaml_drv_custom_fn);
+  CUST_EXTERN_ARRAY_NOIDX(expoData, struct_ExpoData, MAX_EXPOS, yaml_drv_expo);
+  CUST_EXTERN_ARRAY(curves, struct_CurveHeader, MAX_CURVES, yaml_drv_curves);
+  CUST_EXTERN_ARRAY_NOIDX(points, struct_signed_8, MAX_CURVE_POINTS, yaml_drv_points);
+  CUST_EXTERN_ARRAY(logicalSw, struct_LogicalSwitchData, MAX_LOGICAL_SWITCHES, yaml_drv_logical_sw);
+  CUST_EXTERN_ARRAY(customFn, struct_CustomFunctionData, MAX_SPECIAL_FUNCTIONS, yaml_drv_custom_fn);
 
   SwashRingData swashR FUNC(swash_is_active);
   CUST_EXTERN_ARRAY(flightModeData, struct_FlightModeData, MAX_FLIGHT_MODES, yaml_drv_fmd);
@@ -1151,7 +1151,7 @@ PACK(struct RadioData {
   NOBACKUP(int8_t   varioPitch CUST(r_vPitch,w_vPitch));
   NOBACKUP(int8_t   varioRange CUST(r_vPitch,w_vPitch));
   NOBACKUP(int8_t   varioRepeat);
-  CUST_EXTERN_ARRAY(customFn, struct_CustomFunctionData, MAX_SPECIAL_FUNCTIONS_HARD, yaml_drv_radio_cfn);
+  CUST_EXTERN_ARRAY(customFn, struct_CustomFunctionData, MAX_SPECIAL_FUNCTIONS, yaml_drv_radio_cfn);
 
   CUST_ATTR(auxSerialMode, r_serialMode, nullptr);
   CUST_ATTR(aux2SerialMode, r_serialMode, nullptr);
