@@ -197,3 +197,29 @@ TEST_F(OutputMapping, FollowsChannelEdits)
   EXPECT_EQ(m.limitData[0].srcCh, 4);
   EXPECT_STREQ(m.mixChannelNames[3], "Thr");
 }
+
+// Labels follow the value: a channel source is a mixer channel (MXn), an
+// output is a receiver channel (CHn)
+TEST_F(OutputMapping, Labels)
+{
+  ModelData m;
+  m.clear();
+  EXPECT_EQ(RawSource(SOURCE_TYPE_CH, 3).toString(&m), "MX3");
+  EXPECT_EQ(m.limitData[2].nameToString(2), "CH3");
+
+  strcpy(m.limitData[2].name, "Gear");
+  EXPECT_EQ(RawSource(SOURCE_TYPE_CH, 3).toString(&m), "MX3");
+  EXPECT_EQ(m.limitData[2].nameToString(2), "CH3:Gear");
+  strcpy(m.mixChannelNames[2], "Flap");
+  EXPECT_EQ(RawSource(SOURCE_TYPE_CH, 3).toString(&m), "MX3:Flap");
+
+  EXPECT_EQ(m.limitData[2].srcChToString(&m, 2), "MX3:Flap");
+  m.limitData[2].srcCh = 5;
+  EXPECT_EQ(m.limitData[2].srcChToString(&m, 2), "MX5");
+  m.limitData[2].srcCh = -1;
+  EXPECT_EQ(m.limitData[2].srcChToString(&m, 2), "---");
+
+  // an override function acts on an output
+  EXPECT_EQ(CustomFunctionData::funcToString((AssignFunc)(FuncOverrideCH1 + 2), &m),
+            "Override CH3:Gear");
+}
