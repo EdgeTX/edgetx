@@ -32,7 +32,7 @@
 //  - valid from the end of a model load to the start of the next load,
 //  - not while a change that moves arena data is in progress (MixerPause),
 //  - written by this same firmware (layout fingerprint),
-//  - arena layouts and object numbers consistent.
+//  - arena layouts, object numbers and names consistent.
 // Otherwise the radio loads from the SD card, as on a normal start.
 //
 // On other radios the data is always loaded from the SD card.

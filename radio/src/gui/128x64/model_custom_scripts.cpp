@@ -91,8 +91,8 @@ void menuModelCustomScriptOne(event_t event)
     }
     else if (i == ITEM_MODEL_CUSTOMSCRIPT_NAME) {
       lcdDrawTextAlignedLeft(y, STR_NAME);
-      editName(SCRIPT_ONE_2ND_COLUMN_POS, y, sd.name, sizeof(sd.name), event,
-               (attr != 0), attr, old_editMode);
+      editStoredName(SCRIPT_ONE_2ND_COLUMN_POS, y, NAME_SCRIPT, s_currIdx,
+                     LEN_SCRIPT_NAME, event, (attr != 0), attr, old_editMode);
     } else if (i == ITEM_MODEL_CUSTOMSCRIPT_PARAMS_LABEL) {
       lcdDrawTextAlignedLeft(y, STR_INPUTS);
     } else if (i <= ITEM_MODEL_CUSTOMSCRIPT_PARAMS_LABEL +
@@ -171,6 +171,6 @@ void menuModelCustomScripts(event_t event)
     }
 
     // Script name
-    lcdDrawSizedText(16*FW, y, sd.name, sizeof(sd.name), 0);
+    lcdDrawSizedText(16*FW, y, nameGet(NAME_SCRIPT, i), LEN_SCRIPT_NAME, 0);
   }
 }

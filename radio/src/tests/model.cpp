@@ -26,6 +26,7 @@
 #include "storage/yaml/yaml_datastructs.h"
 #include "storage/yaml/yaml_bits.h"
 #include "mixes.h"
+#include "names.h"
 #include "gvars.h"
 
 #include <string>
@@ -211,8 +212,7 @@ TEST(Model, readGVarsNestedInFlightModes)
   EXPECT_EQ(GVAR_VALUE(0, 1), 200);
 
   // FM1 name
-  FlightModeData* fmd = flightModeAddress(1);
-  EXPECT_EQ(strncmp(fmd->name, "FM1", 3), 0);
+  EXPECT_STREQ(nameGet(NAME_FLIGHT_MODE, 1), "FM1");
 
   // Unmodified FMs should keep defaults
   EXPECT_EQ(GVAR_VALUE(0, 2), GVAR_MAX + 1);
@@ -264,7 +264,6 @@ TEST(Model, gvarYamlRoundTrip)
 
   // Clear model and reinitialize
   memset(&g_model, 0, sizeof(g_model));
-  inputNameIndexReset();
   modelArenaInit();
   setDefaultGVars();
 
@@ -290,7 +289,6 @@ TEST(Model, gvarYamlRoundTrip)
 static void resetModel()
 {
   memclear(&g_model, sizeof(g_model));
-  inputNameIndexReset();
   modelArenaInit();
 }
 
@@ -632,8 +630,8 @@ TEST(Model, mixExpoAllFieldsRoundTrip)
   mix.delayDown = 202;
   mix.speedUp = 203;
   mix.speedDown = 204;
-  strncpy(mix.name, "MixNm", LEN_EXPOMIX_NAME);
   *mixAllocAt(0) = mix;
+  nameSet(NAME_MIX, 0, "MixNm");
 
   ExpoData expo;
   memclear(&expo, sizeof(expo));
@@ -648,11 +646,13 @@ TEST(Model, mixExpoAllFieldsRoundTrip)
   expo.curve.type = CURVE_REF_DIFF;
   expo.curve.value.setNumeric(-100);
   expo.chn = 31;
-  strncpy(expo.name, "ExpNm", LEN_EXPOMIX_NAME);
   *expoAllocAt(0) = expo;
+  nameSet(NAME_EXPO, 0, "ExpNm");
 
   std::string yaml = yamlRoundTrip();
 
   EXPECT_EQ(memcmp(mixAddress(0), &mix, sizeof(MixData)), 0) << yaml;
   EXPECT_EQ(memcmp(expoAddress(0), &expo, sizeof(ExpoData)), 0) << yaml;
+  EXPECT_STREQ(nameGet(NAME_MIX, 0), "MixNm") << yaml;
+  EXPECT_STREQ(nameGet(NAME_EXPO, 0), "ExpNm") << yaml;
 }

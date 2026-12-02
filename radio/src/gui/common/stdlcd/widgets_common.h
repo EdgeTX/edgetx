@@ -21,6 +21,8 @@
 
 #pragma once
 
+#include "names.h"
+
 typedef int choice_t;
 
 choice_t editChoice(coord_t x, coord_t y, const char *label,
@@ -68,6 +70,15 @@ void editName(coord_t x, coord_t y, char *name, uint8_t size, event_t event,
 void editSingleName(coord_t x, coord_t y, const char *label, char *name,
                     uint8_t size, event_t event, uint8_t active,
                     uint8_t old_editMode, coord_t lblX = 0);
+
+// Same, for a name of the model names store (names.h)
+void editStoredName(coord_t x, coord_t y, NameKind kind, uint8_t index,
+                    uint8_t size, event_t event, uint8_t active,
+                    LcdFlags attr, uint8_t old_editMode);
+void editSingleStoredName(coord_t x, coord_t y, const char *label,
+                          NameKind kind, uint8_t index, uint8_t size,
+                          event_t event, uint8_t active, uint8_t old_editMode,
+                          coord_t lblX = 0);
 
 uint8_t editDelay(coord_t y, event_t event, uint8_t attr, const char * str, uint8_t delay, uint8_t prec);
 

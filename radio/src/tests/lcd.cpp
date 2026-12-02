@@ -25,6 +25,7 @@
 #include <gtest/gtest.h>
 
 #if !defined(COLORLCD)
+#include "names.h"
 #include "myeeprom.h"   // g_model, TimerData, TMRMODE_ON
 #include "timers.h"     // TimerState, timersStates
 #include "simulib.h"
@@ -152,7 +153,7 @@ TEST(Lcd, ElapsedTimerSignAfterExpiry)
   TimerData &timer = g_model.timers[0];
   timer = {};
   timer.mode = TMRMODE_ON;
-  memcpy(timer.name, "T1", 2);
+  nameSet(NAME_TIMER, 0, "T1");
 
   for (int start : {60, 3600}) {
     timer.start = start;
@@ -176,6 +177,7 @@ TEST(Lcd, ElapsedTimerSignAfterExpiry)
   }
 
   g_model.timers[0] = savedTimer;
+  nameClear(NAME_TIMER, 0);
   timersStates[0] = savedState;
 }
 #endif

@@ -21,6 +21,7 @@
 
 #include <math.h>
 #include "gtests.h"
+#include "names.h"
 #include "mixes.h"
 #include "expos.h"
 #include "curves.h"
@@ -125,7 +126,7 @@ TEST(Lua, testModelInputs)
   luaExecStr("model.insertInput(3, 0, {name='test1', source=MIXSRC_Thr, weight=56, offset=3, switch=0x01000001})");
 #endif
   EXPECT_EQ(3u, (*expoAddress(0)).chn);
-  EXPECT_STRNEQ("test1", (*expoAddress(0)).name);
+  EXPECT_STREQ("test1", nameGet(NAME_EXPO, 0));
   EXPECT_EQ((*expoAddress(0)).srcRaw.type, SOURCE_TYPE_STICK);
   EXPECT_EQ((*expoAddress(0)).srcRaw.index, (uint16_t)inputMappingGetThrottle());
   EXPECT_EQ(56, (*expoAddress(0)).weight.numericValue());
@@ -141,7 +142,7 @@ TEST(Lua, testModelInputs)
   luaExecStr("model.insertInput(3, 0, {name='test2', source=MIXSRC_Rud, weight=-56})");
 #endif
   EXPECT_EQ(3u, (*expoAddress(0)).chn);
-  EXPECT_STRNEQ("test2", (*expoAddress(0)).name);
+  EXPECT_STREQ("test2", nameGet(NAME_EXPO, 0));
   EXPECT_EQ((*expoAddress(0)).srcRaw.type, SOURCE_TYPE_STICK);
   EXPECT_EQ((*expoAddress(0)).srcRaw.index, 0);
   EXPECT_EQ(-56, (*expoAddress(0)).weight.numericValue());
@@ -149,7 +150,7 @@ TEST(Lua, testModelInputs)
   EXPECT_TRUE((*expoAddress(0)).swtch.isNone());
 
   EXPECT_EQ(3u, (*expoAddress(1)).chn);
-  EXPECT_STRNEQ("test1", (*expoAddress(1)).name);
+  EXPECT_STREQ("test1", nameGet(NAME_EXPO, 1));
   EXPECT_EQ((*expoAddress(1)).srcRaw.type, SOURCE_TYPE_STICK);
   EXPECT_EQ((*expoAddress(1)).srcRaw.index, (uint16_t)inputMappingGetThrottle());
   EXPECT_EQ(56, (*expoAddress(1)).weight.numericValue());
@@ -165,7 +166,7 @@ TEST(Lua, testModelInputs)
   luaExecStr("model.insertInput(3, model.getInputsCount(3), {name='test3', source=MIXSRC_Ail, weight=100})");
 #endif
   EXPECT_EQ(3u, (*expoAddress(0)).chn);
-  EXPECT_STRNEQ("test2", (*expoAddress(0)).name);
+  EXPECT_STREQ("test2", nameGet(NAME_EXPO, 0));
   EXPECT_EQ((*expoAddress(0)).srcRaw.type, SOURCE_TYPE_STICK);
   EXPECT_EQ((*expoAddress(0)).srcRaw.index, 0);
   EXPECT_EQ(-56, (*expoAddress(0)).weight.numericValue());
@@ -173,7 +174,7 @@ TEST(Lua, testModelInputs)
   EXPECT_TRUE((*expoAddress(0)).swtch.isNone());
 
   EXPECT_EQ(3u, (*expoAddress(1)).chn);
-  EXPECT_STRNEQ("test1", (*expoAddress(1)).name);
+  EXPECT_STREQ("test1", nameGet(NAME_EXPO, 1));
   EXPECT_EQ((*expoAddress(1)).srcRaw.type, SOURCE_TYPE_STICK);
   EXPECT_EQ((*expoAddress(1)).srcRaw.index, (uint16_t)inputMappingGetThrottle());
   EXPECT_EQ(56, (*expoAddress(1)).weight.numericValue());
@@ -182,7 +183,7 @@ TEST(Lua, testModelInputs)
   EXPECT_EQ((*expoAddress(1)).swtch.index, 1);
 
   EXPECT_EQ(3u, (*expoAddress(2)).chn);
-  EXPECT_STRNEQ("test3", (*expoAddress(2)).name);
+  EXPECT_STREQ("test3", nameGet(NAME_EXPO, 2));
 #if defined(SURFACE_RADIO)
   EXPECT_EQ((*expoAddress(2)).srcRaw.type, SOURCE_TYPE_STICK);
   EXPECT_EQ((*expoAddress(2)).srcRaw.index, (uint16_t)inputMappingGetThrottle());
@@ -339,7 +340,7 @@ TEST(Lua, insertMixAfterLastChannel)
   luaExecStr("model.insertMix(9, 0, {name='last', weight=50})");
   ASSERT_EQ(getMixCount(), mixes + 1);
   EXPECT_EQ(mixAddress(mixes)->destCh, 9);
-  EXPECT_STRNEQ("last", mixAddress(mixes)->name);
+  EXPECT_STREQ("last", nameGet(NAME_MIX, mixes));
   luaExecStr("if model.getMixesCount(9) ~= 1 then error('getMixesCount(9)') end");
   luaExecStr("if model.getMixesCount(10) ~= 0 then error('getMixesCount(10)') end");
 }

@@ -28,6 +28,7 @@
 #include "pulses/multi.h"
 #include "switches.h"
 #include "analogs.h"
+#include "names.h"
 #include "stamp.h"
 
 #include "hal/switch_driver.h"
@@ -111,8 +112,6 @@ YAML_ENSURE(fmd, ARENA_FLIGHT_MODES, MAX_FLIGHT_MODES)
 YAML_GET_PTR(gvar_data, ARENA_GVAR_DATA)
 YAML_ENSURE(gvar_data, ARENA_GVAR_DATA, MAX_GVARS)
 
-YAML_GET_PTR(input_names, ARENA_INPUT_NAMES)
-YAML_ENSURE(input_names, ARENA_INPUT_NAMES, MAX_INPUTS)
 
 
 #undef YAML_GET_PTR
@@ -1503,7 +1502,7 @@ bool cfn_is_active(void* user, uint8_t* data, uint32_t bitoffs)
 static bool curve_is_active(void* user, uint8_t* data, uint32_t bitoffs)
 {
   auto tw = reinterpret_cast<YamlTreeWalker*>(user);
-  return isCurveUsed(tw->getElmts());
+  return isCurveUsed(tw->getElmts()) || nameIsSet(NAME_CURVE, tw->getElmts());
 }
 
 static bool gvar_is_active(void* user, uint8_t* data, uint32_t bitoffs)
@@ -1544,7 +1543,8 @@ static bool fmd_is_active(void* user, uint8_t* data, uint32_t bitoffs)
   auto tw = reinterpret_cast<YamlTreeWalker*>(user);
   uint16_t idx = tw->getElmts();
 
-  bool is_active = !yaml_is_zero(data, bitoffs, sizeof(FlightModeData) << 3UL);
+  bool is_active = !yaml_is_zero(data, bitoffs, sizeof(FlightModeData) << 3UL) ||
+                   nameIsSet(NAME_FLIGHT_MODE, idx);
 
   if (idx == 0) {
     // FM0 gvar values default to 0
@@ -3065,7 +3065,8 @@ static void r_cfs_name(void* user, uint8_t* data, uint32_t bitoffs,
                          const char* val, uint8_t val_len)
 {
   uint16_t idx = getIdx(user);
-  copyToUnTerminated(g_model.customSwitches[idx].name, val);
+  if (idx < NUM_FUNCTIONS_SWITCHES)
+    nameSetN(NAME_FUNC_SWITCH, idx, val, val_len);
 }
 
 static const struct YamlNode struct_cfsNameConfig[] = {
@@ -3330,41 +3331,121 @@ static const EADriver yaml_drv_custom_fn =
     { yaml_get_custom_fn_ptr, yaml_ensure_custom_fn_capacity, cfn_is_active };
 static const EADriver yaml_drv_fmd =
     { yaml_get_fmd_ptr, yaml_ensure_fmd_capacity, fmd_is_active };
+static bool gvar_data_is_active(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  return !yaml_is_zero(data, bitoffs, sizeof(GVarData) << 3UL) ||
+         nameIsSet(NAME_GVAR, tw->getElmts());
+}
+
 static const EADriver yaml_drv_gvar_data =
-    { yaml_get_gvar_data_ptr, yaml_ensure_gvar_data_capacity, nullptr };
+    { yaml_get_gvar_data_ptr, yaml_ensure_gvar_data_capacity, gvar_data_is_active };
 static const EADriver yaml_drv_fmd_gvar_values =
     { yaml_get_fmd_gvar_values_ptr, yaml_ensure_fmd_gvar_values_capacity, gvar_is_active };
-static const EADriver yaml_drv_input_names =
-    { yaml_get_input_names_ptr, yaml_ensure_input_names_capacity, nullptr };
-
-// Custom IDX for inputNames extern array:
-// Read: parse input number → allocate arena slot, return slot index
-// Write: reverse-lookup slot → input number, output input number
-static uint32_t r_input_name_idx(void* user, const char* val, uint8_t val_len)
+// Line and object names (names.h), read and written where the name field
+// used to be. The index is the one of the enclosing array element: in an
+// extern array (arena section) the attributes are at the level of the array
+// itself (level 0), in a plain array one level below it (level 1).
+static void readName(NameKind kind, uint16_t max, uint8_t level, void* user,
+                     const char* val, uint8_t val_len)
 {
-  uint32_t input = yaml_str2uint(val, val_len);
-  if (input >= MAX_INPUTS) return 0;
-
-  char* name = inputNameAlloc(input);
-  if (!name) return 0;
-
-  return g_model.inputNameIndex[input];
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  uint16_t idx = tw->getElmts(level);
+  if (idx < max) nameSetN(kind, idx, val, val_len);
 }
 
-static bool w_input_name_idx(void* user, yaml_writer_func wf, void* opaque)
+static bool writeName(NameKind kind, uint8_t level, void* user,
+                      yaml_writer_func wf, void* opaque)
 {
-  auto* walker = reinterpret_cast<YamlTreeWalker*>(user);
-  uint16_t slot = walker->getElmts();
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  const char* name = nameGet(kind, tw->getElmts(level));
+  return yaml_output_string(name, strlen(name), wf, opaque);
+}
 
-  // Reverse lookup: find which input owns this slot
-  for (uint8_t i = 0; i < MAX_INPUTS; i++) {
-    if (g_model.inputNameIndex[i] == slot) {
-      char* s = yaml_unsigned2str(i);
-      return wf(opaque, s, strlen(s));
-    }
+#define YAML_NAME_FUNCS(fn, kind, max, level)                            \
+  static void r_##fn(void* user, uint8_t*, uint32_t, const char* val,    \
+                     uint8_t val_len)                                    \
+  {                                                                      \
+    readName(kind, max, level, user, val, val_len);                      \
+  }                                                                      \
+  static bool w_##fn(void* user, uint8_t*, uint32_t, yaml_writer_func wf, \
+                     void* opaque)                                       \
+  {                                                                      \
+    return writeName(kind, level, user, wf, opaque);                     \
   }
-  return false;
+
+YAML_NAME_FUNCS(mixName, NAME_MIX, MAX_MIXERS, 0)
+YAML_NAME_FUNCS(expoName, NAME_EXPO, MAX_EXPOS, 0)
+YAML_NAME_FUNCS(outputName, NAME_OUTPUT, MAX_OUTPUT_CHANNELS, 1)
+YAML_NAME_FUNCS(flightModeName, NAME_FLIGHT_MODE, MAX_FLIGHT_MODES, 0)
+YAML_NAME_FUNCS(curveName, NAME_CURVE, MAX_CURVES, 0)
+YAML_NAME_FUNCS(gvarName, NAME_GVAR, MAX_GVARS, 0)
+YAML_NAME_FUNCS(timerName, NAME_TIMER, MAX_TIMERS, 1)
+#if defined(LUA_MODEL_SCRIPTS)
+YAML_NAME_FUNCS(scriptName, NAME_SCRIPT, MAX_SCRIPTS, 1)
+#endif
+#if defined(FUNCTION_SWITCHES)
+YAML_NAME_FUNCS(funcSwitchName, NAME_FUNC_SWITCH, NUM_FUNCTIONS_SWITCHES, 1)
+#endif
+
+// Objects with only a name are still written
+static bool timer_is_active(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  data += bitoffs >> 3UL;
+  return !is_memclear(data, sizeof(TimerData)) ||
+         nameIsSet(NAME_TIMER, tw->getElmts());
 }
+
+#if defined(LUA_MODEL_SCRIPTS)
+static bool script_is_active(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  data += bitoffs >> 3UL;
+  return !is_memclear(data, sizeof(ScriptData)) ||
+         nameIsSet(NAME_SCRIPT, tw->getElmts());
+}
+#endif
+
+// An output with only a name is still written
+static bool output_is_active(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  data += bitoffs >> 3UL;
+  return !is_memclear(data, sizeof(LimitData)) ||
+         nameIsSet(NAME_OUTPUT, tw->getElmts());
+}
+
+// Input names (names.h): "inputNames: <input>: val:", as before the names
+// left ModelData
+static bool input_name_is_active(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  return nameIsSet(NAME_INPUT, tw->getElmts());
+}
+
+static void r_input_name(void* user, uint8_t* data, uint32_t bitoffs,
+                         const char* val, uint8_t val_len)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  uint16_t input = tw->getElmts(1);
+  if (input < MAX_INPUTS) nameSetN(NAME_INPUT, input, val, val_len);
+}
+
+static bool w_input_name(void* user, uint8_t* data, uint32_t bitoffs,
+                         yaml_writer_func wf, void* opaque)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  const char* name = nameGet(NAME_INPUT, tw->getElmts(1));
+  return yaml_output_string(name, strlen(name), wf, opaque);
+}
+
+static const struct YamlNode struct_inputNameConfig[] = {
+    YAML_IDX,
+    YAML_CUSTOM("val", r_input_name, w_input_name),
+    YAML_END
+};
+
 static const EADriver yaml_drv_radio_cfn =
     { yaml_get_radio_cfn_ptr, yaml_ensure_radio_cfn_capacity, cfn_is_active };
 

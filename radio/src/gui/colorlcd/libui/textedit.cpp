@@ -21,6 +21,7 @@
 #include "keyboard_text.h"
 #include "myeeprom.h"
 #include "storage/storage.h"
+#include "dialog.h"
 #include "etx_lv_theme.h"
 
 #if defined(HARDWARE_KEYS)
@@ -231,6 +232,20 @@ ModelTextEdit::ModelTextEdit(Window* parent, const rect_t& rect, char* value,
                storageDirty(EE_MODEL);
              })
 {
+}
+
+NameEdit::NameEdit(Window* parent, const rect_t& rect, NameKind kind,
+                   uint8_t index, uint8_t length,
+                   std::function<void(void)> updateHandler) :
+    TextEdit(parent, rect, buf, length, [=]() {
+      if (!nameSet(kind, index, buf, length))
+        new MessageDialog(STR_WARNING, STR_MEMORYWARNING);
+      storageDirty(EE_MODEL);
+      if (updateHandler) updateHandler();
+    })
+{
+  strncpy(buf, nameGet(kind, index), length);
+  update();
 }
 
 ModelStringEdit::ModelStringEdit(Window* parent, const rect_t& rect, std::string value,

@@ -124,7 +124,7 @@ void OutputEditWindow::buildBody(Window *form)
   // Name
   auto line = form->newLine(grid);
   new StaticText(line, rect_t{}, STR_NAME);
-  new ModelTextEdit(line, rect_t{}, output->name, sizeof(output->name));
+  new NameEdit(line, rect_t{}, NAME_OUTPUT, channel, LEN_CHANNEL_NAME);
 
   // Offset
   new StaticText(line, rect_t{}, STR_LIMITS_HEADERS_SUBTRIM);
