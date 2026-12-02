@@ -28,13 +28,14 @@
 #include "sourcenumref.h"
 
 MixerDialog::MixerDialog(QWidget *parent, ModelData & model, MixData * mixdata, int index, GeneralSettings & generalSettings, Firmware * firmware,
-                         CompoundItemModelFactory * sharedItemModels) :
+                         CompoundItemModelFactory * sharedItemModels, QString & mixChannelName) :
   QDialog(parent),
   ui(new Ui::MixerDialog),
   model(model),
   generalSettings(generalSettings),
   firmware(firmware),
   md(mixdata),
+  mixChannelName(mixChannelName),
   lock(false)
 {
   ui->setupUi(this);
@@ -110,6 +111,17 @@ MixerDialog::MixerDialog(QWidget *parent, ModelData & model, MixData * mixdata, 
   ui->mixerName->setValidator(new NameValidator(board, this));
   ui->mixerName->setText(md->name);
 
+  int channelNameLen = firmware->getCapability(ChannelsName);
+  if (!channelNameLen) {
+    ui->label_mixChannelName->hide();
+    ui->mixChannelName->hide();
+  }
+  else {
+    ui->mixChannelName->setMaxLength(channelNameLen);
+  }
+  ui->mixChannelName->setValidator(new NameValidator(board, this));
+  ui->mixChannelName->setText(mixChannelName);
+
   if (!firmware->getCapability(FlightModes)) {
     ui->label_phases->hide();
     for (int i = 0; i < CPN_MAX_FLIGHT_MODES; i++) {
@@ -172,6 +184,7 @@ MixerDialog::MixerDialog(QWidget *parent, ModelData & model, MixData * mixdata, 
   valuesChanged();
 
   connect(ui->mixerName, SIGNAL(editingFinished()), this, SLOT(valuesChanged()));
+  connect(ui->mixChannelName, SIGNAL(editingFinished()), this, SLOT(valuesChanged()));
   connect(ui->sourceCB, SIGNAL(currentIndexChanged(int)), this, SLOT(valuesChanged()));
   connect(ui->trimCB, SIGNAL(currentIndexChanged(int)), this, SLOT(valuesChanged()));
   connect(ui->switchesCB, SIGNAL(currentIndexChanged(int)), this, SLOT(valuesChanged()));
@@ -264,6 +277,7 @@ void MixerDialog::valuesChanged()
     ui->slowUpSB->setValue((float)md->speedUp / scale);
 
     strcpy(md->name, ui->mixerName->text().toLatin1());
+    mixChannelName = ui->mixChannelName->text();
 
     md->flightModes = 0;
     for (int i = CPN_MAX_FLIGHT_MODES - 1; i >= 0 ; i--) {

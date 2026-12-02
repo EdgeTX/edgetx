@@ -63,7 +63,8 @@ QString CustomFunctionData::funcToString(const ModelData * model) const
 QString CustomFunctionData::funcToString(const AssignFunc func, const ModelData * model)
 {
   if (func >= FuncOverrideCH1 && func <= FuncOverrideCHLast)
-    return tr("Override %1").arg(RawSource(SOURCE_TYPE_CH, func + 1).toString(model));
+    return tr("Override %1").arg(model ? model->limitData[func].nameToString(func)
+                                       : LimitData().nameToString(func));
   else if (func == FuncTrainer)
     return tr("Trainer Axis");
   else if (func == FuncTrainerRUD)

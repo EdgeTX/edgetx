@@ -183,6 +183,7 @@ ChannelsPanel::ChannelsPanel(QWidget * parent, ModelData & model, GeneralSetting
   if (channelNameMaxLen > 0) {
     headerLabels << tr("Name");
   }
+  headerLabels << tr("Source");
   headerLabels << tr("Subtrim") << tr("Min") << tr("Max") << tr("Direction");
   headerLabels << tr("Curve") << tr("Plot");
   if (firmware->getCapability(PPMCenter))
@@ -213,6 +214,14 @@ ChannelsPanel::ChannelsPanel(QWidget * parent, ModelData & model, GeneralSetting
       connect(name[i], SIGNAL(editingFinished()), this, SLOT(nameEdited()));
       tableLayout->addWidget(i, col++, name[i]);
     }
+
+    // Mixer channel the output takes (filled in updateLine())
+    srcCB[i] = new QComboBox(this);
+    srcCB[i]->setProperty("index", i);
+    srcCB[i]->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    srcCB[i]->setToolTip(tr("Mixer channel this output takes"));
+    connect(srcCB[i], SIGNAL(currentIndexChanged(int)), this, SLOT(srcChEdited()));
+    tableLayout->addWidget(i, col++, srcCB[i]);
 
     // Channel offset
     chnOffset[i] = new LimitsGroup(firmware, tableLayout, i, col++, model.limitData[i].offset, generalSettings, -1000, 1000, 0, dialogFilteredItemModels->getItemModel(srcid), this);
@@ -279,6 +288,7 @@ ChannelsPanel::~ChannelsPanel()
   // compiler warning if delete[]
   for (int i = 0; i < CPN_MAX_CHNOUT; i++) {
     delete name[i];
+    delete srcCB[i];
     delete chnOffset[i];
     delete chnMin[i];
     delete chnMax[i];
@@ -312,6 +322,16 @@ void ChannelsPanel::nameEdited()
       updateItemModels();
       emit modified();
     }
+  }
+}
+
+void ChannelsPanel::srcChEdited()
+{
+  if (!lock) {
+    QComboBox *cb = qobject_cast<QComboBox*>(sender());
+    int index = cb->property("index").toInt();
+    model->limitData[index].srcCh = cb->currentData().toInt();
+    emit modified();
   }
 }
 
@@ -361,6 +381,14 @@ void ChannelsPanel::updateLine(int i)
   if (firmware->getCapability(ChannelsName) > 0) {
     name[i]->setText(chn.name);
   }
+
+  // mixer channel names can change on the mixes page
+  srcCB[i]->clear();
+  srcCB[i]->addItem(tr("= %1").arg(RawSource(SOURCE_TYPE_CH, i + 1).toString(model)), 0);
+  for (int c = 1; c <= chnCapability; c++)
+    srcCB[i]->addItem(RawSource(SOURCE_TYPE_CH, c).toString(model), c);
+  srcCB[i]->addItem(tr("---"), -1);
+  srcCB[i]->setCurrentIndex(std::max(0, srcCB[i]->findData(chn.srcCh)));
   chnOffset[i]->setValue(chn.offset);
   chnMin[i]->setValue(chn.min);
   chnMax[i]->setValue(chn.max);

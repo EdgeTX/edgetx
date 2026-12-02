@@ -87,6 +87,7 @@ class ChannelsPanel : public ModelPanel
     void cmCopy();
     void cmPaste();
     void cmCut();
+    void srcChEdited();
     void cmMoveUp();
     void cmMoveDown();
     void cmInsert();
@@ -98,6 +99,7 @@ class ChannelsPanel : public ModelPanel
 
   private:
     QLineEdit *name[CPN_MAX_CHNOUT];
+    QComboBox *srcCB[CPN_MAX_CHNOUT];
     LimitsGroup *chnOffset[CPN_MAX_CHNOUT];
     LimitsGroup *chnMin[CPN_MAX_CHNOUT];
     LimitsGroup *chnMax[CPN_MAX_CHNOUT];

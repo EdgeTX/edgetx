@@ -124,7 +124,7 @@ void MixesPanel::AddMixerLine(int dest)
   @brief Returns HTML formated mixer representation
 
   @param[in] dest   defines which mixer line to create.
-                    If dest < 0 then create empty channel slot for channel -dest ( dest=-2 -> CH2)
+                    If dest < 0 then create empty channel slot for mixer channel -dest ( dest=-2 -> MX2)
                     if dest >=0 then create used channel based on model mix data from slot dest (dest=4 -> model mix[4])
 
   @retval string    mixer line in HTML
@@ -134,7 +134,7 @@ QString MixesPanel::getMixerText(int dest, bool newChannel)
   QString str;
   if (dest < 0) {
     dest = abs(dest);
-    str = modelPrinter.printChannelName(dest-1);
+    str = modelPrinter.printMixerChannelName(dest-1);
     //highlight channel if needed
     if (dest == (int)highlightedSource)
       str = "<b>" + str + "</b>";
@@ -142,7 +142,7 @@ QString MixesPanel::getMixerText(int dest, bool newChannel)
   else {
     const MixData & mix = model->mixData[dest];
     //mix->destCh from 1 to 32
-    str = modelPrinter.printChannelName(mix.destCh-1);
+    str = modelPrinter.printMixerChannelName(mix.destCh-1);
 
     if (!newChannel)
       str.fill(' ');
@@ -183,10 +183,16 @@ void MixesPanel::gm_openMix(int index)
   if(index < 0 || index>=firmware->getCapability(Mixes)) return;
 
   MixData mixd(model->mixData[index]);
+  const int ch = mixd.destCh - 1;
+  QString mixChannelName = (ch >= 0 && ch < CPN_MAX_CHNOUT) ? model->mixChannelNames[ch] : "";
 
-  MixerDialog *dlg = new MixerDialog(this, *model, &mixd, index, generalSettings, firmware, sharedItemModels);
+  MixerDialog *dlg = new MixerDialog(this, *model, &mixd, index, generalSettings, firmware, sharedItemModels, mixChannelName);
   if(dlg->exec()) {
     model->mixData[index] = mixd;
+    if (ch >= 0 && ch < CPN_MAX_CHNOUT) {
+      strncpy(model->mixChannelNames[ch], mixChannelName.toLatin1().constData(), LIMITDATA_NAME_LEN);
+      model->mixChannelNames[ch][LIMITDATA_NAME_LEN] = '\0';
+    }
     emit modified();
     updateItemModels();
     update();

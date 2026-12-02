@@ -25,6 +25,8 @@
 
 #include <QtCore>
 
+class ModelData;
+
 #define LIMITDATA_NAME_LEN  6
 
 class LimitData {
@@ -40,7 +42,9 @@ class LimitData {
     int   ppmCenter;
     bool  symetrical;
     int   failsafe;
-    char  name[LIMITDATA_NAME_LEN + 1];
+    int   srcCh;  // mixer channel the output takes: 0 = the one with the
+                  // same number, 1..32 = that mixer channel, -1 = none
+    char  name[LIMITDATA_NAME_LEN + 1];  // output name (YAML "outName")
     CurveReference curve;
 
     void clear();
@@ -50,4 +54,6 @@ class LimitData {
     QString offsetToString() const;
     QString revertToString() const;
     QString nameToString(int index) const;
+    // "=" (the mixer channel with the same number), MXn or "---"
+    QString srcChToString(const ModelData * model, int index) const;
 };

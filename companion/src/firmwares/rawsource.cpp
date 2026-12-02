@@ -278,12 +278,11 @@ QString RawSource::toString(const ModelData * model, const GeneralSettings * con
       return RadioData::getElementName(tr("TR", "as in Trainer"), index);
 
     case SOURCE_TYPE_CH:
-      if (model && index <= CPN_MAX_CHNOUT)
-        result = QString(model->limitData[index - 1].nameToString(index - 1)).trimmed();
-      if (result.isEmpty())
-        return LimitData().nameToString(index - 1);
-
-      return result;
+      // a mixer channel (MXn), not an output (CHn, LimitData::nameToString)
+      return RadioData::getElementName(tr("MX", "Mixer channel"), index,
+                                       (model && index >= 1 && index <= CPN_MAX_CHNOUT)
+                                           ? model->mixChannelNames[index - 1]
+                                           : nullptr);
 
     case SOURCE_TYPE_SPECIAL:
       return CHECK_IN_ARRAY(special, abs(index));
