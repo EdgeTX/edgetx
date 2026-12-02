@@ -350,7 +350,7 @@ TEST_F(NamesTest, LineAndOutputNamesYaml)
   // An output with nothing but a name is still written
   std::string yaml = writeModelYaml();
   EXPECT_NE(yaml.find("   3:\r\n      min: 0\r\n"), std::string::npos) << yaml;
-  EXPECT_NE(yaml.find("name: \"Gear\""), std::string::npos) << yaml;
+  EXPECT_NE(yaml.find("outName: \"Gear\""), std::string::npos) << yaml;
   EXPECT_NE(yaml.find("name: \"Aileron diff\""), std::string::npos) << yaml;
 
   readModelYaml(yaml);
@@ -447,26 +447,61 @@ TEST_F(NamesTest, CurveClearRemovesName)
 TEST_F(NamesTest, MixerChannelNamesYaml)
 {
   readModelYaml(
-      "mixChannelNames:\n"
-      "   4:\n"
-      "      val: \"Flaps\"\n"
       "limitData:\n"
       "   4:\n"
-      "      name: \"Gear\"\n");
+      "      outName: \"Gear\"\n"
+      "mixChannelNames:\n"
+      "   4:\n"
+      "      val: \"Flaps\"\n");
   EXPECT_STREQ(nameGet(NAME_CHANNEL, 4), "Flaps");
   EXPECT_STREQ(nameGet(NAME_OUTPUT, 4), "Gear");
 
   std::string yaml = writeModelYaml();
   EXPECT_NE(yaml.find("mixChannelNames:"), std::string::npos) << yaml;
+  EXPECT_NE(yaml.find("outName: \"Gear\""), std::string::npos) << yaml;
   namesReset();
   readModelYaml(yaml);
   EXPECT_STREQ(nameGet(NAME_CHANNEL, 4), "Flaps");
   EXPECT_STREQ(nameGet(NAME_OUTPUT, 4), "Gear");
 }
 
+// Before mixer channels had names, "limitData: name:" named the output and
+// showed on the mixer channel with the same number: it is copied there once.
+// Files written since use "outName" and are never converted again.
+TEST_F(NamesTest, OutputNameLegacyYaml)
+{
+  readModelYaml(
+      "limitData:\n"
+      "   2:\n"
+      "      name: \"Gear\"\n");
+  EXPECT_STREQ(nameGet(NAME_OUTPUT, 2), "Gear");
+  EXPECT_STREQ(nameGet(NAME_CHANNEL, 2), "Gear");
+
+  // the mixer channel name was removed: it stays removed
+  nameClear(NAME_CHANNEL, 2);
+  std::string yaml = writeModelYaml();
+  EXPECT_EQ(yaml.find("      name: \"Gear\""), std::string::npos) << yaml;
+  namesReset();
+  readModelYaml(yaml);
+  EXPECT_STREQ(nameGet(NAME_OUTPUT, 2), "Gear");
+  EXPECT_FALSE(nameIsSet(NAME_CHANNEL, 2));
+
+  // a mixer channel name in the same file wins over the copy
+  namesReset();
+  readModelYaml(
+      "limitData:\n"
+      "   2:\n"
+      "      name: \"Gear\"\n"
+      "mixChannelNames:\n"
+      "   2:\n"
+      "      val: \"Flap\"\n");
+  EXPECT_STREQ(nameGet(NAME_OUTPUT, 2), "Gear");
+  EXPECT_STREQ(nameGet(NAME_CHANNEL, 2), "Flap");
+}
+
 // Labels follow the value shown: a source is a mixer channel (MXn), an output
-// is a receiver channel (CHn). Without a name of its own, a mixer channel
-// keeps the name of the output that takes it 1:1, as before the mapping.
+// is a receiver channel (CHn). Each has its own name: renaming or remapping an
+// output never renames a mixer channel.
 TEST_F(NamesTest, MixerChannelAndOutputLabels)
 {
   const SourceRef mx3 = SourceRef_(SOURCE_TYPE_CHANNEL, 2);
@@ -475,15 +510,12 @@ TEST_F(NamesTest, MixerChannelAndOutputLabels)
 
   nameSet(NAME_OUTPUT, 2, "Gear");
   EXPECT_STREQ(getOutputString(2), "Gear");
-  EXPECT_STREQ(getSourceString(mx3), "Gear");  // 1:1, as before
-
-  limitAddress(2)->srcCh = 5;  // output 3 takes MX5
   EXPECT_STREQ(getSourceString(mx3), "MX3");
-  EXPECT_STREQ(getOutputString(2), "Gear");
 
+  // (names are 4 characters on some radios: the labels are cut there)
   nameSet(NAME_CHANNEL, 2, "Flap");
   EXPECT_STREQ(getSourceString(mx3), "Flap");
-  limitAddress(2)->srcCh = 0;
-  EXPECT_STREQ(getSourceString(mx3), "Flap");  // its own name first
-  // (names are 4 characters on some radios: the labels are cut there)
+  limitAddress(2)->srcCh = 5;  // output 3 takes MX5
+  EXPECT_STREQ(getSourceString(mx3), "Flap");
+  EXPECT_STREQ(getOutputString(2), "Gear");
 }

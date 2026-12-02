@@ -87,7 +87,7 @@ void onMixesMenu(const char * result)
 
 void displayHeaderChannelName(uint8_t ch)
 {
-  const char* name = channelName(ch);
+  const char* name = nameGet(NAME_CHANNEL, ch);
   if (name[0] != '\0') {
     lcdDrawSizedText(MIX_HDR_GAUGE_POS_X - FWNUM * 5 - 1, 1, name, strnlen(name, LEN_CHANNEL_NAME), SMLSIZE|RIGHT);
   }
@@ -130,7 +130,7 @@ void displayMixLine(coord_t y, MixData * md)
 
 void displayHeaderChannelName(uint8_t ch)
 {
-  const char* name = channelName(ch);
+  const char* name = nameGet(NAME_CHANNEL, ch);
   uint8_t len = strnlen(name, LEN_CHANNEL_NAME);
   if (len) {
     lcdDrawSizedText(80, 1, name, len, SMLSIZE);

@@ -3394,6 +3394,20 @@ YAML_NAME_FUNCS(scriptName, NAME_SCRIPT, MAX_SCRIPTS, 1)
 YAML_NAME_FUNCS(funcSwitchName, NAME_FUNC_SWITCH, NUM_FUNCTIONS_SWITCHES, 1)
 #endif
 
+// "limitData: <n>: name:" (now "outName"): the output name, which also
+// showed as the name of mixer channel n. It is copied to that mixer channel
+// so that existing models look the same; "mixChannelNames", read after
+// limitData, replaces the copy.
+static void r_outputNameLegacy(void* user, uint8_t*, uint32_t,
+                               const char* val, uint8_t val_len)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  uint16_t idx = tw->getElmts(1);
+  if (idx >= MAX_OUTPUT_CHANNELS) return;
+  nameSetN(NAME_OUTPUT, idx, val, val_len);
+  if (!nameIsSet(NAME_CHANNEL, idx)) nameSetN(NAME_CHANNEL, idx, val, val_len);
+}
+
 // Objects with only a name are still written
 static bool timer_is_active(void* user, uint8_t* data, uint32_t bitoffs)
 {

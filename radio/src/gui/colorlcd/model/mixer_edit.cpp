@@ -47,7 +47,7 @@ class MixerEditStatusBar : public Window
     // may take another mixer channel
     char s[LEN_CHANNEL_NAME + 16];
     char *p = strAppendStringWithIndex(s, STR_MIXCH, channel + 1);
-    const char *name = channelName(channel);
+    const char *name = nameGet(NAME_CHANNEL, channel);
     if (name[0]) {
       p = strAppend(p, " ");
       strAppend(p, name, LEN_CHANNEL_NAME);
