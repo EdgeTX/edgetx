@@ -25,6 +25,8 @@
 
 #include <QtCore>
 
+class ModelData;
+
 #define LIMITDATA_NAME_LEN  6
 
 class LimitData {
@@ -52,4 +54,6 @@ class LimitData {
     QString offsetToString() const;
     QString revertToString() const;
     QString nameToString(int index) const;
+    // "=" (the mixer channel with the same number), MXn or "---"
+    QString srcChToString(const ModelData * model, int index) const;
 };

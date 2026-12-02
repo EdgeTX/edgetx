@@ -157,7 +157,20 @@ QString ModelPrinter::printBoolean(const bool val, const int typ)
   }
 }
 
+// Output (receiver channel): CHn or its name
 QString ModelPrinter::printChannelName(int idx)
+{
+  QString str = model.limitData[idx].nameToString(idx);
+  if (firmware->getCapability(ChannelsName)) {
+    str = str.leftJustified(firmware->getCapability(ChannelsName) + 5, ' ', false);
+  }
+  str.append(' ');
+  return str.toHtmlEscaped();
+}
+
+// Mixer channel (what mix lines write and a channel source reads): MXn or
+// its name
+QString ModelPrinter::printMixerChannelName(int idx)
 {
   QString str = RawSource(SOURCE_TYPE_CH, idx + 1).toString(&model, &generalSettings);
   if (firmware->getCapability(ChannelsName)) {
@@ -703,6 +716,12 @@ QString ModelPrinter::printOutputValueGVar(int val)
   return result;
 }
 
+// Mixer channel an output takes
+QString ModelPrinter::printOutputSource(int idx)
+{
+  return model.limitData[idx].srcChToString(&model, idx);
+}
+
 QString ModelPrinter::printOutputOffset(int idx)
 {
   return printOutputValueGVar(model.limitData[idx].offset);
@@ -866,7 +885,8 @@ QString ModelPrinter::printThrottleSource(int idx)
   else if (idx <= pscnt)
     return Boards::getInputName(idx + Boards::getCapability(board, Board::Sticks) - 1, board);
   else if (idx <= pscnt + getCurrentFirmware()->getCapability(Outputs))
-    return RawSource(SOURCE_TYPE_CH, idx - pscnt - 1).toString(&model, &generalSettings);
+    // the throttle trace reads an output (after its limits), CHn
+    return model.limitData[idx - pscnt - 1].nameToString(idx - pscnt - 1);
 
   return QString(CPN_STR_UNKNOWN_ITEM);
 }

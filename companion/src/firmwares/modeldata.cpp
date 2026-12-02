@@ -1806,7 +1806,8 @@ QString ModelData::thrTraceSrcToString(const GeneralSettings * generalSettings, 
     //return Boards::getInputName(index + Boards::getCapability(board, Board::Sticks) - 1, board);
     return RawSource(SOURCE_TYPE_INPUT, index + Boards::getCapability(board, Board::Sticks)).toString(this, generalSettings, board);
   else if (index <= pscnt + getCurrentFirmware()->getCapability(Outputs))
-    return RawSource(SOURCE_TYPE_CH, index - pscnt).toString(this);
+    // the throttle trace reads an output (after its limits), CHn
+    return limitData[index - pscnt - 1].nameToString(index - pscnt - 1);
 
   return QString(CPN_STR_UNKNOWN_ITEM);
 }
