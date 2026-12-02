@@ -451,24 +451,30 @@ static bool is_erased(int32_t blk)
   return _erased_mask[blk >> 5] & (1U << (blk & 0x1F));
 }
 
-// The sector holding 'addr' was erased: mark all its erase blocks that lie
-// in the areas UF2 writes (a sector may extend past them, e.g. a 64 KB
-// bootloader in a 128 KB sector).
-static void mark_sector_erased(const etx_flash_driver_t* drv, uint32_t addr)
+// Erase the sector holding 'addr' and mark all its erase blocks that lie in
+// the areas UF2 writes (a sector may extend past them, e.g. a 64 KB
+// bootloader in a 128 KB sector). Blocks may arrive in any order, so 'addr'
+// can be anywhere in the sector: the erase is given the sector start, as
+// some drivers require (QSPI NOR).
+static int erase_sector(const etx_flash_driver_t* drv, uint32_t addr)
 {
   uint32_t sector = drv->get_sector(addr);
   auto in_sector = [=](uint32_t a) {
-    return erase_block(a) >= 0 && flashFindDriver(a) == drv &&
-           drv->get_sector(a) == sector;
+    return flashFindDriver(a) == drv && drv->get_sector(a) == sector;
   };
 
-  uint32_t a = addr & ~(UF2_ERASE_BLOCK_SIZE - 1);
-  while (in_sector(a - UF2_ERASE_BLOCK_SIZE)) a -= UF2_ERASE_BLOCK_SIZE;
+  uint32_t start = addr & ~(UF2_ERASE_BLOCK_SIZE - 1);
+  while (in_sector(start - UF2_ERASE_BLOCK_SIZE))
+    start -= UF2_ERASE_BLOCK_SIZE;
 
-  for (; in_sector(a); a += UF2_ERASE_BLOCK_SIZE) {
+  TRACE_DEBUG("[UF2] erase 0x%08x\n", start);
+  if (drv->erase_sector(start) < 0) return -1;
+
+  for (uint32_t a = start; in_sector(a); a += UF2_ERASE_BLOCK_SIZE) {
     int32_t blk = erase_block(a);
-    _erased_mask[blk >> 5] |= 1U << (blk & 0x1F);
+    if (blk >= 0) _erased_mask[blk >> 5] |= 1U << (blk & 0x1F);
   }
+  return 0;
 }
 
 /** Write an block
@@ -506,11 +512,7 @@ int uf2_fat_write_block(uint32_t block_no, uint8_t *data)
         // address, so blocks may come in any order, with gaps.
         auto drv = flashFindDriver(addr);
         if (drv) {
-          if (!is_erased(blk)) {
-            TRACE_DEBUG("[UF2] erase 0x%08x\n", addr);
-            if (drv->erase_sector(addr) < 0) return -1;
-            mark_sector_erased(drv, addr);
-          }
+          if (!is_erased(blk) && erase_sector(drv, addr) < 0) return -1;
 
           TRACE_DEBUG("[UF2] write 0x%08x\n", addr);
           uint32_t len = bl->payloadSize;
