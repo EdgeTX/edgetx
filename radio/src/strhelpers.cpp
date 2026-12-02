@@ -754,8 +754,8 @@ char *getSourceString(char (&destRef)[L], const SourceRef& ref, bool defaultOnly
 
     case SOURCE_TYPE_CHANNEL:
       // a mixer channel: "CH" is for outputs (receiver channels)
-      if (!defaultOnly && channelName(idx)[0] != '\0') {
-        strAppend(dest, channelName(idx), LEN_CHANNEL_NAME);
+      if (!defaultOnly && nameGet(NAME_CHANNEL, idx)[0] != '\0') {
+        strAppend(dest, nameGet(NAME_CHANNEL, idx), LEN_CHANNEL_NAME);
       } else {
         strAppendStringWithIndex(dest, STR_MIXCH, idx + 1);
       }

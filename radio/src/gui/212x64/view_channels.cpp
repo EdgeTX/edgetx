@@ -80,7 +80,7 @@ void menuChannelsView(event_t event)
       const uint8_t y = 9 + line * 7;
       const int32_t val = viewChannels.mixersView ? ex_chans[ch] : channelOutputs[ch];
       // mixer view: mixer channels (MXn), else outputs (CHn)
-      const char* label = viewChannels.mixersView ? channelName(ch)
+      const char* label = viewChannels.mixersView ? nameGet(NAME_CHANNEL, ch)
                                                   : nameGet(NAME_OUTPUT, ch);
       const uint8_t lenLabel = strnlen(label, LEN_CHANNEL_NAME);
 

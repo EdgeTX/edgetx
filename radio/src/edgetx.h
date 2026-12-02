@@ -415,11 +415,6 @@ uint16_t anaIn(uint8_t chan);
 
 LimitData * limitAddress(uint8_t idx);
 
-// Name of mixer channel 'ch' (MXn: what a source reads), "" if it has none:
-// its own name, or else the name of the output with the same number while
-// that output takes this channel (srcCh 0), as before outputs could be
-// mapped. Outputs (CHn, receiver channels) are never a source.
-const char* channelName(uint8_t ch);
 // Mixer channel output 'output' takes (its own number when disabled)
 inline uint8_t getOutputSrcCh(uint8_t output) {
   int8_t src = limitAddress(output)->srcCh;

@@ -135,7 +135,7 @@ class MixGroup : public InputMixGroupBase
   void refreshName()
   {
     refresh();
-    if (channelName(srcRef.index)[0] != '\0')
+    if (nameGet(NAME_CHANNEL, srcRef.index)[0] != '\0')
       lv_obj_clear_flag(chText, LV_OBJ_FLAG_HIDDEN);
     else
       lv_obj_add_flag(chText, LV_OBJ_FLAG_HIDDEN);

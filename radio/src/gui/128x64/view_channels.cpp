@@ -57,7 +57,7 @@ void menuChannelsViewCommon(event_t event)
     const uint8_t y = 9 + line * 7;
     const int32_t val = mixersView ? ex_chans[ch] : channelOutputs[ch];
     // mixer view: mixer channels (MXn), else outputs (CHn)
-    const char* label = mixersView ? channelName(ch) : nameGet(NAME_OUTPUT, ch);
+    const char* label = mixersView ? nameGet(NAME_CHANNEL, ch) : nameGet(NAME_OUTPUT, ch);
     const uint8_t lenLabel = strnlen(label, LEN_CHANNEL_NAME);
 
     // Channel name if present, number if not

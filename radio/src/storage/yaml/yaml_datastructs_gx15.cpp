@@ -577,7 +577,8 @@ static const struct YamlNode struct_LimitData[] = {
   YAML_PADDING( 2 ),
   YAML_SIGNED( "curve", 8 ),
   YAML_SIGNED( "srcCh", 8 ),
-  YAML_CUSTOM("name",r_outputName,w_outputName),
+  YAML_CUSTOM("outName",r_outputName,w_outputName),
+  YAML_CUSTOM("name",r_outputNameLegacy,nullptr),
   YAML_END
 };
 static const struct YamlNode struct_ExpoData[] = {
