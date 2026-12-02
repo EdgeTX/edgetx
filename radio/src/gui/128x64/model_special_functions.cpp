@@ -134,7 +134,7 @@ void onCustomFunctionsMenu(const char * result)
                       ? customFnStore(sub, clipboard.data.cfn)
                       : globalFnStore(sub, clipboard.data.cfn);
     if (!stored) {
-      POPUP_WARNING(STR_MEMORYWARNING);
+      POPUP_WARNING(STR_MODEL_MEMORY_FULL);
       return;
     }
     storageDirty(eeFlags);
@@ -148,7 +148,7 @@ void onCustomFunctionsMenu(const char * result)
   else if (result == STR_INSERT) {
     bool inserted = (eeFlags == EE_MODEL) ? insertCustomFn(sub)
                                           : insertGlobalFn(sub);
-    if (!inserted) POPUP_WARNING(STR_MEMORYWARNING);
+    if (!inserted) POPUP_WARNING(STR_MODEL_MEMORY_FULL);
   }
   else if (result == STR_DELETE) {
     if (eeFlags == EE_MODEL) {
@@ -215,13 +215,13 @@ void menuSpecialFunctions(event_t event, CustomFunctionData * functions, CustomF
       if (isModelFn) {
         if (!customFnAllocAt(k)) {  // arena full
           s_editMode = 0;
-          POPUP_WARNING(STR_MEMORYWARNING);
+          POPUP_WARNING(STR_MODEL_MEMORY_FULL);
         }
         functions = customFnAddress(0);  // base may have shifted
       } else {
         if (!globalFnAllocAt(k)) {  // arena full
           s_editMode = 0;
-          POPUP_WARNING(STR_MEMORYWARNING);
+          POPUP_WARNING(STR_MODEL_MEMORY_FULL);
         }
         functions = globalFnAddress(0);  // base may have shifted
       }

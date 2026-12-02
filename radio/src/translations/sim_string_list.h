@@ -685,6 +685,8 @@
 #define STR_MIXSOURCERAW currentLangStrings->STR_MIXSOURCERAW
 #define STR_MIXWARNING currentLangStrings->STR_MIXWARNING
 #define STR_MODE currentLangStrings->STR_MODE
+#define STR_MODEL_MEMORY currentLangStrings->STR_MODEL_MEMORY
+#define STR_MODEL_MEMORY_FULL currentLangStrings->STR_MODEL_MEMORY_FULL
 #define STR_MODEL_MENU_TABS currentLangStrings->STR_MODEL_MENU_TABS
 #define STR_MODEL_QUICK_SELECT currentLangStrings->STR_MODEL_QUICK_SELECT
 #define STR_MODEL_SHUTDOWN currentLangStrings->STR_MODEL_SHUTDOWN

@@ -62,7 +62,7 @@ void menuModelLogicalSwitchOne(event_t event)
   LogicalSwitchData * cs = lswAllocAt(s_currIdx);
   if (!cs) {
     popMenu();
-    POPUP_WARNING(STR_MEMORYWARNING);
+    POPUP_WARNING(STR_MODEL_MEMORY_FULL);
     return;
   }
 
@@ -245,7 +245,7 @@ void onLogicalSwitchesMenu(const char *result)
   }
   else if (result == STR_PASTE) {
     if (!lswStore(sub, clipboard.data.csw)) {
-      POPUP_WARNING(STR_MEMORYWARNING);
+      POPUP_WARNING(STR_MODEL_MEMORY_FULL);
       return;
     }
     storageDirty(EE_MODEL);

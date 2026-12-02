@@ -652,7 +652,7 @@ void editStoredName(coord_t x, coord_t y, NameKind kind, uint8_t index,
   editName(x, y, name, size, event, active, attr, old_editMode);
 
   if (memcmp(before, name, size) != 0 && !nameSet(kind, index, name, size)) {
-    POPUP_WARNING(STR_MEMORYWARNING);
+    POPUP_WARNING(STR_MODEL_MEMORY_FULL);
   }
 }
 
