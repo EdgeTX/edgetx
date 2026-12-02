@@ -895,14 +895,27 @@ TEST_F(ArenaInsertDeleteTest, YamlSparseOutOfOrder)
   char buf[256];
   while (fgets(buf, sizeof(buf), f)) out += buf;
   fclose(f);
-  SCOPED_TRACE(out.substr(out.find("logicalSw:")));
-  size_t l0 = out.find("logicalSw:");
-  ASSERT_NE(l0, std::string::npos);
-  EXPECT_LT(out.find("   0:", l0), out.find("   39:", l0));
-  EXPECT_EQ(out.find("   4:", l0), std::string::npos);
-  size_t c0 = out.find("customFn:");
-  ASSERT_NE(c0, std::string::npos);
-  EXPECT_LT(out.find("   2:", c0), out.find("   60:", c0));
+  // one top-level block: from its key to the next top-level key
+  auto block = [&](const char* key) {
+    size_t start = out.find(std::string("\n") + key);
+    if (start == std::string::npos) return std::string();
+    size_t end = start + 1;
+    while ((end = out.find('\n', end + 1)) != std::string::npos &&
+           end + 1 < out.size() && out[end + 1] == ' ') {
+    }
+    return out.substr(start + 1, end == std::string::npos ? end : end - start);
+  };
+  std::string lsw = block("logicalSw:");
+  SCOPED_TRACE(lsw);
+  ASSERT_FALSE(lsw.empty());
+  EXPECT_LT(lsw.find("\n   0:"), lsw.find("\n   39:"));
+  EXPECT_NE(lsw.find("\n   39:"), std::string::npos);
+  EXPECT_EQ(lsw.find("\n   4:"), std::string::npos);
+  std::string cfn = block("customFn:");
+  SCOPED_TRACE(cfn);
+  ASSERT_FALSE(cfn.empty());
+  EXPECT_LT(cfn.find("\n   2:"), cfn.find("\n   60:"));
+  EXPECT_NE(cfn.find("\n   60:"), std::string::npos);
 
   // and read again identically
   err = readModelYaml("sparse2.yml", (uint8_t*)&g_model, sizeof(g_model));
