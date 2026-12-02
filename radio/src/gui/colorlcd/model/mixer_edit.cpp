@@ -93,8 +93,13 @@ void MixEditWindow::buildBody(Window *form)
 
   MixData *mix = mixAddress(index);
 
-  // Mix name
+  // Name of the mixer channel this line mixes into
   auto line = form->newLine(grid);
+  new StaticText(line, rect_t{}, STR_MIXCH_NAME);
+  new NameEdit(line, rect_t{}, NAME_CHANNEL, mix->destCh, LEN_CHANNEL_NAME);
+
+  // Mix name
+  line = form->newLine(grid);
   new StaticText(line, rect_t{}, STR_NAME);
   new NameEdit(line, rect_t{}, NAME_MIX, index, LEN_EXPOMIX_NAME);
 

@@ -567,6 +567,8 @@
 #define TR_MEMORYWARNING               "Пам'ять закінч."
 #define TR_MODEL_MEMORY                TR("Model mem.", "Model memory")
 #define TR_MODEL_MEMORY_FULL           "Model memory full"
+#define TR_MIXCH                       "MX"
+#define TR_MIXCH_NAME                  TR("MX name", "Mixer channel name")
 #define TR_ALARMWARNING                "Звук вимк."
 #define TR_RSSI_SHUTDOWN_ALARM         TR("RSSI при вимк.", "Перевіряти RSSI при вимиканнні")		/*need to be clarified by context*/
 #define TR_TRAINER_SHUTDOWN_ALARM      TR("Тренер при вимк.", "Перевіряти тренер при вимиканні")

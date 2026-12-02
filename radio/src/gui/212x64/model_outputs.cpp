@@ -164,7 +164,7 @@ void menuModelLimits(event_t event)
           } else if (ld->srcCh == 0) {
             lcdDrawText(LIMITS_SOURCE_POS, y, "=", attr);
           } else {
-            putsChn(LIMITS_SOURCE_POS, y, ld->srcCh, attr);
+            putsMixCh(LIMITS_SOURCE_POS, y, ld->srcCh, attr);
           }
           if (active) {
             CHECK_INCDEC_MODELVAR(event, ld->srcCh, -1, MAX_OUTPUT_CHANNELS);

@@ -122,10 +122,10 @@ class MixGroup : public InputMixGroupBase
 
     lv_obj_t* chText = nullptr;
     if (srcRef.type == SOURCE_TYPE_CHANNEL &&
-        nameIsSet(NAME_OUTPUT, srcRef.index)) {
+        channelName(srcRef.index)[0] != '\0') {
       chText = etx_label_create(lvobj, FONT_XS_INDEX);
       char chanStr[10];
-      char* s = strAppend(chanStr, STR_CH);
+      char* s = strAppend(chanStr, STR_MIXCH);
       strAppendUnsigned(s, srcRef.index + 1);
       lv_label_set_text(chText, chanStr);
       lv_obj_set_pos(chText, PAD_TINY, CHNUM_Y-1);

@@ -146,6 +146,11 @@ template <size_t L>
 char *getSourceString(char (&dest)[L], const SourceRef& ref, bool defaultOnly = false);
 char *getSourceString(const SourceRef& ref, bool defaultOnly = false);
 
+// Output (receiver channel) 'idx': its name, or CHn. A channel used as a
+// source is a mixer channel (MXn, getSourceString()): label each with the
+// value it shows.
+const char *getOutputString(uint8_t idx);
+
 
 template <size_t L>
 char *getSourceCustomValueString(char (&dest)[L], const SourceRef& source, int32_t val,

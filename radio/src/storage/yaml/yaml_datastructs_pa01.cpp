@@ -1016,6 +1016,7 @@ static const struct YamlNode struct_ModelData[] = {
   YAML_STRUCT("trainerData", 40, struct_TrainerModuleData, NULL),
   YAML_ARRAY("scriptsData", 240, 9, struct_ScriptData, script_is_active),
   YAML_ARRAY("inputNames", 0, MAX_INPUTS, struct_inputNameConfig, input_name_is_active),
+  YAML_ARRAY("mixChannelNames", 0, MAX_OUTPUT_CHANNELS, struct_channelNameConfig, channel_name_is_active),
   YAML_UNSIGNED( "potsWarnEnabled", 16 ),
   YAML_ARRAY("potsWarnPosition", 8, 16, struct_signed_8, NULL),
   YAML_ARRAY("telemetrySensors", 112, 99, struct_TelemetrySensor, NULL),
