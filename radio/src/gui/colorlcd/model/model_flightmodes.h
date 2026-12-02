@@ -36,5 +36,7 @@ class ModelFlightModesPage : public PageGroupItem
  protected:
   TextButton* trimCheck = nullptr;
 
+  void rebuild(Window* window);
+  void editFlightMode(Window* window, uint8_t index);
   void checkEvents() override;
 };

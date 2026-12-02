@@ -21,7 +21,13 @@
 
 #include "edgetx.h"
 
-static int numFlightModes() { return modelFMEnabled() ? MAX_FLIGHT_MODES : 1; }
+// Flight modes shown with GVar values: the allocated ones
+static int numFlightModes()
+{
+  if (!modelFMEnabled()) return 1;
+  int n = flightModesAllocated();
+  return n > 0 ? n : 1;
+}
 
 enum GVarFields {
   GVAR_FIELD_NAME,
@@ -40,7 +46,12 @@ static const char* const _str_units[] = { "-", "%" };
 
 void menuModelGVarOne(event_t event)
 {
-  GVarData * gvar = gvarDataAddress(s_currIdx);
+  GVarData * gvar = gvarAllocAt(s_currIdx);
+  if (!gvar) {
+    popMenu();
+    POPUP_WARNING(STR_MODEL_MEMORY_FULL);
+    return;
+  }
 
   drawStringWithIndex(strlen(STR_GVARS)*FW+FW, 0, STR_GV, s_currIdx+1, 0);
   drawGVarValue(32*FW, 0, s_currIdx, getGVarValue(s_currIdx, getFlightMode()));
@@ -48,7 +59,7 @@ void menuModelGVarOne(event_t event)
 
   uint8_t old_editMode = s_editMode;
   
-  SIMPLE_SUBMENU(STR_GVARS, modelFMEnabled() ? GVAR_FIELD_LAST : GVAR_FIELD_FM0+1);
+  SIMPLE_SUBMENU(STR_GVARS, GVAR_FIELD_FM0 + numFlightModes());
 
   for (int i=0; i<NUM_BODY_LINES; i++) {
     coord_t y = MENU_HEADER_HEIGHT + 1 + i * FH;
@@ -104,8 +115,13 @@ void onGVARSMenu(const char * result)
     pushMenu(menuModelGVarOne);
   }
   else if (result == STR_CLEAR) {
-    for (int i=0; i<MAX_FLIGHT_MODES; i++) {
-      GVAR_VALUE(sub, i) = 0;
+    for (int i=0; i<numFlightModes(); i++) {
+      gvar_t* v = gvarValueAllocAt(sub, i);
+      if (!v) {
+        POPUP_WARNING(STR_MODEL_MEMORY_FULL);
+        break;
+      }
+      *v = 0;
     }
     storageDirty(EE_MODEL);
   }
@@ -115,7 +131,7 @@ void onGVARSMenu(const char * result)
 
 uint8_t colCount() {
   if (modelFMEnabled())
-    return NAVIGATION_LINE_BY_LINE | (MAX_FLIGHT_MODES - 1);
+    return NAVIGATION_LINE_BY_LINE | (numFlightModes() - 1);
   return 0;
 }
 
@@ -127,13 +143,17 @@ void menuModelGVars(event_t event)
 
   if (after2seconds) {
     menuTitle = STR_GVARS;
-    for (int i=0; i<getGVarCount(); i++) {
+    for (int i=0; i<numFlightModes(); i++) {
       drawStringWithIndex(GVARS_FM_COLUMN(i), 1, STR_FM, i, SMLSIZE|(getFlightMode()==i ? INVERS : 0));
     }
   }
   else {
     menuTitle = STR_MENU_GLOBAL_VARS;
   }
+
+  // Reclaim GVars left at their defaults after the editor
+  if (event == EVT_ENTRY || event == EVT_ENTRY_UP)
+    flightModesGVarsTrimTrailing();
 
  MENU_FLAGS(menuTitle, menuTabModel, MENU_MODEL_GVARS, after2seconds ? CHECK_FLAG_NO_SCREEN_INDEX : 0, getGVarCount(),
            { colCount(), colCount(), colCount(), colCount(), colCount(), colCount(), colCount(), colCount(), colCount() });

@@ -759,6 +759,7 @@ void FunctionsPage::pasteSpecialFunction(Window *window, uint8_t index,
   if (!storeFunction(index, clipboard.data.cfn)) return;  // memory full
   cfn = customFunctionData(index);
   if (CFN_FUNC(cfn) == FUNC_PLAY_SCRIPT) LUA_LOAD_MODEL_SCRIPTS();
+  gvarsAllocReferenced();
   setDirty();
   focusIndex = index;
   if (!button)
@@ -950,7 +951,12 @@ class SpecialFunctionEditPage : public FunctionEditPage
     return ::isAssignableFunctionAvailable(function, true);
   }
 
-  void setDirty() const override { storageDirty(EE_MODEL); }
+  void setDirty() const override
+  {
+    // a function adjusting a GVar needs it allocated: the mixer cannot
+    gvarsAllocReferenced();
+    storageDirty(EE_MODEL);
+  }
 };
 
 //-----------------------------------------------------------------------------
@@ -1056,7 +1062,12 @@ class GlobalFunctionEditPage : public FunctionEditPage
     return ::isAssignableFunctionAvailable(function, false);
   }
 
-  void setDirty() const override { storageDirty(EE_GENERAL); }
+  void setDirty() const override
+  {
+    // a function adjusting a GVar needs it allocated: the mixer cannot
+    gvarsAllocReferenced();
+    storageDirty(EE_GENERAL);
+  }
 };
 
 //-----------------------------------------------------------------------------
