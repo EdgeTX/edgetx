@@ -250,26 +250,13 @@ include(gui/CMakeLists.txt)
 set(SRC ${SRC} storage/storage_common.cpp)
 set(SRC ${SRC} storage/sdcard_common.cpp)
 set(SRC ${SRC} storage/sdcard_yaml.cpp)
+set(SRC ${SRC} storage/persistent_ram.cpp)
 include(storage/yaml/CMakeLists.txt)
 if(STORAGE_MODELSLIST)
   set(SRC ${SRC} storage/modelslist.cpp)
   add_definitions(-DSTORAGE_MODELSLIST)
 endif()
 
-if(RTC_BACKUP_RAM AND NOT WASI)
-  add_definitions(-DRTC_BACKUP_RAM)
-
-  GenerateDataCopy(datastructs_private.h datacopy.inc)
-
-  set(SRC ${SRC}
-    storage/rlc.cpp
-    storage/rtc_backup.cpp
-    ${CMAKE_CURRENT_BINARY_DIR}/datacopy.inc
-    )
-
-  # Add custom target for debugging
-  add_custom_target(datacopy DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/datacopy.inc)
-endif()
 
 if (LUA_MIXER AND NOT LUA)
   message(FATAL_ERROR "LUA_MIXER requires LUA!!")

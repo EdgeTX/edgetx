@@ -25,24 +25,13 @@
 
 #if defined(SIMU)
   #define WRITE_DELAY_10MS 100
-#elif defined(RTC_BACKUP_RAM)
-  #define WRITE_DELAY_10MS 1500 /* 15s */
-#elif defined(PCBTARANIS)
-  #define WRITE_DELAY_10MS 500
 #else
-  #define WRITE_DELAY_10MS 200
+  #define WRITE_DELAY_10MS 1500 /* 15s */
 #endif
 
 extern uint8_t   storageDirtyMsk;
 extern tmr10ms_t storageDirtyTime10ms;
 #define TIME_TO_WRITE()                (storageDirtyMsk && (tmr10ms_t)(get_tmr10ms() - storageDirtyTime10ms) >= (tmr10ms_t)WRITE_DELAY_10MS)
-
-#if defined(RTC_BACKUP_RAM)
-#include "storage/rtc_backup.h"
-extern uint8_t   rambackupDirtyMsk;
-extern tmr10ms_t rambackupDirtyTime10ms;
-#define TIME_TO_BACKUP_RAM()            (rambackupDirtyMsk && (tmr10ms_t)(get_tmr10ms() - rambackupDirtyTime10ms) >= (tmr10ms_t)100)
-#endif
 
 //
 // Generic storage interface
@@ -58,6 +47,8 @@ void storageFlushCurrentModel();
 void postRadioSettingsLoad();
 void preModelLoad();
 void postModelLoad(bool alarms);
+// After a watchdog reset with the model kept in RAM (persistent_ram.h)
+void postModelRestore();
 
 #if !defined(STORAGE_MODELSLIST)
 extern ModelHeader modelHeaders[MAX_MODELS];
@@ -69,7 +60,3 @@ uint8_t findNextUnusedModelId(uint8_t index, uint8_t module);
 #endif
 
 #include "sdcard_common.h"
-
-#if defined(RTC_BACKUP_RAM)
-#include "rtc_backup.h"
-#endif

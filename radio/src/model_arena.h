@@ -27,15 +27,17 @@
 // ---------------------------------------------------------------------------
 // Arena sizing per platform
 //
-// SDRAM targets (F429, H7, H7RS, H5): static max-sized buffer in fast
-// internal RAM.  Growth just increases _capacity within the pre-reserved
-// buffer — no allocation, no copy, no pointer invalidation.
+// F429 with SDRAM, H7, H7RS, H5: static max-sized buffer in fast internal
+// RAM, kept across a watchdog reset (storage/persistent_ram.h).  No
+// allocation, no copy, no pointer invalidation.
 //
-// Non-SDRAM F4 + SIMU: heap-allocated via malloc().  Start at INITIAL size,
-// grow via allocate-copy-free.  Heap is in the same fast RAM on these targets.
+// F4 without SDRAM + SIMU: heap-allocated via malloc().  Start at INITIAL
+// size, grow via allocate-copy-free.  The heap is in the same RAM as Lua's
+// on these radios, so a small model leaves the rest to Lua.
 // ---------------------------------------------------------------------------
 
-#if defined(SDRAM)
+#if defined(SDRAM) || defined(STM32H7) || defined(STM32H7RS) || \
+    defined(STM32H5)
   #define ARENA_HEAP_GROWABLE  0
 #else
   #define ARENA_HEAP_GROWABLE  1
@@ -58,9 +60,6 @@
     #define MODEL_ARENA_MAX_SIZE  6144
   #endif
 #endif
-
-// Backward compat alias used by rtc_backup
-#define MODEL_ARENA_SIZE  MODEL_ARENA_INITIAL_SIZE
 
 // Radio arena sizing — only holds custom functions for now
 #define RADIO_ARENA_INITIAL_SIZE  256
@@ -136,6 +135,8 @@ extern const ArenaDesc radioArenaDesc;
 // Arena class
 // ---------------------------------------------------------------------------
 
+// Plain data, no constructor: with a static buffer, the arenas live in RAM
+// that the startup code does not initialise (storage/persistent_ram.h).
 class Arena {
   const ArenaDesc* _desc;
   uint8_t* _base;
@@ -150,14 +151,12 @@ class Arena {
   bool grow(uint32_t minCapacity);
 
 public:
-  Arena() : _desc(nullptr), _base(nullptr), _capacity(0),
-            _maxCapacity(0), _heapOwned(false), _usedBytes(0) {
-    memset(_offsets, 0, sizeof(_offsets));
-    memset(_counts, 0, sizeof(_counts));
-  }
-
   void attach(const ArenaDesc* desc, uint8_t* buf,
               uint32_t capacity, uint32_t maxCapacity);
+
+  // After a watchdog reset: keep the layout found in RAM if it is consistent
+  // with this buffer, and take this firmware's descriptor.
+  bool restore(const ArenaDesc* desc, uint8_t* buf, uint32_t capacity);
 
   const ArenaDesc* desc() const { return _desc; }
   uint8_t* base() const { return _base; }
@@ -228,3 +227,9 @@ extern Arena g_radioArena;
 
 void modelArenaInit();
 void radioArenaInit();
+
+#if !ARENA_HEAP_GROWABLE
+// After a watchdog reset: keep the arena found in RAM if it is consistent
+bool modelArenaRestore();
+bool radioArenaRestore();
+#endif

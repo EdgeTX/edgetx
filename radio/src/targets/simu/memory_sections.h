@@ -26,4 +26,5 @@
 #define __DMA_NO_CACHE
 #define __FLASH
 #define __IRAM
+#define __PERSIST
 #define __SDRAM

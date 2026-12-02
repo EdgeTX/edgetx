@@ -40,7 +40,6 @@ set(ENABLE_SERIAL_PASSTHROUGH ON CACHE BOOL "Enable serial passthrough")
 
 
 set(CPU_TYPE STM32H5)
-set(RTC_BACKUP_RAM YES)
 add_definitions(-DSTM32H562xx -DSTM32H5)
 set(TARGET_LINKER_DIR stm32h562)
 

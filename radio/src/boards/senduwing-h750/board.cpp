@@ -164,10 +164,8 @@ void boardInit()
   adcInit(&_adc_driver);
   hapticInit();
 
-  rtcInit(); // RTC must be initialized before rambackupRestore() is called
+  rtcInit();
 }
-
-extern void rtcDisableBackupReg();
 
 void boardOff()
 {
@@ -181,8 +179,6 @@ void boardOff()
 
   // Shutdown the Haptic
   hapticDone();
-
-  rtcDisableBackupReg();
 
   pwrOff();
 
