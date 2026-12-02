@@ -38,6 +38,8 @@ MixData* mixAllocAt(uint8_t idx) {
     if (!g_modelArena.ensureSectionCapacity(ARENA_MIXES, idx + 1))
       return nullptr;
   }
+  // the line handed out is a line: the mixer walks up to it
+  if (idx >= _nb_mix_lines) _nb_mix_lines = idx + 1;
   return mixAddress(idx);
 }
 
