@@ -23,12 +23,12 @@
 
 static inline uint8_t* storeBase()
 {
-  return g_modelArena.sectionBase(ARENA_NAMES);
+  return NAMES_ARENA.sectionBase(NAMES_SECTION);
 }
 
 static inline uint16_t storeSize()
 {
-  return g_modelArena.sectionCount(ARENA_NAMES);
+  return NAMES_ARENA.sectionCount(NAMES_SECTION);
 }
 
 static inline uint16_t entryKey(const uint8_t* entry)
@@ -100,14 +100,14 @@ bool nameSetN(NameKind kind, uint8_t index, const char* name, size_t len)
   if (found) {
     uint16_t oldSize = entrySize(storeBase() + offset);
     if (newSize > oldSize) {
-      if (!g_modelArena.insertElements(ARENA_NAMES, offset + oldSize,
+      if (!NAMES_ARENA.insertElements(NAMES_SECTION, offset + oldSize,
                                        newSize - oldSize))
         return false;
     } else if (newSize < oldSize) {
-      g_modelArena.deleteElements(ARENA_NAMES, offset + newSize,
+      NAMES_ARENA.deleteElements(NAMES_SECTION, offset + newSize,
                                   oldSize - newSize);
     }
-  } else if (!g_modelArena.insertElements(ARENA_NAMES, offset, newSize)) {
+  } else if (!NAMES_ARENA.insertElements(NAMES_SECTION, offset, newSize)) {
     return false;
   }
 
@@ -134,7 +134,7 @@ void nameClear(NameKind kind, uint8_t index)
   bool found;
   uint16_t offset = findEntry(makeKey(kind, index), found);
   if (found) {
-    g_modelArena.deleteElements(ARENA_NAMES, offset,
+    NAMES_ARENA.deleteElements(NAMES_SECTION, offset,
                                 entrySize(storeBase() + offset));
   }
 }
@@ -193,12 +193,12 @@ void namesClearKind(NameKind kind)
   const uint8_t* base = storeBase();
   uint16_t size = storeSize();
   while (end < size && base[end] == kind) end += entrySize(base + end);
-  if (end > start) g_modelArena.deleteElements(ARENA_NAMES, start, end - start);
+  if (end > start) NAMES_ARENA.deleteElements(NAMES_SECTION, start, end - start);
 }
 
 void namesReset()
 {
-  g_modelArena.trimSectionTo(ARENA_NAMES, 0);
+  NAMES_ARENA.trimSectionTo(NAMES_SECTION, 0);
 }
 
 bool namesConsistent()

@@ -51,6 +51,11 @@ static const uint8_t radioElemSizes[RADIO_ARENA_NUM_SECTIONS] = {
 
 const ArenaDesc radioArenaDesc = { RADIO_ARENA_NUM_SECTIONS, radioElemSizes };
 
+#if ARENA_HEAP_GROWABLE
+static const uint8_t namesElemSizes[1] = { 1 };
+static const ArenaDesc namesArenaDesc = { 1, namesElemSizes };
+#endif
+
 // ---------------------------------------------------------------------------
 // Arena buffer allocation (platform-split)
 // ---------------------------------------------------------------------------
@@ -67,6 +72,7 @@ Arena g_radioArena __PERSIST;
 #else
 Arena g_modelArena;
 Arena g_radioArena;
+Arena g_namesArena;
 #endif
 
 // ---------------------------------------------------------------------------
@@ -441,6 +447,8 @@ void modelArenaInit()
 #else
   arenaInit(g_modelArena, &modelArenaDesc, nullptr,
             MODEL_ARENA_INITIAL_SIZE, MODEL_ARENA_MAX_SIZE);
+  arenaInit(g_namesArena, &namesArenaDesc, nullptr,
+            NAMES_ARENA_INITIAL_SIZE, NAMES_ARENA_MAX_SIZE);
 #endif
 }
 

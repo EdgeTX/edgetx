@@ -68,10 +68,10 @@ void menuModelCurvesAll(event_t event)
     {
       drawStringWithIndex(0, y, STR_CV, k+1, attr);
       if (k < getCurveCount()) {
-        CurveHeader & crv = *curveHeaderAddress(k);
-        editName(4*FW, y, crv.name, sizeof(crv.name), 0, 0, 0, old_editMode);
+        editStoredName(4*FW, y, NAME_CURVE, k, LEN_CURVE_NAME, 0, 0, 0,
+                       old_editMode);
 #if LCD_W >= 212
-        lcdDrawNumber(11*FW, y, 5+crv.points, LEFT);
+        lcdDrawNumber(11*FW, y, 5+curveHeaderAddress(k)->points, LEFT);
         lcdDrawText(lcdLastRightPos, y, STR_PTS, 0);
 #endif
       }

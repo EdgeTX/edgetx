@@ -22,15 +22,16 @@
 #include "model_audio.h"
 
 #include "gtests.h"
+#include "names.h"
 
 TEST(ModelAudio, flightModes)
 {
   g_modelArena.ensureSectionCapacity(ARENA_FLIGHT_MODES, MAX_FLIGHT_MODES);
-  strncpy(flightModeAddress(0)->name, "One", LEN_FLIGHT_MODE_NAME);
-  strncpy(flightModeAddress(1)->name, "Two", LEN_FLIGHT_MODE_NAME);
-  strncpy(flightModeAddress(2)->name, "Three", LEN_FLIGHT_MODE_NAME);
-  strncpy(flightModeAddress(3)->name, "Four", LEN_FLIGHT_MODE_NAME);
-  strncpy(flightModeAddress(4)->name, "Five", LEN_FLIGHT_MODE_NAME);
+  nameSet(NAME_FLIGHT_MODE, 0, "One");
+  nameSet(NAME_FLIGHT_MODE, 1, "Two");
+  nameSet(NAME_FLIGHT_MODE, 2, "Three");
+  nameSet(NAME_FLIGHT_MODE, 3, "Four");
+  nameSet(NAME_FLIGHT_MODE, 4, "Five");
 
   int idx, event;
   EXPECT_TRUE(matchModeAudioFile("one-on.wav", idx, event));

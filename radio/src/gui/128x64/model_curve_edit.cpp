@@ -95,8 +95,9 @@ void menuModelCurveOne(event_t event)
 
   // Curve name
   lcdDrawTextAlignedLeft(FH + 1, STR_NAME);
-  editName(INDENT_WIDTH, 2 * FH + 1, crv.name, sizeof(crv.name), event,
-           menuVerticalPosition == 0, 0, old_editMode);
+  editStoredName(INDENT_WIDTH, 2 * FH + 1, NAME_CURVE, s_currIdxSubMenu,
+                 LEN_CURVE_NAME, event, menuVerticalPosition == 0, 0,
+                 old_editMode);
 
   // Curve type
   lcdDrawTextAlignedLeft(3 * FH + 1, STR_TYPE);

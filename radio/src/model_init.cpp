@@ -144,7 +144,7 @@ void initCustomSwitches()
         g_model.customSwitches[idx].start = FS_START_PREVIOUS;
       }
       g_model.customSwitches[idx].state = 0;
-      g_model.customSwitches[idx].name[0] = 0;
+      nameClear(NAME_FUNC_SWITCH, idx);
 #if defined(FUNCTION_SWITCHES_RGB_LEDS)
       g_model.customSwitches[idx].offColor.setColor(0);
       g_model.customSwitches[idx].onColor.setColor(0xFFFFFF);

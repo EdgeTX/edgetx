@@ -89,6 +89,7 @@
 // ARENA_GVAR_DATA      7           (none)
 // ARENA_GVAR_VALUES    2           (none)
 // ARENA_NAMES          1           (none) — object names, see names.h
+//                                  (static arena only, see NAMES_ARENA)
 //
 // Largest runtime cost: MAX_FLIGHT_MODES × lswFm = FM × LS × 4 bytes.
 // With 9 FM × 64 LS × 4 = 2304 bytes.  Raising FM to 16 → 4096 bytes.
@@ -228,6 +229,27 @@ using ModelArena = Arena;
 
 extern Arena g_modelArena;
 extern Arena g_radioArena;
+
+// Where the object names (names.h) are kept.
+// With a static arena, names are its last section: a name that grows moves
+// nothing. A heap arena moves as a whole when it grows, and the user
+// interface keeps pointers to model objects while a name is being typed, so
+// on those radios the names have a heap block of their own.
+#if ARENA_HEAP_GROWABLE
+  extern Arena g_namesArena;
+  #define NAMES_ARENA    g_namesArena
+  #define NAMES_SECTION  0
+#else
+  #define NAMES_ARENA    g_modelArena
+  #define NAMES_SECTION  ARENA_NAMES
+#endif
+
+#if !defined(NAMES_ARENA_INITIAL_SIZE)
+  #define NAMES_ARENA_INITIAL_SIZE  64
+#endif
+#if !defined(NAMES_ARENA_MAX_SIZE)
+  #define NAMES_ARENA_MAX_SIZE      4096
+#endif
 
 void modelArenaInit();
 void radioArenaInit();

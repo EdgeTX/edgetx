@@ -398,6 +398,9 @@ const char * readModelYaml(const char * filename, uint8_t * buffer, uint32_t siz
     if (is_active_model && init_model) {
       // Active model loaded — shrink heap buffer to actual usage + headroom
       g_modelArena.shrinkToFit(256);
+#if ARENA_HEAP_GROWABLE
+      g_namesArena.shrinkToFit(32);
+#endif
     }
 
     return err;

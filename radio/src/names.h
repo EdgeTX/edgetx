@@ -21,7 +21,7 @@
 // Names of model objects, kept out of the objects themselves.
 //
 // Only the user interface (and Lua) reads names: the mixer never does. They
-// live in one section of the model arena (ARENA_NAMES), as entries
+// live in one section of an arena (NAMES_ARENA, model_arena.h), as entries
 //
 //   kind, index, characters, '\0'
 //
@@ -39,6 +39,12 @@ enum NameKind : uint8_t {
   NAME_EXPO,       // input line (ARENA_EXPOS index)
   NAME_MIX,        // mix line (ARENA_MIXES index)
   NAME_OUTPUT,     // output channel (limitData index)
+  NAME_FLIGHT_MODE,
+  NAME_CURVE,
+  NAME_GVAR,
+  NAME_TIMER,
+  NAME_SCRIPT,       // Lua mix script (scriptsData index)
+  NAME_FUNC_SWITCH,  // customisable switch (customSwitches index)
   NAME_KIND_COUNT
 };
 
