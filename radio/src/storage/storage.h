@@ -22,11 +22,16 @@
 #pragma once
 
 #include "edgetx_types.h"
+#include "storage/persistent_ram.h"
 
 #if defined(SIMU)
   #define WRITE_DELAY_10MS 100
-#else
+#elif defined(PERSISTENT_RAM)
+  // Edits not yet written survive a watchdog reset in RAM
   #define WRITE_DELAY_10MS 1500 /* 15s */
+#else
+  // After a watchdog reset the model is read back from the SD card
+  #define WRITE_DELAY_10MS 500 /* 5s */
 #endif
 
 extern uint8_t   storageDirtyMsk;
