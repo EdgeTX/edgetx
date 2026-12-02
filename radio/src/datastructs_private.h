@@ -838,6 +838,7 @@ PACK(struct ModelData {
 
   // Names live in the model arena (names.h)
   CUST_ARRAY(inputNames, struct_inputNameConfig, MAX_INPUTS, input_name_is_active);
+  CUST_ARRAY(mixChannelNames, struct_channelNameConfig, MAX_OUTPUT_CHANNELS, channel_name_is_active);
   potwarnen_t potsWarnEnabled;
   int8_t potsWarnPosition[MAX_POTS];
 

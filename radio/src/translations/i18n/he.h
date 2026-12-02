@@ -568,6 +568,8 @@
 #define TR_MEMORYWARNING               "נפח זיכרון נמוך"
 #define TR_MODEL_MEMORY                TR("Model mem.", "Model memory")
 #define TR_MODEL_MEMORY_FULL           "Model memory full"
+#define TR_MIXCH                       "MX"
+#define TR_MIXCH_NAME                  TR("MX name", "Mixer channel name")
 #define TR_ALARMWARNING                "צליל כבוי"
 #define TR_RSSI_SHUTDOWN_ALARM         TR("RSSI shutdown", "בדיקת חיבור למקלט בכיבוי")
 #define TR_TRAINER_SHUTDOWN_ALARM          TR("התראת טריינר", "בדוק חיבור טריינר")

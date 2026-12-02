@@ -565,6 +565,8 @@
 #define TR_MEMORYWARNING       "Pełna pamięć"
 #define TR_MODEL_MEMORY                TR("Model mem.", "Model memory")
 #define TR_MODEL_MEMORY_FULL           "Model memory full"
+#define TR_MIXCH                       "MX"
+#define TR_MIXCH_NAME                  TR("MX name", "Mixer channel name")
 #define TR_ALARMWARNING        "Wyłącz dźwięk"
 #define TR_RSSI_SHUTDOWN_ALARM         TR("RSSI wyłączanie", "Sprawdzaj RSSI przy wyłączaniu")
 #define TR_TRAINER_SHUTDOWN_ALARM      TR("Trener wyłączanie", "Sprawdzaj trener przy wyłączaniu")

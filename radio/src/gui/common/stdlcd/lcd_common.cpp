@@ -406,6 +406,11 @@ void putsChn(coord_t x, coord_t y, uint8_t idx, LcdFlags att)
   drawStringWithIndex(x, y, STR_CH, idx, att);
 }
 
+void putsMixCh(coord_t x, coord_t y, uint8_t idx, LcdFlags att)
+{
+  drawStringWithIndex(x, y, STR_MIXCH, idx, att);
+}
+
 void putsChnLetter(coord_t x, coord_t y, uint8_t idx, LcdFlags att)
 {
   lcdDrawText(x, y, getAnalogShortLabel(idx), att);

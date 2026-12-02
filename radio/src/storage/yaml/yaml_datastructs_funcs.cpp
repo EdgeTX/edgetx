@@ -3452,6 +3452,35 @@ static const struct YamlNode struct_inputNameConfig[] = {
     YAML_END
 };
 
+// Mix channel names (names.h): "mixChannelNames: <channel>: val:"
+static bool channel_name_is_active(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  return nameIsSet(NAME_CHANNEL, tw->getElmts());
+}
+
+static void r_channel_name(void* user, uint8_t* data, uint32_t bitoffs,
+                           const char* val, uint8_t val_len)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  uint16_t ch = tw->getElmts(1);
+  if (ch < MAX_OUTPUT_CHANNELS) nameSetN(NAME_CHANNEL, ch, val, val_len);
+}
+
+static bool w_channel_name(void* user, uint8_t* data, uint32_t bitoffs,
+                           yaml_writer_func wf, void* opaque)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  const char* name = nameGet(NAME_CHANNEL, tw->getElmts(1));
+  return yaml_output_string(name, strlen(name), wf, opaque);
+}
+
+static const struct YamlNode struct_channelNameConfig[] = {
+    YAML_IDX,
+    YAML_CUSTOM("val", r_channel_name, w_channel_name),
+    YAML_END
+};
+
 static const EADriver yaml_drv_radio_cfn =
     { yaml_get_radio_cfn_ptr, yaml_ensure_radio_cfn_capacity, cfn_is_active };
 

@@ -99,7 +99,7 @@ void menuModelMixOne(event_t event)
   }
 
   MixData * md2 = mixAddress(s_currIdx) ;
-  putsChn(strlen(STR_MIXES)*FW+FW, 0, md2->destCh+1,0);
+  putsMixCh(strlen(STR_MIXES)*FW+FW, 0, md2->destCh+1,0);
 
   uint8_t old_editMode = s_editMode;
   

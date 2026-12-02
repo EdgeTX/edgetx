@@ -29,6 +29,7 @@
 #endif
 
 #include "edgetx.h"
+#include "names.h"
 #include "io/frsky_firmware_update.h"
 #include "hal/adc_driver.h"
 #include "hal/switch_driver.h"
@@ -266,6 +267,14 @@ void per10ms()
 LimitData *limitAddress(uint8_t idx)
 {
   return &g_model.limitData[idx];
+}
+
+const char* channelName(uint8_t ch)
+{
+  if (nameIsSet(NAME_CHANNEL, ch)) return nameGet(NAME_CHANNEL, ch);
+  if (ch < MAX_OUTPUT_CHANNELS && limitAddress(ch)->srcCh == 0)
+    return nameGet(NAME_OUTPUT, ch);
+  return "";
 }
 
 USBJoystickChData *usbJChAddress(uint8_t idx)

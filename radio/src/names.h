@@ -45,6 +45,7 @@ enum NameKind : uint8_t {
   NAME_TIMER,
   NAME_SCRIPT,       // Lua mix script (scriptsData index)
   NAME_FUNC_SWITCH,  // customisable switch (customSwitches index)
+  NAME_CHANNEL,      // mixer channel (MXn, a source), not an output (CHn)
   NAME_KIND_COUNT
 };
 

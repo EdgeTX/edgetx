@@ -753,10 +753,11 @@ char *getSourceString(char (&destRef)[L], const SourceRef& ref, bool defaultOnly
       break;
 
     case SOURCE_TYPE_CHANNEL:
-      if (!defaultOnly && nameIsSet(NAME_OUTPUT, idx)) {
-        strAppend(dest, nameGet(NAME_OUTPUT, idx), LEN_CHANNEL_NAME);
+      // a mixer channel: "CH" is for outputs (receiver channels)
+      if (!defaultOnly && channelName(idx)[0] != '\0') {
+        strAppend(dest, channelName(idx), LEN_CHANNEL_NAME);
       } else {
-        strAppendStringWithIndex(dest, STR_CH, idx + 1);
+        strAppendStringWithIndex(dest, STR_MIXCH, idx + 1);
       }
       break;
 
@@ -914,6 +915,16 @@ template char *getSourceString<16>(char (&dest)[16], const SourceRef& ref, bool 
 char *getSourceString(const SourceRef& ref, bool defaultOnly)
 {
   return getSourceString(_static_str_buffer, ref, defaultOnly);
+}
+
+const char *getOutputString(uint8_t idx)
+{
+  char* dest = _static_str_buffer;
+  if (nameIsSet(NAME_OUTPUT, idx))
+    strAppend(dest, nameGet(NAME_OUTPUT, idx), LEN_CHANNEL_NAME);
+  else
+    strAppendStringWithIndex(dest, STR_CH, idx + 1);
+  return dest;
 }
 
 

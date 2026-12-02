@@ -135,7 +135,10 @@ void drawSwitch(coord_t x, coord_t y, const SwitchRef& ref, LcdFlags att=0, bool
 void drawCurveName(coord_t x, coord_t y, int8_t idx, LcdFlags att=0);
 void drawTimerMode(coord_t x, coord_t y, uint8_t mode, const SwitchRef& swtch, LcdFlags att=0);
 
+// Output (receiver channel) CHn
 void putsChn(coord_t x, coord_t y, uint8_t idx, LcdFlags attr);
+// Mixer channel MXn
+void putsMixCh(coord_t x, coord_t y, uint8_t idx, LcdFlags attr);
 void putsChnLetter(coord_t x, coord_t y, uint8_t idx, LcdFlags attr);
 
 void putsVolts(coord_t x, coord_t y, uint16_t volts, LcdFlags att);

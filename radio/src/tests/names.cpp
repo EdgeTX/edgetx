@@ -18,6 +18,7 @@
 #include "mixes.h"
 #include "expos.h"
 #include "model_init.h"
+#include "strhelpers.h"
 #include "storage/yaml/yaml_tree_walker.h"
 #include "storage/yaml/yaml_parser.h"
 #include "storage/yaml/yaml_datastructs.h"
@@ -439,4 +440,50 @@ TEST_F(NamesTest, CurveClearRemovesName)
   nameSet(NAME_CURVE, 0, "Pitch");
   curveClear(0);
   EXPECT_FALSE(nameIsSet(NAME_CURVE, 0));
+}
+
+// Mixer channels (MXn, what a source reads) and outputs (CHn, receiver
+// channels) have names of their own
+TEST_F(NamesTest, MixerChannelNamesYaml)
+{
+  readModelYaml(
+      "mixChannelNames:\n"
+      "   4:\n"
+      "      val: \"Flaps\"\n"
+      "limitData:\n"
+      "   4:\n"
+      "      name: \"Gear\"\n");
+  EXPECT_STREQ(nameGet(NAME_CHANNEL, 4), "Flaps");
+  EXPECT_STREQ(nameGet(NAME_OUTPUT, 4), "Gear");
+
+  std::string yaml = writeModelYaml();
+  EXPECT_NE(yaml.find("mixChannelNames:"), std::string::npos) << yaml;
+  namesReset();
+  readModelYaml(yaml);
+  EXPECT_STREQ(nameGet(NAME_CHANNEL, 4), "Flaps");
+  EXPECT_STREQ(nameGet(NAME_OUTPUT, 4), "Gear");
+}
+
+// Labels follow the value shown: a source is a mixer channel (MXn), an output
+// is a receiver channel (CHn). Without a name of its own, a mixer channel
+// keeps the name of the output that takes it 1:1, as before the mapping.
+TEST_F(NamesTest, MixerChannelAndOutputLabels)
+{
+  const SourceRef mx3 = SourceRef_(SOURCE_TYPE_CHANNEL, 2);
+  EXPECT_STREQ(getSourceString(mx3), "MX3");
+  EXPECT_STREQ(getOutputString(2), "CH3");
+
+  nameSet(NAME_OUTPUT, 2, "Gear");
+  EXPECT_STREQ(getOutputString(2), "Gear");
+  EXPECT_STREQ(getSourceString(mx3), "Gear");  // 1:1, as before
+
+  limitAddress(2)->srcCh = 5;  // output 3 takes MX5
+  EXPECT_STREQ(getSourceString(mx3), "MX3");
+  EXPECT_STREQ(getOutputString(2), "Gear");
+
+  nameSet(NAME_CHANNEL, 2, "Flap");
+  EXPECT_STREQ(getSourceString(mx3), "Flap");
+  limitAddress(2)->srcCh = 0;
+  EXPECT_STREQ(getSourceString(mx3), "Flap");  // its own name first
+  // (names are 4 characters on some radios: the labels are cut there)
 }
