@@ -46,7 +46,13 @@ ExpoData* expoAllocAt(uint8_t idx) {
   return expoAddress(idx);
 }
 
-uint8_t getExpoCount() { return _nb_expo_lines; }
+// Never past the section: the count is cached and the arena can be emptied
+// (model load, reset) before it is refreshed
+uint8_t getExpoCount()
+{
+  uint16_t lines = g_modelArena.sectionCount(ARENA_EXPOS);
+  return _nb_expo_lines < lines ? _nb_expo_lines : lines;
+}
 
 constexpr SourceTypeMask insertExpoMask =
   SRC_TYPE_BIT(SOURCE_TYPE_STICK) |

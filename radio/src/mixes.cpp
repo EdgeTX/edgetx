@@ -43,7 +43,13 @@ MixData* mixAllocAt(uint8_t idx) {
   return mixAddress(idx);
 }
 
-uint8_t getMixCount() { return _nb_mix_lines; }
+// Never past the section: the count is cached and the arena can be emptied
+// (model load, reset) before it is refreshed
+uint8_t getMixCount()
+{
+  uint16_t lines = g_modelArena.sectionCount(ARENA_MIXES);
+  return _nb_mix_lines < lines ? _nb_mix_lines : lines;
+}
 
 // Slow up/down calculation array
 extern int32_t act [MAX_MIXERS];
