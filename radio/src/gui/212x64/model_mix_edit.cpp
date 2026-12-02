@@ -125,8 +125,9 @@ void menuModelMixOne(event_t event)
     LcdFlags attr = (sub==i ? INVERS | (editMode>0 ? BLINK : 0) : 0);
     switch (i) {
       case MIX_FIELD_NAME:
-        editSingleName(MIXES_2ND_COLUMN, y, STR_MIXNAME, md2->name,
-                       sizeof(md2->name), event, attr, old_editMode);
+        editSingleStoredName(MIXES_2ND_COLUMN, y, STR_MIXNAME, NAME_MIX,
+                             s_currIdx, LEN_EXPOMIX_NAME, event, attr,
+                             old_editMode);
         break;
 
       case MIX_FIELD_SOURCE:

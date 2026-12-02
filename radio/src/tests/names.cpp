@@ -15,6 +15,9 @@
 
 #include "gtests.h"
 #include "names.h"
+#include "mixes.h"
+#include "expos.h"
+#include "model_init.h"
 #include "storage/yaml/yaml_tree_walker.h"
 #include "storage/yaml/yaml_parser.h"
 #include "storage/yaml/yaml_datastructs.h"
@@ -238,4 +241,119 @@ TEST_F(NamesTest, InputNamesYaml)
   EXPECT_STREQ(nameGet(NAME_INPUT, 1), "Ail");
   EXPECT_STREQ(nameGet(NAME_INPUT, 10), "Throttle");
   EXPECT_TRUE(namesConsistent());
+}
+
+// ---- Mix and input lines: names follow the lines ----
+
+TEST_F(NamesTest, MixNamesFollowLines)
+{
+  insertMix(0, 0);
+  insertMix(1, 1);
+  nameSet(NAME_MIX, 0, "Ail");
+  nameSet(NAME_MIX, 1, "Ele");
+
+  insertMix(0, 0);  // new line before both
+  EXPECT_FALSE(nameIsSet(NAME_MIX, 0));
+  EXPECT_STREQ(nameGet(NAME_MIX, 1), "Ail");
+  EXPECT_STREQ(nameGet(NAME_MIX, 2), "Ele");
+
+  copyMix(1, 1, 0);  // copy of "Ail" inserted before it
+  EXPECT_STREQ(nameGet(NAME_MIX, 1), "Ail");
+  EXPECT_STREQ(nameGet(NAME_MIX, 2), "Ail");
+  EXPECT_STREQ(nameGet(NAME_MIX, 3), "Ele");
+
+  deleteMix(0);
+  EXPECT_STREQ(nameGet(NAME_MIX, 0), "Ail");
+  EXPECT_STREQ(nameGet(NAME_MIX, 1), "Ail");
+  EXPECT_STREQ(nameGet(NAME_MIX, 2), "Ele");
+  EXPECT_FALSE(nameIsSet(NAME_MIX, 3));
+
+  clearMixes();
+  EXPECT_FALSE(nameIsSet(NAME_MIX, 0));
+  EXPECT_EQ(storeBytes(), 0);
+}
+
+TEST_F(NamesTest, MixNameMovesWithLine)
+{
+  insertMix(0, 0);
+  insertMix(1, 0);
+  mixAddress(0)->srcRaw = SourceRef_(SOURCE_TYPE_STICK, 0);
+  mixAddress(1)->srcRaw = SourceRef_(SOURCE_TYPE_STICK, 1);
+  nameSet(NAME_MIX, 0, "First");
+
+  EXPECT_EQ(moveMix(0, false), 1);
+  EXPECT_EQ(mixAddress(1)->srcRaw, SourceRef_(SOURCE_TYPE_STICK, 0));
+  EXPECT_STREQ(nameGet(NAME_MIX, 1), "First");
+  EXPECT_FALSE(nameIsSet(NAME_MIX, 0));
+}
+
+TEST_F(NamesTest, InputLineNamesFollowLines)
+{
+  insertExpo(0, 0);
+  nameSet(NAME_EXPO, 0, "Rate");
+  insertExpo(0, 0);
+  EXPECT_STREQ(nameGet(NAME_EXPO, 1), "Rate");
+  deleteExpo(0);
+  EXPECT_STREQ(nameGet(NAME_EXPO, 0), "Rate");
+  clearInputs();
+  EXPECT_FALSE(nameIsSet(NAME_EXPO, 0));
+}
+
+// ---- YAML for lines and outputs ----
+
+TEST_F(NamesTest, LineAndOutputNamesYaml)
+{
+  readModelYaml(
+      "mixData:\n"
+      "   -\n"
+      "      destCh: 0\n"
+      "      srcRaw: I0\n"
+      "      weight: 100\n"
+      "      name: \"Aileron diff\"\n"
+      "   -\n"
+      "      destCh: 1\n"
+      "      srcRaw: I1\n"
+      "      weight: 100\n"
+      "      name: \"Ele\"\n"
+      "limitData:\n"
+      "   3:\n"
+      "      name: \"Gear\"\n");
+  updateMixCount();
+  ASSERT_EQ(getMixCount(), 2);
+  EXPECT_STREQ(nameGet(NAME_MIX, 0), "Aileron diff");  // longer than before
+  EXPECT_STREQ(nameGet(NAME_MIX, 1), "Ele");
+  EXPECT_STREQ(nameGet(NAME_OUTPUT, 3), "Gear");
+
+  // An output with nothing but a name is still written
+  std::string yaml = writeModelYaml();
+  EXPECT_NE(yaml.find("   3:\r\n      min: 0\r\n"), std::string::npos) << yaml;
+  EXPECT_NE(yaml.find("name: \"Gear\""), std::string::npos) << yaml;
+  EXPECT_NE(yaml.find("name: \"Aileron diff\""), std::string::npos) << yaml;
+
+  readModelYaml(yaml);
+  EXPECT_STREQ(nameGet(NAME_MIX, 0), "Aileron diff");
+  EXPECT_STREQ(nameGet(NAME_MIX, 1), "Ele");
+  EXPECT_STREQ(nameGet(NAME_OUTPUT, 3), "Gear");
+  EXPECT_TRUE(namesConsistent());
+}
+
+TEST_F(NamesTest, MixNamesFollowSortingAtLoad)
+{
+  readModelYaml(
+      "mixData:\n"
+      "   -\n"
+      "      destCh: 2\n"
+      "      srcRaw: I0\n"
+      "      weight: 100\n"
+      "      name: \"Two\"\n"
+      "   -\n"
+      "      destCh: 0\n"
+      "      srcRaw: I1\n"
+      "      weight: 100\n"
+      "      name: \"Zero\"\n");
+  postModelLoad(false);
+  ASSERT_EQ(getMixCount(), 2);
+  EXPECT_EQ(mixAddress(0)->destCh, 0);
+  EXPECT_STREQ(nameGet(NAME_MIX, 0), "Zero");
+  EXPECT_STREQ(nameGet(NAME_MIX, 1), "Two");
 }

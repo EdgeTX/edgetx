@@ -3333,6 +3333,51 @@ static const EADriver yaml_drv_gvar_data =
     { yaml_get_gvar_data_ptr, yaml_ensure_gvar_data_capacity, nullptr };
 static const EADriver yaml_drv_fmd_gvar_values =
     { yaml_get_fmd_gvar_values_ptr, yaml_ensure_fmd_gvar_values_capacity, gvar_is_active };
+// Line and object names (names.h), read and written where the name field
+// used to be. The index is the one of the enclosing array element: in an
+// extern array (arena section) the attributes are at the level of the array
+// itself (level 0), in a plain array one level below it (level 1).
+static void readName(NameKind kind, uint16_t max, uint8_t level, void* user,
+                     const char* val, uint8_t val_len)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  uint16_t idx = tw->getElmts(level);
+  if (idx < max) nameSetN(kind, idx, val, val_len);
+}
+
+static bool writeName(NameKind kind, uint8_t level, void* user,
+                      yaml_writer_func wf, void* opaque)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  const char* name = nameGet(kind, tw->getElmts(level));
+  return yaml_output_string(name, strlen(name), wf, opaque);
+}
+
+#define YAML_NAME_FUNCS(fn, kind, max, level)                            \
+  static void r_##fn(void* user, uint8_t*, uint32_t, const char* val,    \
+                     uint8_t val_len)                                    \
+  {                                                                      \
+    readName(kind, max, level, user, val, val_len);                      \
+  }                                                                      \
+  static bool w_##fn(void* user, uint8_t*, uint32_t, yaml_writer_func wf, \
+                     void* opaque)                                       \
+  {                                                                      \
+    return writeName(kind, level, user, wf, opaque);                     \
+  }
+
+YAML_NAME_FUNCS(mixName, NAME_MIX, MAX_MIXERS, 0)
+YAML_NAME_FUNCS(expoName, NAME_EXPO, MAX_EXPOS, 0)
+YAML_NAME_FUNCS(outputName, NAME_OUTPUT, MAX_OUTPUT_CHANNELS, 1)
+
+// An output with only a name is still written
+static bool output_is_active(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  data += bitoffs >> 3UL;
+  return !is_memclear(data, sizeof(LimitData)) ||
+         nameIsSet(NAME_OUTPUT, tw->getElmts());
+}
+
 // Input names (names.h): "inputNames: <input>: val:", as before the names
 // left ModelData
 static bool input_name_is_active(void* user, uint8_t* data, uint32_t bitoffs)

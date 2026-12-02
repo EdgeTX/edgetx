@@ -34,28 +34,6 @@
 #include "textedit.h"
 #include "names.h"
 
-// Edits a copy of the input name and stores it with nameSet(): names live
-// in the model arena (names.h), a pointer to one would go stale.
-class InputNameEdit : public TextEdit
-{
- public:
-  InputNameEdit(Window* parent, uint8_t input,
-                std::function<void(void)> onChange) :
-      TextEdit(parent, rect_t{}, buf, LEN_INPUT_NAME, [=]() {
-        if (!nameSet(NAME_INPUT, input, buf, LEN_INPUT_NAME))
-          new MessageDialog(STR_WARNING, STR_MEMORYWARNING);
-        storageDirty(EE_MODEL);
-        if (onChange) onChange();
-      })
-  {
-    strncpy(buf, nameGet(NAME_INPUT, input), LEN_INPUT_NAME);
-    update();
-  }
-
- protected:
-  char buf[LEN_INPUT_NAME + 1] = {};
-};
-
 #define SET_DIRTY() storageDirty(EE_MODEL)
 
 #if LANDSCAPE
@@ -180,12 +158,13 @@ void InputEditWindow::buildBody(Window* form)
   // Input Name
   auto line = form->newLine(grid);
   new StaticText(line, rect_t{}, STR_INPUTNAME);
-  new InputNameEdit(line, input->chn, [=]() { setTitle(); });
+  new NameEdit(line, rect_t{}, NAME_INPUT, input->chn, LEN_INPUT_NAME,
+               [=]() { setTitle(); });
 
   // Line Name
   line = form->newLine(grid);
   new StaticText(line, rect_t{}, STR_EXPONAME);
-  new ModelTextEdit(line, rect_t{}, input->name, LEN_EXPOMIX_NAME);
+  new NameEdit(line, rect_t{}, NAME_EXPO, index, LEN_EXPOMIX_NAME);
 
   // Source
   line = form->newLine(grid);

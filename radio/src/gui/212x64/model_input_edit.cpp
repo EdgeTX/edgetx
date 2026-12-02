@@ -90,22 +90,15 @@ void menuModelExpoOne(event_t event)
 
     switch (i) {
       case EXPO_FIELD_INPUT_NAME:
-      {
-        // Edit a copy: names live in the model arena (names.h)
-        char name[LEN_INPUT_NAME + 1] = {};
-        strncpy(name, nameGet(NAME_INPUT, ed->chn), LEN_INPUT_NAME);
-        editSingleName(EXPO_ONE_2ND_COLUMN, y, STR_INPUTNAME, name,
-                       LEN_INPUT_NAME, event, attr, old_editMode);
-        if (strncmp(name, nameGet(NAME_INPUT, ed->chn), LEN_INPUT_NAME) != 0 &&
-            !nameSet(NAME_INPUT, ed->chn, name, LEN_INPUT_NAME)) {
-          POPUP_WARNING(STR_MEMORYWARNING);
-        }
+        editSingleStoredName(EXPO_ONE_2ND_COLUMN, y, STR_INPUTNAME, NAME_INPUT,
+                             ed->chn, LEN_INPUT_NAME, event, (attr != 0),
+                             old_editMode);
         break;
-      }
 
       case EXPO_FIELD_LINE_NAME:
-        editSingleName(EXPO_ONE_2ND_COLUMN, y, STR_EXPONAME, ed->name,
-                       LEN_EXPOMIX_NAME, event, attr, old_editMode);
+        editSingleStoredName(EXPO_ONE_2ND_COLUMN, y, STR_EXPONAME, NAME_EXPO,
+                             s_currIdx, LEN_EXPOMIX_NAME, event, attr,
+                             old_editMode);
         break;
 
       case EXPO_FIELD_SOURCE:

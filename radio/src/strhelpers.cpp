@@ -754,8 +754,8 @@ char *getSourceString(char (&destRef)[L], const SourceRef& ref, bool defaultOnly
       break;
 
     case SOURCE_TYPE_CHANNEL:
-      if (!defaultOnly && g_model.limitData[idx].name[0] != '\0') {
-        strAppend(dest, g_model.limitData[idx].name, LEN_CHANNEL_NAME);
+      if (!defaultOnly && nameIsSet(NAME_OUTPUT, idx)) {
+        strAppend(dest, nameGet(NAME_OUTPUT, idx), LEN_CHANNEL_NAME);
       } else {
         strAppendStringWithIndex(dest, STR_CH, idx + 1);
       }

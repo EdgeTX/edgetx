@@ -20,6 +20,7 @@
  */
 
 #include "model_outputs.h"
+#include "names.h"
 
 #include "dialog.h"
 #include "channel_bar.h"
@@ -120,7 +121,7 @@ class OutputLineButton : public ListLineButton
     if (!loaded) return;
 
     const LimitData* output = limitAddress(index);
-    if (g_model.limitData[index].name[0] != '\0') {
+    if (nameIsSet(NAME_OUTPUT, index)) {
 #if !NARROW_LAYOUT
       lv_obj_add_state(source, ETX_STATE_NAME_FONT_SMALL);
 #endif

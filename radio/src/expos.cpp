@@ -80,6 +80,7 @@ void insertExpo(uint8_t idx, uint8_t input)
   expo->chn = input;
   expo->weight.setNumeric(100);
   mixerTaskStart();
+  namesInsert(NAME_EXPO, idx);
 
   _nb_expo_lines += 1;
   storageDirty(EE_MODEL);
@@ -96,6 +97,7 @@ void deleteExpo(uint8_t idx)
     nameClear(NAME_INPUT, input);
   }
   mixerTaskStart();
+  namesRemove(NAME_EXPO, idx);
 
   _nb_expo_lines -= 1;
   storageDirty(EE_MODEL);
@@ -116,6 +118,9 @@ void copyExpo(uint8_t source, uint8_t dest, uint8_t input)
   memcpy(expo, &sourceExpo, sizeof(ExpoData));
   expo->chn = input;
   mixerTaskStart();
+  namesInsert(NAME_EXPO, dest);
+  if (source >= dest) source++;
+  nameSet(NAME_EXPO, dest, nameGet(NAME_EXPO, source));
 
   _nb_expo_lines += 1;
   storageDirty(EE_MODEL);
@@ -166,6 +171,7 @@ uint8_t moveExpo(uint8_t idx, bool up)
   mixerTaskStop();
   memswap(x, y, sizeof(ExpoData));
   mixerTaskStart();
+  namesSwap(NAME_EXPO, idx, tgt_idx);
 
   storageDirty(EE_MODEL);
   return tgt_idx;
