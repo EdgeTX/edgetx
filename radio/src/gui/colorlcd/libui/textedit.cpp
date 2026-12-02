@@ -239,7 +239,7 @@ NameEdit::NameEdit(Window* parent, const rect_t& rect, NameKind kind,
                    std::function<void(void)> updateHandler) :
     TextEdit(parent, rect, buf, length, [=]() {
       if (!nameSet(kind, index, buf, length))
-        new MessageDialog(STR_WARNING, STR_MEMORYWARNING);
+        new MessageDialog(STR_WARNING, STR_MODEL_MEMORY_FULL);
       storageDirty(EE_MODEL);
       if (updateHandler) updateHandler();
     })

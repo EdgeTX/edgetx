@@ -563,6 +563,8 @@
 #define TR_BATTERYWARNING              "バッテリー低値"
 #define TR_INACTIVITYALARM             "無効な状態"
 #define TR_MEMORYWARNING               "メモリ低"
+#define TR_MODEL_MEMORY                TR("Model mem.", "Model memory")
+#define TR_MODEL_MEMORY_FULL           "Model memory full"
 #define TR_ALARMWARNING                "音声OFF"
 #define TR_RSSI_SHUTDOWN_ALARM         TR("RSSI shutdown", "シャットダウン時にRSSIをチェック")
 #define TR_TRAINER_SHUTDOWN_ALARM      TR("Trainer shutdown", "シャットダウン時にトレーナーをチェック")

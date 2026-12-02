@@ -26,6 +26,7 @@
 #include "curveedit.h"
 #include "edgetx.h"
 #include "menu.h"
+#include "dialog.h"
 
 #define SET_DIRTY() storageDirty(EE_MODEL)
 
@@ -161,32 +162,27 @@ void ModelCurvesPage::presetMenu(Window *window, uint8_t index)
 
 void ModelCurvesPage::newCV(Window *window, bool presetCV)
 {
-  Menu *menu = new Menu();
-  menu->setTitle(STR_CURVE);
-  char s[6] = "CVxx";
+  // Curves are referenced by number: take the lowest free one so that
+  // existing references stay valid.
+  uint8_t i = 0;
+  while (i < MAX_CURVES && isCurveUsed(i)) i++;
+  if (i >= MAX_CURVES) return;
 
-  // search for unused slot
-  for (uint8_t i = 0; i < MAX_CURVES; i += 1) {
-    if (!isCurveUsed(i)) {
-      strAppendUnsigned(&s[2], i + 1);
-      menu->addLineBuffered(s, [=]() {
-        focusIndex = i;
-        if (!curveAllocAt(i))
-          return;
-        if (presetCV) {
-          presetMenu(window, i);
-        } else {
-          CurveHeader &curve = *curveHeaderAddress(i);
-          int8_t *points = curveAddress(i);
-          initPoints(curve, points);
-          setCurveUsed(i);
-          storageDirty(EE_MODEL);
-          editCurve(window, i);
-        }
-      });
-    }
+  if (!curveAllocAt(i)) {
+    new MessageDialog(STR_WARNING, STR_MODEL_MEMORY_FULL);
+    return;
   }
-  menu->updateLines();
+  focusIndex = i;
+  if (presetCV) {
+    presetMenu(window, i);
+  } else {
+    CurveHeader &curve = *curveHeaderAddress(i);
+    int8_t *points = curveAddress(i);
+    initPoints(curve, points);
+    setCurveUsed(i);
+    storageDirty(EE_MODEL);
+    editCurve(window, i);
+  }
 }
 
 void ModelCurvesPage::plusPopup(Window *window)

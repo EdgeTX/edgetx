@@ -33,6 +33,7 @@
 #include "hal/usb_driver.h"
 #include "menu.h"
 #include "model_heli.h"
+#include "model_arena.h"
 #include "module_setup.h"
 #include "preflight_checks.h"
 #include "sourcechoice.h"
@@ -451,7 +452,17 @@ const static SetupLineDef setupLines[] = {
                      }, false, STR_BITMAP);
     }
   },
-  // TODO: add model memory usage indicator (needs STR_MODEL_MEMORY in translations)
+  {
+    // Model memory: arena bytes used / available
+    STR_DEF(STR_MODEL_MEMORY),
+    [](Window* parent, coord_t x, coord_t y) {
+      char s[40];
+      snprintf(s, sizeof(s), "%u / %u %s",
+               (unsigned)modelMemoryUsed(),
+               (unsigned)modelMemoryMax(), STR_BYTES);
+      new StaticText(parent, {x, y + PAD_SMALL + 1, 0, 0}, s);
+    }
+  },
   {nullptr, nullptr},
 };
 

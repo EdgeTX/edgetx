@@ -251,6 +251,26 @@ extern Arena g_radioArena;
   #define NAMES_ARENA_MAX_SIZE      4096
 #endif
 
+// Model memory shown to the user: the model arena, plus the names where
+// they have an arena of their own
+inline uint32_t modelMemoryUsed()
+{
+#if ARENA_HEAP_GROWABLE
+  return g_modelArena.usedBytes() + g_namesArena.usedBytes();
+#else
+  return g_modelArena.usedBytes();
+#endif
+}
+
+inline uint32_t modelMemoryMax()
+{
+#if ARENA_HEAP_GROWABLE
+  return g_modelArena.maxCapacity() + g_namesArena.maxCapacity();
+#else
+  return g_modelArena.maxCapacity();
+#endif
+}
+
 void modelArenaInit();
 void radioArenaInit();
 

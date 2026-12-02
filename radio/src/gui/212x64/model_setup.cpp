@@ -26,6 +26,7 @@
 #include "hal/module_port.h"
 
 #include "edgetx.h"
+#include "model_arena.h"
 #include "mixer_scheduler.h"
 #include "switches.h"
 
@@ -58,6 +59,7 @@ uint8_t getSwitchWarningsCount()
 enum MenuModelSetupItems {
   ITEM_MODEL_SETUP_NAME,
   ITEM_MODEL_SETUP_BITMAP,
+  ITEM_MODEL_SETUP_MEMORY,
   ITEM_MODEL_SETUP_TIMER1,
   ITEM_MODEL_SETUP_TIMER1_NAME,
   ITEM_MODEL_SETUP_TIMER1_START,
@@ -515,6 +517,7 @@ void menuModelSetup(event_t event)
 
     0, // ITEM_MODEL_SETUP_NAME
     0, // ITEM_MODEL_SETUP_BITMAP
+    READONLY_ROW, // ITEM_MODEL_SETUP_MEMORY
 
     TIMERS_ROWS,
 
@@ -642,6 +645,13 @@ void menuModelSetup(event_t event)
                        attr, old_editMode);
         memcpy(modelHeaders[g_eeGeneral.currModel].name, g_model.header.name,
                sizeof(g_model.header.name));
+        break;
+
+      case ITEM_MODEL_SETUP_MEMORY:
+        lcdDrawTextAlignedLeft(y, STR_MODEL_MEMORY);
+        lcdDrawNumber(MODEL_SETUP_2ND_COLUMN, y, modelMemoryUsed(), LEFT);
+        lcdDrawChar(lcdNextPos, y, '/');
+        lcdDrawNumber(lcdNextPos, y, modelMemoryMax(), LEFT);
         break;
 
       case ITEM_MODEL_SETUP_BITMAP:

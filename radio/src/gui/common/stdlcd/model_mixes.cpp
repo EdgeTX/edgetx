@@ -32,9 +32,12 @@
 
 bool reachMixesLimit()
 {
-  if (getMixCount() >= MAX_MIXERS ||
-      g_modelArena.freeBytes() < sizeof(MixData)) {
+  if (getMixCount() >= MAX_MIXERS) {
     POPUP_WARNING(STR_NOFREEMIXER);
+    return true;
+  }
+  if (g_modelArena.freeBytes() < sizeof(MixData)) {
+    POPUP_WARNING(STR_MODEL_MEMORY_FULL);
     return true;
   }
   return false;

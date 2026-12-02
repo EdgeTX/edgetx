@@ -96,7 +96,7 @@ class FunctionsPage : public PageGroupItem
   const char* prefix = nullptr;
 
   void rebuild(Window* window);
-  void newSF(Window* window, bool pasteSF);
+  void newSF(Window* window, uint8_t index, bool pasteSF);
   void editSpecialFunction(Window* window, uint8_t index,
                            FunctionLineButton* button);
   void pasteSpecialFunction(Window* window, uint8_t index,
@@ -104,6 +104,10 @@ class FunctionsPage : public PageGroupItem
   void plusPopup(Window* window);
 
   virtual CustomFunctionData* customFunctionData(uint8_t index) const = 0;
+  virtual uint8_t functionCount() const = 0;
+  // Insert a blank function at 'index' (== count appends); false if full
+  virtual bool insertFunction(uint8_t index) const = 0;
+  virtual void deleteFunction(uint8_t index) const = 0;
   virtual FunctionEditPage* editPage(uint8_t index) const = 0;
   virtual FunctionLineButton* functionButton(Window* parent, const rect_t& rect,
                                          uint8_t index) const = 0;
@@ -114,20 +118,12 @@ class FunctionsPage : public PageGroupItem
   virtual CustomFunctionData* allocFunction(uint8_t index) const = 0;
   virtual bool storeFunction(uint8_t index,
                              const CustomFunctionData& src) const = 0;
-  virtual void clearFunction(uint8_t index) const = 0;
-  virtual bool insertFunction(uint8_t index) const = 0;
-  virtual void deleteFunction(uint8_t index) const = 0;
-  virtual void removeEmptyFunctions() const = 0;
 };
 
 #define FUNCTIONS_PAGE_STORAGE                                              \
   CustomFunctionData* allocFunction(uint8_t index) const override;          \
   bool storeFunction(uint8_t index,                                         \
-                     const CustomFunctionData& src) const override;         \
-  void clearFunction(uint8_t index) const override;                         \
-  bool insertFunction(uint8_t index) const override;                        \
-  void deleteFunction(uint8_t index) const override;                        \
-  void removeEmptyFunctions() const override;
+                     const CustomFunctionData& src) const override;
 
 //-----------------------------------------------------------------------------
 
@@ -138,6 +134,9 @@ class SpecialFunctionsPage : public FunctionsPage
 
  protected:
   CustomFunctionData* customFunctionData(uint8_t index) const override;
+  uint8_t functionCount() const override;
+  bool insertFunction(uint8_t index) const override;
+  void deleteFunction(uint8_t index) const override;
   FunctionEditPage* editPage(uint8_t index) const override;
   FunctionLineButton* functionButton(Window* parent, const rect_t& rect,
                                  uint8_t index) const override;
@@ -154,6 +153,9 @@ class GlobalFunctionsPage : public FunctionsPage
 
  protected:
   CustomFunctionData* customFunctionData(uint8_t index) const override;
+  uint8_t functionCount() const override;
+  bool insertFunction(uint8_t index) const override;
+  void deleteFunction(uint8_t index) const override;
   FunctionEditPage* editPage(uint8_t index) const override;
   FunctionLineButton* functionButton(Window* parent, const rect_t& rect,
                                  uint8_t index) const override;

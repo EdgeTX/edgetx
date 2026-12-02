@@ -32,6 +32,7 @@
 #include "switchchoice.h"
 #include "switches.h"
 #include "toggleswitch.h"
+#include "dialog.h"
 
 // Adjusted V2 value based on V1 type
 int getLSV2DispVal(const SourceRef& v1, int v2)
@@ -546,36 +547,35 @@ void ModelLogicalSwitchesPage::rebuild(Window* window)
 
 void ModelLogicalSwitchesPage::newLS(Window* window, bool pasteLS)
 {
-  Menu* menu = new Menu();
-  menu->setTitle(STR_MENU_LOGICAL_SWITCHES);
+  // Logical switches are referenced by number: take the lowest free one
+  // so that existing references stay valid.
+  uint8_t i = 0;
+  while (i < getLswCount() && lswAddress(i)->func != LS_FUNC_NONE) i++;
+  if (i >= MAX_LOGICAL_SWITCHES) return;
 
-  // search for unused switches
-  for (uint8_t i = 0; i < MAX_LOGICAL_SWITCHES; i++) {
-    if (lswAddress(i)->func == LS_FUNC_NONE) {
-      std::string ch_name(
-          getSwitchPositionName(SwitchRef_(SWITCH_TYPE_LOGICAL, (uint16_t)i)));
-      menu->addLineBuffered(ch_name.c_str(), [=]() {
-        if (pasteLS) {
-          if (!lswStore(i, clipboard.data.csw)) return;  // memory full
-          storageDirty(EE_MODEL);
-          focusIndex = i;
-          rebuild(window);
-        } else {
-          if (!lswAllocAt(i)) return;  // memory full
-          Window* lsWindow = new LogicalSwitchEditPage(i);
-          lsWindow->onClosing([=]() {
-            if (lswAddress(i)->func != LS_FUNC_NONE) {
-              focusIndex = i;
-              rebuild(window);
-            } else {
-              lswRemoveEmpty();
-            }
-          });
-        }
-      });
+  if (pasteLS) {
+    if (!lswStore(i, clipboard.data.csw)) {
+      new MessageDialog(STR_WARNING, STR_MODEL_MEMORY_FULL);
+      return;
     }
+    storageDirty(EE_MODEL);
+    focusIndex = i;
+    rebuild(window);
+  } else {
+    if (!lswAllocAt(i)) {
+      new MessageDialog(STR_WARNING, STR_MODEL_MEMORY_FULL);
+      return;
+    }
+    Window* lsWindow = new LogicalSwitchEditPage(i);
+    lsWindow->onClosing([=]() {
+      if (lswAddress(i)->func != LS_FUNC_NONE) {
+        focusIndex = i;
+        rebuild(window);
+      } else {
+        lswRemoveEmpty();
+      }
+    });
   }
-  menu->updateLines();
 }
 
 void ModelLogicalSwitchesPage::plusPopup(Window* window)
