@@ -172,6 +172,9 @@ class ModelData {
     FlightModeData flightModeData[CPN_MAX_FLIGHT_MODES];
     MixData   mixData[CPN_MAX_MIXERS];
     LimitData limitData[CPN_MAX_CHNOUT];
+    // Names of mixer channels (MXn, what a channel source reads), apart from
+    // the output names (limitData[].name, CHn)
+    char      mixChannelNames[CPN_MAX_CHNOUT][LIMITDATA_NAME_LEN + 1];
 
     char      inputNames[CPN_MAX_INPUTS][INPUT_NAME_LEN+1];
     ExpoData  expoData[CPN_MAX_EXPOS];
@@ -431,6 +434,7 @@ class ModelData {
     void updateAssignFunc(CustomFunctionData * cfd);
     void updateCurveRef(CurveReference & crv);
     void updateDestCh(MixData * md);
+    void updateOutputSrcCh(LimitData * ld);
     void updateLimitCurveRef(CurveReference & crv);
     void updateFlightModeFlags(unsigned int & flags);
     void updateTelemetryRef(int & idx);

@@ -40,7 +40,9 @@ class LimitData {
     int   ppmCenter;
     bool  symetrical;
     int   failsafe;
-    char  name[LIMITDATA_NAME_LEN + 1];
+    int   srcCh;  // mixer channel the output takes: 0 = the one with the
+                  // same number, 1..32 = that mixer channel, -1 = none
+    char  name[LIMITDATA_NAME_LEN + 1];  // output name (YAML "outName")
     CurveReference curve;
 
     void clear();

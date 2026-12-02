@@ -67,3 +67,133 @@ TEST(ModelArena, MoreThan64LinesRoundTrip)
   EXPECT_TRUE(m2.mixData[100].isEmpty());
   EXPECT_TRUE(m2.expoData[100].isEmpty());
 }
+
+// Output mapping (srcCh) and the names of outputs (CHn) and mixer
+// channels (MXn)
+
+namespace {
+
+ModelData yamlRoundTrip(const ModelData& in, QByteArray& y)
+{
+  writeModelToYaml(in, y);
+  ModelData out;
+  out.clear();
+  loadModelFromYaml(out, y);
+  return out;
+}
+
+class OutputMapping : public ::testing::Test
+{
+ protected:
+  void SetUp() override
+  {
+    Firmware::setCurrentVariant(Firmware::getFirmwareForFlavour("tx16smk3"));
+  }
+};
+
+}  // namespace
+
+TEST_F(OutputMapping, RoundTrip)
+{
+  ModelData m;
+  m.clear();
+  m.used = true;
+  m.limitData[0].srcCh = 3;
+  m.limitData[1].srcCh = -1;
+  strcpy(m.limitData[2].name, "Gear");
+  strcpy(m.mixChannelNames[2], "Flaps");
+
+  QByteArray y;
+  ModelData m2 = yamlRoundTrip(m, y);
+  EXPECT_EQ(m2.limitData[0].srcCh, 3);
+  EXPECT_EQ(m2.limitData[1].srcCh, -1);
+  EXPECT_EQ(m2.limitData[2].srcCh, 0);
+  EXPECT_STREQ(m2.limitData[2].name, "Gear");
+  EXPECT_STREQ(m2.mixChannelNames[2], "Flaps");
+
+  EXPECT_TRUE(y.contains("outName: Gear")) << y.toStdString();
+  EXPECT_FALSE(y.contains(" name: Gear")) << y.toStdString();
+  EXPECT_TRUE(y.contains("mixChannelNames:")) << y.toStdString();
+}
+
+// As the radio writes it
+TEST_F(OutputMapping, RadioWrittenDecodes)
+{
+  QByteArray y(
+      "limitData: \n"
+      "   2: \n"
+      "      min: 0\n"
+      "      max: 0\n"
+      "      offset: 0\n"
+      "      ppmCenter: 0\n"
+      "      symetrical: 0\n"
+      "      revert: 0\n"
+      "      curve: 0\n"
+      "      srcCh: 5\n"
+      "      outName: \"Gear\"\n"
+      "mixChannelNames: \n"
+      "   0: \n"
+      "      val: \"Ail\"\n");
+  ModelData m;
+  m.clear();
+  loadModelFromYaml(m, y);
+  EXPECT_EQ(m.limitData[2].srcCh, 5);
+  EXPECT_STREQ(m.limitData[2].name, "Gear");
+  EXPECT_STREQ(m.mixChannelNames[0], "Ail");
+  EXPECT_STREQ(m.mixChannelNames[2], "");
+}
+
+// The old "name" is the output name and, once, the mixer channel name (as on
+// the radio); a mixer channel name in the file wins
+TEST_F(OutputMapping, LegacyOutputNameCopiedToMixerChannel)
+{
+  QByteArray y(
+      "limitData:\n"
+      "   2:\n"
+      "      name: \"Gear\"\n"
+      "   3:\n"
+      "      name: \"Flap\"\n"
+      "mixChannelNames:\n"
+      "   3:\n"
+      "      val: \"Flp2\"\n");
+  ModelData m;
+  m.clear();
+  loadModelFromYaml(m, y);
+  EXPECT_STREQ(m.limitData[2].name, "Gear");
+  EXPECT_STREQ(m.mixChannelNames[2], "Gear");
+  EXPECT_STREQ(m.limitData[3].name, "Flap");
+  EXPECT_STREQ(m.mixChannelNames[3], "Flp2");
+
+  // written back as "outName": no second copy after the user clears it
+  m.mixChannelNames[2][0] = '\0';
+  QByteArray y2;
+  ModelData m2 = yamlRoundTrip(m, y2);
+  EXPECT_STREQ(m2.limitData[2].name, "Gear");
+  EXPECT_STREQ(m2.mixChannelNames[2], "");
+}
+
+// Outputs keep the mixer channel they take, and mixer channel names follow
+// their channel, when channels are inserted, deleted or moved
+TEST_F(OutputMapping, FollowsChannelEdits)
+{
+  ModelData m;
+  m.clear();
+  m.limitData[0].srcCh = 5;   // output 1 takes MX5
+  m.limitData[1].srcCh = 3;   // output 2 takes MX3
+  strcpy(m.mixChannelNames[4], "Thr");
+
+  m.limitsInsert(3);           // new CH4 / MX4
+  EXPECT_EQ(m.limitData[0].srcCh, 6);
+  EXPECT_EQ(m.limitData[1].srcCh, 3);
+  EXPECT_STREQ(m.mixChannelNames[5], "Thr");
+  EXPECT_STREQ(m.mixChannelNames[4], "");
+
+  m.limitsMove(5, -1);         // MX6 <-> MX5
+  EXPECT_EQ(m.limitData[0].srcCh, 5);
+  EXPECT_STREQ(m.mixChannelNames[4], "Thr");
+
+  m.limitsDelete(2);           // MX3 goes away
+  EXPECT_EQ(m.limitData[1].srcCh, -1);
+  EXPECT_EQ(m.limitData[0].srcCh, 4);
+  EXPECT_STREQ(m.mixChannelNames[3], "Thr");
+}
