@@ -1479,8 +1479,8 @@ uint8_t MODULE_BIND_ROWS(int moduleIdx)
     else
       return 2;
   } else if (isModuleAFHDS3(moduleIdx)) {
-    // Bind only: no receiver number, no range check
-    return 0;
+    // Receiver number + Bind (no range check)
+    return 1;
   } else if (isModuleXJTD8(moduleIdx) || isModuleSBUS(moduleIdx)) {
     return 1;
   } else if (isModulePPM(moduleIdx) || isModulePXX1(moduleIdx) ||
