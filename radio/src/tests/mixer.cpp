@@ -429,6 +429,22 @@ TEST_F(TrimsTest, CopyTrimsToOffset)
   EXPECT_EQ(g_model.limitData[ELE_CHAN].offset.numericValue(), -195);
 }
 
+// An output takes the trims of the mixer channel it is mapped to
+TEST_F(TrimsTest, CopyTrimsToOffsetMappedOutput)
+{
+  limitAddress(4)->srcCh = ELE_CHAN + 1;  // output 5 takes the elevator
+  setTrimValue(0, MIXSRC_TRIMELE - MIXSRC_FIRST_TRIM, -100);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  copyTrimsToOffset(4);
+  EXPECT_EQ(g_model.limitData[4].offset.numericValue(), -195);
+  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset.numericValue(), 0);
+
+  // a disabled output keeps its subtrim
+  limitAddress(5)->srcCh = -1;
+  copyTrimsToOffset(5);
+  EXPECT_EQ(g_model.limitData[5].offset.numericValue(), 0);
+}
+
 TEST_F(TrimsTest, CopySticksToOffset)
 {
   anaSetFiltered(inputMappingConvertMode(ELE_STICK), -100);
