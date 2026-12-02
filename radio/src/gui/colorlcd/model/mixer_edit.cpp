@@ -43,17 +43,28 @@ class MixerEditStatusBar : public Window
   MixerEditStatusBar(Window *parent, const rect_t &rect, int8_t channel) :
       Window(parent, rect), _channel(channel)
   {
-    channelBar =
-        new ComboChannelBar(this,
-                            {MIX_STATUS_BAR_MARGIN, 0,
-                             rect.w - (MIX_STATUS_BAR_MARGIN * 2), rect.h},
-                            channel, true);
+    // The mixer channel this line writes (MXn), not an output: an output
+    // may take another mixer channel
+    char s[LEN_CHANNEL_NAME + 16];
+    char *p = strAppendStringWithIndex(s, STR_MIXCH, channel + 1);
+    const char *name = channelName(channel);
+    if (name[0]) {
+      p = strAppend(p, " ");
+      strAppend(p, name, LEN_CHANNEL_NAME);
+    }
+    new StaticText(this,
+                   {MIX_STATUS_BAR_MARGIN, 0, LV_SIZE_CONTENT, ChannelBar::VAL_H},
+                   s, COLOR_THEME_PRIMARY2_INDEX, FONT(XS) | LEFT);
+    new MixerChannelBar(this,
+                        {MIX_STATUS_BAR_MARGIN, ChannelBar::BAR_HEIGHT + PAD_TINY,
+                         rect.w - (MIX_STATUS_BAR_MARGIN * 2),
+                         ChannelBar::BAR_HEIGHT},
+                        channel);
   }
 
   static LAYOUT_SIZE_SCALED(MIX_STATUS_BAR_MARGIN, 3, 0)
 
  protected:
-  ComboChannelBar *channelBar;
   int8_t _channel;
 };
 
