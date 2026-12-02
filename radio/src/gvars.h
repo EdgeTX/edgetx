@@ -31,13 +31,21 @@
 #define MAX_GVARS                    9
 #endif
 
-// GVars values stored in flat ARENA_GVAR_VALUES matrix (fm * numGVars + gv)
+// GVar values are a matrix in the model arena: allocated flight modes ×
+// allocated GVars (fm * GVars + gv). One that is not allocated reads as
+// its default: 0 in FM0, "use FM0" in the other flight modes. Writing goes
+// through gvarValueAllocAt() or gvarValueStore() (flightmodes.h).
 #if !defined(YAML_GENERATOR)
 #include "edgetx_types.h"
 #include "model_arena.h"
-inline gvar_t& GVAR_VALUE(uint8_t gv, uint8_t fm) {
-  gvar_t* base = reinterpret_cast<gvar_t*>(g_modelArena.sectionBase(ARENA_GVAR_VALUES));
-  return base[fm * g_modelArena.sectionCount(ARENA_GVAR_DATA) + gv];
+inline gvar_t GVAR_VALUE(uint8_t gv, uint8_t fm) {
+  uint16_t numGVars = g_modelArena.sectionCount(ARENA_GVAR_DATA);
+  if (gv < numGVars && fm < g_modelArena.sectionCount(ARENA_FLIGHT_MODES)) {
+    auto base = reinterpret_cast<const gvar_t*>(
+        g_modelArena.sectionBase(ARENA_GVAR_VALUES));
+    return base[fm * numGVars + gv];
+  }
+  return fm == 0 ? 0 : GVAR_MAX + 1;
 }
 #endif
 

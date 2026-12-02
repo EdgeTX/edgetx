@@ -88,7 +88,12 @@ static void showTrims(uint8_t cnt, uint8_t first, coord_t y, LcdFlags attr, even
 
 void menuModelFlightModeOne(event_t event)
 {
-  FlightModeData * fm = flightModeAddress(s_currIdx);
+  FlightModeData * fm = flightModeAllocAt(s_currIdx);
+  if (!fm) {
+    popMenu();
+    POPUP_WARNING(STR_MODEL_MEMORY_FULL);
+    return;
+  }
   drawFlightMode(13*FW, 0, s_currIdx+1, (getFlightMode()==s_currIdx ? BOLD : 0));
 
   uint8_t old_editMode = s_editMode;
@@ -184,7 +189,13 @@ void menuModelFlightModeOne(event_t event)
           v = checkIncDec(event, v, GVAR_MAX, GVAR_MAX+getFlightModeCount()-1, EE_MODEL);
           if (checkIncDec_Ret) {
             if (v == GVAR_MAX) v = 0;
-            GVAR_VALUE(idx, s_currIdx) = v;
+            gvar_t* p = gvarValueAllocAt(idx, s_currIdx);
+            if (p) {
+              *p = v;
+            } else {
+              s_editMode = 0;
+              POPUP_WARNING(STR_MODEL_MEMORY_FULL);
+            }
           }
         }
         editGVarValue(17*FW, y, event, idx, getGVarFlightMode(s_currIdx, idx), posHorz==2 ? attr : 0);
@@ -202,30 +213,41 @@ void menuModelFlightModeOne(event_t event)
 
 void menuModelFlightModesAll(event_t event)
 {
+  // Flight modes that exist + one line to create a new one
+  uint8_t fmRows = min<uint8_t>(flightModesAllocated() + 1, getFlightModeCount());
+
   SIMPLE_MENU(STR_MENUFLIGHTMODES, menuTabModel, MENU_MODEL_FLIGHT_MODES,
-              HEADER_LINE+getFlightModeCount()+1);
+              HEADER_LINE+fmRows+1);
+
+  // Reclaim flight modes and GVars left at their defaults
+  if (event == EVT_ENTRY_UP) {
+    flightModesGVarsTrimTrailing();
+    fmRows = min<uint8_t>(flightModesAllocated() + 1, getFlightModeCount());
+    if (menuVerticalPosition > HEADER_LINE + fmRows)
+      menuVerticalPosition = HEADER_LINE + fmRows;
+  }
 
   int8_t sub = menuVerticalPosition - HEADER_LINE;
 
   // "Check trims" button
-  if (sub == getFlightModeCount() && event == EVT_KEY_BREAK(KEY_ENTER)) {
+  if (sub == fmRows && event == EVT_KEY_BREAK(KEY_ENTER)) {
     s_editMode = 0;
     trimsCheckTimer = 200;  // 2 seconds
   }
 
   // Flight mode lines
-  if (sub >= 0 && sub < getFlightModeCount() &&
+  if (sub >= 0 && sub < fmRows &&
       (event == EVT_KEY_BREAK(KEY_ENTER) || event == EVT_KEY_FIRST(KEY_RIGHT))) {
     s_currIdx = sub;
     pushMenu(menuModelFlightModeOne);
   }
 
   uint8_t att;
-  for (uint8_t i = 0; i < getFlightModeCount(); i++) {
+  for (uint8_t i = 0; i < fmRows; i++) {
     int8_t y = 1 + (1 + i - menuVerticalOffset) * FH;
     if (y < 1 * FH + 1 || y > (LCD_LINES - 1) * FH + 1) continue;
     att = (i == sub ? INVERS : 0);
-    FlightModeData* p = flightModeAddress(i);
+    const FlightModeData* p = flightModeAddress(i);
     lcdDrawChar(0, y, ' ', att);
     lcdDrawChar(3, y, '0' + i, att | (getFlightMode() == i ? BOLD : 0));
     lcdDrawSizedText(NAME_POS, y, nameGet(NAME_FLIGHT_MODE, i), LEN_FLIGHT_MODE_NAME, 0);
@@ -241,11 +263,12 @@ void menuModelFlightModesAll(event_t event)
     }
   }
 
-  if (menuVerticalOffset != getFlightModeCount()-(LCD_LINES-2)) return;
+  int8_t y = 1 + (1 + fmRows - menuVerticalOffset) * FH;
+  if (y < 1 * FH + 1 || y > (LCD_LINES - 1) * FH + 1) return;
 
-  lcdDrawText(CENTER_OFS, (LCD_LINES-1)*FH+1, STR_CHECKTRIMS);
-  drawFlightMode(OFS_CHECKTRIMS, (LCD_LINES-1)*FH+1, mixerCurrentFlightMode+1);
-  if (sub==getFlightModeCount() && !trimsCheckTimer) {
-    lcdInvertLastLine();
+  lcdDrawText(CENTER_OFS, y, STR_CHECKTRIMS);
+  drawFlightMode(OFS_CHECKTRIMS, y, mixerCurrentFlightMode+1);
+  if (sub==fmRows && !trimsCheckTimer) {
+    lcdInvertLine((y - 1) / FH);
   }
 }

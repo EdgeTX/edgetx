@@ -737,21 +737,21 @@ TEST_F(MixerTest, LimitsFromGVar)
   mixAllocAt(0)->weight.setNumeric(100);
   limitAddress(0)->max.setSource(SourceRef_(SOURCE_TYPE_GVAR, 0));
   limitAddress(0)->min.setSource(SourceRef_(SOURCE_TYPE_GVAR, 1, SOURCE_FLAG_INVERTED));
-  gvarDataAddress(0)->prec = 0;
-  gvarDataAddress(1)->prec = 0;
+  gvarAllocAt(0)->prec = 0;
+  gvarAllocAt(1)->prec = 0;
 
   // gvars without decimals are whole percent
-  GVAR_VALUE(0, 0) = 50;
+  *gvarValueAllocAt(0, 0) = 50;
   evalMixes(1);
   EXPECT_EQ(channelOutputs[0], 512);
 
-  GVAR_VALUE(0, 0) = 25;
+  *gvarValueAllocAt(0, 0) = 25;
   evalMixes(1);
   EXPECT_EQ(channelOutputs[0], 256);
 
   // negated gvar gives the lower limit
   mixAllocAt(0)->srcRaw = SourceRef_(SOURCE_TYPE_MIN, 0);
-  GVAR_VALUE(1, 0) = 40;
+  *gvarValueAllocAt(1, 0) = 40;
   evalMixes(1);
   EXPECT_EQ(channelOutputs[0], -410);
 }
@@ -762,9 +762,9 @@ TEST_F(MixerTest, LimitOffsetFromGVar)
   mixAllocAt(0)->srcRaw = SourceRef_(SOURCE_TYPE_GVAR, 2);
   mixAllocAt(0)->weight.setNumeric(0);
   limitAddress(0)->offset.setSource(SourceRef_(SOURCE_TYPE_GVAR, 0));
-  gvarDataAddress(0)->prec = 0;
+  gvarAllocAt(0)->prec = 0;
 
-  GVAR_VALUE(0, 0) = 10;
+  *gvarValueAllocAt(0, 0) = 10;
   evalMixes(1);
   EXPECT_EQ(channelOutputs[0], 102);
 
@@ -808,14 +808,14 @@ TEST_F(MixerTest, LimitGVarPrecision)
   limitAddress(0)->max.setSource(SourceRef_(SOURCE_TYPE_GVAR, 0));
 
   // one decimal: 250 is 25.0%
-  gvarDataAddress(0)->prec = 1;
-  GVAR_VALUE(0, 0) = 250;
+  gvarAllocAt(0)->prec = 1;
+  *gvarValueAllocAt(0, 0) = 250;
   evalMixes(1);
   EXPECT_EQ(channelOutputs[0], 256);
 
   // no decimal: 25 is 25%
-  gvarDataAddress(0)->prec = 0;
-  GVAR_VALUE(0, 0) = 25;
+  gvarAllocAt(0)->prec = 0;
+  *gvarValueAllocAt(0, 0) = 25;
   evalMixes(1);
   EXPECT_EQ(channelOutputs[0], 256);
 }
@@ -827,16 +827,16 @@ TEST_F(MixerTest, LimitGVarIsClamped)
   mixAllocAt(0)->weight.setNumeric(100);
   limitAddress(0)->max.setSource(SourceRef_(SOURCE_TYPE_GVAR, 0));
   limitAddress(0)->offset.setSource(SourceRef_(SOURCE_TYPE_GVAR, 1));
-  gvarDataAddress(0)->prec = 0;
-  gvarDataAddress(1)->prec = 0;
+  gvarAllocAt(0)->prec = 0;
+  gvarAllocAt(1)->prec = 0;
 
   // way above 150% / 100%
-  GVAR_VALUE(0, 0) = 900;
-  GVAR_VALUE(1, 0) = 900;
+  *gvarValueAllocAt(0, 0) = 900;
+  *gvarValueAllocAt(1, 0) = 900;
   EXPECT_EQ(LIMIT_MAX(limitAddress(0)), LIMIT_EXT_MAX);
   EXPECT_EQ(LIMIT_OFS(limitAddress(0)), LIMIT_STD_MAX);
-  GVAR_VALUE(0, 0) = -900;
-  GVAR_VALUE(1, 0) = -900;
+  *gvarValueAllocAt(0, 0) = -900;
+  *gvarValueAllocAt(1, 0) = -900;
   EXPECT_EQ(LIMIT_MAX(limitAddress(0)), -LIMIT_EXT_MAX);
   EXPECT_EQ(LIMIT_OFS(limitAddress(0)), -LIMIT_STD_MAX);
 }
@@ -844,9 +844,9 @@ TEST_F(MixerTest, LimitGVarIsClamped)
 TEST_F(MixerTest, LimitGVarFollowsFlightMode)
 {
   limitAddress(0)->max.setSource(SourceRef_(SOURCE_TYPE_GVAR, 0));
-  gvarDataAddress(0)->prec = 0;
-  GVAR_VALUE(0, 0) = 30;
-  GVAR_VALUE(0, 1) = 60;
+  gvarAllocAt(0)->prec = 0;
+  *gvarValueAllocAt(0, 0) = 30;
+  *gvarValueAllocAt(0, 1) = 60;
 
   mixerCurrentFlightMode = 0;
   EXPECT_EQ(LIMIT_MAX(limitAddress(0)), 300);
@@ -859,7 +859,7 @@ TEST_F(MixerTest, InvertedHighSourceIsNotTakenForGVar)
 {
   // a negated telemetry/timer/tx voltage source sits above the gvar range
   // and used to be read as an out of range gvar
-  gvarDataAddress(0)->prec = 0;
+  gvarAllocAt(0)->prec = 0;
   SourceRef txVoltage = SourceRef_(SOURCE_TYPE_TX_VOLTAGE, 0, SOURCE_FLAG_INVERTED);
   ValueOrSource vs = {};
   vs.setSource(txVoltage);
@@ -945,7 +945,7 @@ TEST_F(MixerTest, RecursiveAddChannelAfterInactivePhase)
   if (switchGetMaxAllSwitches() < 4) return;
   if (adcGetMaxInputs(ADC_INPUT_MAIN) < 3) return;  // needs 3 default mixes
 
-  flightModeAddress(1)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 1);
+  flightModeAllocAt(1)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 1);
   (*mixAddress(0)).destCh = 0;
   (*mixAddress(0)).mltpx = MLTPX_ADD;
   (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_CHANNEL, 1);
@@ -972,7 +972,7 @@ TEST_F(MixerTest, RecursiveAddChannelAfterInactivePhase)
 
 TEST_F(MixerTest, SlowOnPhase)
 {
-  flightModeAddress(1)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 0);
+  flightModeAllocAt(1)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 0);
   (*mixAddress(0)).destCh = 0;
   (*mixAddress(0)).mltpx = MLTPX_ADD;
   (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
@@ -1016,7 +1016,7 @@ TEST_F(MixerTest, SlowOnSwitchSource)
 
 TEST_F(MixerTest, SlowOnPhasePrec10ms)
 {
-  flightModeAddress(1)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 0);
+  flightModeAllocAt(1)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 0);
   (*mixAddress(0)).destCh = 0;
   (*mixAddress(0)).mltpx = MLTPX_ADD;
   (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
@@ -1310,11 +1310,11 @@ TEST_F(MixerTest, flightModeTransition)
   MODEL_RESET();
   MIXER_RESET();
   setModelDefaults();
-  flightModeAddress(1)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, (uint16_t)(sw * 3 + 2));
-  flightModeAddress(0)->fadeIn = 100;
-  flightModeAddress(0)->fadeOut = 100;
-  flightModeAddress(1)->fadeIn = 100;
-  flightModeAddress(1)->fadeOut = 100;
+  flightModeAllocAt(1)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, (uint16_t)(sw * 3 + 2));
+  flightModeAllocAt(0)->fadeIn = 100;
+  flightModeAllocAt(0)->fadeOut = 100;
+  flightModeAllocAt(1)->fadeIn = 100;
+  flightModeAllocAt(1)->fadeOut = 100;
   (*mixAddress(0)).destCh = 0;
   (*mixAddress(0)).mltpx = MLTPX_REPL;
   (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
@@ -1336,9 +1336,9 @@ TEST_F(MixerTest, flightModeOverflow)
   MODEL_RESET();
   MIXER_RESET();
   setModelDefaults();
-  flightModeAddress(1)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 2);
-  flightModeAddress(0)->fadeIn = 100;
-  flightModeAddress(0)->fadeOut = 100;
+  flightModeAllocAt(1)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 2);
+  flightModeAllocAt(0)->fadeIn = 100;
+  flightModeAllocAt(0)->fadeOut = 100;
   (*mixAddress(0)).destCh = 0;
   (*mixAddress(0)).mltpx = MLTPX_REPL;
   (*mixAddress(0)).srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
@@ -1681,8 +1681,8 @@ TEST_F(MixerTest, FlightModePriority)
   auto sw2Up = SwitchRef_(SWITCH_TYPE_SWITCH, (uint16_t)(sw2 * 3));
 
   // FM1 activated by sw1↑, FM2 by sw2↑
-  flightModeAddress(1)->swtch = sw1Up;
-  flightModeAddress(2)->swtch = sw2Up;
+  flightModeAllocAt(1)->swtch = sw1Up;
+  flightModeAllocAt(2)->swtch = sw2Up;
 
   // Three REPL mix lines, one per FM, using distinguishable weights:
   //   FM0-only: weight=10  FM1-only: weight=20  FM2-only: weight=30

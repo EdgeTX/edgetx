@@ -169,6 +169,11 @@ static void sanitizeMixerLines()
 
 void postModelLoad(bool alarms)
 {
+  // FM0 holds the trims, and the mixer cannot allocate the GVars that
+  // special functions adjust
+  flightModeAllocAt(0);
+  gvarsAllocReferenced();
+
 #if defined(COLORLCD)
   if (!g_model.hasScreenData(0))
     LayoutFactory::loadDefaultLayout();

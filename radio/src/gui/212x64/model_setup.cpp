@@ -784,9 +784,10 @@ void menuModelSetup(event_t event)
           if (event==EVT_KEY_LONG(KEY_ENTER)) {
             killEvents(event);
             START_NO_HIGHLIGHT();
-            for (uint8_t i=0; i<MAX_FLIGHT_MODES; i++) {
-              memclear(flightModeAddress(i), TRIMS_ARRAY_SIZE);
+            for (uint8_t i=0; i<flightModesAllocated(); i++) {
+              memclear(flightModeIfAllocated(i), TRIMS_ARRAY_SIZE);
             }
+            flightModesGVarsTrimTrailing();
             storageDirty(EE_MODEL);
             AUDIO_WARNING1();
           }

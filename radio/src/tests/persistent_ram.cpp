@@ -18,6 +18,7 @@
 #include "tasks/mixer_task.h"
 #include "customfn.h"
 #include "expos.h"
+#include "flightmodes.h"
 #include "mixes.h"
 #include "names.h"
 
@@ -146,6 +147,24 @@ TEST_F(PersistentRamTest, RejectsNumberOutOfRange)
       g_radioArena.sectionBase(RADIO_ARENA_CUSTOM_FN));
   fn[0].number = MAX_SPECIAL_FUNCTIONS;
   EXPECT_FALSE(persistentRamDataConsistent());
+}
+
+TEST_F(PersistentRamTest, FlightModesAndGVarsAsAllocated)
+{
+  // Only FM0: no GVar
+  EXPECT_TRUE(persistentRamDataConsistent());
+  ASSERT_NE(gvarValueAllocAt(2, 3), nullptr);  // 4 FMs x 3 GVars
+  EXPECT_TRUE(persistentRamDataConsistent());
+
+#if defined(GVARS)
+  // Values that do not match FMs x GVars
+  uint16_t counts[MODEL_ARENA_NUM_SECTIONS];
+  for (int i = 0; i < MODEL_ARENA_NUM_SECTIONS; i++)
+    counts[i] = g_modelArena.sectionCount(i);
+  counts[ARENA_GVAR_VALUES]--;
+  g_modelArena.layout(counts);
+  EXPECT_FALSE(persistentRamDataConsistent());
+#endif
 }
 
 TEST_F(PersistentRamTest, RejectsBrokenNames)

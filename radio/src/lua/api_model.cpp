@@ -542,7 +542,11 @@ Clear all flightModes
 */
 static int luaModelDeleteFlightModes(lua_State *L)
 {
-  for (int i = 0; i < getFlightModeCount(); i++) memset(flightModeAddress(i), 0, sizeof(FlightModeData));
+  for (uint8_t i = 0; i < flightModesAllocated(); i++)
+    memset(flightModeIfAllocated(i), 0, sizeof(FlightModeData));
+  namesClearKind(NAME_FLIGHT_MODE);
+  flightModesGVarsTrimTrailing();
+  storageDirty(EE_MODEL);
   return 0;
 }
 
@@ -573,7 +577,7 @@ static int luaModelGetFlightMode(lua_State * L)
 {
   unsigned int idx = luaL_checkinteger(L, 1);
   if (idx < getFlightModeCount()) {
-    FlightModeData * fm = flightModeAddress(idx);
+    const FlightModeData * fm = flightModeAddress(idx);
     lua_newtable(L);
     lua_pushtablestring(L, "name", nameGet(NAME_FLIGHT_MODE, idx));
     lua_pushtableinteger(L, "switch", fm->swtch.toUint32());
@@ -621,8 +625,13 @@ static int luaModelSetFlightMode(lua_State * L)
     lua_pushinteger(L, 2);
     return 1;
   }
-  FlightModeData * fm = flightModeAddress(flightMode);
-  const char* fmName = nullptr;  // set last: it can move the arena
+  FlightModeData * fm = flightModeAllocAt(flightMode);
+  if (!fm) {
+    // model memory full
+    lua_pushinteger(L, 1);
+    return 1;
+  }
+  const char* fmName = nullptr;  // set last
   luaL_checktype(L, -1, LUA_TTABLE);
   auto max_trims = keysGetMaxTrims();
   for (lua_pushnil(L); lua_next(L, -2); lua_pop(L, 1)) {
@@ -666,6 +675,8 @@ static int luaModelSetFlightMode(lua_State * L)
     }
   }
   if (fmName) nameSet(NAME_FLIGHT_MODE, flightMode, fmName, LEN_FLIGHT_MODE_NAME);
+  // a flight mode set back to its defaults is freed
+  flightModesGVarsTrimTrailing();
   storageDirty(EE_MODEL);
   lua_pushinteger(L, 0);
   return 1;
@@ -1658,6 +1669,8 @@ static int luaModelSetCustomFunction(lua_State *L)
       }
     }
     customFnStore(idx, fn);  // ignored when model memory is full
+    // the mixer cannot allocate a GVar this function adjusts
+    gvarsAllocReferenced();
     storageDirty(EE_MODEL);
   }
 
@@ -1821,8 +1834,10 @@ static int luaModelSetGlobalVariable(lua_State *L)
   unsigned int phase = luaL_checkinteger(L, 2);
   int value = luaL_checkinteger(L, 3);
   if (phase < getFlightModeCount() && idx < getGVarCount() && value >= -GVAR_MAX && value <= GVAR_MAX) {
-    SET_GVAR(idx, value, phase);
-    storageDirty(EE_MODEL);
+    if (gvarAllocAt(idx)) {
+      SET_GVAR(idx, value, phase);
+      storageDirty(EE_MODEL);
+    }
   }
   return 0;
 }
@@ -1877,7 +1892,8 @@ Sets details about a Global Variable, but not values
 static int luaModelSetGlobalVariableDetails(lua_State *L)
 {
   unsigned int idx = luaL_checkunsigned(L, 1);
-  if (idx < getGVarCount()) {
+  GVarData* gvar = idx < getGVarCount() ? gvarAllocAt(idx) : nullptr;
+  if (gvar) {
     luaL_checktype(L, -1, LUA_TTABLE);
     for (lua_pushnil(L); lua_next(L, -2); lua_pop(L, 1)) {
       luaL_checktype(L, -2, LUA_TSTRING); // key is string
@@ -1886,21 +1902,22 @@ static int luaModelSetGlobalVariableDetails(lua_State *L)
         nameSet(NAME_GVAR, idx, luaL_checkstring(L, -1), LEN_GVAR_NAME);
       }
       if (!strcmp(key, "min")) {
-        gvarDataAddress(idx)->min = luaL_checkinteger(L, -1) - GVAR_MIN;
+        gvar->min = luaL_checkinteger(L, -1) - GVAR_MIN;
       }
       if (!strcmp(key, "max")) {
-        gvarDataAddress(idx)->max = GVAR_MAX - luaL_checkinteger(L, -1);
+        gvar->max = GVAR_MAX - luaL_checkinteger(L, -1);
       }
       if (!strcmp(key, "unit")) {
-        gvarDataAddress(idx)->unit = luaL_checkinteger(L, -1);
+        gvar->unit = luaL_checkinteger(L, -1);
       }
       if (!strcmp(key, "prec")) {
-        gvarDataAddress(idx)->prec = luaL_checkinteger(L, -1);
+        gvar->prec = luaL_checkinteger(L, -1);
       }
       if (!strcmp(key, "popup")) {
-        gvarDataAddress(idx)->popup = lua_toboolean(L, -1);
+        gvar->popup = lua_toboolean(L, -1);
       }
     }
+    flightModesGVarsTrimTrailing();
     storageDirty(EE_MODEL);
   }
   return 0;

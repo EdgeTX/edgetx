@@ -143,12 +143,15 @@ bool persistentRamDataConsistent()
       m.sectionCount(ARENA_EXPOS) > MAX_EXPOS ||
       m.sectionCount(ARENA_CURVES) > MAX_CURVES ||
       m.sectionCount(ARENA_POINTS) > MAX_CURVE_POINTS ||
-      m.sectionCount(ARENA_FLIGHT_MODES) > MAX_FLIGHT_MODES)
+      m.sectionCount(ARENA_FLIGHT_MODES) > MAX_FLIGHT_MODES ||
+      m.sectionCount(ARENA_FLIGHT_MODES) < 1)  // FM0 always exists
     return false;
 
 #if defined(GVARS)
+  // GVar values: allocated flight modes x allocated GVars (flightmodes.h)
   if (m.sectionCount(ARENA_GVAR_DATA) > MAX_GVARS ||
-      m.sectionCount(ARENA_GVAR_VALUES) > MAX_FLIGHT_MODES * MAX_GVARS)
+      m.sectionCount(ARENA_GVAR_VALUES) !=
+          m.sectionCount(ARENA_FLIGHT_MODES) * m.sectionCount(ARENA_GVAR_DATA))
     return false;
 #endif
 

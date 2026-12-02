@@ -592,10 +592,12 @@ bool editLimitNumSource(coord_t x, coord_t y, ValueOrSource* vos,
 #if defined(GVARS)
 void editGVarValue(coord_t x, coord_t y, event_t event, uint8_t gvar, uint8_t flightMode, LcdFlags flags)
 {
-  gvar_t * v = &GVAR_VALUE(gvar, flightMode);
+  // edit a copy: the value is only allocated when it changes
+  gvar_t v = GVAR_VALUE(gvar, flightMode);
+  const gvar_t old = v;
   int16_t vmin, vmax;
-  if (*v > GVAR_MAX) {
-    uint8_t fm = *v - GVAR_MAX - 1;
+  if (v > GVAR_MAX) {
+    uint8_t fm = v - GVAR_MAX - 1;
     if (fm >= flightMode) fm++;
     drawFlightMode(x, y, fm + 1, flags&(~LEFT));
     vmin = GVAR_MAX + 1;
@@ -604,24 +606,32 @@ void editGVarValue(coord_t x, coord_t y, event_t event, uint8_t gvar, uint8_t fl
   else {
     vmin = GVAR_MIN + gvarDataAddress(gvar)->min;
     vmax = GVAR_MAX - gvarDataAddress(gvar)->max;
-    if (*v < vmin) {
-      *v = vmin;
-      storageDirty(EE_MODEL);
-    } else if (*v > vmax) {
-      *v = vmax;
-      storageDirty(EE_MODEL);
+    if (v < vmin) {
+      v = vmin;
+    } else if (v > vmax) {
+      v = vmax;
     }
-    drawGVarValue(x, y, gvar, *v, flags);
+    drawGVarValue(x, y, gvar, v, flags);
   }
 
   if (flags & INVERS) {
     if (event == EVT_KEY_LONG(KEY_ENTER) && flightMode > 0) {
       killEvents(event);
-      *v = (*v > GVAR_MAX ? 0 : GVAR_MAX+1);
-      storageDirty(EE_MODEL);
+      v = (v > GVAR_MAX ? 0 : GVAR_MAX+1);
     }
     else if (s_editMode > 0) {
-      *v = checkIncDec(event, *v, vmin, vmax, EE_MODEL);
+      v = checkIncDec(event, v, vmin, vmax, EE_MODEL);
+    }
+  }
+
+  if (v != old) {
+    gvar_t* p = gvarValueAllocAt(gvar, flightMode);
+    if (p) {
+      *p = v;
+      storageDirty(EE_MODEL);
+    } else {
+      s_editMode = 0;
+      POPUP_WARNING(STR_MODEL_MEMORY_FULL);
     }
   }
 }

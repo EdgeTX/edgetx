@@ -370,19 +370,6 @@ const char * readModelYaml(const char * filename, uint8_t * buffer, uint32_t siz
 #endif
       g_model.clearUserData();
       auto md = reinterpret_cast<ModelData*>(buffer);
-#if defined(FLIGHT_MODES) && defined(GVARS)
-      // reset GVars to default values
-      // Arena sections must be pre-allocated before YAML load
-      g_modelArena.ensureSectionCapacity(ARENA_FLIGHT_MODES, MAX_FLIGHT_MODES);
-      g_modelArena.ensureSectionCapacity(ARENA_GVAR_DATA, MAX_GVARS);
-      g_modelArena.ensureSectionCapacity(ARENA_GVAR_VALUES,
-                                         MAX_FLIGHT_MODES * MAX_GVARS);
-      for (int p=1; p<getFlightModeCount(); p++) {
-        for (int i=0; i<getGVarCount(); i++) {
-          GVAR_VALUE(i, p) = GVAR_MAX+1;
-        }
-      }
-#endif
       md->rfAlarms.warning = 45;
       md->rfAlarms.critical = 42;
     }

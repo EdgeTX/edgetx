@@ -103,7 +103,7 @@ TEST_F(SpecialFunctionsTest, GapsEvaluateByNumber)
   ASSERT_EQ(customFnEntryCount(), 1);
 
   logicalSwitchesReset();
-  GVAR_VALUE(0, 0) = 10;
+  *gvarValueAllocAt(0, 0) = 10;
   evalLogicalSwitches(true);
   evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
   EXPECT_FALSE(getSwitch(SwitchRef_(SWITCH_TYPE_LOGICAL, 39)));
@@ -138,7 +138,7 @@ TEST_F(SpecialFunctionsTest, GvarsInc)
   (*customFnAddress(0)).all.val = -1;   // inc/dec value
   (*customFnAddress(0)).active = true;
 
-  GVAR_VALUE(0, 0) = 10;  // GV1 = 10;
+  *gvarValueAllocAt(0, 0) = 10;  // GV1 = 10;
   evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
   EXPECT_EQ(GVAR_VALUE(0, 0), 10);
 
