@@ -917,6 +917,13 @@ char *getSourceString(const SourceRef& ref, bool defaultOnly)
   return getSourceString(_static_str_buffer, ref, defaultOnly);
 }
 
+const char *getThrottleSourceString(const SourceRef& ref)
+{
+  if (ref.type == SOURCE_TYPE_CHANNEL && ref.index < MAX_OUTPUT_CHANNELS)
+    return getOutputString(ref.index);
+  return getSourceString(ref);
+}
+
 const char *getOutputString(uint8_t idx)
 {
   char* dest = _static_str_buffer;

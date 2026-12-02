@@ -519,3 +519,15 @@ TEST_F(NamesTest, MixerChannelAndOutputLabels)
   EXPECT_STREQ(getSourceString(mx3), "Flap");
   EXPECT_STREQ(getOutputString(2), "Gear");
 }
+
+// The throttle trace reads an output (after its limits): a channel there is
+// labelled as an output
+TEST_F(NamesTest, ThrottleSourceIsAnOutput)
+{
+  const SourceRef ch3 = SourceRef_(SOURCE_TYPE_CHANNEL, 2);
+  EXPECT_STREQ(getThrottleSourceString(ch3), "CH3");
+  nameSet(NAME_OUTPUT, 2, "Thr");
+  nameSet(NAME_CHANNEL, 2, "Mix");
+  EXPECT_STREQ(getThrottleSourceString(ch3), "Thr");
+  EXPECT_STREQ(getSourceString(ch3), "Mix");
+}
