@@ -39,6 +39,7 @@ void clearInputs()
   g_modelArena.trimSectionTo(ARENA_EXPOS, 0);
   updateExpoCount();
   mixerTaskStart();
+  namesClearKind(NAME_EXPO);
   storageDirty(EE_MODEL);
 }
 
@@ -66,6 +67,7 @@ void clearMixes()
   updateMixCount();
   memset(act, 0, sizeof(act));
   mixerTaskStart();
+  namesClearKind(NAME_MIX);
   storageDirty(EE_MODEL);
 }
 

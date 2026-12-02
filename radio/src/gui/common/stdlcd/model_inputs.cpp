@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "names.h"
 #include "expos.h"
 #include "hal/adc_driver.h"
 #include "input_mapping.h"
@@ -133,8 +134,9 @@ void displayExpoLine(coord_t y, ExpoData * ed, LcdFlags attr)
   else
     displayFlightModes(EXPO_LINE_FM_POS, y, ed->flightModes);
 
-  if (ed->name[0]) {
-    lcdDrawSizedText(EXPO_LINE_NAME_POS, y, ed->name, sizeof(ed->name), attr);
+  const char* name = nameGet(NAME_EXPO, ed - expoAddress(0));
+  if (name[0]) {
+    lcdDrawSizedText(EXPO_LINE_NAME_POS, y, name, LEN_EXPOMIX_NAME, attr);
   }
   
 #if LCD_DEPTH > 1
@@ -165,8 +167,9 @@ void displayExpoLine(coord_t y, ExpoData * ed, LcdFlags attr)
 {
   drawSource(EXPO_LINE_SRC_POS, y, ed->srcRaw, attr);
 
-  if (ed->name[0])
-    lcdDrawSizedText(EXPO_LINE_INFOS_POS, y, ed->name, LEN_EXPOMIX_NAME, attr);
+  const char* name = nameGet(NAME_EXPO, ed - expoAddress(0));
+  if (name[0])
+    lcdDrawSizedText(EXPO_LINE_INFOS_POS, y, name, LEN_EXPOMIX_NAME, attr);
   else if (!ed->flightModes || ((ed->curve.value.numericValue() || !ed->swtch.isNone()) && ((get_tmr10ms() / 200) & 1)))
     displayExpoInfos(y, ed);
   else

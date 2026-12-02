@@ -22,6 +22,7 @@
 #include "edgetx.h"
 #include "os/sleep.h"
 #include "storage/persistent_ram.h"
+#include "names.h"
 #include "timers_driver.h"
 #include "tasks/mixer_task.h"
 #include "mixes.h"
@@ -146,6 +147,7 @@ static bool sortMixerLines()
         memcpy(&tmp, a, sizeof(MixData));
         memcpy(a, b, sizeof(MixData));
         memcpy(b, &tmp, sizeof(MixData));
+        namesSwap(NAME_MIX, i, i + 1);
         ++swaps;
       }
     }

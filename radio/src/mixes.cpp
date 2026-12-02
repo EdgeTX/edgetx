@@ -20,6 +20,7 @@
  */
 
 #include "mixes.h"
+#include "names.h"
 #include "tasks/mixer_task.h"
 #include "hal/adc_driver.h"
 #include "model_arena.h"
@@ -73,6 +74,7 @@ void insertMix(uint8_t idx, uint8_t channel)
   mix->srcRaw = nthAvailableSource(channel, insertMixMask);
   mix->weight.setNumeric(100);
   mixerTaskStart();
+  namesInsert(NAME_MIX, idx);
 
   // Update slow up/down array
   memmove(&act[idx + 1], &act[idx], (getMixCount() - idx) * sizeof(int32_t));
@@ -93,6 +95,7 @@ void deleteMix(uint8_t idx)
 
   g_modelArena.deleteFromSection(ARENA_MIXES, idx, sizeof(MixData));
   mixerTaskStart();
+  namesRemove(NAME_MIX, idx);
 
   _nb_mix_lines -= 1;
   storageDirty(EE_MODEL);
@@ -113,6 +116,9 @@ void copyMix(uint8_t src, uint8_t dst, uint8_t channel)
   memcpy(mix, &sourceMix, sizeof(MixData));
   mix->destCh = channel;
   mixerTaskStart();
+  namesInsert(NAME_MIX, dst);
+  if (src >= dst) src++;
+  nameSet(NAME_MIX, dst, nameGet(NAME_MIX, src));
 
   _nb_mix_lines += 1;
   storageDirty(EE_MODEL);
@@ -171,6 +177,7 @@ uint8_t moveMix(uint8_t idx, bool up)
   mixerTaskStop();
   memswap(x, y, sizeof(MixData));
   mixerTaskStart();
+  namesSwap(NAME_MIX, idx, tgt_idx);
 
   storageDirty(EE_MODEL);
   return tgt_idx;

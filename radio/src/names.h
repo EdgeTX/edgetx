@@ -36,6 +36,9 @@
 
 enum NameKind : uint8_t {
   NAME_INPUT = 0,  // input (expos with the same chn), not a line
+  NAME_EXPO,       // input line (ARENA_EXPOS index)
+  NAME_MIX,        // mix line (ARENA_MIXES index)
+  NAME_OUTPUT,     // output channel (limitData index)
   NAME_KIND_COUNT
 };
 

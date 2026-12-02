@@ -26,6 +26,7 @@
 #include "storage/yaml/yaml_datastructs.h"
 #include "storage/yaml/yaml_bits.h"
 #include "mixes.h"
+#include "names.h"
 #include "gvars.h"
 
 #include <string>
@@ -630,8 +631,8 @@ TEST(Model, mixExpoAllFieldsRoundTrip)
   mix.delayDown = 202;
   mix.speedUp = 203;
   mix.speedDown = 204;
-  strncpy(mix.name, "MixNm", LEN_EXPOMIX_NAME);
   *mixAllocAt(0) = mix;
+  nameSet(NAME_MIX, 0, "MixNm");
 
   ExpoData expo;
   memclear(&expo, sizeof(expo));
@@ -646,11 +647,13 @@ TEST(Model, mixExpoAllFieldsRoundTrip)
   expo.curve.type = CURVE_REF_DIFF;
   expo.curve.value.setNumeric(-100);
   expo.chn = 31;
-  strncpy(expo.name, "ExpNm", LEN_EXPOMIX_NAME);
   *expoAllocAt(0) = expo;
+  nameSet(NAME_EXPO, 0, "ExpNm");
 
   std::string yaml = yamlRoundTrip();
 
   EXPECT_EQ(memcmp(mixAddress(0), &mix, sizeof(MixData)), 0) << yaml;
   EXPECT_EQ(memcmp(expoAddress(0), &expo, sizeof(ExpoData)), 0) << yaml;
+  EXPECT_STREQ(nameGet(NAME_MIX, 0), "MixNm") << yaml;
+  EXPECT_STREQ(nameGet(NAME_EXPO, 0), "ExpNm") << yaml;
 }

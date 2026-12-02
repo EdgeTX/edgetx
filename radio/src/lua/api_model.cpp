@@ -708,7 +708,7 @@ static int luaModelGetInput(lua_State *L)
   if (idx < count) {
     ExpoData * expo = expoAddress(first+idx);
     lua_newtable(L);
-    lua_pushtablenstring(L, "name", expo->name);
+    lua_pushtablestring(L, "name", nameGet(NAME_EXPO, first + idx));
     lua_pushtablestring(L, "inputName", nameGet(NAME_INPUT, chn));
     lua_pushtableinteger(L, "source", expo->srcRaw.toUint32());
     lua_pushtableinteger(L, "scale", expo->scale);
@@ -752,17 +752,18 @@ static int luaModelInsertInput(lua_State *L)
     idx = first + idx;
     insertExpo(idx, chn);
     ExpoData * expo = expoAddress(idx);
+    // Names are set after the fields: setting one can move the arena
+    const char* lineName = nullptr;
+    const char* inputName = nullptr;
     luaL_checktype(L, -1, LUA_TTABLE);
     for (lua_pushnil(L); lua_next(L, -2); lua_pop(L, 1)) {
       luaL_checktype(L, -2, LUA_TSTRING); // key is string
       const char * key = luaL_checkstring(L, -2);
       if (!strcmp(key, "name")) {
-        const char * name = luaL_checkstring(L, -1);
-        strncpy(expo->name, name, sizeof(expo->name));
+        lineName = luaL_checkstring(L, -1);
       }
       else if (!strcmp(key, "inputName")) {
-        const char * name = luaL_checkstring(L, -1);
-        nameSet(NAME_INPUT, chn, name, LEN_INPUT_NAME);
+        inputName = luaL_checkstring(L, -1);
       }
       else if (!strcmp(key, "source")) {
         expo->srcRaw = SourceRef::fromUint32(luaL_checkinteger(L, -1));
@@ -796,6 +797,8 @@ static int luaModelInsertInput(lua_State *L)
       }
     }
     luaCheckCurveRef(expo->curve);
+    if (lineName) nameSet(NAME_EXPO, idx, lineName, LEN_EXPOMIX_NAME);
+    if (inputName) nameSet(NAME_INPUT, chn, inputName, LEN_INPUT_NAME);
   }
 
   return 0;
@@ -941,7 +944,7 @@ static int luaModelGetMix(lua_State *L)
   if (idx < count) {
     MixData * mix = mixAddress(first+idx);
     lua_newtable(L);
-    lua_pushtablenstring(L, "name", mix->name);
+    lua_pushtablestring(L, "name", nameGet(NAME_MIX, first + idx));
     lua_pushtableinteger(L, "source", mix->srcRaw.toUint32());
     lua_pushtableinteger(L, "weight", valueOrSourceToLuaInt(mix->weight));
     lua_pushtableinteger(L, "offset", valueOrSourceToLuaInt(mix->offset));
@@ -990,13 +993,14 @@ static int luaModelInsertMix(lua_State *L)
     idx += first;
     insertMix(idx, chn);
     MixData *mix = mixAddress(idx);
+    // The name is set after the fields: setting it can move the arena
+    const char* mixName = nullptr;
     luaL_checktype(L, -1, LUA_TTABLE);
     for (lua_pushnil(L); lua_next(L, -2); lua_pop(L, 1)) {
       luaL_checktype(L, -2, LUA_TSTRING); // key is string
       const char * key = luaL_checkstring(L, -2);
       if (!strcmp(key, "name")) {
-        const char * name = luaL_checkstring(L, -1);
-        strncpy(mix->name, name, sizeof(mix->name));
+        mixName = luaL_checkstring(L, -1);
       }
       else if (!strcmp(key, "source")) {
         mix->srcRaw = SourceRef::fromUint32(luaL_checkinteger(L, -1));
@@ -1050,6 +1054,7 @@ static int luaModelInsertMix(lua_State *L)
       }
     }
     luaCheckCurveRef(mix->curve);
+    if (mixName) nameSet(NAME_MIX, idx, mixName, LEN_EXPOMIX_NAME);
   }
 
   return 0;
@@ -1687,7 +1692,7 @@ static int luaModelGetOutput(lua_State *L)
   if (idx < MAX_OUTPUT_CHANNELS) {
     LimitData * limit = limitAddress(idx);
     lua_newtable(L);
-    lua_pushtablenstring(L, "name", limit->name);
+    lua_pushtablestring(L, "name", nameGet(NAME_OUTPUT, idx));
     lua_pushtableinteger(L, "min", limitToLuaInt(limit->min, -1000));
     lua_pushtableinteger(L, "max", limitToLuaInt(limit->max, 1000));
     lua_pushtableinteger(L, "offset", limitToLuaInt(limit->offset, 0));
@@ -1723,13 +1728,13 @@ static int luaModelSetOutput(lua_State *L)
   if (idx < MAX_OUTPUT_CHANNELS) {
     LimitData * limit = limitAddress(idx);
     memclear(limit, sizeof(LimitData));
+    nameClear(NAME_OUTPUT, idx);
     luaL_checktype(L, -1, LUA_TTABLE);
     for (lua_pushnil(L); lua_next(L, -2); lua_pop(L, 1)) {
       luaL_checktype(L, -2, LUA_TSTRING); // key is string
       const char * key = luaL_checkstring(L, -2);
       if (!strcmp(key, "name")) {
-        const char * name = luaL_checkstring(L, -1);
-        strncpy(limit->name, name, sizeof(limit->name));
+        nameSet(NAME_OUTPUT, idx, luaL_checkstring(L, -1), LEN_CHANNEL_NAME);
       }
       else if (!strcmp(key, "min")) {
         limit->min = luaIntToLimit(luaL_checkinteger(L, -1), -1000);

@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "names.h"
 
 extern uint8_t g_moduleIdx;
 
@@ -94,7 +95,8 @@ void menuModelFailsafe(event_t event)
     for (; line < 8; line++) {
       const int32_t channelValue = channelOutputs[ch+channelStart];
       int32_t failsafeValue = g_model.failsafeChannels[8*col+line];
-      uint8_t lenLabel = ZLEN(g_model.limitData[ch+channelStart].name);
+      const char* label = nameGet(NAME_OUTPUT, ch+channelStart);
+      uint8_t lenLabel = strnlen(label, LEN_CHANNEL_NAME);
       uint8_t barW = colW - FW * reusableBuffer.modelFailsafe.maxNameLen - FWNUM * 3;  // default bar width
 
       if (g_eeGeneral.ppmunit == PPM_PERCENT_PREC1) {
@@ -106,7 +108,7 @@ void menuModelFailsafe(event_t event)
       if (lenLabel > 0) {
         if (lenLabel > reusableBuffer.modelFailsafe.maxNameLen)
           reusableBuffer.modelFailsafe.maxNameLen = lenLabel;
-        lcdDrawSizedText(x - colW, y, g_model.limitData[ch+channelStart].name, sizeof(g_model.limitData[ch+channelStart].name), SMLSIZE);
+        lcdDrawSizedText(x - colW, y, label, LEN_CHANNEL_NAME, SMLSIZE);
       }
       else {
         putsChn(x - colW, y, ch+1, SMLSIZE);

@@ -95,7 +95,7 @@ PACK(struct MixData {
   uint8_t  delayDown;
   uint8_t  speedUp;
   uint8_t  speedDown;
-  char name[LEN_EXPOMIX_NAME];
+  CUST_ATTR(name, r_mixName, w_mixName);  // names.h
 });
 
 /*
@@ -114,7 +114,7 @@ PACK(struct ExpoData {
   uint16_t scale;
   CUST_ATTR(carryTrim, r_carryTrim, nullptr); //pre 2.9
   int8_t   trimSource;       // was 6 bits, now full byte
-  char name[LEN_EXPOMIX_NAME];
+  CUST_ATTR(name, r_expoName, w_expoName);  // names.h
 });
 
 /*
@@ -130,7 +130,7 @@ PACK(struct LimitData {
   uint16_t revert:1;
   uint16_t spare:2 SKIP;
   int8_t curve;
-  char name[LEN_CHANNEL_NAME];
+  CUST_ATTR(name, r_outputName, w_outputName);  // names.h
 });
 
 /*
@@ -803,7 +803,7 @@ PACK(struct ModelData {
 
   // Dynamic arrays stored in arena (see model_arena.h)
   CUST_EXTERN_ARRAY_NOIDX(mixData, struct_MixData, MAX_MIXERS, yaml_drv_mix);
-  LimitData limitData[MAX_OUTPUT_CHANNELS];
+  LimitData limitData[MAX_OUTPUT_CHANNELS] FUNC(output_is_active);
   CUST_EXTERN_ARRAY_NOIDX(expoData, struct_ExpoData, MAX_EXPOS, yaml_drv_expo);
   CUST_EXTERN_ARRAY(curves, struct_CurveHeader, MAX_CURVES, yaml_drv_curves);
   CUST_EXTERN_ARRAY_NOIDX(points, struct_signed_8, MAX_CURVE_POINTS, yaml_drv_points);

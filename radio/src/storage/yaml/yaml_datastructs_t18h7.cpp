@@ -557,7 +557,7 @@ static const struct YamlNode struct_MixData[] = {
   YAML_UNSIGNED( "delayDown", 8 ),
   YAML_UNSIGNED( "speedUp", 8 ),
   YAML_UNSIGNED( "speedDown", 8 ),
-  YAML_STRING("name", 6),
+  YAML_CUSTOM("name",r_mixName,w_mixName),
   YAML_END
 };
 static const struct YamlNode struct_LimitData[] = {
@@ -570,7 +570,7 @@ static const struct YamlNode struct_LimitData[] = {
   YAML_UNSIGNED( "revert", 1 ),
   YAML_PADDING( 2 ),
   YAML_SIGNED( "curve", 8 ),
-  YAML_STRING("name", 6),
+  YAML_CUSTOM("name",r_outputName,w_outputName),
   YAML_END
 };
 static const struct YamlNode struct_ExpoData[] = {
@@ -585,7 +585,7 @@ static const struct YamlNode struct_ExpoData[] = {
   YAML_UNSIGNED( "scale", 16 ),
   YAML_CUSTOM("carryTrim",r_carryTrim,nullptr),
   YAML_SIGNED( "trimSource", 8 ),
-  YAML_STRING("name", 6),
+  YAML_CUSTOM("name",r_expoName,w_expoName),
   YAML_END
 };
 static const struct YamlNode struct_CurveHeader[] = {
@@ -990,9 +990,9 @@ static const struct YamlNode struct_ModelData[] = {
   YAML_PADDING( 2 ),
   YAML_SIGNED( "customThrottleWarningPosition", 8 ),
   YAML_UNSIGNED( "beepANACenter", 16 ),
-  YAML_EXTERN_ARRAY("mixData", 280, MAX_MIXERS, struct_MixData, yaml_drv_mix),
-  YAML_ARRAY("limitData", 168, 32, struct_LimitData, NULL),
-  YAML_EXTERN_ARRAY("expoData", 264, MAX_EXPOS, struct_ExpoData, yaml_drv_expo),
+  YAML_EXTERN_ARRAY("mixData", 232, MAX_MIXERS, struct_MixData, yaml_drv_mix),
+  YAML_ARRAY("limitData", 120, 32, struct_LimitData, output_is_active),
+  YAML_EXTERN_ARRAY("expoData", 216, MAX_EXPOS, struct_ExpoData, yaml_drv_expo),
   YAML_EXTERN_ARRAY("curves", 32, MAX_CURVES, struct_CurveHeader, yaml_drv_curves),
   YAML_EXTERN_ARRAY("points", 8, MAX_CURVE_POINTS, struct_signed_8, yaml_drv_points),
   YAML_EXTERN_ARRAY("logicalSw", 144, MAX_LOGICAL_SWITCHES, struct_LogicalSwitchData, yaml_drv_logical_sw),
