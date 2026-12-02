@@ -20,6 +20,7 @@
  */
 
 #include "tasks.h"
+#include "storage/persistent_ram.h"
 #include "mixer_task.h"
 #include "mixer_scheduler.h"
 
@@ -106,10 +107,13 @@ bool mixerTaskRunning()
 MixerPause::MixerPause() : _paused(_mixer_initialized && _mixer_running)
 {
   if (_paused) mixerTaskStop();
+  // Data the mixer reads is about to move: not usable after a reset
+  persistentRamBeginChange();
 }
 
 MixerPause::~MixerPause()
 {
+  persistentRamEndChange();
   if (_paused) mixerTaskStart();
 }
 

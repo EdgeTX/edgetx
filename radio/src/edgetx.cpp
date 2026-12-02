@@ -33,6 +33,7 @@
 #include "hal/adc_driver.h"
 #include "hal/switch_driver.h"
 #include "hal/storage.h"
+#include "storage/persistent_ram.h"
 #include "hal/watchdog_driver.h"
 #include "hal/abnormal_reboot.h"
 #include "hal/usb_driver.h"
@@ -89,8 +90,9 @@
 #include "luminosity_sensor.h"
 #endif
 
-RadioData  g_eeGeneral;
-ModelData  g_model;
+// Kept across a watchdog reset (storage/persistent_ram.h)
+RadioData  g_eeGeneral __PERSIST;
+ModelData  g_model __PERSIST;
 
 Clipboard clipboard;
 
@@ -1608,9 +1610,6 @@ void edgeTxInit()
 {
   TRACE("edgeTxInit");
 
-  modelArenaInit();
-  radioArenaInit();
-
 #if defined(COLORLCD)
   // SD_CARD_PRESENT() does not work properly on most
   // B&W targets, so that we need to delay the detection
@@ -1635,15 +1634,10 @@ void edgeTxInit()
   lcdRefreshWait();
 #endif
 
-  // Load radio.yml so radio settings can be used
-#if defined(RTC_BACKUP_RAM)
-  // Skip loading if EM startup and radio has RTC backup data
-  if (!UNEXPECTED_SHUTDOWN())
+  // Load radio.yml so radio settings can be used, unless they were kept in
+  // RAM across a watchdog reset
+  if (!persistentRamRestored())
     storageReadRadioSettings(false);
-#else
-  // No RTC backup - try and load even for EM startup
-  storageReadRadioSettings(false);
-#endif
 
 #if defined(GUI) && !defined(COLORLCD)
 #if LCD_W == 128
@@ -1710,20 +1704,13 @@ void edgeTxInit()
   }
 #endif
 
-  // handling of storage for radios
-#if defined(RTC_BACKUP_RAM) && !defined(SIMU)
-  if (UNEXPECTED_SHUTDOWN()) {
-    // SDCARD not available, try to restore last model from RAM
-    TRACE("rambackupRestore");
-    rambackupRestore();
-    logicalSwitchesInit(true);
-  }
-  else {
+  if (persistentRamRestored()) {
+    // Emergency mode: model and radio settings kept in RAM
+    TRACE("persistent RAM restored");
+    postModelRestore();
+  } else {
     storageReadAll();
   }
-#else
-  storageReadAll();
-#endif
 
 #if defined(GUI) && !defined(COLORLCD) && defined(STARTUP_ANIMATION)
   // Re-apply in case the early radio settings read failed
@@ -1839,6 +1826,9 @@ void simuMain()
 int main()
 #endif
 {
+  // Before anything reads the model or radio settings
+  persistentRamInit();
+
 #if defined(SEMIHOSTING)
   initialise_monitor_handles();
 #endif
@@ -1858,7 +1848,8 @@ int main()
   // we could put a bunch more WDG_RESET()s in. But I don't like that approach
   // during boot up.)
 #if defined(LCD_CONTRAST_DEFAULT)
-  g_eeGeneral.contrast = LCD_CONTRAST_DEFAULT;
+  if (!persistentRamRestored())
+    g_eeGeneral.contrast = LCD_CONTRAST_DEFAULT;
 #endif
 
   boardInit();

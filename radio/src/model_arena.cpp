@@ -56,14 +56,18 @@ const ArenaDesc radioArenaDesc = { RADIO_ARENA_NUM_SECTIONS, radioElemSizes };
 // ---------------------------------------------------------------------------
 
 #if !ARENA_HEAP_GROWABLE
-  static uint8_t g_modelArenaBuf[MODEL_ARENA_MAX_SIZE]
-      __attribute__((aligned(4)));
-  static uint8_t g_radioArenaBuf[RADIO_ARENA_MAX_SIZE]
-      __attribute__((aligned(4)));
-#endif
+// Kept across a watchdog reset (storage/persistent_ram.h)
+static uint8_t g_modelArenaBuf[MODEL_ARENA_MAX_SIZE] __PERSIST
+    __attribute__((aligned(4)));
+static uint8_t g_radioArenaBuf[RADIO_ARENA_MAX_SIZE] __PERSIST
+    __attribute__((aligned(4)));
 
+Arena g_modelArena __PERSIST;
+Arena g_radioArena __PERSIST;
+#else
 Arena g_modelArena;
 Arena g_radioArena;
+#endif
 
 // ---------------------------------------------------------------------------
 // Arena implementation
@@ -81,6 +85,28 @@ void Arena::attach(const ArenaDesc* desc, uint8_t* buf,
   _usedBytes = 0;
   memset(_offsets, 0, sizeof(_offsets));
   memset(_counts, 0, sizeof(_counts));
+}
+
+bool Arena::restore(const ArenaDesc* desc, uint8_t* buf, uint32_t capacity)
+{
+  if (_base != buf || _capacity != capacity || _maxCapacity != capacity ||
+      _heapOwned)
+    return false;
+
+  uint32_t offset = 0;
+  for (uint8_t i = 0; i < ARENA_MAX_SECTIONS; i++) {
+    if (i >= desc->numSections) {
+      if (_offsets[i] || _counts[i]) return false;
+      continue;
+    }
+    if (_offsets[i] != offset) return false;
+    offset += _counts[i] * desc->elemSizes[i];
+  }
+  if (offset != _usedBytes || _usedBytes > _capacity)
+    return false;
+
+  _desc = desc;
+  return true;
 }
 
 void Arena::release()
@@ -365,7 +391,9 @@ static void arenaInit(Arena& arena, const ArenaDesc* desc,
   arena.attach(desc, buf, initialSize, maxSize);
   arena.setHeapOwned(true);
 #else
-  arena.attach(desc, staticBuf, initialSize, maxSize);
+  // Whole buffer up front: restore() checks the capacity after a reset
+  (void)initialSize;
+  arena.attach(desc, staticBuf, maxSize, maxSize);
 #endif
 
   uint16_t emptyCounts[ARENA_MAX_SECTIONS] = {};
@@ -394,3 +422,17 @@ void radioArenaInit()
             RADIO_ARENA_INITIAL_SIZE, RADIO_ARENA_MAX_SIZE);
 #endif
 }
+
+#if !ARENA_HEAP_GROWABLE
+bool modelArenaRestore()
+{
+  return g_modelArena.restore(&modelArenaDesc, g_modelArenaBuf,
+                              MODEL_ARENA_MAX_SIZE);
+}
+
+bool radioArenaRestore()
+{
+  return g_radioArena.restore(&radioArenaDesc, g_radioArenaBuf,
+                              RADIO_ARENA_MAX_SIZE);
+}
+#endif

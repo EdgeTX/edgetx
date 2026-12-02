@@ -21,6 +21,7 @@
 
 #include "edgetx.h"
 #include "os/sleep.h"
+#include "storage/persistent_ram.h"
 #include "timers_driver.h"
 #include "tasks/mixer_task.h"
 #include "mixes.h"
@@ -48,24 +49,17 @@
 uint8_t   storageDirtyMsk;
 tmr10ms_t storageDirtyTime10ms;
 
-#if defined(RTC_BACKUP_RAM)
-uint8_t   rambackupDirtyMsk = EE_GENERAL | EE_MODEL;
-tmr10ms_t rambackupDirtyTime10ms;
-#endif
-
 void storageDirty(uint8_t msk)
 {
   storageDirtyMsk |= msk;
   storageDirtyTime10ms = get_tmr10ms();
-
-#if defined(RTC_BACKUP_RAM)
-  rambackupDirtyMsk = storageDirtyMsk;
-  rambackupDirtyTime10ms = storageDirtyTime10ms;
-#endif
 }
 
 void preModelLoad()
 {
+  // The model in RAM is incomplete until postModelLoad()
+  persistentRamInvalidate();
+
   watchdogSuspend(500/*5s*/);
 
   logsClose();
@@ -326,6 +320,18 @@ if(g_model.rssiSource) {
   maxLuaDuration = 0;
   lastLuaTime = 0;  // avoids counting the load time as one huge interval spike
 #endif
+
+  // Model and radio settings complete: usable after a watchdog reset
+  persistentRamValidate();
+}
+
+void postModelRestore()
+{
+  // State derived from the model, not kept with it
+  updateMixCount();
+  updateExpoCount();
+  loadCurves();
+  logicalSwitchesInit(true);
 }
 
 void storageFlushCurrentModel()

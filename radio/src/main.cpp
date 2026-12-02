@@ -20,6 +20,7 @@
  */
 
 #include "hal/adc_driver.h"
+#include "storage/persistent_ram.h"
 #include "hal/storage.h"
 #include "hal/abnormal_reboot.h"
 #include "hal/usb_driver.h"
@@ -357,14 +358,8 @@ void checkKeysLock()
 
 void checkStorageUpdate()
 {
-#if defined(RTC_BACKUP_RAM) && !defined(SIMU)
-  if (TIME_TO_BACKUP_RAM()) {
-    if (!UNEXPECTED_SHUTDOWN()) {
-      rambackupWrite();
-    }
-    rambackupDirtyMsk = 0;
-  }
-#endif
+  persistentRamSync();
+
   if (TIME_TO_WRITE()) {
     storageCheck(false);
   }
@@ -604,7 +599,6 @@ void perMain()
   MainWindow::instance()->run();
 #endif
 
-#if defined(RTC_BACKUP_RAM)
   if (UNEXPECTED_SHUTDOWN()) {
 #if defined(COLORLCD)
     backlightEnable(BACKLIGHT_LEVEL_MAX);
@@ -615,7 +609,6 @@ void perMain()
 #endif
     return;
   }
-#endif
 
   if (!usbPlugged() || (getSelectedUsbMode() == USB_UNSELECTED_MODE)) {
     if (SD_CARD_PRESENT() && !sdMounted())

@@ -55,11 +55,20 @@ _sidata = LOADADDR(.data);
 
 INCLUDE extra_sections.ld
 
+/* Live data kept across a watchdog reset (storage/persistent_ram.h): never
+   initialised by the startup code, in a region no bootloader uses. */
+.persist (NOLOAD) : AT (ADDR(.persist))
+{
+  _spersist = .;
+  KEEP(*(.persist))
+  _epersist = .;
+} > REGION_PERSIST
+
 /* Seems to be the safest place for all targets (see AN2606) */
-.reboot_buffer (ORIGIN(REGION_DATA) + LENGTH(REGION_DATA) - 4) (NOLOAD) : AT (ADDR(.reboot_buffer))
+.reboot_buffer (ORIGIN(REGION_REBOOT) + LENGTH(REGION_REBOOT) - 4) (NOLOAD) : AT (ADDR(.reboot_buffer))
 {
   KEEP(*(.reboot*))
-} > REGION_DATA
+} > REGION_REBOOT
 
 /* Remove information from the standard libraries */
 /DISCARD/ :
