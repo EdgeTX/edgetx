@@ -70,7 +70,7 @@ void menuServoPwmTool(event_t event)
   }
 
   if (pwmOutputSource != PWM_SOURCE_NONE) {
-    mixsrc_t chan = pwmOutputSource - 1;
+    uint8_t chan = pwmOutputSource - 1;
     pwmOutputEnable(PPM_CH_CENTER(chan) + channelOutputs[chan] / 2);
   } else {
     pwmOutputDisable();
@@ -83,9 +83,9 @@ void menuServoPwmTool(event_t event)
     switch (i) {
       case ITEM_PWM_SOURCE: {
         lcdDrawTextAlignedLeft(y, STR_SOURCE);
-        mixsrc_t src = (pwmOutputSource != PWM_SOURCE_NONE)
-                            ? MIXSRC_FIRST_CH + pwmOutputSource - 1
-                            : MIXSRC_NONE;
+        SourceRef src = {};
+        if (pwmOutputSource != PWM_SOURCE_NONE)
+          src = SourceRef_(SOURCE_TYPE_CHANNEL, pwmOutputSource - 1);
         drawSource(HW_SETTINGS_COLUMN2, y, src, attr);
         if (attr & BLINK)
           CHECK_INCDEC_GENVAR(event, pwmOutputSource, PWM_SOURCE_NONE,
