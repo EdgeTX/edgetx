@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "names.h"
 #include "hal/trainer_driver.h"
 #include "hal/adc_driver.h"
 #include "hal/switch_driver.h"
@@ -355,8 +356,8 @@ void displayTimers()
       TimerState & timerState = timersStates[i];
       TimerData & timerData = g_model.timers[i];
       uint8_t y = TIMERS_Y + i*TIMERS_H;
-      if (ZLEN(timerData.name) > 0) {
-        lcdDrawSizedText(TIMERS_X, y-7, timerData.name, LEN_TIMER_NAME, SMLSIZE);
+      if (nameIsSet(NAME_TIMER, i)) {
+        lcdDrawSizedText(TIMERS_X, y-7, nameGet(NAME_TIMER, i), LEN_TIMER_NAME, SMLSIZE);
       }
       else {
         lcdDrawTextAtIndex(TIMERS_X, y-7, STR_VTMRMODES, timerData.mode, SMLSIZE);
@@ -517,7 +518,7 @@ void menuMainView(event_t event)
 
   // Flight Mode Name
   int mode = mixerCurrentFlightMode;
-  lcdDrawSizedText(PHASE_X, PHASE_Y, flightModeAddress(mode)->name, sizeof(FlightModeData::name));
+  lcdDrawSizedText(PHASE_X, PHASE_Y, nameGet(NAME_FLIGHT_MODE, mode), LEN_FLIGHT_MODE_NAME);
 
   // Model Name
   drawModelName(MODELNAME_X, MODELNAME_Y, g_model.header.name, g_eeGeneral.currModel, BIGSIZE);
@@ -618,7 +619,7 @@ void menuMainView(event_t event)
     lcdDrawFilledRect(BITMAP_X, BITMAP_Y, 64, 32, SOLID, ERASE);
     lcdDrawRect(BITMAP_X, BITMAP_Y, 64, 32);
     drawStringWithIndex(BITMAP_X+FW, BITMAP_Y+FH-1, STR_GV, gvarLastChanged+1);
-    lcdDrawSizedText(BITMAP_X+4*FW+FW/2, BITMAP_Y+FH-1, gvarDataAddress(gvarLastChanged)->name, LEN_GVAR_NAME);
+    lcdDrawSizedText(BITMAP_X+4*FW+FW/2, BITMAP_Y+FH-1, nameGet(NAME_GVAR, gvarLastChanged), LEN_GVAR_NAME);
     lcdDrawText(BITMAP_X+FW, BITMAP_Y+2*FH+3, "[", BOLD);
     drawGVarValue(BITMAP_X+2*FW, BITMAP_Y+2*FH+3, gvarLastChanged, GVAR_VALUE(gvarLastChanged, getGVarFlightMode(mixerCurrentFlightMode, gvarLastChanged)), LEFT|BOLD);
     lcdDrawText(lcdLastRightPos, BITMAP_Y+2*FH+3, "]", BOLD);

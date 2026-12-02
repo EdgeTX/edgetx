@@ -20,6 +20,7 @@
  */
 
 #include "model_gvars.h"
+#include "names.h"
 
 #include "choice.h"
 #include "edgetx.h"
@@ -40,12 +41,12 @@ void getFMExtName(char* dest, int8_t idx)
 {
   getFlightModeString(dest, idx);
 
-  FlightModeData* fmData = flightModeAddress(idx - 1);
-  int userNameLen = zlen(fmData->name, LEN_FLIGHT_MODE_NAME);
+  const char* fmName = nameGet(NAME_FLIGHT_MODE, idx - 1);
+  int userNameLen = strnlen(fmName, LEN_FLIGHT_MODE_NAME);
 
   if (userNameLen > 0) {
     char* s = strAppend(dest + strlen(dest), ":", 1);
-    strAppend(s, fmData->name, LEN_FLIGHT_MODE_NAME);
+    strAppend(s, fmName, LEN_FLIGHT_MODE_NAME);
   }
 }
 
@@ -404,7 +405,7 @@ class GVarEditWindow : public Page
 
     new StaticText(line, rect_t{}, STR_NAME);
     grid.nextCell();
-    new ModelTextEdit(line, rect_t{}, gvar->name, LEN_GVAR_NAME, [=]() { refreshTitle = true; });
+    new NameEdit(line, rect_t{}, NAME_GVAR, index, LEN_GVAR_NAME, [=]() { refreshTitle = true; });
 
     line = window->newLine(grid);
 

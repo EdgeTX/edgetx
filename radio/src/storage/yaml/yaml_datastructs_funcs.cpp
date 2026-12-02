@@ -1502,7 +1502,7 @@ bool cfn_is_active(void* user, uint8_t* data, uint32_t bitoffs)
 static bool curve_is_active(void* user, uint8_t* data, uint32_t bitoffs)
 {
   auto tw = reinterpret_cast<YamlTreeWalker*>(user);
-  return isCurveUsed(tw->getElmts());
+  return isCurveUsed(tw->getElmts()) || nameIsSet(NAME_CURVE, tw->getElmts());
 }
 
 static bool gvar_is_active(void* user, uint8_t* data, uint32_t bitoffs)
@@ -1543,7 +1543,8 @@ static bool fmd_is_active(void* user, uint8_t* data, uint32_t bitoffs)
   auto tw = reinterpret_cast<YamlTreeWalker*>(user);
   uint16_t idx = tw->getElmts();
 
-  bool is_active = !yaml_is_zero(data, bitoffs, sizeof(FlightModeData) << 3UL);
+  bool is_active = !yaml_is_zero(data, bitoffs, sizeof(FlightModeData) << 3UL) ||
+                   nameIsSet(NAME_FLIGHT_MODE, idx);
 
   if (idx == 0) {
     // FM0 gvar values default to 0
@@ -3064,7 +3065,8 @@ static void r_cfs_name(void* user, uint8_t* data, uint32_t bitoffs,
                          const char* val, uint8_t val_len)
 {
   uint16_t idx = getIdx(user);
-  copyToUnTerminated(g_model.customSwitches[idx].name, val);
+  if (idx < NUM_FUNCTIONS_SWITCHES)
+    nameSetN(NAME_FUNC_SWITCH, idx, val, val_len);
 }
 
 static const struct YamlNode struct_cfsNameConfig[] = {
@@ -3329,8 +3331,15 @@ static const EADriver yaml_drv_custom_fn =
     { yaml_get_custom_fn_ptr, yaml_ensure_custom_fn_capacity, cfn_is_active };
 static const EADriver yaml_drv_fmd =
     { yaml_get_fmd_ptr, yaml_ensure_fmd_capacity, fmd_is_active };
+static bool gvar_data_is_active(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  return !yaml_is_zero(data, bitoffs, sizeof(GVarData) << 3UL) ||
+         nameIsSet(NAME_GVAR, tw->getElmts());
+}
+
 static const EADriver yaml_drv_gvar_data =
-    { yaml_get_gvar_data_ptr, yaml_ensure_gvar_data_capacity, nullptr };
+    { yaml_get_gvar_data_ptr, yaml_ensure_gvar_data_capacity, gvar_data_is_active };
 static const EADriver yaml_drv_fmd_gvar_values =
     { yaml_get_fmd_gvar_values_ptr, yaml_ensure_fmd_gvar_values_capacity, gvar_is_active };
 // Line and object names (names.h), read and written where the name field
@@ -3368,6 +3377,35 @@ static bool writeName(NameKind kind, uint8_t level, void* user,
 YAML_NAME_FUNCS(mixName, NAME_MIX, MAX_MIXERS, 0)
 YAML_NAME_FUNCS(expoName, NAME_EXPO, MAX_EXPOS, 0)
 YAML_NAME_FUNCS(outputName, NAME_OUTPUT, MAX_OUTPUT_CHANNELS, 1)
+YAML_NAME_FUNCS(flightModeName, NAME_FLIGHT_MODE, MAX_FLIGHT_MODES, 0)
+YAML_NAME_FUNCS(curveName, NAME_CURVE, MAX_CURVES, 0)
+YAML_NAME_FUNCS(gvarName, NAME_GVAR, MAX_GVARS, 0)
+YAML_NAME_FUNCS(timerName, NAME_TIMER, MAX_TIMERS, 1)
+#if defined(LUA_MODEL_SCRIPTS)
+YAML_NAME_FUNCS(scriptName, NAME_SCRIPT, MAX_SCRIPTS, 1)
+#endif
+#if defined(FUNCTION_SWITCHES)
+YAML_NAME_FUNCS(funcSwitchName, NAME_FUNC_SWITCH, NUM_FUNCTIONS_SWITCHES, 1)
+#endif
+
+// Objects with only a name are still written
+static bool timer_is_active(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  data += bitoffs >> 3UL;
+  return !is_memclear(data, sizeof(TimerData)) ||
+         nameIsSet(NAME_TIMER, tw->getElmts());
+}
+
+#if defined(LUA_MODEL_SCRIPTS)
+static bool script_is_active(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  data += bitoffs >> 3UL;
+  return !is_memclear(data, sizeof(ScriptData)) ||
+         nameIsSet(NAME_SCRIPT, tw->getElmts());
+}
+#endif
 
 // An output with only a name is still written
 static bool output_is_active(void* user, uint8_t* data, uint32_t bitoffs)

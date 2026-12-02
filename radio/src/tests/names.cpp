@@ -35,7 +35,7 @@ class NamesTest : public EdgeTxTest
 
   static uint16_t storeBytes()
   {
-    return g_modelArena.sectionCount(ARENA_NAMES);
+    return NAMES_ARENA.sectionCount(NAMES_SECTION);
   }
 };
 
@@ -141,11 +141,24 @@ TEST_F(NamesTest, FullArenaKeepsOldName)
 {
   EXPECT_TRUE(nameSet(NAME_INPUT, 2, "Ele"));
 
+#if ARENA_HEAP_GROWABLE
+  // Use up all free space with other names
+  uint8_t filler = 0;
+  while (nameSet(NAME_MIX, filler, "0123456789012345678901234567890"))
+    filler++;
+  uint32_t left = NAMES_ARENA.freeBytes();
+  if (left > 3) {
+    std::string rest(left - 3, 'x');
+    ASSERT_TRUE(nameSet(NAME_TIMER, 0, rest.c_str()));
+  }
+  ASSERT_LE(NAMES_ARENA.freeBytes(), (uint32_t)3);
+#else
   // Use up all free space with curve points
   uint16_t points = g_modelArena.sectionCount(ARENA_POINTS);
   ASSERT_TRUE(g_modelArena.ensureSectionCapacity(
       ARENA_POINTS, points + g_modelArena.freeBytes()));
   ASSERT_EQ(g_modelArena.freeBytes(), (uint32_t)0);
+#endif
 
   EXPECT_FALSE(nameSet(NAME_INPUT, 2, "Elevator"));
   EXPECT_STREQ(nameGet(NAME_INPUT, 2), "Ele");
@@ -153,7 +166,12 @@ TEST_F(NamesTest, FullArenaKeepsOldName)
   EXPECT_TRUE(nameSet(NAME_INPUT, 2, "E"));  // shorter: no space needed
   EXPECT_TRUE(nameSet(NAME_INPUT, 2, ""));   // removing never needs space
 
+#if ARENA_HEAP_GROWABLE
+  namesClearKind(NAME_MIX);
+  nameClear(NAME_TIMER, 0);
+#else
   g_modelArena.trimSectionTo(ARENA_POINTS, points);
+#endif
   EXPECT_TRUE(nameSet(NAME_INPUT, 3, "Thr"));
 }
 
@@ -162,7 +180,10 @@ TEST_F(NamesTest, NamesDoNotMoveOtherSections)
   ASSERT_TRUE(g_modelArena.ensureSectionCapacity(ARENA_MIXES, 2));
   uint32_t mixesOffset = g_modelArena.sectionOffset(ARENA_MIXES);
   uint32_t lsOffset = g_modelArena.sectionOffset(ARENA_LOGICAL_SW);
-  nameSet(NAME_INPUT, 1, "Ail");
+  uint8_t* base = g_modelArena.base();
+  for (uint8_t i = 0; i < 40; i++)  // several times the initial size
+    ASSERT_TRUE(nameSet(NAME_MIX, i, "A long name for a mix line"));
+  EXPECT_EQ(g_modelArena.base(), base);  // pointers to objects stay valid
   EXPECT_EQ(g_modelArena.sectionOffset(ARENA_MIXES), mixesOffset);
   EXPECT_EQ(g_modelArena.sectionOffset(ARENA_LOGICAL_SW), lsOffset);
 }
@@ -173,7 +194,7 @@ TEST_F(NamesTest, ConsistencyCheck)
   nameSet(NAME_INPUT, 4, "Thr");
   ASSERT_TRUE(namesConsistent());
 
-  uint8_t* store = g_modelArena.sectionBase(ARENA_NAMES);
+  uint8_t* store = NAMES_ARENA.sectionBase(NAMES_SECTION);
 
   store[1 + 6] = 1;  // second entry: same index as the first
   EXPECT_FALSE(namesConsistent());
@@ -209,6 +230,11 @@ static void readModelYaml(const std::string& yaml)
 {
   memclear(&g_model, sizeof(g_model));
   modelArenaInit();
+  // As the model loader does
+  g_modelArena.ensureSectionCapacity(ARENA_FLIGHT_MODES, MAX_FLIGHT_MODES);
+  g_modelArena.ensureSectionCapacity(ARENA_GVAR_DATA, MAX_GVARS);
+  g_modelArena.ensureSectionCapacity(ARENA_GVAR_VALUES,
+                                     MAX_FLIGHT_MODES * MAX_GVARS);
   YamlTreeWalker tree;
   tree.reset(get_modeldata_nodes(), (uint8_t*)&g_model);
   YamlParser yp;
@@ -356,4 +382,65 @@ TEST_F(NamesTest, MixNamesFollowSortingAtLoad)
   EXPECT_EQ(mixAddress(0)->destCh, 0);
   EXPECT_STREQ(nameGet(NAME_MIX, 0), "Zero");
   EXPECT_STREQ(nameGet(NAME_MIX, 1), "Two");
+}
+
+// Objects whose only setting is their name are kept across save and load
+TEST_F(NamesTest, OtherNamesYaml)
+{
+  readModelYaml(
+      "timers:\n"
+      "   1:\n"
+      "      name: \"Flight time\"\n"
+      "flightModeData:\n"
+      "   2:\n"
+      "      name: \"Thermal\"\n"
+      "gvars:\n"
+      "   1:\n"
+      "      name: \"Rate\"\n"
+      "curves:\n"
+      "   0:\n"
+      "      type: 0\n"
+      "      smooth: 0\n"
+      "      points: 0\n"
+      "      name: \"Expo curve\"\n");
+  EXPECT_STREQ(nameGet(NAME_TIMER, 1), "Flight time");
+  EXPECT_STREQ(nameGet(NAME_FLIGHT_MODE, 2), "Thermal");
+  EXPECT_STREQ(nameGet(NAME_GVAR, 1), "Rate");
+  EXPECT_STREQ(nameGet(NAME_CURVE, 0), "Expo curve");
+
+#if defined(FUNCTION_SWITCHES)
+  nameSet(NAME_FUNC_SWITCH, 1, "Lights");
+#endif
+#if defined(LUA_MODEL_SCRIPTS)
+  nameSet(NAME_SCRIPT, 2, "Tune");
+#endif
+
+  std::string yaml = writeModelYaml();
+  EXPECT_NE(yaml.find("name: \"Flight time\""), std::string::npos) << yaml;
+  EXPECT_NE(yaml.find("name: \"Thermal\""), std::string::npos) << yaml;
+  EXPECT_NE(yaml.find("name: \"Rate\""), std::string::npos) << yaml;
+  EXPECT_NE(yaml.find("name: \"Expo curve\""), std::string::npos) << yaml;
+
+  namesReset();
+  readModelYaml(yaml);
+  EXPECT_STREQ(nameGet(NAME_TIMER, 1), "Flight time");
+  EXPECT_STREQ(nameGet(NAME_FLIGHT_MODE, 2), "Thermal");
+  EXPECT_STREQ(nameGet(NAME_GVAR, 1), "Rate");
+  EXPECT_STREQ(nameGet(NAME_CURVE, 0), "Expo curve");
+#if defined(FUNCTION_SWITCHES)
+  EXPECT_STREQ(nameGet(NAME_FUNC_SWITCH, 1), "Lights");
+#endif
+#if defined(LUA_MODEL_SCRIPTS)
+  EXPECT_STREQ(nameGet(NAME_SCRIPT, 2), "Tune");
+#endif
+  EXPECT_TRUE(namesConsistent());
+}
+
+// Clearing a curve removes its name
+TEST_F(NamesTest, CurveClearRemovesName)
+{
+  curveHeaderAllocAt(0);
+  nameSet(NAME_CURVE, 0, "Pitch");
+  curveClear(0);
+  EXPECT_FALSE(nameIsSet(NAME_CURVE, 0));
 }

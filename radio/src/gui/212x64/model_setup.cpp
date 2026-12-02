@@ -666,9 +666,9 @@ void menuModelSetup(event_t event)
         break;
 
       case ITEM_MODEL_SETUP_TIMER1_NAME:
-        editSingleName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME,
-                       g_model.timers[0].name, LEN_TIMER_NAME, event, attr,
-                       old_editMode, INDENT_WIDTH);
+        editSingleStoredName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME, NAME_TIMER,
+                             0, LEN_TIMER_NAME, event, attr, old_editMode,
+                             INDENT_WIDTH);
         break;
 
       case ITEM_MODEL_SETUP_TIMER1_START:
@@ -698,9 +698,9 @@ void menuModelSetup(event_t event)
         break;
 
       case ITEM_MODEL_SETUP_TIMER2_NAME:
-        editSingleName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME,
-                       g_model.timers[1].name, LEN_TIMER_NAME, event, attr,
-                       old_editMode, INDENT_WIDTH);
+        editSingleStoredName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME, NAME_TIMER,
+                             1, LEN_TIMER_NAME, event, attr, old_editMode,
+                             INDENT_WIDTH);
         break;
 
       case ITEM_MODEL_SETUP_TIMER2_START:
@@ -726,9 +726,9 @@ void menuModelSetup(event_t event)
         break;
 
       case ITEM_MODEL_SETUP_TIMER3_NAME:
-        editSingleName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME,
-                       g_model.timers[2].name, LEN_TIMER_NAME, event, attr,
-                       old_editMode, INDENT_WIDTH);
+        editSingleStoredName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME, NAME_TIMER,
+                             2, LEN_TIMER_NAME, event, attr, old_editMode,
+                             INDENT_WIDTH);
         break;
 
       case ITEM_MODEL_SETUP_TIMER3_START:

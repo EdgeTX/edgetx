@@ -124,7 +124,6 @@ class YamlTreeWalker
     // Rewind to the current node's first attribute
     // (and reset the bit offset)
     void rewind();
-    void rebaseExternData(uint8_t* oldBase, uint32_t oldCapacity);
 
 public:
     YamlTreeWalker();

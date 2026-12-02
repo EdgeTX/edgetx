@@ -22,6 +22,7 @@
 #define LUA_LIB
 
 #include <ctype.h>
+#include "names.h"
 #include <stdio.h>
 #include "edgetx.h"
 #include "stamp.h"
@@ -1642,10 +1643,7 @@ static int luaGetFlightMode(lua_State * L)
     mode = mixerCurrentFlightMode;
   }
   lua_pushinteger(L, mode);
-  char name[sizeof(FlightModeData::name)+1];
-  strncpy(name, flightModeAddress(mode)->name, sizeof(FlightModeData::name));
-  name[sizeof(FlightModeData::name)] = '\0';
-  lua_pushstring(L, name);
+  lua_pushstring(L, nameGet(NAME_FLIGHT_MODE, mode));
   return 2;
 }
 

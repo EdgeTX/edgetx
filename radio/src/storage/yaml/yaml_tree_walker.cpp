@@ -25,7 +25,6 @@
 #include "yaml_node.h"
 #include "yaml_bits.h"
 #include "yaml_tree_walker.h"
-#include "model_arena.h"
 #include "yaml_parser.h"
 
 #define MIN(a,b) (a < b ? a : b)
@@ -567,24 +566,7 @@ void YamlTreeWalker::setAttrValue(const char* buf, uint16_t len)
         }
     }
     else {
-        uint8_t* arenaBase = g_modelArena.base();
-        uint32_t arenaCapacity = g_modelArena.capacity();
         yaml_set_attr(this, getData(), getBitOffset(), attr, buf, len);
-        if (g_modelArena.base() != arenaBase)
-            rebaseExternData(arenaBase, arenaCapacity);
-    }
-}
-
-// A custom attribute may grow the model arena (e.g. a name, names.h), and
-// with a heap arena the buffer can move: the pointers into it must follow.
-// Sections only move within the buffer when an earlier one grows, which a
-// name never does (ARENA_NAMES is the last section).
-void YamlTreeWalker::rebaseExternData(uint8_t* oldBase, uint32_t oldCapacity)
-{
-    for (int i = stack_level; i < NODE_STACK_DEPTH; i++) {
-        uint8_t* p = stack[i].data_override;
-        if (p && p >= oldBase && p < oldBase + oldCapacity)
-            stack[i].data_override = g_modelArena.base() + (p - oldBase);
     }
 }
 

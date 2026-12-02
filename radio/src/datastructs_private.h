@@ -224,7 +224,7 @@ PACK(struct trim_t {
 
 PACK(struct FlightModeData {
   trim_t trim[MAX_TRIMS];
-  char name[LEN_FLIGHT_MODE_NAME];
+  CUST_ATTR(name, r_flightModeName, w_flightModeName);  // names.h
   // swtch of phase[0] is not used
   SwitchRef swtch;
   uint8_t fadeIn;
@@ -242,7 +242,7 @@ PACK(struct CurveHeader {
   uint8_t type:1;
   uint8_t smooth:1;
   int8_t  points:6;   // describes number of points - 5
-  char name[LEN_CURVE_NAME];
+  CUST_ATTR(name, r_curveName, w_curveName);  // names.h
 });
 
 /*
@@ -250,7 +250,7 @@ PACK(struct CurveHeader {
  */
 
 PACK(struct GVarData {
-  char name[LEN_GVAR_NAME];
+  CUST_ATTR(name, r_gvarName, w_gvarName);  // names.h
   uint32_t min:12;
   uint32_t max:12;
   uint32_t popup:1;
@@ -275,7 +275,7 @@ PACK(struct TimerData {
   uint8_t  showElapsed:1;
   uint8_t  extraHaptic:1;
   uint8_t  spare:6 SKIP;
-  char name[LEN_TIMER_NAME];
+  CUST_ATTR(name, r_timerName, w_timerName);  // names.h
 });
 
 /*
@@ -301,7 +301,7 @@ union ScriptDataInput {
 
 PACK(struct ScriptData {
   char            file[LEN_SCRIPT_FILENAME];
-  char            name[LEN_SCRIPT_NAME];
+  CUST_ATTR(name, r_scriptName, w_scriptName);  // names.h
   ScriptDataInput inputs[MAX_SCRIPT_INPUTS];
 });
 #endif
@@ -629,7 +629,7 @@ static_assert(sizeof(potwarnen_t) * 8 >= MAX_POTS,
 
 #if defined(PCBHORUS) || defined(PCBTARANIS) || defined(PCBPL18) || defined(PCBST16) || defined(PCBC14)
   #define SCRIPT_DATA \
-    ScriptData scriptsData[MAX_SCRIPTS];
+    ScriptData scriptsData[MAX_SCRIPTS] FUNC(script_is_active);
 #else
   #define SCRIPT_DATA
 #endif
@@ -658,7 +658,7 @@ enum booleanEnum {
 
 PACK(struct customSwitch {
   CUST_IDX(sw, cfs_idx_read, cfs_idx_write);
-  char name[LEN_SWITCH_NAME];
+  CUST_ATTR(name, r_funcSwitchName, w_funcSwitchName);  // names.h
   uint8_t type:3 ENUM(SwitchConfig);
 #if NUM_FUNCTIONS_GROUPS > 3
   uint8_t group:3;
@@ -773,7 +773,7 @@ PACK(struct ModelData {
   CUST_ATTR(semver,nullptr,w_semver);
   ModelHeader header;
 
-  TimerData timers[MAX_TIMERS];
+  TimerData timers[MAX_TIMERS] FUNC(timer_is_active);
   uint8_t   telemetryProtocol:3;
   uint8_t   thrTrim:1;            // Enable Throttle Trim
   uint8_t   noGlobalFunctions:1;
@@ -927,7 +927,7 @@ PACK(struct ModelData {
 
   SwitchConfig getSwitchType(uint8_t n);
   void setSwitchType(uint8_t n, SwitchConfig v);
-  char* getSwitchCustomName(uint8_t n);
+  const char* getSwitchCustomName(uint8_t n);
   bool switchHasCustomName(uint8_t n);
 
   uint8_t getSwitchStateForWarning(uint8_t n);
@@ -940,7 +940,7 @@ PACK(struct ModelData {
   void setSwitchStart(uint8_t n, fsStartPositionType v);
   SwitchConfig cfsType(uint8_t n);
   void cfsSetType(uint8_t n, SwitchConfig v);
-  char* cfsName(uint8_t n);
+  const char* cfsName(uint8_t n);
   uint8_t cfsGroup(uint8_t n);
   void cfsSetGroup(uint8_t n, uint8_t v);
   fsStartPositionType cfsStart(uint8_t n);

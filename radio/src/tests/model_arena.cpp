@@ -595,7 +595,7 @@ TEST_F(ArenaInsertDeleteTest, YamlRoundTrip)
   uint8_t savedCfnCount = g_modelArena.sectionCount(ARENA_CUSTOM_FN);
   uint16_t savedCurveCount = g_modelArena.sectionCount(ARENA_CURVES);
   uint16_t savedPointCount = g_modelArena.sectionCount(ARENA_POINTS);
-  uint16_t savedNameBytes = g_modelArena.sectionCount(ARENA_NAMES);
+  uint16_t savedNameBytes = NAMES_ARENA.sectionCount(NAMES_SECTION);
   EXPECT_GT(savedMixCount, (uint8_t)0);
   EXPECT_EQ(savedLsCount, 1);  // only L3 is stored
   EXPECT_EQ(savedCfnCount, 1);
@@ -629,7 +629,7 @@ TEST_F(ArenaInsertDeleteTest, YamlRoundTrip)
   EXPECT_EQ(g_modelArena.sectionCount(ARENA_CUSTOM_FN), savedCfnCount);
   EXPECT_EQ(g_modelArena.sectionCount(ARENA_CURVES), savedCurveCount);
   EXPECT_EQ(g_modelArena.sectionCount(ARENA_POINTS), savedPointCount);
-  EXPECT_EQ(g_modelArena.sectionCount(ARENA_NAMES), savedNameBytes);
+  EXPECT_EQ(NAMES_ARENA.sectionCount(NAMES_SECTION), savedNameBytes);
 
   // Verify arena has correct used bytes
   EXPECT_GT(g_modelArena.usedBytes(), (uint32_t)0);

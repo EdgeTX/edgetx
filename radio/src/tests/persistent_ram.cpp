@@ -151,8 +151,8 @@ TEST_F(PersistentRamTest, RejectsNumberOutOfRange)
 TEST_F(PersistentRamTest, RejectsBrokenNames)
 {
   ASSERT_TRUE(nameSet(NAME_INPUT, 0, "Ail"));
-  uint8_t* store = g_modelArena.sectionBase(ARENA_NAMES);
-  store[g_modelArena.sectionCount(ARENA_NAMES) - 1] = 'x';  // no terminator
+  uint8_t* store = NAMES_ARENA.sectionBase(NAMES_SECTION);
+  store[NAMES_ARENA.sectionCount(NAMES_SECTION) - 1] = 'x';  // no terminator
   EXPECT_FALSE(persistentRamDataConsistent());
 }
 

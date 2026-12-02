@@ -20,6 +20,7 @@
  */
 
 #include "model_curves.h"
+#include "names.h"
 
 #include "button.h"
 #include "curveedit.h"
@@ -39,9 +40,9 @@ class CurveButton : public Button
     // Title
     char buf[32];
     char *s = strAppendStringWithIndex(buf, STR_CV, index + 1);
-    if (curveHeaderAddress(index)->name[0]) {
+    if (nameIsSet(NAME_CURVE, index)) {
       s = strAppend(s, ":");
-      strAppend(s, curveHeaderAddress(index)->name, LEN_CURVE_NAME);
+      strAppend(s, nameGet(NAME_CURVE, index), LEN_CURVE_NAME);
     }
     title = new StaticText(this, {0, 0, lv_pct(100), EdgeTxStyles::STD_FONT_HEIGHT}, buf,
                            COLOR_THEME_SECONDARY1_INDEX, CENTERED | FONT(BOLD));

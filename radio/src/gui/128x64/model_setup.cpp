@@ -742,9 +742,9 @@ static void menuModelCFSOne(event_t event)
         break;
 
       case CFS_FIELD_NAME:
-        editSingleName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME, g_model.cfsName(swIndex),
-                       LEN_SWITCH_NAME, event, (attr != 0),
-                       editMode);
+        editSingleStoredName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME,
+                             NAME_FUNC_SWITCH, switchGetCustomSwitchIdx(swIndex),
+                             LEN_SWITCH_NAME, event, (attr != 0), editMode);
         break;
 
       case CFS_FIELD_GROUP:
@@ -1019,9 +1019,10 @@ void menuModelSetup(event_t event)
       case ITEM_MODEL_SETUP_TIMER2_NAME:
       case ITEM_MODEL_SETUP_TIMER3_NAME:
       {
-        TimerData * timer = &g_model.timers[k>=ITEM_MODEL_SETUP_TIMER3 ? 2 : (k>=ITEM_MODEL_SETUP_TIMER2 ? 1 : 0)];
-        editSingleName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME, timer->name,
-                       sizeof(timer->name), event, attr, old_editMode, INDENT_WIDTH);
+        uint8_t timer = k>=ITEM_MODEL_SETUP_TIMER3 ? 2 : (k>=ITEM_MODEL_SETUP_TIMER2 ? 1 : 0);
+        editSingleStoredName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME, NAME_TIMER,
+                             timer, LEN_TIMER_NAME, event, attr, old_editMode,
+                             INDENT_WIDTH);
         break;
       }
 

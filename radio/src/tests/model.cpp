@@ -212,8 +212,7 @@ TEST(Model, readGVarsNestedInFlightModes)
   EXPECT_EQ(GVAR_VALUE(0, 1), 200);
 
   // FM1 name
-  FlightModeData* fmd = flightModeAddress(1);
-  EXPECT_EQ(strncmp(fmd->name, "FM1", 3), 0);
+  EXPECT_STREQ(nameGet(NAME_FLIGHT_MODE, 1), "FM1");
 
   // Unmodified FMs should keep defaults
   EXPECT_EQ(GVAR_VALUE(0, 2), GVAR_MAX + 1);
