@@ -1225,7 +1225,7 @@ void menuModelSetup(event_t event)
               SRC_TYPE_BIT(SOURCE_TYPE_POT) | SRC_TYPE_BIT(SOURCE_TYPE_CHANNEL),
               isSourceAvailable);
 
-        drawSource(MODEL_SETUP_2ND_COLUMN+20, y, g_model.thrTraceSrc, attr);
+        lcdDrawText(MODEL_SETUP_2ND_COLUMN+20, y, getThrottleSourceString(g_model.thrTraceSrc), attr);
         break;
       }
 
