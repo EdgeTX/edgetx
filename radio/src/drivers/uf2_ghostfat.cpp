@@ -207,8 +207,19 @@ static_assert(FLASHSIZE > UF2_MAX_FW_SIZE, "FLASHSIZE is smaller than UF2_MAX_FW
 
 #define UF2_MAX_BLOCKS (UF2_MAX_FW_SIZE / 256)
 
+// Erased flash is tracked by address, in units of UF2_ERASE_BLOCK_SIZE, over
+// the areas a UF2 file may write: the bootloader (when it is apart from the
+// firmware) followed by the firmware.
 #define UF2_ERASE_BLOCK_SIZE (4 * 1024)
-#define UF2_ERASE_BLOCKS (UF2_MAX_FW_SIZE / UF2_ERASE_BLOCK_SIZE)
+#define UF2_BOOTLOADER_AREA  (REBOOT_BLOCK ? BOOTLOADER_SIZE : 0)
+#define UF2_ERASE_BLOCKS                                         \
+  ((UF2_BOOTLOADER_AREA + UF2_MAX_FW_SIZE + UF2_ERASE_BLOCK_SIZE - 1) / \
+   UF2_ERASE_BLOCK_SIZE)
+
+static_assert(BOOTLOADER_ADDRESS % UF2_ERASE_BLOCK_SIZE == 0 &&
+                  FIRMWARE_ADDRESS % UF2_ERASE_BLOCK_SIZE == 0 &&
+                  UF2_BOOTLOADER_AREA % UF2_ERASE_BLOCK_SIZE == 0,
+              "UF2 areas must start on an erase block boundary");
 
 // all directory entries must fit in a single sector
 // because otherwise current code overflows buffer
@@ -241,7 +252,7 @@ static uf2_fat_write_state_t _uf2_write_state;
 static uint32_t _flash_sz;
 
 static uint32_t _written_mask[UF2_MAX_BLOCKS / sizeof(uint32_t)];
-static uint32_t _erased_mask[UF2_ERASE_BLOCKS / sizeof(uint32_t)];
+static uint32_t _erased_mask[(UF2_ERASE_BLOCKS + 31) / 32];
 
 void uf2_fat_reset_state()
 {
@@ -422,6 +433,44 @@ void uf2_fat_read_block(uint32_t block_no, uint8_t *data)
 /* Write UF2
  *------------------------------------------------------------------*/
 
+// Erase block holding 'addr', or -1 if a UF2 file may not write there
+static int32_t erase_block(uint32_t addr)
+{
+#if REBOOT_BLOCK
+  if (addr >= BOOTLOADER_ADDRESS && addr - BOOTLOADER_ADDRESS < BOOTLOADER_SIZE)
+    return (addr - BOOTLOADER_ADDRESS) / UF2_ERASE_BLOCK_SIZE;
+#endif
+  if (addr >= FIRMWARE_ADDRESS && addr - FIRMWARE_ADDRESS < UF2_MAX_FW_SIZE)
+    return (UF2_BOOTLOADER_AREA + addr - FIRMWARE_ADDRESS) /
+           UF2_ERASE_BLOCK_SIZE;
+  return -1;
+}
+
+static bool is_erased(int32_t blk)
+{
+  return _erased_mask[blk >> 5] & (1U << (blk & 0x1F));
+}
+
+// The sector holding 'addr' was erased: mark all its erase blocks that lie
+// in the areas UF2 writes (a sector may extend past them, e.g. a 64 KB
+// bootloader in a 128 KB sector).
+static void mark_sector_erased(const etx_flash_driver_t* drv, uint32_t addr)
+{
+  uint32_t sector = drv->get_sector(addr);
+  auto in_sector = [=](uint32_t a) {
+    return erase_block(a) >= 0 && flashFindDriver(a) == drv &&
+           drv->get_sector(a) == sector;
+  };
+
+  uint32_t a = addr & ~(UF2_ERASE_BLOCK_SIZE - 1);
+  while (in_sector(a - UF2_ERASE_BLOCK_SIZE)) a -= UF2_ERASE_BLOCK_SIZE;
+
+  for (; in_sector(a); a += UF2_ERASE_BLOCK_SIZE) {
+    int32_t blk = erase_block(a);
+    _erased_mask[blk >> 5] |= 1U << (blk & 0x1F);
+  }
+}
+
 /** Write an block
  *
  * @return number of bytes processed, only the following values
@@ -444,48 +493,26 @@ int uf2_fat_write_block(uint32_t block_no, uint8_t *data)
         return -1;
     }
 
+    // A block is 256-byte aligned and at most 256 bytes long, so it lies
+    // within one erase block, and within an area if it starts in one.
+    uint32_t addr = bl->targetAddr;
+    int32_t blk = erase_block(addr);
     if ((bl->flags & UF2_FLAG_NOFLASH) || bl->payloadSize > 256 ||
-        (bl->targetAddr & 0xff) || bl->targetAddr < BOOTLOADER_ADDRESS ||
-        bl->targetAddr + bl->payloadSize >
-            (FIRMWARE_ADDRESS + UF2_MAX_FW_SIZE)) {
+        (addr & 0xff) || blk < 0) {
         // block doesn't seem valid; we still want to count these blocks
         // to reset properly
     } else {
-        uint32_t wr_block = bl->blockNo;
-        if (REBOOT_BLOCK && (wr_block >= BOOTLOADER_SIZE / 256)) wr_block--;
-
-        uint32_t erase_sector = wr_block / (UF2_ERASE_BLOCK_SIZE / 256);
-        uint32_t mask = 1 << (erase_sector & 0x1F);
-        uint32_t pos = erase_sector >> 5;
-
-        uint32_t addr = bl->targetAddr;
-        if (wr_st && !(_erased_mask[pos] & mask)) {
-            TRACE_DEBUG("[UF2] erase 0x%08x\n", bl->targetAddr);
-
-            auto drv = flashFindDriver(addr);
-            if (drv) {
-                if (drv->erase_sector(addr) < 0) return -1;
-
-                // mark additional erased sectors
-                uint32_t sector = drv->get_sector(addr);
-                uint32_t sect_len = drv->get_sector_size(sector);
-                uint32_t media_len = flashGetSize(addr);
-                if (media_len < sect_len) sect_len = media_len;
-                uint32_t erased_sectors = sect_len / UF2_ERASE_BLOCK_SIZE;
-
-                while (erased_sectors-- != 0) {
-                    pos = erase_sector >> 5;
-                    mask = 1 << (erase_sector & 0x1F);
-                    _erased_mask[pos] |= mask;
-                    erase_sector++;
-                }
-            }
-        }
-
-        TRACE_DEBUG("[UF2] write 0x%08x\n", bl->targetAddr);
-
+        // The block number is not used: what is erased depends only on the
+        // address, so blocks may come in any order, with gaps.
         auto drv = flashFindDriver(addr);
         if (drv) {
+          if (!is_erased(blk)) {
+            TRACE_DEBUG("[UF2] erase 0x%08x\n", addr);
+            if (drv->erase_sector(addr) < 0) return -1;
+            mark_sector_erased(drv, addr);
+          }
+
+          TRACE_DEBUG("[UF2] write 0x%08x\n", addr);
           uint32_t len = bl->payloadSize;
           uint8_t* data = (uint8_t*)bl->data;
           if (drv->program(addr, data, len) < 0) return -1;
