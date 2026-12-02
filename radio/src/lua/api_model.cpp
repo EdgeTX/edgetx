@@ -22,6 +22,7 @@
 #define LUA_LIB
 
 #include <ctype.h>
+#include "names.h"
 #include <stdio.h>
 #include "edgetx.h"
 #include "lua_api.h"
@@ -708,8 +709,7 @@ static int luaModelGetInput(lua_State *L)
     ExpoData * expo = expoAddress(first+idx);
     lua_newtable(L);
     lua_pushtablenstring(L, "name", expo->name);
-    const char* iName = inputName(chn);
-    lua_pushtablenstring(L, "inputName", iName ? iName : "");
+    lua_pushtablestring(L, "inputName", nameGet(NAME_INPUT, chn));
     lua_pushtableinteger(L, "source", expo->srcRaw.toUint32());
     lua_pushtableinteger(L, "scale", expo->scale);
     lua_pushtableinteger(L, "weight", valueOrSourceToLuaInt(expo->weight));
@@ -762,7 +762,7 @@ static int luaModelInsertInput(lua_State *L)
       }
       else if (!strcmp(key, "inputName")) {
         const char * name = luaL_checkstring(L, -1);
-        inputNameSet(chn, name);
+        nameSet(NAME_INPUT, chn, name, LEN_INPUT_NAME);
       }
       else if (!strcmp(key, "source")) {
         expo->srcRaw = SourceRef::fromUint32(luaL_checkinteger(L, -1));

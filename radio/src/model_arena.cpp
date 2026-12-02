@@ -40,7 +40,7 @@ static const uint8_t modelElemSizes[MODEL_ARENA_NUM_SECTIONS] = {
   sizeof(FlightModeData),
   sizeof(GVarData),
   sizeof(gvar_t),
-  LEN_INPUT_NAME,
+  1,  // names (names.h)
 };
 
 const ArenaDesc modelArenaDesc = { MODEL_ARENA_NUM_SECTIONS, modelElemSizes };
@@ -275,6 +275,38 @@ void Arena::deleteFromSection(uint8_t section, uint32_t indexInSection,
   _counts[section]--;
   for (uint8_t i = section + 1; i < _desc->numSections; i++) {
     _offsets[i] -= elementSize;
+  }
+}
+
+bool Arena::insertElements(uint8_t section, uint32_t index, uint32_t n)
+{
+  MixerPause pause;
+  uint32_t elemSize = _desc->elemSizes[section];
+  uint32_t bytes = n * elemSize;
+  if (_counts[section] + n > UINT16_MAX)
+    return false;
+
+  if (!insertSlot(_offsets[section] + index * elemSize, bytes))
+    return false;
+
+  _counts[section] += n;
+  for (uint8_t i = section + 1; i < _desc->numSections; i++) {
+    _offsets[i] += bytes;
+  }
+  return true;
+}
+
+void Arena::deleteElements(uint8_t section, uint32_t index, uint32_t n)
+{
+  MixerPause pause;
+  uint32_t elemSize = _desc->elemSizes[section];
+  uint32_t bytes = n * elemSize;
+
+  deleteSlot(_offsets[section] + index * elemSize, bytes);
+
+  _counts[section] -= n;
+  for (uint8_t i = section + 1; i < _desc->numSections; i++) {
+    _offsets[i] -= bytes;
   }
 }
 

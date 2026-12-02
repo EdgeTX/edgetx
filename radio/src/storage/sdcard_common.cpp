@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "names.h"
 #include "storage.h"
 #include "sdcard_common.h"
 #include "modelslist.h"
@@ -188,7 +189,7 @@ const char* loadModel(const char* filename, bool alarms, const char* filePath)
     // just get some clean memory state in "g_model"
     // so the mixer can run safely
     memset(&g_model, 0, sizeof(g_model));
-    inputNameIndexReset();
+    namesReset();
     applyDefaultTemplate();
 
     storageCheck(true);

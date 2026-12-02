@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "names.h"
 
 extern int32_t getSourceNumFieldValue(const ValueOrSource& vos, int16_t min, int16_t max);
 
@@ -88,14 +89,13 @@ void menuModelExpoOne(event_t event)
     switch (i) {
       case EXPO_FIELD_INPUT_NAME:
       {
-        // Edit a copy: the arena slot only exists once the name is not empty
+        // Edit a copy: names live in the model arena (names.h)
         char name[LEN_INPUT_NAME + 1] = {};
-        const char* cur = inputName(ed->chn);
-        if (cur) strncpy(name, cur, LEN_INPUT_NAME);
+        strncpy(name, nameGet(NAME_INPUT, ed->chn), LEN_INPUT_NAME);
         editSingleName(EXPO_ONE_2ND_COLUMN, y, STR_INPUTNAME, name,
                        LEN_INPUT_NAME, event, (attr != 0), old_editMode);
-        if (strncmp(name, cur ? cur : "", LEN_INPUT_NAME) != 0 &&
-            !inputNameSet(ed->chn, name)) {
+        if (strncmp(name, nameGet(NAME_INPUT, ed->chn), LEN_INPUT_NAME) != 0 &&
+            !nameSet(NAME_INPUT, ed->chn, name, LEN_INPUT_NAME)) {
           POPUP_WARNING(STR_MEMORYWARNING);
         }
         break;

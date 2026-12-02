@@ -264,7 +264,6 @@ TEST(Model, gvarYamlRoundTrip)
 
   // Clear model and reinitialize
   memset(&g_model, 0, sizeof(g_model));
-  inputNameIndexReset();
   modelArenaInit();
   setDefaultGVars();
 
@@ -290,7 +289,6 @@ TEST(Model, gvarYamlRoundTrip)
 static void resetModel()
 {
   memclear(&g_model, sizeof(g_model));
-  inputNameIndexReset();
   modelArenaInit();
 }
 
