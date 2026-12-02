@@ -26,7 +26,7 @@
 
 TEST(ModelAudio, flightModes)
 {
-  g_modelArena.ensureSectionCapacity(ARENA_FLIGHT_MODES, MAX_FLIGHT_MODES);
+  for (uint8_t i = 0; i < 5; i++) flightModeAllocAt(i);
   nameSet(NAME_FLIGHT_MODE, 0, "One");
   nameSet(NAME_FLIGHT_MODE, 1, "Two");
   nameSet(NAME_FLIGHT_MODE, 2, "Three");

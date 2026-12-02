@@ -172,6 +172,10 @@ void menuSpecialFunctions(event_t event, CustomFunctionData * functions, CustomF
   uint8_t eeFlags = (functionsContext == &modelFunctionsContext) ? EE_MODEL : EE_GENERAL;
   bool isModelFn = (eeFlags == EE_MODEL);
 
+  // A function adjusting a GVar needs it allocated (the mixer cannot):
+  // done once the field being edited is committed
+  if (s_editMode <= 0) gvarsAllocReferenced();
+
   // Reclaim trailing empty slots when exiting edit mode
   if (event == EVT_KEY_BREAK(KEY_EXIT) || event == EVT_KEY_LONG(KEY_EXIT)) {
     if (isModelFn) customFnRemoveEmpty();

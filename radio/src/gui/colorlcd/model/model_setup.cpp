@@ -348,7 +348,9 @@ const static SetupLineDef trimsSetupLines[] = {
     nullptr,
     [](Window* parent, coord_t x, coord_t y) {
       new TextButton(parent, {PAD_TINY, y, LCD_W - PAD_MEDIUM * 2, 0}, STR_RESET_BTN, []() -> uint8_t {
-        for (int i = 0; i < MAX_FLIGHT_MODES; i++) memclear(&flightModeAddress(i)->trim, sizeof(flightModeAddress(i)->trim));
+        for (uint8_t i = 0; i < flightModesAllocated(); i++)
+          memclear(&flightModeIfAllocated(i)->trim, sizeof(FlightModeData::trim));
+        flightModesGVarsTrimTrailing();
         SET_DIRTY();
         AUDIO_WARNING1();
         return 0;

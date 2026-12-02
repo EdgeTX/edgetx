@@ -50,8 +50,7 @@ int16_t getGVarValue(int8_t gv, int8_t fm)
 void setGVarValue(uint8_t gv, int16_t value, int8_t fm)
 {
   fm = getGVarFlightMode(fm, gv);
-  if (GVAR_VALUE(gv, fm) != value) {
-    GVAR_VALUE(gv, fm) = value;
+  if (GVAR_VALUE(gv, fm) != value && gvarValueStore(gv, fm, value)) {
     storageDirty(EE_MODEL);
     if (gvarDataAddress(gv)->popup) {
       gvarLastChanged = gv;

@@ -179,7 +179,7 @@ TEST_F(TelemetryCalcTest, YamlReadInvalidSources)
 TEST_F(TelemetryCalcTest, AddGVars)
 {
   customSensor(0, 1200);                       // 12.00V
-  GVAR_VALUE(1, 0) = 1;      // 1
+  *gvarValueAllocAt(1, 0) = 1;      // 1
 
   auto& sensor = calcSensor(1, TELEM_FORMULA_ADD);
   sensor.calc.sources[0] = 1;
@@ -191,8 +191,8 @@ TEST_F(TelemetryCalcTest, AddGVars)
   telemetryItems[1].eval(sensor);
   EXPECT_EQ(1100, telemetryItems[1].value);    // 12.00 - 1
 
-  gvarDataAddress(1)->prec = 1;
-  GVAR_VALUE(1, 0) = 5;      // 0.5
+  gvarAllocAt(1)->prec = 1;
+  *gvarValueAllocAt(1, 0) = 5;      // 0.5
   sensor.calc.sources[1] = calcSourceFromGVar(1, false);
   telemetryItems[1].eval(sensor);
   EXPECT_EQ(1250, telemetryItems[1].value);    // 12.00 + 0.5
@@ -205,7 +205,7 @@ TEST_F(TelemetryCalcTest, AddGVars)
 TEST_F(TelemetryCalcTest, MinMaxGVarFirst)
 {
   customSensor(0, 1200);                       // 12.00V
-  GVAR_VALUE(0, 0) = 3;      // 3
+  *gvarValueAllocAt(0, 0) = 3;      // 3
 
   auto& sensor = calcSensor(1, TELEM_FORMULA_MIN);
   sensor.calc.sources[0] = calcSourceFromGVar(0, false);
@@ -221,7 +221,7 @@ TEST_F(TelemetryCalcTest, MinMaxGVarFirst)
 TEST_F(TelemetryCalcTest, MultiplyDivideGVar)
 {
   customSensor(0, 1200);                       // 12.00V
-  GVAR_VALUE(0, 0) = 3;      // 3 cells
+  *gvarValueAllocAt(0, 0) = 3;      // 3 cells
 
   auto& sensor = calcSensor(1, TELEM_FORMULA_MULTIPLY);
   sensor.calc.sources[0] = 1;
@@ -233,8 +233,8 @@ TEST_F(TelemetryCalcTest, MultiplyDivideGVar)
   telemetryItems[1].eval(sensor);
   EXPECT_EQ(3600, telemetryItems[1].value);    // 12.00 * 3
 
-  gvarDataAddress(0)->prec = 1;
-  GVAR_VALUE(0, 0) = 25;     // 2.5
+  gvarAllocAt(0)->prec = 1;
+  *gvarValueAllocAt(0, 0) = 25;     // 2.5
   telemetryItems[1].eval(sensor);
   EXPECT_EQ(3000, telemetryItems[1].value);    // 12.00 * 2.5
 
@@ -242,7 +242,7 @@ TEST_F(TelemetryCalcTest, MultiplyDivideGVar)
   telemetryItems[1].eval(sensor);
   EXPECT_EQ(480, telemetryItems[1].value);     // 12.00 / 2.5
 
-  GVAR_VALUE(0, 0) = 0;
+  *gvarValueAllocAt(0, 0) = 0;
   telemetryItems[1].eval(sensor);
   EXPECT_EQ(0, telemetryItems[1].value);       // divide by zero
 }
@@ -250,7 +250,7 @@ TEST_F(TelemetryCalcTest, MultiplyDivideGVar)
 TEST_F(TelemetryCalcTest, DivideByGVarFirst)
 {
   customSensor(0, 1200);                       // 12.00V
-  GVAR_VALUE(0, 0) = 2;
+  *gvarValueAllocAt(0, 0) = 2;
 
   auto& sensor = calcSensor(1, TELEM_FORMULA_MULTIPLY);
   sensor.calc.sources[0] = calcSourceFromGVar(0, true);
@@ -261,8 +261,8 @@ TEST_F(TelemetryCalcTest, DivideByGVarFirst)
 
 TEST_F(TelemetryCalcTest, GVarOnlySensorStaysFresh)
 {
-  GVAR_VALUE(0, 0) = 10;
-  GVAR_VALUE(1, 0) = 20;
+  *gvarValueAllocAt(0, 0) = 10;
+  *gvarValueAllocAt(1, 0) = 20;
 
   auto& sensor = calcSensor(0, TELEM_FORMULA_ADD);
   EXPECT_FALSE(sensor.isOfflineFresh());

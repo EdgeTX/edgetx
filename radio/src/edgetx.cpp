@@ -263,28 +263,6 @@ void per10ms()
   DEBUG_TIMER_STOP(debugTimerPer10ms);
 }
 
-FlightModeData *flightModeAddress(uint8_t idx)
-{
-  return reinterpret_cast<FlightModeData*>(
-    g_modelArena.sectionBase(ARENA_FLIGHT_MODES)) + idx;
-}
-
-GVarData *gvarDataAddress(uint8_t idx)
-{
-  return reinterpret_cast<GVarData*>(
-    g_modelArena.sectionBase(ARENA_GVAR_DATA)) + idx;
-}
-
-uint16_t getFlightModeCount()
-{
-  return g_modelArena.sectionCount(ARENA_FLIGHT_MODES);
-}
-
-uint16_t getGVarCount()
-{
-  return g_modelArena.sectionCount(ARENA_GVAR_DATA);
-}
-
 LimitData *limitAddress(uint8_t idx)
 {
   return &g_model.limitData[idx];
@@ -579,8 +557,8 @@ SourceRef getMovedSource()
 #if defined(FLIGHT_MODES)
 uint8_t getFlightMode()
 {
-  for (uint8_t i=1; i<getFlightModeCount(); i++) {
-    FlightModeData *phase = flightModeAddress(i);
+  for (uint8_t i=1; i<flightModesAllocated(); i++) {
+    const FlightModeData *phase = flightModeAddress(i);
     if (!phase->swtch.isNone() && getSwitch(phase->swtch)) {
       return i;
     }
@@ -591,8 +569,7 @@ uint8_t getFlightMode()
 
 trim_t getRawTrimValue(uint8_t phase, uint8_t idx)
 {
-  FlightModeData * p = flightModeAddress(phase);
-  return p->trim[idx];
+  return flightModeAddress(phase)->trim[idx];
 }
 
 int getTrimValue(uint8_t phase, uint8_t idx)
@@ -622,21 +599,23 @@ int getTrimValue(uint8_t phase, uint8_t idx)
 bool setTrimValue(uint8_t phase, uint8_t idx, int trim)
 {
   for (uint8_t i=0; i<getFlightModeCount(); i++) {
-    trim_t & v = flightModeAddress(phase)->trim[idx];
+    trim_t v = flightModeAddress(phase)->trim[idx];
     if (v.mode == TRIM_MODE_NONE || v.mode == TRIM_MODE_3POS)
       return false;
     unsigned int p = v.mode >> 1;
-    if (p == phase || phase == 0) {
-      v.value = trim;
-      break;
-    }
-    else if (v.mode % 2 == 0) {
+    if (p != phase && phase != 0 && v.mode % 2 == 0) {
       phase = p;
+      continue;
     }
-    else {
-      v.value = limit<int>(TRIM_EXTENDED_MIN, trim - getTrimValue(p, idx), TRIM_EXTENDED_MAX);
-      break;
-    }
+    // The trim is stored here: FM0 or a flight mode with its own or an
+    // added trim, which is allocated (its trim mode is not the default)
+    FlightModeData* fmd = flightModeIfAllocated(phase);
+    if (!fmd) return false;
+    if (p == phase || phase == 0)
+      fmd->trim[idx].value = trim;
+    else
+      fmd->trim[idx].value = limit<int>(TRIM_EXTENDED_MIN, trim - getTrimValue(p, idx), TRIM_EXTENDED_MAX);
+    break;
   }
   storageDirty(EE_MODEL);
   return true;

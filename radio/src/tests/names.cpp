@@ -230,11 +230,7 @@ static void readModelYaml(const std::string& yaml)
 {
   memclear(&g_model, sizeof(g_model));
   modelArenaInit();
-  // As the model loader does
-  g_modelArena.ensureSectionCapacity(ARENA_FLIGHT_MODES, MAX_FLIGHT_MODES);
-  g_modelArena.ensureSectionCapacity(ARENA_GVAR_DATA, MAX_GVARS);
-  g_modelArena.ensureSectionCapacity(ARENA_GVAR_VALUES,
-                                     MAX_FLIGHT_MODES * MAX_GVARS);
+  // As the model loader does: the readers allocate what the file sets up
   YamlTreeWalker tree;
   tree.reset(get_modeldata_nodes(), (uint8_t*)&g_model);
   YamlParser yp;

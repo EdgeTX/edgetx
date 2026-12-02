@@ -91,17 +91,9 @@ void setDefaultModelRegistrationID()
 
 void setDefaultGVars()
 {
-#if defined(FLIGHT_MODES) && defined(GVARS)
-  g_modelArena.ensureSectionCapacity(ARENA_FLIGHT_MODES, MAX_FLIGHT_MODES);
-  g_modelArena.ensureSectionCapacity(ARENA_GVAR_DATA, MAX_GVARS);
-  g_modelArena.ensureSectionCapacity(ARENA_GVAR_VALUES,
-                                     MAX_FLIGHT_MODES * MAX_GVARS);
-  for (int fmIdx = 1; fmIdx < getFlightModeCount(); fmIdx++) {
-    for (int gvarIdx = 0; gvarIdx < getGVarCount(); gvarIdx++) {
-      GVAR_VALUE(gvarIdx, fmIdx) = GVAR_MAX + 1;
-    }
-  }
-#endif
+  // FM0 holds the trims; other flight modes and GVars are allocated
+  // when set up
+  flightModeAllocAt(0);
 }
 
 void setDefaultRSSIValues()
