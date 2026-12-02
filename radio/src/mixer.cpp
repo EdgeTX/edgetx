@@ -1331,15 +1331,13 @@ bool evalMixes(uint8_t tick10ms)
   if (tick10ms) {
     PERF_START(MIXER_SF);
     if (radioGFEnabled()) {
-      evalFunctions(globalFnAddress(0),
-                    g_radioArena.sectionCount(RADIO_ARENA_CUSTOM_FN),
+      evalFunctions(globalFnEntries(), globalFnEntryCount(),
                     globalFunctionsContext);
     } else {
       globalFunctionsContext.reset();
     }
     if (modelSFEnabled()) {
-      evalFunctions(customFnAddress(0),
-                    g_modelArena.sectionCount(ARENA_CUSTOM_FN),
+      evalFunctions(customFnEntries(), customFnEntryCount(),
                     modelFunctionsContext);
     } else {
       modelFunctionsContext.reset();

@@ -25,34 +25,50 @@
 
 struct CustomFunctionData;
 
-// Get the number of allocated model special functions
+// Special functions (model and radio) are stored sorted by number, only the
+// ones set up: their numbers can have gaps. Run-time state stays indexed by
+// number.
+
+// By number: a function not set up reads as empty (a zeroed placeholder,
+// not stored: use customFnAllocAt() to change one)
+CustomFunctionData* customFnAddress(uint8_t number);
+
+// By number, created empty if needed; nullptr when model memory is full
+CustomFunctionData* customFnAllocAt(uint8_t number);
+
+// Highest number set up + 1 (0 if none)
 uint8_t getCustomFnCount();
 
-// Get a pointer to a model special function (read-only; returns dummy if out of range)
-CustomFunctionData* customFnAddress(uint8_t idx);
+// Remove the functions left empty (no switch)
+void customFnRemoveEmpty();
 
-// Get a writable pointer, growing the arena section if needed
-CustomFunctionData* customFnAllocAt(uint8_t idx);
+// Free 'number' by moving it and the ones above up by one; false when the
+// last number is in use
+bool insertCustomFn(uint8_t number);
 
-// Remove trailing empty elements (swtch.isNone()) from the custom function section
-void customFnTrimTrailing();
+// Remove 'number' and move the ones above down by one
+void deleteCustomFn(uint8_t number);
 
-// Insert a blank special function at 'idx', shifting subsequent ones down
-void insertCustomFn(uint8_t idx);
+// Remove one function
+void clearCustomFn(uint8_t number);
 
-// Delete the special function at 'idx', shifting subsequent ones up
-void deleteCustomFn(uint8_t idx);
+// Store a copy of 'src' as function 'number' (removed if empty); false when
+// model memory is full
+bool customFnStore(uint8_t number, const CustomFunctionData& src);
 
-// Clear a single special function at 'idx'
-void clearCustomFn(uint8_t idx);
+// Stored functions in number order (entry->number is the number)
+uint8_t customFnEntryCount();
+CustomFunctionData* customFnEntries();
 
-// ---- Radio (global) custom function accessors ----
-// Same pattern as model custom functions, backed by g_radioArena.
+// ---- Radio (global) functions: same, backed by g_radioArena ----
 
+CustomFunctionData* globalFnAddress(uint8_t number);
+CustomFunctionData* globalFnAllocAt(uint8_t number);
 uint8_t getGlobalFnCount();
-CustomFunctionData* globalFnAddress(uint8_t idx);
-CustomFunctionData* globalFnAllocAt(uint8_t idx);
-void globalFnTrimTrailing();
-void insertGlobalFn(uint8_t idx);
-void deleteGlobalFn(uint8_t idx);
-void clearGlobalFn(uint8_t idx);
+void globalFnRemoveEmpty();
+bool insertGlobalFn(uint8_t number);
+void deleteGlobalFn(uint8_t number);
+void clearGlobalFn(uint8_t number);
+bool globalFnStore(uint8_t number, const CustomFunctionData& src);
+uint8_t globalFnEntryCount();
+CustomFunctionData* globalFnEntries();

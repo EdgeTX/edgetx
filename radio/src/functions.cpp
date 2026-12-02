@@ -203,7 +203,7 @@ void evalFunctions(CustomFunctionData * functions, uint8_t count, CustomFunction
   g_model.cfsResetSFState();
 #endif
 
-  bool isModelFunctions = (functions == customFnAddress(0));
+  bool isModelFunctions = (&functionsContext == &modelFunctionsContext);
   uint8_t playFirstIndex = (isModelFunctions ? 1 : 1+MAX_SPECIAL_FUNCTIONS);
   uint8_t numFunctions = count;
   #define PLAY_INDEX   (i+playFirstIndex)
@@ -224,8 +224,10 @@ void evalFunctions(CustomFunctionData * functions, uint8_t count, CustomFunction
   bool videoEnabled = false;
 #endif
 
-  for (uint8_t i=0; i<numFunctions; i++) {
-    CustomFunctionData * cfn = &functions[i];
+  // Stored functions in number order; run-time state is indexed by number
+  for (uint8_t pos=0; pos<numFunctions; pos++) {
+    CustomFunctionData * cfn = &functions[pos];
+    uint8_t i = cfn->number;
     // Skip functions evaluated in UI task
     if (isUITaskFunction(CFN_FUNC(cfn), CFN_PARAM(cfn))) {
       continue;
@@ -508,8 +510,9 @@ static void evalUIStateFunctions(CustomFunctionData * functions, uint8_t count, 
   MASK_FUNC_TYPE newActiveFunctions = 0;
   MASK_CFN_TYPE  newActiveSwitches = 0;
 
-  for (uint8_t i=0; i<count; i++) {
-    CustomFunctionData * cfn = &functions[i];
+  for (uint8_t pos=0; pos<count; pos++) {
+    CustomFunctionData * cfn = &functions[pos];
+    uint8_t i = cfn->number;
 
     // Only process UI state functions
     if (!isUIStateFunction(CFN_FUNC(cfn), CFN_PARAM(cfn))) {
@@ -586,8 +589,9 @@ static void evalUIActionFunctions(CustomFunctionData * functions, uint8_t count,
 {
   MASK_CFN_TYPE newActiveSwitches = 0;
 
-  for (uint8_t i=0; i<count; i++) {
-    CustomFunctionData * cfn = &functions[i];
+  for (uint8_t pos=0; pos<count; pos++) {
+    CustomFunctionData * cfn = &functions[pos];
+    uint8_t i = cfn->number;
 
     // Only process UI action functions
     if (!isUIActionFunction(CFN_FUNC(cfn), CFN_PARAM(cfn))) {
@@ -659,15 +663,15 @@ void evalUISpecialFunctions(bool runActions)
   doFlightReset = false;
 
   if (radioGFEnabled()) {
-    CustomFunctionData* fns = globalFnAddress(0);
-    uint8_t count = g_radioArena.sectionCount(RADIO_ARENA_CUSTOM_FN);
+    CustomFunctionData* fns = globalFnEntries();
+    uint8_t count = globalFnEntryCount();
     evalUIStateFunctions(fns, count, globalFunctionsContext);
     if (runActions)
       evalUIActionFunctions(fns, count, globalFunctionsContext);
   }
   if (modelSFEnabled()) {
-    CustomFunctionData* fns = customFnAddress(0);
-    uint8_t count = g_modelArena.sectionCount(ARENA_CUSTOM_FN);
+    CustomFunctionData* fns = customFnEntries();
+    uint8_t count = customFnEntryCount();
     evalUIStateFunctions(fns, count, modelFunctionsContext);
     if (runActions)
       evalUIActionFunctions(fns, count, modelFunctionsContext);

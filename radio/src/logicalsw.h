@@ -25,14 +25,29 @@
 
 struct LogicalSwitchData;
 
-// Get a pointer to a model logical switch (read-only; returns dummy if out of range)
-LogicalSwitchData* lswAddress(uint8_t idx);
+// Logical switches are stored sorted by number, only the ones set up: their
+// numbers can have gaps. Run-time state stays indexed by number.
 
-// Get a writable pointer, growing the arena section if needed
-LogicalSwitchData* lswAllocAt(uint8_t idx);
+// By number: a logical switch not set up reads as empty (a zeroed
+// placeholder, not stored: use lswAllocAt() to change one)
+LogicalSwitchData* lswAddress(uint8_t number);
 
-// Number of active logical switch slots in the arena
+// By number, created empty if needed; nullptr when model memory is full
+LogicalSwitchData* lswAllocAt(uint8_t number);
+
+// Remove a logical switch
+void lswClear(uint8_t number);
+
+// Store a copy of 'src' as logical switch 'number' (removed if empty);
+// false when model memory is full
+bool lswStore(uint8_t number, const LogicalSwitchData& src);
+
+// Highest number set up + 1 (0 if none)
 uint16_t getLswCount();
 
-// Remove trailing empty elements (func == LS_FUNC_NONE) from the logical switch section
-void lswTrimTrailing();
+// Remove the logical switches left empty (func == LS_FUNC_NONE)
+void lswRemoveEmpty();
+
+// Stored logical switches in number order (entry->number is the number)
+uint16_t lswEntryCount();
+LogicalSwitchData* lswEntries();

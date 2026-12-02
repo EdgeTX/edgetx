@@ -243,12 +243,11 @@ void onLogicalSwitchesMenu(const char *result)
     clipboard.data.csw = *cs;
   }
   else if (result == STR_PASTE) {
-    *cs = clipboard.data.csw;
+    lswStore(sub, clipboard.data.csw);
     storageDirty(EE_MODEL);
   }
   else if (result == STR_CLEAR) {
-    memset(cs, 0, sizeof(LogicalSwitchData));
-    lswTrimTrailing();
+    lswClear(sub);
     storageDirty(EE_MODEL);
   }
 }
@@ -259,7 +258,7 @@ void menuModelLogicalSwitches(event_t event)
 
   // Reclaim trailing empty slots after returning from edit page
   if (event == EVT_ENTRY_UP)
-    lswTrimTrailing();
+    lswRemoveEmpty();
 
   coord_t y = 0;
   uint8_t k = 0;

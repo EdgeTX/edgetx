@@ -130,22 +130,23 @@ void onCustomFunctionsMenu(const char * result)
     clipboard.data.cfn = *cfn;
   }
   else if (result == STR_PASTE) {
-    *cfn = clipboard.data.cfn;
+    if (eeFlags == EE_MODEL)
+      customFnStore(sub, clipboard.data.cfn);
+    else
+      globalFnStore(sub, clipboard.data.cfn);
     storageDirty(eeFlags);
   }
   else if (result == STR_CLEAR) {
-    memset(cfn, 0, sizeof(CustomFunctionData));
-    if (eeFlags == EE_MODEL) customFnTrimTrailing();
-    storageDirty(eeFlags);
+    if (eeFlags == EE_MODEL)
+      clearCustomFn(sub);
+    else
+      clearGlobalFn(sub);
   }
   else if (result == STR_INSERT) {
-    if (eeFlags == EE_MODEL) {
+    if (eeFlags == EE_MODEL)
       insertCustomFn(sub);
-    } else {
-      memmove(cfn+1, cfn, (MAX_SPECIAL_FUNCTIONS-sub-1)*sizeof(CustomFunctionData));
-      memset(cfn, 0, sizeof(CustomFunctionData));
-      storageDirty(eeFlags);
-    }
+    else
+      insertGlobalFn(sub);
   }
   else if (result == STR_DELETE) {
     if (eeFlags == EE_MODEL) {
@@ -166,13 +167,13 @@ void menuSpecialFunctions(event_t event, CustomFunctionData * functions, CustomF
 {
   int8_t sub = menuVerticalPosition - HEADER_LINE;
 
-  uint8_t eeFlags = (functions == customFnAddress(0)) ? EE_MODEL : EE_GENERAL;
+  uint8_t eeFlags = (functionsContext == &modelFunctionsContext) ? EE_MODEL : EE_GENERAL;
   bool isModelFn = (eeFlags == EE_MODEL);
 
   // Reclaim trailing empty slots when exiting edit mode
   if (event == EVT_KEY_BREAK(KEY_EXIT) || event == EVT_KEY_LONG(KEY_EXIT)) {
-    if (isModelFn) customFnTrimTrailing();
-    else           globalFnTrimTrailing();
+    if (isModelFn) customFnRemoveEmpty();
+    else           globalFnRemoveEmpty();
   }
 
 #if defined(PCBTARANIS)

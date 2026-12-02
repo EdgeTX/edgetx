@@ -67,14 +67,11 @@ void onLogicalSwitchesMenu(const char *result)
     clipboard.data.csw = *cs;
   }
   else if (result == STR_PASTE) {
-    cs = lswAllocAt(sub);
-    if (!cs) return;
-    *cs = clipboard.data.csw;
+    lswStore(sub, clipboard.data.csw);
     storageDirty(EE_MODEL);
   }
   else if (result == STR_CLEAR) {
-    memset(cs, 0, sizeof(LogicalSwitchData));
-    lswTrimTrailing();
+    lswClear(sub);
     storageDirty(EE_MODEL);
   }
 }
@@ -85,7 +82,7 @@ void menuModelLogicalSwitches(event_t event)
 
   // Reclaim trailing empty slots when exiting edit mode
   if (event == EVT_KEY_BREAK(KEY_EXIT) || event == EVT_KEY_LONG(KEY_EXIT))
-    lswTrimTrailing();
+    lswRemoveEmpty();
 
   int k = 0;
   int sub = menuVerticalPosition;
@@ -201,8 +198,10 @@ void menuModelLogicalSwitches(event_t event)
           uint8_t new_cstate = lswFamily(cs->func);
           if (cstate != new_cstate) {
             unsigned int save_func = cs->func;
+            uint8_t number = cs->number;
             memset(cs, 0, sizeof(LogicalSwitchData));
             cs->func = save_func;
+            cs->number = number;
             if (new_cstate == LS_FAMILY_TIMER) {
               cs->v1.value = cs->v2.value = -119;
             }

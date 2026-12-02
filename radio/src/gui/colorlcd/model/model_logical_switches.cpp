@@ -551,28 +551,24 @@ void ModelLogicalSwitchesPage::newLS(Window* window, bool pasteLS)
 
   // search for unused switches
   for (uint8_t i = 0; i < MAX_LOGICAL_SWITCHES; i++) {
-    // Check if slot is unused (either beyond current count, or func == NONE)
-    bool unused = (i >= g_modelArena.sectionCount(ARENA_LOGICAL_SW)) ||
-                  (lswAddress(i)->func == LS_FUNC_NONE);
-    if (unused) {
+    if (lswAddress(i)->func == LS_FUNC_NONE) {
       std::string ch_name(
           getSwitchPositionName(SwitchRef_(SWITCH_TYPE_LOGICAL, (uint16_t)i)));
       menu->addLineBuffered(ch_name.c_str(), [=]() {
-        LogicalSwitchData* ls = lswAllocAt(i);
-        if (!ls) return;  // arena full
         if (pasteLS) {
-          *ls = clipboard.data.csw;
+          if (!lswStore(i, clipboard.data.csw)) return;  // memory full
           storageDirty(EE_MODEL);
           focusIndex = i;
           rebuild(window);
         } else {
+          if (!lswAllocAt(i)) return;  // memory full
           Window* lsWindow = new LogicalSwitchEditPage(i);
           lsWindow->onClosing([=]() {
             if (lswAddress(i)->func != LS_FUNC_NONE) {
               focusIndex = i;
               rebuild(window);
             } else {
-              lswTrimTrailing();
+              lswRemoveEmpty();
             }
           });
         }
@@ -615,8 +611,8 @@ void ModelLogicalSwitchesPage::build(Window* window)
         menu->addLine(STR_EDIT, [=]() {
           Window* lsWindow = new LogicalSwitchEditPage(i);
           lsWindow->onClosing([=]() {
-            if (ls->func == LS_FUNC_NONE) {
-              lswTrimTrailing();
+            if (lswAddress(i)->func == LS_FUNC_NONE) {
+              lswRemoveEmpty();
               rebuild(window);
             } else {
               button->refresh();
@@ -625,17 +621,16 @@ void ModelLogicalSwitchesPage::build(Window* window)
         });
         menu->addLine(STR_COPY, [=]() {
           clipboard.type = CLIPBOARD_TYPE_CUSTOM_SWITCH;
-          clipboard.data.csw = *ls;
+          clipboard.data.csw = *lswAddress(i);
         });
         if (clipboard.type == CLIPBOARD_TYPE_CUSTOM_SWITCH)
           menu->addLine(STR_PASTE, [=]() {
-            *ls = clipboard.data.csw;
+            lswStore(i, clipboard.data.csw);
             storageDirty(EE_MODEL);
             rebuild(window);
           });
         menu->addLine(STR_CLEAR, [=]() {
-          memset(ls, 0, sizeof(LogicalSwitchData));
-          lswTrimTrailing();
+          lswClear(i);
           storageDirty(EE_MODEL);
           rebuild(window);
         });

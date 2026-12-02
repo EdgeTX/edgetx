@@ -106,7 +106,7 @@ static void centerSticks()
 // run in doMixerPeriodicUpdates(), not called here: nothing else moves it.
 static void addStartupFunction()
 {
-  CustomFunctionData* cfn = customFnAllocAt(getCustomFnCount());
+  CustomFunctionData* cfn = customFnAllocAt(MAX_SPECIAL_FUNCTIONS - 1);
   cfn->swtch = SwitchRef_(SWITCH_TYPE_ONE, 0);
   cfn->func = FUNC_SET_TIMER;
   cfn->all.param = 2;  // Timer3

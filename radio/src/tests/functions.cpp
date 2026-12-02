@@ -24,6 +24,7 @@
 #include "expos.h"
 #include "curves.h"
 #include "customfn.h"
+#include "logicalsw.h"
 
 class SpecialFunctionsTest : public EdgeTxTest {};
 
@@ -78,6 +79,50 @@ TEST_F(SpecialFunctionsTest, FlightReset)
 }
 
 #if defined(GVARS)
+// Only L40 and SF61 set up: state is reached by number, not by position
+TEST_F(SpecialFunctionsTest, GapsEvaluateByNumber)
+{
+  int sw = findHwSwitch(SWITCH_3POS);
+  if (sw < 0) return;
+  simuSetSwitch(sw, 0);
+
+  LogicalSwitchData* ls = lswAllocAt(39);
+  ASSERT_NE(ls, nullptr);
+  ls->func = LS_FUNC_AND;  // second operand empty = on
+  ls->v1.swtch = SwitchRef_(SWITCH_TYPE_SWITCH, (uint16_t)(sw * 3));
+
+  CustomFunctionData* cfn = customFnAllocAt(60);
+  ASSERT_NE(cfn, nullptr);
+  cfn->swtch = SwitchRef_(SWITCH_TYPE_LOGICAL, 39);
+  cfn->func = FUNC_ADJUST_GVAR;
+  cfn->all.mode = FUNC_ADJUST_GVAR_INCDEC;
+  cfn->all.param = 0;  // GV1
+  cfn->all.val = -1;
+  cfn->active = true;
+  ASSERT_EQ(lswEntryCount(), 1);
+  ASSERT_EQ(customFnEntryCount(), 1);
+
+  logicalSwitchesReset();
+  GVAR_VALUE(0, 0) = 10;
+  evalLogicalSwitches(true);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_FALSE(getSwitch(SwitchRef_(SWITCH_TYPE_LOGICAL, 39)));
+  EXPECT_EQ(GVAR_VALUE(0, 0), 10);
+
+  simuSetSwitch(sw, -1);  // L40 on
+  evalLogicalSwitches(true);
+  EXPECT_TRUE(getSwitch(SwitchRef_(SWITCH_TYPE_LOGICAL, 39)));
+  EXPECT_FALSE(getSwitch(SwitchRef_(SWITCH_TYPE_LOGICAL, 0)));
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_EQ(GVAR_VALUE(0, 0), 9);
+  EXPECT_TRUE(modelFunctionsContext.isFunctionSwitchActive(60));
+  EXPECT_FALSE(modelFunctionsContext.isFunctionSwitchActive(0));
+
+  // edge only: no repeat while L40 stays on
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_EQ(GVAR_VALUE(0, 0), 9);
+}
+
 TEST_F(SpecialFunctionsTest, GvarsInc)
 {
   int sw = findHwSwitch(SWITCH_3POS);
@@ -94,46 +139,46 @@ TEST_F(SpecialFunctionsTest, GvarsInc)
   (*customFnAddress(0)).active = true;
 
   GVAR_VALUE(0, 0) = 10;  // GV1 = 10;
-  evalFunctions(customFnAddress(0), g_modelArena.sectionCount(ARENA_CUSTOM_FN), modelFunctionsContext);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
   EXPECT_EQ(GVAR_VALUE(0, 0), 10);
 
   // now trigger SA0
   simuSetSwitch(sw, -1);  // SAdown
-  evalFunctions(customFnAddress(0), g_modelArena.sectionCount(ARENA_CUSTOM_FN), modelFunctionsContext);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
   EXPECT_EQ(GVAR_VALUE(0, 0), 9);
-  evalFunctions(customFnAddress(0), g_modelArena.sectionCount(ARENA_CUSTOM_FN), modelFunctionsContext);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
   EXPECT_EQ(GVAR_VALUE(0, 0), 9);
 
   simuSetSwitch(sw, 0);    // SA-
-  evalFunctions(customFnAddress(0), g_modelArena.sectionCount(ARENA_CUSTOM_FN), modelFunctionsContext);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
   EXPECT_EQ(GVAR_VALUE(0, 0), 9);
 
   simuSetSwitch(sw, -1);  // SAdown
-  evalFunctions(customFnAddress(0), g_modelArena.sectionCount(ARENA_CUSTOM_FN), modelFunctionsContext);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
   EXPECT_EQ(GVAR_VALUE(0, 0), 8);
-  evalFunctions(customFnAddress(0), g_modelArena.sectionCount(ARENA_CUSTOM_FN), modelFunctionsContext);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
   EXPECT_EQ(GVAR_VALUE(0, 0), 8);
 
   simuSetSwitch(sw, 0);    // SA-
-  evalFunctions(customFnAddress(0), g_modelArena.sectionCount(ARENA_CUSTOM_FN), modelFunctionsContext);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
   EXPECT_EQ(GVAR_VALUE(0, 0), 8);
 
   (*customFnAddress(0)).all.val = 10;   // inc/dec value
 
   simuSetSwitch(sw, -1);  // SAdown
-  evalFunctions(customFnAddress(0), g_modelArena.sectionCount(ARENA_CUSTOM_FN), modelFunctionsContext);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
   EXPECT_EQ(GVAR_VALUE(0, 0), 18);
-  evalFunctions(customFnAddress(0), g_modelArena.sectionCount(ARENA_CUSTOM_FN), modelFunctionsContext);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
   EXPECT_EQ(GVAR_VALUE(0, 0), 18);
 
   simuSetSwitch(sw, 0);    // SA-
-  evalFunctions(customFnAddress(0), g_modelArena.sectionCount(ARENA_CUSTOM_FN), modelFunctionsContext);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
   EXPECT_EQ(GVAR_VALUE(0, 0), 18);
 
   simuSetSwitch(sw, -1);  // SAdown
-  evalFunctions(customFnAddress(0), g_modelArena.sectionCount(ARENA_CUSTOM_FN), modelFunctionsContext);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
   EXPECT_EQ(GVAR_VALUE(0, 0), 28);
-  evalFunctions(customFnAddress(0), g_modelArena.sectionCount(ARENA_CUSTOM_FN), modelFunctionsContext);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
   EXPECT_EQ(GVAR_VALUE(0, 0), 28);
 }
 #endif // #if defined(GVARS)

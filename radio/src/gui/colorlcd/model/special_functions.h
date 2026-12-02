@@ -108,7 +108,26 @@ class FunctionsPage : public PageGroupItem
   virtual FunctionLineButton* functionButton(Window* parent, const rect_t& rect,
                                          uint8_t index) const = 0;
   virtual void setDirty() const = 0;
+
+  // Storage of the model or radio functions (sorted by number, only the ones
+  // set up: see customfn.h)
+  virtual CustomFunctionData* allocFunction(uint8_t index) const = 0;
+  virtual bool storeFunction(uint8_t index,
+                             const CustomFunctionData& src) const = 0;
+  virtual void clearFunction(uint8_t index) const = 0;
+  virtual bool insertFunction(uint8_t index) const = 0;
+  virtual void deleteFunction(uint8_t index) const = 0;
+  virtual void removeEmptyFunctions() const = 0;
 };
+
+#define FUNCTIONS_PAGE_STORAGE                                              \
+  CustomFunctionData* allocFunction(uint8_t index) const override;          \
+  bool storeFunction(uint8_t index,                                         \
+                     const CustomFunctionData& src) const override;         \
+  void clearFunction(uint8_t index) const override;                         \
+  bool insertFunction(uint8_t index) const override;                        \
+  void deleteFunction(uint8_t index) const override;                        \
+  void removeEmptyFunctions() const override;
 
 //-----------------------------------------------------------------------------
 
@@ -123,6 +142,7 @@ class SpecialFunctionsPage : public FunctionsPage
   FunctionLineButton* functionButton(Window* parent, const rect_t& rect,
                                  uint8_t index) const override;
   void setDirty() const override;
+  FUNCTIONS_PAGE_STORAGE
 };
 
 //-----------------------------------------------------------------------------
@@ -138,4 +158,5 @@ class GlobalFunctionsPage : public FunctionsPage
   FunctionLineButton* functionButton(Window* parent, const rect_t& rect,
                                  uint8_t index) const override;
   void setDirty() const override;
+  FUNCTIONS_PAGE_STORAGE
 };

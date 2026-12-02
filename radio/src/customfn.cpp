@@ -22,112 +22,169 @@
 #include "customfn.h"
 #include "edgetx.h"
 #include "model_arena.h"
+#include "numbered_list.h"
 
-uint8_t getCustomFnCount()
+static bool cfnIsEmpty(const CustomFunctionData& cfn)
 {
-  return g_modelArena.sectionCount(ARENA_CUSTOM_FN);
+  return cfn.swtch.isNone();
 }
 
-CustomFunctionData *customFnAddress(uint8_t idx)
+static NumberedList<CustomFunctionData> modelList()
 {
-  if (idx >= g_modelArena.sectionCount(ARENA_CUSTOM_FN)) {
-    static CustomFunctionData dummy = {};
-    memset(&dummy, 0, sizeof(dummy));
-    return &dummy;
+  return NumberedList<CustomFunctionData>(g_modelArena, ARENA_CUSTOM_FN);
+}
+
+static NumberedList<CustomFunctionData> radioList()
+{
+  return NumberedList<CustomFunctionData>(g_radioArena, RADIO_ARENA_CUSTOM_FN);
+}
+
+static CustomFunctionData* cfnFind(const NumberedList<CustomFunctionData>& list,
+                                   uint8_t number)
+{
+  static CustomFunctionData empty;
+  CustomFunctionData* cfn = list.find(number);
+  if (cfn) return cfn;
+  memset((void*)&empty, 0, sizeof(empty));
+  return &empty;
+}
+
+// A function no longer stored at a number starts again from scratch there
+static void cfnResetState(CustomFunctionsContext& ctx, uint8_t number)
+{
+  if (number < MAX_SPECIAL_FUNCTIONS) ctx.lastFunctionTime[number] = 0;
+}
+
+static void cfnRemoveEmpty(NumberedList<CustomFunctionData> list,
+                           CustomFunctionsContext& ctx)
+{
+  MixerPause pause;
+  for (uint16_t pos = 0; pos < list.count(); pos++) {
+    const CustomFunctionData& cfn = list.entries()[pos];
+    if (cfnIsEmpty(cfn)) cfnResetState(ctx, cfn.number);
   }
-  return reinterpret_cast<CustomFunctionData*>(
-      g_modelArena.sectionBase(ARENA_CUSTOM_FN)) + idx;
+  list.removeIf(cfnIsEmpty);
 }
 
-CustomFunctionData *customFnAllocAt(uint8_t idx)
+static void cfnDelete(NumberedList<CustomFunctionData> list, uint8_t number)
 {
-  if (idx >= g_modelArena.sectionCount(ARENA_CUSTOM_FN)) {
-    if (!g_modelArena.ensureSectionCapacity(ARENA_CUSTOM_FN, idx + 1))
-      return nullptr;
+  MixerPause pause;
+  list.remove(number);
+  list.shift(number, false, MAX_SPECIAL_FUNCTIONS);
+}
+
+static bool cfnStore(NumberedList<CustomFunctionData> list,
+                     CustomFunctionsContext& ctx, uint8_t number,
+                     const CustomFunctionData& src)
+{
+  if (number >= MAX_SPECIAL_FUNCTIONS) return false;
+  MixerPause pause;
+  if (cfnIsEmpty(src)) {
+    list.remove(number);
+    cfnResetState(ctx, number);
+    return true;
   }
-  return customFnAddress(idx);
+  CustomFunctionData* cfn = list.alloc(number);
+  if (!cfn) return false;
+  *cfn = src;
+  cfn->number = number;
+  return true;
 }
 
-static bool customFnIsEmpty(const uint8_t* ptr)
+// ---- Model functions ----
+
+CustomFunctionData* customFnAddress(uint8_t number)
 {
-  return reinterpret_cast<const CustomFunctionData*>(ptr)->swtch.isNone();
+  return cfnFind(modelList(), number);
 }
 
-void customFnTrimTrailing()
+CustomFunctionData* customFnAllocAt(uint8_t number)
 {
-  g_modelArena.trimTrailingEmpty(ARENA_CUSTOM_FN, customFnIsEmpty);
+  if (number >= MAX_SPECIAL_FUNCTIONS) return nullptr;
+  return modelList().alloc(number);
 }
 
-void insertCustomFn(uint8_t idx)
+uint8_t getCustomFnCount() { return modelList().extent(); }
+
+void customFnRemoveEmpty() { cfnRemoveEmpty(modelList(), modelFunctionsContext); }
+
+bool insertCustomFn(uint8_t number)
 {
-  if (!g_modelArena.insertInSection(ARENA_CUSTOM_FN, idx,
-                                     sizeof(CustomFunctionData)))
-    return;
+  if (!modelList().shift(number, true, MAX_SPECIAL_FUNCTIONS)) return false;
+  storageDirty(EE_MODEL);
+  return true;
+}
+
+void deleteCustomFn(uint8_t number)
+{
+  cfnDelete(modelList(), number);
   storageDirty(EE_MODEL);
 }
 
-void deleteCustomFn(uint8_t idx)
+void clearCustomFn(uint8_t number)
 {
-  g_modelArena.deleteFromSection(ARENA_CUSTOM_FN, idx,
-                                  sizeof(CustomFunctionData));
+  {
+    MixerPause pause;
+    modelList().remove(number);
+    cfnResetState(modelFunctionsContext, number);
+  }
   storageDirty(EE_MODEL);
 }
 
-void clearCustomFn(uint8_t idx)
+bool customFnStore(uint8_t number, const CustomFunctionData& src)
 {
-  memset(customFnAddress(idx), 0, sizeof(CustomFunctionData));
-  storageDirty(EE_MODEL);
+  return cfnStore(modelList(), modelFunctionsContext, number, src);
 }
 
-// ---- Radio (global) custom function accessors ----
+uint8_t customFnEntryCount() { return modelList().count(); }
 
-uint8_t getGlobalFnCount()
+CustomFunctionData* customFnEntries() { return modelList().entries(); }
+
+// ---- Radio (global) functions ----
+
+CustomFunctionData* globalFnAddress(uint8_t number)
 {
-  return g_radioArena.sectionCount(RADIO_ARENA_CUSTOM_FN);
+  return cfnFind(radioList(), number);
 }
 
-CustomFunctionData *globalFnAddress(uint8_t idx)
+CustomFunctionData* globalFnAllocAt(uint8_t number)
 {
-  if (idx >= g_radioArena.sectionCount(RADIO_ARENA_CUSTOM_FN)) {
-    static CustomFunctionData dummy = {};
-    memset(&dummy, 0, sizeof(dummy));
-    return &dummy;
+  if (number >= MAX_SPECIAL_FUNCTIONS) return nullptr;
+  return radioList().alloc(number);
+}
+
+uint8_t getGlobalFnCount() { return radioList().extent(); }
+
+void globalFnRemoveEmpty() { cfnRemoveEmpty(radioList(), globalFunctionsContext); }
+
+bool insertGlobalFn(uint8_t number)
+{
+  if (!radioList().shift(number, true, MAX_SPECIAL_FUNCTIONS)) return false;
+  storageDirty(EE_GENERAL);
+  return true;
+}
+
+void deleteGlobalFn(uint8_t number)
+{
+  cfnDelete(radioList(), number);
+  storageDirty(EE_GENERAL);
+}
+
+void clearGlobalFn(uint8_t number)
+{
+  {
+    MixerPause pause;
+    radioList().remove(number);
+    cfnResetState(globalFunctionsContext, number);
   }
-  return reinterpret_cast<CustomFunctionData*>(
-      g_radioArena.sectionBase(RADIO_ARENA_CUSTOM_FN)) + idx;
-}
-
-CustomFunctionData *globalFnAllocAt(uint8_t idx)
-{
-  if (idx >= g_radioArena.sectionCount(RADIO_ARENA_CUSTOM_FN)) {
-    if (!g_radioArena.ensureSectionCapacity(RADIO_ARENA_CUSTOM_FN, idx + 1))
-      return nullptr;
-  }
-  return globalFnAddress(idx);
-}
-
-void globalFnTrimTrailing()
-{
-  g_radioArena.trimTrailingEmpty(RADIO_ARENA_CUSTOM_FN, customFnIsEmpty);
-}
-
-void insertGlobalFn(uint8_t idx)
-{
-  if (!g_radioArena.insertInSection(RADIO_ARENA_CUSTOM_FN, idx,
-                                     sizeof(CustomFunctionData)))
-    return;
   storageDirty(EE_GENERAL);
 }
 
-void deleteGlobalFn(uint8_t idx)
+bool globalFnStore(uint8_t number, const CustomFunctionData& src)
 {
-  g_radioArena.deleteFromSection(RADIO_ARENA_CUSTOM_FN, idx,
-                                  sizeof(CustomFunctionData));
-  storageDirty(EE_GENERAL);
+  return cfnStore(radioList(), globalFunctionsContext, number, src);
 }
 
-void clearGlobalFn(uint8_t idx)
-{
-  memset(globalFnAddress(idx), 0, sizeof(CustomFunctionData));
-  storageDirty(EE_GENERAL);
-}
+uint8_t globalFnEntryCount() { return radioList().count(); }
+
+CustomFunctionData* globalFnEntries() { return radioList().entries(); }

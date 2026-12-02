@@ -81,8 +81,11 @@
 // ARENA_EXPOS          ~22         (none — expos share the input pipeline)
 // ARENA_CURVES         4           4-8 (curveEnd[] pointer)
 // ARENA_POINTS         1           (none)
-// ARENA_LOGICAL_SW     ~20         4 (LogicalSwitchContext) × MAX_FLIGHT_MODES = 36 B
-// ARENA_CUSTOM_FN      16          4 (lastFunctionTime[]) per context × 2 contexts = 8 B
+// ARENA_LOGICAL_SW     18          4 (LogicalSwitchContext) × MAX_FLIGHT_MODES = 36 B
+// ARENA_CUSTOM_FN      17          4 (lastFunctionTime[]) per context × 2 contexts = 8 B
+//
+// Logical switches and functions are stored sorted by number, only the ones
+// set up (numbered_list.h); their run-time state stays indexed by number.
 // ARENA_FLIGHT_MODES   ~28         2 (fp_act[]) + MAX_LOGICAL_SWITCHES×4 (lswFm[]) ≈ 258 B
 // ARENA_GVAR_DATA      7           (none)
 // ARENA_GVAR_VALUES    2           (none)
