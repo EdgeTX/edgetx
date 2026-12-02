@@ -174,7 +174,10 @@ int OpenTxFirmware::getCapability(::Capability capability)
     case MavlinkTelemetry:
       return id.contains("mavlink") ? 1 : 0;
     case Mixes:
-      return CPN_MAX_MIXERS;
+    case Expos:
+      // mix and input lines: 64 on F4 radios, 128 on the others (MAX_MIXERS,
+      // MAX_EXPOS in radio/src/dataconstants.h)
+      return Boards::getCapability(board, Board::IsF4) ? 64 : 128;
     case ModelImageKeepExtn:
       return IS_FAMILY_HORUS_OR_T16(board);
     case ModelImageNameLen:

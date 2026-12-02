@@ -644,6 +644,31 @@ void ModelData::convert(RadioDataConversionState & cstate)
     expoData[i].convert(cstate.withComponentIndex(i));
   }
 
+  // F4 radios have 64 mix and input lines, the others 128
+  const int maxLines = cstate.toBoard.getCapability(Board::IsF4) ? 64 : 128;
+  int dropped = 0;
+  for (int i = maxLines; i < CPN_MAX_MIXERS; i++) {
+    if (!mixData[i].isEmpty()) {
+      mixData[i].clear();
+      dropped++;
+    }
+  }
+  if (dropped) {
+    cstate.setComponent(tr("Mixes"));
+    cstate.setErr(tr("%1 mix lines past line %2 removed").arg(dropped).arg(maxLines));
+  }
+  dropped = 0;
+  for (int i = maxLines; i < CPN_MAX_EXPOS; i++) {
+    if (!expoData[i].isEmpty()) {
+      expoData[i].clear();
+      dropped++;
+    }
+  }
+  if (dropped) {
+    cstate.setComponent(tr("Inputs"));
+    cstate.setErr(tr("%1 input lines past line %2 removed").arg(dropped).arg(maxLines));
+  }
+
   for (int i = 0; i < CPN_MAX_LOGICAL_SWITCHES; i++) {
     logicalSw[i].convert(cstate.withComponentIndex(i));
   }
