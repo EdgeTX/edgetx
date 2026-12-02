@@ -573,7 +573,7 @@
 #define TR_MODEL_MEMORY                TR("Model mem.", "Model memory")
 #define TR_MODEL_MEMORY_FULL           "Model memory full"
 #define TR_MIXCH                       "MX"
-#define TR_MIXCH_NAME                  TR("MX name", "Mixer channel name")
+#define TR_MIXCH_NAME                  "MX name"
 #define TR_ALARMWARNING                   "소리 꺼짐"
 #define TR_RSSI_SHUTDOWN_ALARM            TR("RSSI 상태 확인", "종료 시 RSSI 확인")
 #define TR_TRAINER_SHUTDOWN_ALARM         TR("트레이너 상태 확인", "종료 시 트레이너 확인")

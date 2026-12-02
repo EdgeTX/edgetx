@@ -571,7 +571,7 @@
 #define TR_MODEL_MEMORY                TR("Model mem.", "Model memory")
 #define TR_MODEL_MEMORY_FULL           "Model memory full"
 #define TR_MIXCH                       "MX"
-#define TR_MIXCH_NAME                  TR("MX name", "Mixer channel name")
+#define TR_MIXCH_NAME                  "MX name"
 #define TR_ALARMWARNING                "Lyd fra"
 #define TR_RSSI_SHUTDOWN_ALARM         TR("RSSI alarm", "Kontroller RSSI forbindelse")
 #define TR_TRAINER_SHUTDOWN_ALARM      TR("Træner alarm", "Kontroller træner forbindelse")
