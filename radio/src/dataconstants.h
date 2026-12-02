@@ -44,10 +44,6 @@
   #define MAX_MODELS                   60
   #define MAX_OUTPUT_CHANNELS          32 // number of real output channels CH1-CH32
   #define MAX_FLIGHT_MODES             9
-  #define MAX_MIXERS                   64
-  #define MAX_EXPOS                    64
-  #define MAX_LOGICAL_SWITCHES         64
-  #define MAX_SPECIAL_FUNCTIONS        64 // number of functions assigned to switches
   #define MAX_SCRIPTS                  9
   #define MAX_INPUTS                   32
   #define MIN_TRAINER_CHANNELS         4
@@ -63,10 +59,6 @@
   #define MAX_MODELS                   60
   #define MAX_OUTPUT_CHANNELS          32 // number of real output channels CH1-CH32
   #define MAX_FLIGHT_MODES             9
-  #define MAX_MIXERS                   64
-  #define MAX_EXPOS                    64
-  #define MAX_LOGICAL_SWITCHES         64
-  #define MAX_SPECIAL_FUNCTIONS        64 // number of functions assigned to switches
   #define MAX_SCRIPTS                  7
   #define MAX_INPUTS                   32
   #define MIN_TRAINER_CHANNELS         4
@@ -77,10 +69,6 @@
   #define MAX_MODELS                   60
   #define MAX_OUTPUT_CHANNELS          32 // number of real output channels CH1-CH32
   #define MAX_FLIGHT_MODES             9
-  #define MAX_MIXERS                   64
-  #define MAX_EXPOS                    64
-  #define MAX_LOGICAL_SWITCHES         64
-  #define MAX_SPECIAL_FUNCTIONS        64 // number of functions assigned to switches
   #define MAX_SCRIPTS                  7
   #define MAX_INPUTS                   32
   #define MIN_TRAINER_CHANNELS         4
@@ -94,6 +82,23 @@
 #define MAX_USER_DATA                  50
 #define MAX_TIMERS                     3
 #define NUM_CAL_PPM                    4
+
+// Model object limits. The model arena holds only the objects a model has;
+// these bound how many it may have (editors, YAML load and Lua alike) and
+// size the state kept per object at run time (mixer state, curve table).
+// F4 radios keep 64 mixes and inputs lines: little RAM for that state and
+// a small arena.
+#if defined(STM32F4)
+  #define MAX_MIXERS                   64
+  #define MAX_EXPOS                    64
+#else
+  #define MAX_MIXERS                   128
+  #define MAX_EXPOS                    128
+#endif
+#define MAX_CURVES                     32
+#define MAX_CURVE_POINTS               512
+#define MAX_LOGICAL_SWITCHES           64
+#define MAX_SPECIAL_FUNCTIONS          64 // number of functions assigned to switches
 
 enum CurveType {
   CURVE_TYPE_STANDARD,
@@ -114,8 +119,6 @@ enum CurveType {
   #define LEN_INPUT_NAME               4
   #define LEN_CURVE_NAME               3
   #define LEN_FUNCTION_NAME            8
-  #define MAX_CURVES                   32
-  #define MAX_CURVE_POINTS             512
 #elif LCD_W == 212
   #define LEN_MODEL_NAME               12
   #define LEN_TIMER_NAME               8
@@ -126,8 +129,6 @@ enum CurveType {
   #define LEN_INPUT_NAME               4
   #define LEN_CURVE_NAME               3
   #define LEN_FUNCTION_NAME            8
-  #define MAX_CURVES                   32
-  #define MAX_CURVE_POINTS             512
 #else
   #define LEN_MODEL_NAME               10
   #define LEN_TIMER_NAME               3
@@ -138,8 +139,6 @@ enum CurveType {
   #define LEN_INPUT_NAME               3
   #define LEN_CURVE_NAME               3
   #define LEN_FUNCTION_NAME            8
-  #define MAX_CURVES                   32
-  #define MAX_CURVE_POINTS             512
 #endif
 
 #define NUM_MODULES                    2

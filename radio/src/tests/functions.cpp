@@ -20,20 +20,26 @@
  */
 
 #include "gtests.h"
+#include "mixes.h"
+#include "expos.h"
+#include "curves.h"
+#include "customfn.h"
+#include "logicalsw.h"
 
 class SpecialFunctionsTest : public EdgeTxTest {};
 
 TEST_F(SpecialFunctionsTest, SwitchFiledSize)
 {
-  // test the size of swtch member
-  g_model.customFn[0].swtch = SWSRC_LAST;
-  EXPECT_EQ(g_model.customFn[0].swtch, SWSRC_LAST)
-      << "CustomFunctionData.swtch member is too small to hold all possible "
-         "values";
-  g_model.customFn[0].swtch = -SWSRC_LAST;
-  EXPECT_EQ(g_model.customFn[0].swtch, -SWSRC_LAST)
-      << "CustomFunctionData.swtch member is too small to hold all possible "
-         "values";
+  // test that SwitchRef can round-trip through the swtch field
+  auto trainerRef = SwitchRef_(SWITCH_TYPE_TRAINER, 0);
+  (*customFnAllocAt(0)).swtch = trainerRef;
+  EXPECT_EQ((*customFnAddress(0)).swtch, trainerRef)
+      << "CustomFunctionData.swtch member cannot hold SWITCH_TYPE_TRAINER";
+
+  auto trainerInv = SwitchRef_(SWITCH_TYPE_TRAINER, 0, SWITCH_FLAG_INVERTED);
+  (*customFnAddress(0)).swtch = trainerInv;
+  EXPECT_EQ((*customFnAddress(0)).swtch, trainerInv)
+      << "CustomFunctionData.swtch member cannot hold inverted SWITCH_TYPE_TRAINER";
 }
 
 TEST_F(SpecialFunctionsTest, FlightReset)
@@ -73,62 +79,106 @@ TEST_F(SpecialFunctionsTest, FlightReset)
 }
 
 #if defined(GVARS)
+// Only L40 and SF61 set up: state is reached by number, not by position
+TEST_F(SpecialFunctionsTest, GapsEvaluateByNumber)
+{
+  int sw = findHwSwitch(SWITCH_3POS);
+  if (sw < 0) return;
+  simuSetSwitch(sw, 0);
+
+  LogicalSwitchData* ls = lswAllocAt(39);
+  ASSERT_NE(ls, nullptr);
+  ls->func = LS_FUNC_AND;  // second operand empty = on
+  ls->v1.swtch = SwitchRef_(SWITCH_TYPE_SWITCH, (uint16_t)(sw * 3));
+
+  CustomFunctionData* cfn = customFnAllocAt(60);
+  ASSERT_NE(cfn, nullptr);
+  cfn->swtch = SwitchRef_(SWITCH_TYPE_LOGICAL, 39);
+  cfn->func = FUNC_ADJUST_GVAR;
+  cfn->all.mode = FUNC_ADJUST_GVAR_INCDEC;
+  cfn->all.param = 0;  // GV1
+  cfn->all.val = -1;
+  cfn->active = true;
+  ASSERT_EQ(lswEntryCount(), 1);
+  ASSERT_EQ(customFnEntryCount(), 1);
+
+  logicalSwitchesReset();
+  GVAR_VALUE(0, 0) = 10;
+  evalLogicalSwitches(true);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_FALSE(getSwitch(SwitchRef_(SWITCH_TYPE_LOGICAL, 39)));
+  EXPECT_EQ(GVAR_VALUE(0, 0), 10);
+
+  simuSetSwitch(sw, -1);  // L40 on
+  evalLogicalSwitches(true);
+  EXPECT_TRUE(getSwitch(SwitchRef_(SWITCH_TYPE_LOGICAL, 39)));
+  EXPECT_FALSE(getSwitch(SwitchRef_(SWITCH_TYPE_LOGICAL, 0)));
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_EQ(GVAR_VALUE(0, 0), 9);
+  EXPECT_TRUE(modelFunctionsContext.isFunctionSwitchActive(60));
+  EXPECT_FALSE(modelFunctionsContext.isFunctionSwitchActive(0));
+
+  // edge only: no repeat while L40 stays on
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_EQ(GVAR_VALUE(0, 0), 9);
+}
+
 TEST_F(SpecialFunctionsTest, GvarsInc)
 {
   int sw = findHwSwitch(SWITCH_3POS);
   if (sw < 0) return;
-  int swPos = (sw * 3) + SWSRC_FIRST_SWITCH;
+  auto swRef = SwitchRef_(SWITCH_TYPE_SWITCH, (uint16_t)(sw * 3));
 
   simuSetSwitch(sw, 0);    // SA-
 
-  g_model.customFn[0].swtch = swPos;
-  g_model.customFn[0].func = FUNC_ADJUST_GVAR;
-  g_model.customFn[0].all.mode = FUNC_ADJUST_GVAR_INCDEC;
-  g_model.customFn[0].all.param = 0; // GV1
-  g_model.customFn[0].all.val = -1;   // inc/dec value
-  g_model.customFn[0].active = true;
+  (*customFnAllocAt(0)).swtch = swRef;
+  (*customFnAddress(0)).func = FUNC_ADJUST_GVAR;
+  (*customFnAddress(0)).all.mode = FUNC_ADJUST_GVAR_INCDEC;
+  (*customFnAddress(0)).all.param = 0; // GV1
+  (*customFnAddress(0)).all.val = -1;   // inc/dec value
+  (*customFnAddress(0)).active = true;
 
-  g_model.flightModeData[0].gvars[0] = 10;  // GV1 = 10;
-  evalFunctions(g_model.customFn, modelFunctionsContext);
-  EXPECT_EQ(g_model.flightModeData[0].gvars[0], 10);
+  GVAR_VALUE(0, 0) = 10;  // GV1 = 10;
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_EQ(GVAR_VALUE(0, 0), 10);
 
   // now trigger SA0
   simuSetSwitch(sw, -1);  // SAdown
-  evalFunctions(g_model.customFn, modelFunctionsContext);
-  EXPECT_EQ(g_model.flightModeData[0].gvars[0], 9);
-  evalFunctions(g_model.customFn, modelFunctionsContext);
-  EXPECT_EQ(g_model.flightModeData[0].gvars[0], 9);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_EQ(GVAR_VALUE(0, 0), 9);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_EQ(GVAR_VALUE(0, 0), 9);
 
   simuSetSwitch(sw, 0);    // SA-
-  evalFunctions(g_model.customFn, modelFunctionsContext);
-  EXPECT_EQ(g_model.flightModeData[0].gvars[0], 9);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_EQ(GVAR_VALUE(0, 0), 9);
 
   simuSetSwitch(sw, -1);  // SAdown
-  evalFunctions(g_model.customFn, modelFunctionsContext);
-  EXPECT_EQ(g_model.flightModeData[0].gvars[0], 8);
-  evalFunctions(g_model.customFn, modelFunctionsContext);
-  EXPECT_EQ(g_model.flightModeData[0].gvars[0], 8);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_EQ(GVAR_VALUE(0, 0), 8);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_EQ(GVAR_VALUE(0, 0), 8);
 
   simuSetSwitch(sw, 0);    // SA-
-  evalFunctions(g_model.customFn, modelFunctionsContext);
-  EXPECT_EQ(g_model.flightModeData[0].gvars[0], 8);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_EQ(GVAR_VALUE(0, 0), 8);
 
-  g_model.customFn[0].all.val = 10;   // inc/dec value
- 
+  (*customFnAddress(0)).all.val = 10;   // inc/dec value
+
   simuSetSwitch(sw, -1);  // SAdown
-  evalFunctions(g_model.customFn, modelFunctionsContext);
-  EXPECT_EQ(g_model.flightModeData[0].gvars[0], 18);
-  evalFunctions(g_model.customFn, modelFunctionsContext);
-  EXPECT_EQ(g_model.flightModeData[0].gvars[0], 18);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_EQ(GVAR_VALUE(0, 0), 18);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_EQ(GVAR_VALUE(0, 0), 18);
 
   simuSetSwitch(sw, 0);    // SA-
-  evalFunctions(g_model.customFn, modelFunctionsContext);
-  EXPECT_EQ(g_model.flightModeData[0].gvars[0], 18);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_EQ(GVAR_VALUE(0, 0), 18);
 
   simuSetSwitch(sw, -1);  // SAdown
-  evalFunctions(g_model.customFn, modelFunctionsContext);
-  EXPECT_EQ(g_model.flightModeData[0].gvars[0], 28);
-  evalFunctions(g_model.customFn, modelFunctionsContext);
-  EXPECT_EQ(g_model.flightModeData[0].gvars[0], 28);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_EQ(GVAR_VALUE(0, 0), 28);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  EXPECT_EQ(GVAR_VALUE(0, 0), 28);
 }
 #endif // #if defined(GVARS)

@@ -20,6 +20,7 @@
  */
 
 #include "tasks.h"
+#include "storage/persistent_ram.h"
 #include "mixer_task.h"
 #include "mixer_scheduler.h"
 
@@ -52,6 +53,7 @@ static mutex_handle_t mixerMutex;
 // mixerTaskStart() has been called.
 static bool _mixer_started = false;
 static bool _mixer_running = false;
+static bool _mixer_initialized = false;
 
 void mixerTaskLock()
 {
@@ -73,6 +75,7 @@ void mixerTaskInit()
 {
   mixerSchedulerInit();
   mutex_create(&mixerMutex);
+  _mixer_initialized = true;
   task_create(&mixerTaskId, mixerTask, "mixer", mixerStack, MIXER_STACK_SIZE,
               MIXER_TASK_PRIO);
   mixerSchedulerStart();
@@ -99,6 +102,19 @@ void mixerTaskStop()
 bool mixerTaskRunning()
 {
   return _mixer_running;
+}
+
+MixerPause::MixerPause() : _paused(_mixer_initialized && _mixer_running)
+{
+  if (_paused) mixerTaskStop();
+  // Data the mixer reads is about to move: not usable after a reset
+  persistentRamBeginChange();
+}
+
+MixerPause::~MixerPause()
+{
+  persistentRamEndChange();
+  if (_paused) mixerTaskStart();
 }
 
 volatile uint16_t timeForcePowerOffPressed = 0;

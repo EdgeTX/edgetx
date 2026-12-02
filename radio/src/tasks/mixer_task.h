@@ -19,6 +19,8 @@
  * GNU General Public License for more details.
  */
 
+#pragma once
+
 #include "os/task.h"
 
 // needed by the mixer scheduler
@@ -52,6 +54,22 @@ void mixerTaskStart();
 //              can be handled safely without interferences.
 //
 void mixerTaskStop();
+
+// Stops the mixer for the lifetime of the object, if it is running, and
+// restarts it afterwards: model data is about to move in memory (arena
+// insert, delete or growth) and the mixer must not read it meanwhile.
+// Nests, and does nothing before the mixer task exists.
+class MixerPause
+{
+ public:
+  MixerPause();
+  ~MixerPause();
+  MixerPause(const MixerPause&) = delete;
+  MixerPause& operator=(const MixerPause&) = delete;
+
+ private:
+  bool _paused;
+};
 
 // hint at whether or not the mixer task should be running
 //

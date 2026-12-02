@@ -606,9 +606,9 @@ void v15ServoTesterMixerHook(void)
 
   // Raw sticks (Ail+Ele+Rud), not CH mixes â€?Slow/expo on channels would
   // step or lag; ADC sticks match how a receiver feels when you move the TX.
-  const int32_t v1 = getValue(MIXSRC_FIRST_STICK + 0);
-  const int32_t v2 = getValue(MIXSRC_FIRST_STICK + 1);
-  const int32_t v4 = getValue(MIXSRC_FIRST_STICK + 3);
+  const int32_t v1 = getValue(SourceRef_(SOURCE_TYPE_STICK, 0));
+  const int32_t v2 = getValue(SourceRef_(SOURCE_TYPE_STICK, 1));
+  const int32_t v4 = getValue(SourceRef_(SOURCE_TYPE_STICK, 3));
 
   int32_t sum = v1 + v2 + v4;
   if (sum > RESX) sum = RESX;

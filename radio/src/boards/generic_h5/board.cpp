@@ -187,7 +187,7 @@ void boardInit()
 #endif
 
 #if defined(RTCLOCK)
-  rtcInit(); // RTC must be initialized before rambackupRestore() is called
+  rtcInit();
 #endif
 
   backlightInit();

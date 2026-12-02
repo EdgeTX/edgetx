@@ -20,6 +20,7 @@
  */
 
 #include "hal/adc_driver.h"
+#include "storage/persistent_ram.h"
 #include "hal/storage.h"
 #include "hal/abnormal_reboot.h"
 #include "hal/usb_driver.h"
@@ -357,14 +358,8 @@ void checkKeysLock()
 
 void checkStorageUpdate()
 {
-#if defined(RTC_BACKUP_RAM) && !defined(SIMU)
-  if (TIME_TO_BACKUP_RAM()) {
-    if (!UNEXPECTED_SHUTDOWN()) {
-      rambackupWrite();
-    }
-    rambackupDirtyMsk = 0;
-  }
-#endif
+  persistentRamSync();
+
   if (TIME_TO_WRITE()) {
     storageCheck(false);
   }
@@ -458,7 +453,7 @@ void guiMain(event_t evt)
     char s[30], *p;
     p = strAppendStringWithIndex(s, STR_GV, gvarLastChanged + 1);
     p = strAppend(p, " ", 1);
-    p = strAppend(p, g_model.gvars[gvarLastChanged].name, LEN_GVAR_NAME);
+    p = strAppend(p, gvarDataAddress(gvarLastChanged)->name, LEN_GVAR_NAME);
     p = strAppend(p, " = ", 3);
     p = strAppendSigned(p, GVAR_VALUE(gvarLastChanged, getGVarFlightMode(mixerCurrentFlightMode, gvarLastChanged)));
     POPUP_BUBBLE(s, gvarDisplayTimer * 10, GV_POPUP_WIDTH);
@@ -604,7 +599,6 @@ void perMain()
   MainWindow::instance()->run();
 #endif
 
-#if defined(RTC_BACKUP_RAM)
   if (UNEXPECTED_SHUTDOWN()) {
 #if defined(COLORLCD)
     backlightEnable(BACKLIGHT_LEVEL_MAX);
@@ -615,7 +609,6 @@ void perMain()
 #endif
     return;
   }
-#endif
 
   if (!usbPlugged() || (getSelectedUsbMode() == USB_UNSELECTED_MODE)) {
     if (SD_CARD_PRESENT() && !sdMounted())
@@ -650,9 +643,11 @@ void perMain()
 #endif
 
   if (radioGFEnabled())
-    evalUIFunctions(g_eeGeneral.customFn, globalFunctionsContext);
+    evalUIFunctions(globalFnEntries(), globalFnEntryCount(),
+                    globalFunctionsContext);
   if (modelSFEnabled())
-    evalUIFunctions(g_model.customFn, modelFunctionsContext);
+    evalUIFunctions(customFnEntries(), customFnEntryCount(),
+                    modelFunctionsContext);
 
 #if defined(GUI)
   DEBUG_TIMER_START(debugTimerGuiMain);
@@ -670,7 +665,7 @@ void perMain()
 
 #if defined(PCBX9E) && !defined(SIMU)
   toplcdRefreshStart();
-  setTopFirstTimer(getValue(MIXSRC_FIRST_TIMER + g_model.toplcdTimer));
+  setTopFirstTimer(getValue(SourceRef_(SOURCE_TYPE_TIMER, g_model.toplcdTimer)));
   setTopSecondTimer(g_eeGeneral.globalTimer + sessionTimer);
   setTopRssi(TELEMETRY_RSSI());
   setTopBatteryValue(g_vbat100mV);
