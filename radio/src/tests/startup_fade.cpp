@@ -55,7 +55,6 @@ static bool loadModelFile(const char* name)
   // as readModelYaml(): the arena sections grow while parsing
   modelArenaInit();
   memset(&g_model, 0, sizeof(g_model));
-  inputNameIndexReset();
   g_model.clearUserData();
   // GVars not set in a flight mode follow FM0
   g_modelArena.ensureSectionCapacity(ARENA_FLIGHT_MODES, MAX_FLIGHT_MODES);

@@ -32,24 +32,23 @@
 #include "source_numberedit.h"
 #include "switchchoice.h"
 #include "textedit.h"
+#include "names.h"
 
-// Edits a copy of the input name and stores it with inputNameSet():
-// a pointer into the arena would go stale if a curve gets created
-// from this page, and an unnamed input should not take a slot.
+// Edits a copy of the input name and stores it with nameSet(): names live
+// in the model arena (names.h), a pointer to one would go stale.
 class InputNameEdit : public TextEdit
 {
  public:
   InputNameEdit(Window* parent, uint8_t input,
                 std::function<void(void)> onChange) :
       TextEdit(parent, rect_t{}, buf, LEN_INPUT_NAME, [=]() {
-        if (!inputNameSet(input, buf))
+        if (!nameSet(NAME_INPUT, input, buf, LEN_INPUT_NAME))
           new MessageDialog(STR_WARNING, STR_MEMORYWARNING);
         storageDirty(EE_MODEL);
         if (onChange) onChange();
       })
   {
-    const char* name = inputName(input);
-    if (name) strncpy(buf, name, LEN_INPUT_NAME);
+    strncpy(buf, nameGet(NAME_INPUT, input), LEN_INPUT_NAME);
     update();
   }
 

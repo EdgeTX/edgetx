@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "names.h"
 #include "hal/adc_driver.h"
 #include "input_mapping.h"
 #include "lib_file.h"
@@ -52,7 +53,7 @@ void setDefaultInputs()
     expo->chn = i;
     expo->weight.setNumeric(100);
     expo->mode = 3; // TODO constant
-    inputNameSet(i, getMainControlLabel(stick_index));
+    nameSet(NAME_INPUT, i, getMainControlLabel(stick_index), LEN_INPUT_NAME);
   }
   updateExpoCount();
   storageDirty(EE_MODEL);
@@ -199,7 +200,6 @@ void applyDefaultTemplate()
 void setModelDefaults(uint8_t id)
 {
   memset(&g_model, 0, sizeof(g_model));
-  inputNameIndexReset();
 
   // Start with empty arena — applyDefaultTemplate allocates sections on demand
   modelArenaInit();

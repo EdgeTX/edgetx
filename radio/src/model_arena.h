@@ -88,7 +88,7 @@
 // ARENA_FLIGHT_MODES   ~28         2 (fp_act[]) + MAX_LOGICAL_SWITCHES×4 (lswFm[]) ≈ 258 B
 // ARENA_GVAR_DATA      7           (none)
 // ARENA_GVAR_VALUES    2           (none)
-// ARENA_INPUT_NAMES    3-4         MAX_INPUTS (inputNameIndex[])
+// ARENA_NAMES          1           (none) — object names, see names.h
 //
 // Largest runtime cost: MAX_FLIGHT_MODES × lswFm = FM × LS × 4 bytes.
 // With 9 FM × 64 LS × 4 = 2304 bytes.  Raising FM to 16 → 4096 bytes.
@@ -111,7 +111,7 @@ enum {
   ARENA_FLIGHT_MODES,
   ARENA_GVAR_DATA,
   ARENA_GVAR_VALUES,
-  ARENA_INPUT_NAMES,
+  ARENA_NAMES,  // bytes; last, so that names never move other sections
   MODEL_ARENA_NUM_SECTIONS
 };
 
@@ -201,6 +201,10 @@ public:
                        uint32_t elementSize);
   void deleteFromSection(uint8_t section, uint32_t indexInSection,
                          uint32_t elementSize);
+
+  // Insert / delete 'n' elements at 'index' (zeroed when inserted)
+  bool insertElements(uint8_t section, uint32_t index, uint32_t n);
+  void deleteElements(uint8_t section, uint32_t index, uint32_t n);
 
   bool ensureSectionCapacity(uint8_t section, uint16_t minCount);
 

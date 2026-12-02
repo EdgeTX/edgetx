@@ -20,6 +20,7 @@
  */
 
 #include "strhelpers.h"
+#include "names.h"
 
 #include <string.h>
 
@@ -613,8 +614,8 @@ char *getSourceString(char (&destRef)[L], const SourceRef& ref, bool defaultOnly
       dest_len -= sizeof(CHAR_INPUT) - 1;
       {
         char *pos = strAppend(dest, CHAR_INPUT, sizeof(CHAR_INPUT) - 1);
-        const char* iName = inputName(idx);
-        if (!defaultOnly && iName && iName[0] != '\0' &&
+        const char* iName = nameGet(NAME_INPUT, idx);
+        if (!defaultOnly && iName[0] != '\0' &&
             (dest_len > LEN_INPUT_NAME)) {
           memset(pos, 0, LEN_INPUT_NAME + 1);
           size_t input_len =

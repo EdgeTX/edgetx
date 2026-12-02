@@ -768,14 +768,6 @@ struct UserData {
   UserData(const char* k, const char* v, UDType t) { key = k; value = v; type = t; }
 #endif
 };
-// YAML-visible struct for input name strings (adapts to LEN_INPUT_NAME).
-// CUST_IDX provides custom index read/write so the YAML index is the input
-// number while the arena stores names sparsely.
-PACK(struct InputNameStr {
-  CUST_IDX(inputNames, r_input_name_idx, w_input_name_idx);
-  char val[LEN_INPUT_NAME];
-});
-
 PACK(struct ModelData {
   // Must match start of PartialModel
   CUST_ATTR(semver,nullptr,w_semver);
@@ -843,8 +835,8 @@ PACK(struct ModelData {
 
   SCRIPT_DATA
 
-  uint8_t inputNameIndex[MAX_INPUTS] SKIP;
-  CUST_EXTERN_ARRAY_NOIDX(inputNames, struct_InputNameStr, MAX_INPUTS, yaml_drv_input_names);
+  // Names live in the model arena (names.h)
+  CUST_ARRAY(inputNames, struct_inputNameConfig, MAX_INPUTS, input_name_is_active);
   potwarnen_t potsWarnEnabled;
   int8_t potsWarnPosition[MAX_POTS];
 
