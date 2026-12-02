@@ -67,6 +67,7 @@ static inline void check_yaml_funcs()
 // Arena extern array get_ptr callbacks for YAML_EXTERN_ARRAY
 //
 #include "model_arena.h"
+#include "numbered_list.h"
 #include "expos.h"
 #include "mixes.h"
 
@@ -3317,8 +3318,14 @@ static const EADriver yaml_drv_curves =
     { yaml_get_curves_ptr, yaml_ensure_curves_capacity, curve_is_active };
 static const EADriver yaml_drv_points =
     { yaml_get_points_ptr, yaml_ensure_points_capacity, nullptr };
+static bool lsw_is_active(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  data += bitoffs >> 3UL;
+  return ((LogicalSwitchData*)data)->func != LS_FUNC_NONE;
+}
+
 static const EADriver yaml_drv_logical_sw =
-    { yaml_get_logical_sw_ptr, yaml_ensure_logical_sw_capacity, nullptr };
+    { yaml_get_logical_sw_ptr, yaml_ensure_logical_sw_capacity, lsw_is_active };
 static const EADriver yaml_drv_custom_fn =
     { yaml_get_custom_fn_ptr, yaml_ensure_custom_fn_capacity, cfn_is_active };
 static const EADriver yaml_drv_fmd =
@@ -3360,3 +3367,59 @@ static bool w_input_name_idx(void* user, yaml_writer_func wf, void* opaque)
 }
 static const EADriver yaml_drv_radio_cfn =
     { yaml_get_radio_cfn_ptr, yaml_ensure_radio_cfn_capacity, cfn_is_active };
+
+// Logical switches and functions are stored sorted by number, only the ones
+// set up (see numbered_list.h). The YAML index is the number: reading finds
+// or inserts the entry with that number at its sorted position and returns
+// its position; writing outputs the number kept in the entry. Entries left
+// empty are removed after loading (lswRemoveEmpty() etc.).
+// Position of the entry, or an invalid one (element skipped) when the number
+// is out of range or memory is full
+template <class T>
+static uint32_t yaml_numbered_pos(Arena& arena, uint8_t section,
+                                  uint32_t number, uint8_t maxCount)
+{
+  if (number >= maxCount) return maxCount;
+  NumberedList<T> list(arena, section);
+  T* e = list.alloc(number);
+  return e ? e - list.entries() : maxCount;
+}
+
+static uint32_t r_lsw_idx(void* user, const char* val, uint8_t val_len)
+{
+  return yaml_numbered_pos<LogicalSwitchData>(
+      g_modelArena, ARENA_LOGICAL_SW, yaml_str2uint(val, val_len),
+      MAX_LOGICAL_SWITCHES);
+}
+
+static bool w_lsw_idx(void* user, yaml_writer_func wf, void* opaque)
+{
+  auto* walker = reinterpret_cast<YamlTreeWalker*>(user);
+  NumberedList<LogicalSwitchData> list(g_modelArena, ARENA_LOGICAL_SW);
+  uint16_t pos = walker->getElmts();
+  if (pos >= list.count()) return false;
+  char* s = yaml_unsigned2str(list.entries()[pos].number);
+  return wf(opaque, s, strlen(s));
+}
+
+static uint32_t r_cfn_idx(void* user, const char* val, uint8_t val_len)
+{
+  auto* walker = reinterpret_cast<YamlTreeWalker*>(user);
+  bool radio = walker->getNode()->u._extern_array.driver == &yaml_drv_radio_cfn;
+  return yaml_numbered_pos<CustomFunctionData>(
+      radio ? g_radioArena : g_modelArena,
+      radio ? RADIO_ARENA_CUSTOM_FN : ARENA_CUSTOM_FN,
+      yaml_str2uint(val, val_len), MAX_SPECIAL_FUNCTIONS);
+}
+
+static bool w_cfn_idx(void* user, yaml_writer_func wf, void* opaque)
+{
+  auto* walker = reinterpret_cast<YamlTreeWalker*>(user);
+  bool radio = walker->getNode()->u._extern_array.driver == &yaml_drv_radio_cfn;
+  NumberedList<CustomFunctionData> list(radio ? g_radioArena : g_modelArena,
+                                        radio ? RADIO_ARENA_CUSTOM_FN : ARENA_CUSTOM_FN);
+  uint16_t pos = walker->getElmts();
+  if (pos >= list.count()) return false;
+  char* s = yaml_unsigned2str(list.entries()[pos].number);
+  return wf(opaque, s, strlen(s));
+}

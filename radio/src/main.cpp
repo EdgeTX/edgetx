@@ -650,12 +650,10 @@ void perMain()
 #endif
 
   if (radioGFEnabled())
-    evalUIFunctions(globalFnAddress(0),
-                    g_radioArena.sectionCount(RADIO_ARENA_CUSTOM_FN),
+    evalUIFunctions(globalFnEntries(), globalFnEntryCount(),
                     globalFunctionsContext);
   if (modelSFEnabled())
-    evalUIFunctions(customFnAddress(0),
-                    g_modelArena.sectionCount(ARENA_CUSTOM_FN),
+    evalUIFunctions(customFnEntries(), customFnEntryCount(),
                     modelFunctionsContext);
 
 #if defined(GUI)

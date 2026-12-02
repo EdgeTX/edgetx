@@ -272,13 +272,14 @@ static const struct YamlNode union_anonymous_0_elmts[] = {
   YAML_END
 };
 static const struct YamlNode struct_CustomFunctionData[] = {
-  YAML_IDX,
+  YAML_IDX_CUST("customFn",r_cfn_idx,w_cfn_idx),
   YAML_UNSIGNED_CUST( "swtch", 32, r_switchRef, w_switchRef ),
   YAML_ENUM("func", 8, enum_Functions, NULL),
   YAML_CUSTOM("def",r_customFn,w_customFn),
   YAML_PADDING( 80 ),
   YAML_PADDING( 1 ),
   YAML_PADDING( 7 ),
+  YAML_PADDING( 8 ),
   YAML_END
 };
 static const struct YamlNode struct_switchDef[] = {
@@ -359,7 +360,7 @@ static const struct YamlNode struct_RadioData[] = {
   YAML_SIGNED_CUST( "varioPitch", 8, r_vPitch, w_vPitch ),
   YAML_SIGNED_CUST( "varioRange", 8, r_vPitch, w_vPitch ),
   YAML_SIGNED( "varioRepeat", 8 ),
-  YAML_EXTERN_ARRAY("customFn", 128, MAX_SPECIAL_FUNCTIONS, struct_CustomFunctionData, yaml_drv_radio_cfn),
+  YAML_EXTERN_ARRAY("customFn", 136, MAX_SPECIAL_FUNCTIONS, struct_CustomFunctionData, yaml_drv_radio_cfn),
   YAML_CUSTOM("auxSerialMode",r_serialMode,nullptr),
   YAML_CUSTOM("aux2SerialMode",r_serialMode,nullptr),
   YAML_ARRAY("serialPort", 8, 4, struct_serialConfig, nullptr),
@@ -495,7 +496,7 @@ static const struct YamlNode struct_CurveHeader[] = {
   YAML_END
 };
 static const struct YamlNode struct_LogicalSwitchData[] = {
-  YAML_IDX,
+  YAML_IDX_CUST("logicalSw",r_lsw_idx,w_lsw_idx),
   YAML_ENUM("func", 8, enum_LogicalSwitchesFunctions, NULL),
   YAML_CUSTOM("def",r_logicSw,w_logicSw),
   YAML_PADDING( 32 ),
@@ -867,7 +868,7 @@ static const struct YamlNode struct_ModelData[] = {
   YAML_EXTERN_ARRAY("curves", 32, MAX_CURVES, struct_CurveHeader, yaml_drv_curves),
   YAML_EXTERN_ARRAY("points", 8, MAX_CURVE_POINTS, struct_signed_8, yaml_drv_points),
   YAML_EXTERN_ARRAY("logicalSw", 144, MAX_LOGICAL_SWITCHES, struct_LogicalSwitchData, yaml_drv_logical_sw),
-  YAML_EXTERN_ARRAY("customFn", 128, MAX_SPECIAL_FUNCTIONS, struct_CustomFunctionData, yaml_drv_custom_fn),
+  YAML_EXTERN_ARRAY("customFn", 136, MAX_SPECIAL_FUNCTIONS, struct_CustomFunctionData, yaml_drv_custom_fn),
   YAML_STRUCT("swashR", 136, struct_SwashRingData, swash_is_active),
   YAML_EXTERN_ARRAY("flightModeData", 224, MAX_FLIGHT_MODES, struct_FlightModeData, yaml_drv_fmd),
   YAML_UNSIGNED_CUST( "thrTraceSrc", 32, r_thrSrc, w_thrSrc ),

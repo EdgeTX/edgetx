@@ -930,14 +930,15 @@ uint8_t simuGetMixCount()
   return getMixCount();
 }
 
+// Logical switches up to the highest one set up (gaps read as off)
 uint8_t simuGetNumLogicalSwitches()
 {
-  return g_modelArena.sectionCount(ARENA_LOGICAL_SW);
+  return getLswCount();
 }
 
 uint8_t simuCopyLogicalSwitches(uint8_t* buf, uint8_t maxCount)
 {
-  uint8_t count = g_modelArena.sectionCount(ARENA_LOGICAL_SW);
+  uint8_t count = getLswCount();
   uint8_t n = count < maxCount ? count : maxCount;
   for (uint8_t i = 0; i < n; i++)
     buf[i] = getSwitch(SwitchRef_(SWITCH_TYPE_LOGICAL, i), 0) ? 1 : 0;

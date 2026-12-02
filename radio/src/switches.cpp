@@ -28,6 +28,7 @@
 #include "edgetx_constants.h"
 #include "os/sleep.h"
 #include "switches.h"
+#include "numbered_list.h"
 #if defined(VOICE_CONTROL_SENSOR)
 #include "drivers/CI1302_voice_integration.h"
 #endif
@@ -536,20 +537,20 @@ bool getLSStickyState(uint8_t idx)
 
 void logicalSwitchesInit(bool force)
 {
-  uint16_t lsCount = getLswCount();
-  LogicalSwitchData * lsBase = lswAddress(0);
+  uint16_t lsCount = lswEntryCount();
+  LogicalSwitchData * lsBase = lswEntries();
 
-  for (unsigned int idx=0; idx<lsCount; idx++) {
-    LogicalSwitchData * ls = lsBase + idx;
+  for (unsigned int pos=0; pos<lsCount; pos++) {
+    LogicalSwitchData * ls = lsBase + pos;
     if (ls->func == LS_FUNC_STICKY && (force || ls->lsPersist)) {
-      lswFm[mixerCurrentFlightMode].lsw[idx].lastValue = ls->lsState;
+      lswFm[mixerCurrentFlightMode].lsw[ls->number].lastValue = ls->lsState;
     }
   }
 }
 
-bool getLogicalSwitch(uint8_t idx)
+static bool getLogicalSwitch(LogicalSwitchData * ls)
 {
-  LogicalSwitchData * ls = lswAddress(idx);
+  uint8_t idx = ls->number;
   LogicalSwitchContext &context = lswFm[mixerCurrentFlightMode].lsw[idx];
   bool result;
 
@@ -827,12 +828,15 @@ uint8_t getXPotPosition(uint8_t idx)
 */
 void evalLogicalSwitches(bool isCurrentFlightmode)
 {
-  uint16_t lsCount = getLswCount();
-  LogicalSwitchData * lsBase = lswAddress(0);
+  // Logical switches not set up keep their state reset (lswClear())
+  uint16_t lsCount = lswEntryCount();
+  LogicalSwitchData * lsBase = lswEntries();
 
-  for (unsigned int idx=0; idx<lsCount; idx++) {
+  for (unsigned int pos=0; pos<lsCount; pos++) {
+    LogicalSwitchData * ls = lsBase + pos;
+    uint8_t idx = ls->number;
     LogicalSwitchContext & context = lswFm[mixerCurrentFlightMode].lsw[idx];
-    bool result = getLogicalSwitch(idx);
+    bool result = getLogicalSwitch(ls);
     if (isCurrentFlightmode) {
       if (result) {
         if (!context.state) PLAY_LOGICAL_SWITCH_ON(idx);
@@ -842,7 +846,6 @@ void evalLogicalSwitches(bool isCurrentFlightmode)
       }
     }
     context.state = result;
-    LogicalSwitchData * ls = lsBase + idx;
     if ((ls->func == LS_FUNC_STICKY) && (ls->lsState != result)) {
       ls->lsState = result;
       storageDirty(EE_MODEL);
@@ -1127,12 +1130,13 @@ void logicalSwitchesTimerTick()
   }
 
   // Update logical switches
-  uint16_t lsCount = getLswCount();
-  LogicalSwitchData * lsBase = lswAddress(0);
+  uint16_t lsCount = lswEntryCount();
+  LogicalSwitchData * lsBase = lswEntries();
 
   for (uint8_t fm=0; fm<MAX_FLIGHT_MODES; fm++) {
-    for (uint8_t i=0; i<lsCount; i++) {
-      LogicalSwitchData * ls = lsBase + i;
+    for (uint8_t pos=0; pos<lsCount; pos++) {
+      LogicalSwitchData * ls = lsBase + pos;
+      uint8_t i = ls->number;
       if (ls->func == LS_FUNC_TIMER) {
         int16_t *lastValue = &LS_LAST_VALUE(fm, i);
         if (*lastValue == 0 || *lastValue == CS_LAST_VALUE_INIT) {
@@ -1200,39 +1204,77 @@ void logicalSwitchesTimerTick()
   }
 }
 
-LogicalSwitchData * lswAddress(uint8_t idx)
+static NumberedList<LogicalSwitchData> lswList()
 {
-  if (idx >= g_modelArena.sectionCount(ARENA_LOGICAL_SW)) {
-    static LogicalSwitchData dummy = {};
-    return &dummy;
+  return NumberedList<LogicalSwitchData>(g_modelArena, ARENA_LOGICAL_SW);
+}
+
+static bool lswIsEmpty(const LogicalSwitchData& ls)
+{
+  return ls.func == LS_FUNC_NONE;
+}
+
+LogicalSwitchData* lswAddress(uint8_t number)
+{
+  static LogicalSwitchData empty;
+  LogicalSwitchData* ls = lswList().find(number);
+  if (ls) return ls;
+  memset((void*)&empty, 0, sizeof(empty));
+  return &empty;
+}
+
+LogicalSwitchData* lswAllocAt(uint8_t number)
+{
+  if (number >= MAX_LOGICAL_SWITCHES) return nullptr;
+  return lswList().alloc(number);
+}
+
+// A logical switch no longer stored is no longer evaluated: reset its state
+static void lswResetState(uint8_t number)
+{
+  for (uint8_t fm = 0; fm < MAX_FLIGHT_MODES; fm++) {
+    memset(&lswFm[fm].lsw[number], 0, sizeof(LogicalSwitchContext));
+    LS_LAST_VALUE(fm, number) = CS_LAST_VALUE_INIT;
   }
-  return reinterpret_cast<LogicalSwitchData*>(
-      g_modelArena.sectionBase(ARENA_LOGICAL_SW)) + idx;
 }
 
-uint16_t getLswCount()
+void lswClear(uint8_t number)
 {
-  return g_modelArena.sectionCount(ARENA_LOGICAL_SW);
+  MixerPause pause;
+  lswList().remove(number);
+  lswResetState(number);
 }
 
-LogicalSwitchData * lswAllocAt(uint8_t idx)
+bool lswStore(uint8_t number, const LogicalSwitchData& src)
 {
-  if (idx >= g_modelArena.sectionCount(ARENA_LOGICAL_SW)) {
-    if (!g_modelArena.ensureSectionCapacity(ARENA_LOGICAL_SW, idx + 1))
-      return nullptr;
+  if (lswIsEmpty(src)) {
+    lswClear(number);
+    return true;
   }
-  return lswAddress(idx);
+  MixerPause pause;
+  LogicalSwitchData* ls = lswAllocAt(number);
+  if (!ls) return false;
+  *ls = src;
+  ls->number = number;
+  return true;
 }
 
-static bool lswIsEmpty(const uint8_t* ptr)
+uint16_t getLswCount() { return lswList().extent(); }
+
+void lswRemoveEmpty()
 {
-  return reinterpret_cast<const LogicalSwitchData*>(ptr)->func == LS_FUNC_NONE;
+  MixerPause pause;
+  auto list = lswList();
+  for (uint16_t pos = 0; pos < list.count(); pos++) {
+    const LogicalSwitchData& ls = list.entries()[pos];
+    if (lswIsEmpty(ls)) lswResetState(ls.number);
+  }
+  list.removeIf(lswIsEmpty);
 }
 
-void lswTrimTrailing()
-{
-  g_modelArena.trimTrailingEmpty(ARENA_LOGICAL_SW, lswIsEmpty);
-}
+uint16_t lswEntryCount() { return lswList().count(); }
+
+LogicalSwitchData* lswEntries() { return lswList().entries(); }
 
 uint8_t lswFamily(uint8_t func)
 {

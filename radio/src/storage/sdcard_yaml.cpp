@@ -123,7 +123,9 @@ static const char * attemptLoad(const char *filename, ChecksumResult* checksum_s
 {
   YamlTreeWalker tree;
   tree.reset(get_radiodata_nodes(), (uint8_t*)&g_eeGeneral);
-  return readYamlFile(filename, YamlTreeWalker::get_parser_calls(), &tree, checksum_status);
+  const char* err = readYamlFile(filename, YamlTreeWalker::get_parser_calls(), &tree, checksum_status);
+  globalFnRemoveEmpty();
+  return err;
 }
 
 const char * loadRadioSettingsYaml(bool checks)
@@ -389,6 +391,12 @@ const char * readModelYaml(const char * filename, uint8_t * buffer, uint32_t siz
     }
 
     const char* err = readYamlFile(path, YamlTreeWalker::get_parser_calls(), &tree, NULL);
+
+    if (init_model) {
+      // entries read without content take no memory
+      lswRemoveEmpty();
+      customFnRemoveEmpty();
+    }
 
     if (is_active_model && init_model) {
       // Active model loaded — shrink heap buffer to actual usage + headroom

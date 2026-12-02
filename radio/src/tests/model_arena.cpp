@@ -381,8 +381,11 @@ TEST_F(ArenaInsertDeleteTest, AllocAtGrowsFromEmpty)
 
   LogicalSwitchData* ls = lswAllocAt(5);
   EXPECT_NE(ls, nullptr);
-  EXPECT_EQ(g_modelArena.sectionCount(ARENA_LOGICAL_SW), 6);
-  EXPECT_LT(g_modelArena.freeBytes(), freeBefore);
+  // only L6 is stored
+  EXPECT_EQ(g_modelArena.sectionCount(ARENA_LOGICAL_SW), 1);
+  EXPECT_EQ(ls->number, 5);
+  EXPECT_EQ(getLswCount(), 6);
+  EXPECT_EQ(g_modelArena.freeBytes(), freeBefore - sizeof(LogicalSwitchData));
 }
 
 TEST_F(ArenaInsertDeleteTest, DeleteMixFreesBytes)
@@ -594,7 +597,7 @@ TEST_F(ArenaInsertDeleteTest, YamlRoundTrip)
   uint16_t savedPointCount = g_modelArena.sectionCount(ARENA_POINTS);
   uint16_t savedNameCount = g_modelArena.sectionCount(ARENA_INPUT_NAMES);
   EXPECT_GT(savedMixCount, (uint8_t)0);
-  EXPECT_EQ(savedLsCount, 3);  // lswAllocAt(2) allocates slots 0-2
+  EXPECT_EQ(savedLsCount, 1);  // only L3 is stored
   EXPECT_EQ(savedCfnCount, 1);
   EXPECT_EQ(savedCurveCount, 1);
   EXPECT_EQ(savedPointCount, 5);
@@ -637,7 +640,8 @@ TEST_F(ArenaInsertDeleteTest, YamlRoundTrip)
   EXPECT_EQ(mixAddress(0)->srcRaw, savedMix0Src);
   EXPECT_EQ(mixAddress(0)->weight.numericValue(), savedMix0Weight);
   auto* rawLs = reinterpret_cast<LogicalSwitchData*>(
-      g_modelArena.sectionBase(ARENA_LOGICAL_SW)) + 2;
+      g_modelArena.sectionBase(ARENA_LOGICAL_SW));
+  EXPECT_EQ(rawLs->number, 2);
   EXPECT_EQ(rawLs->func, LS_FUNC_VPOS)
       << "sectionCount=" << g_modelArena.sectionCount(ARENA_LOGICAL_SW)
       << " sectionOffset=" << g_modelArena.sectionOffset(ARENA_LOGICAL_SW)
@@ -669,12 +673,12 @@ TEST_F(ArenaInsertDeleteTest, YamlRoundTrip)
   }
 }
 
-// ---- Trim trailing empty tests ----
+// ---- Logical switches and functions: compact storage ----
 
-TEST_F(ArenaInsertDeleteTest, TrimTrailingEmpty)
+TEST_F(ArenaInsertDeleteTest, RemoveEmpty)
 {
-  // Allocate 4 LS slots, make 0-1 non-empty, leave 2-3 empty
-  ASSERT_NE(lswAllocAt(3), nullptr);
+  // L1, L2 set up, L3, L4 allocated but left empty
+  for (uint8_t i = 0; i < 4; i++) ASSERT_NE(lswAllocAt(i), nullptr);
   EXPECT_EQ(g_modelArena.sectionCount(ARENA_LOGICAL_SW), 4);
 
   lswAddress(0)->func = LS_FUNC_VPOS;
@@ -682,7 +686,7 @@ TEST_F(ArenaInsertDeleteTest, TrimTrailingEmpty)
 
   uint32_t bytesBefore = g_modelArena.usedBytes();
 
-  lswTrimTrailing();
+  lswRemoveEmpty();
 
   EXPECT_EQ(g_modelArena.sectionCount(ARENA_LOGICAL_SW), 2);
   EXPECT_EQ(g_modelArena.usedBytes(),
@@ -691,34 +695,38 @@ TEST_F(ArenaInsertDeleteTest, TrimTrailingEmpty)
   EXPECT_EQ(lswAddress(1)->func, LS_FUNC_VPOS);
 }
 
-TEST_F(ArenaInsertDeleteTest, TrimPreservesMiddleEmpty)
+TEST_F(ArenaInsertDeleteTest, RemoveEmptyInTheMiddle)
 {
-  ASSERT_NE(lswAllocAt(3), nullptr);
+  for (uint8_t i : {0, 1, 2, 3}) ASSERT_NE(lswAllocAt(i), nullptr);
   lswAddress(0)->func = LS_FUNC_VPOS;
-  // slot 1 empty
+  // L2 empty
   lswAddress(2)->func = LS_FUNC_VPOS;
   lswAddress(3)->func = LS_FUNC_VPOS;
 
-  lswTrimTrailing();
+  lswRemoveEmpty();
 
-  EXPECT_EQ(g_modelArena.sectionCount(ARENA_LOGICAL_SW), 4);
+  // the gap takes no memory, numbers are kept
+  EXPECT_EQ(g_modelArena.sectionCount(ARENA_LOGICAL_SW), 3);
+  EXPECT_EQ(getLswCount(), 4);
   EXPECT_EQ(lswAddress(1)->func, LS_FUNC_NONE);
+  EXPECT_EQ(lswAddress(3)->func, LS_FUNC_VPOS);
 }
 
-TEST_F(ArenaInsertDeleteTest, TrimAllEmpty)
+TEST_F(ArenaInsertDeleteTest, RemoveAllEmpty)
 {
   ASSERT_NE(lswAllocAt(2), nullptr);
-  EXPECT_EQ(g_modelArena.sectionCount(ARENA_LOGICAL_SW), 3);
+  ASSERT_NE(lswAllocAt(0), nullptr);
+  EXPECT_EQ(g_modelArena.sectionCount(ARENA_LOGICAL_SW), 2);
 
-  lswTrimTrailing();
+  lswRemoveEmpty();
 
   EXPECT_EQ(g_modelArena.sectionCount(ARENA_LOGICAL_SW), 0);
+  EXPECT_EQ(getLswCount(), 0);
 }
 
-TEST_F(ArenaInsertDeleteTest, TrimPreservesSubsequentSection)
+TEST_F(ArenaInsertDeleteTest, RemoveEmptyPreservesSubsequentSection)
 {
-  // Set up LS with 3 elements (last empty) and CF with 1 element
-  ASSERT_NE(lswAllocAt(2), nullptr);
+  for (uint8_t i : {0, 1, 2}) ASSERT_NE(lswAllocAt(i), nullptr);
   lswAddress(0)->func = LS_FUNC_VPOS;
   lswAddress(1)->func = LS_FUNC_VPOS;
 
@@ -727,12 +735,190 @@ TEST_F(ArenaInsertDeleteTest, TrimPreservesSubsequentSection)
   cf->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 1);
   cf->func = FUNC_PLAY_SOUND;
 
-  lswTrimTrailing();
+  lswRemoveEmpty();
 
   EXPECT_EQ(g_modelArena.sectionCount(ARENA_LOGICAL_SW), 2);
   EXPECT_EQ(g_modelArena.sectionCount(ARENA_CUSTOM_FN), 1);
   EXPECT_EQ(customFnAddress(0)->swtch, (SwitchRef_(SWITCH_TYPE_SWITCH, 1)));
   EXPECT_EQ(customFnAddress(0)->func, FUNC_PLAY_SOUND);
+}
+
+TEST_F(ArenaInsertDeleteTest, SparseNumbersSortedAndCompact)
+{
+  // L40 then L1 then L10: stored sorted, one entry each
+  for (uint8_t n : {39, 0, 9}) {
+    LogicalSwitchData* ls = lswAllocAt(n);
+    ASSERT_NE(ls, nullptr);
+    ls->func = LS_FUNC_VPOS;
+    ls->v2.value = n;
+  }
+  ASSERT_EQ(lswEntryCount(), 3);
+  EXPECT_EQ(lswEntries()[0].number, 0);
+  EXPECT_EQ(lswEntries()[1].number, 9);
+  EXPECT_EQ(lswEntries()[2].number, 39);
+  EXPECT_EQ(getLswCount(), 40);
+  for (uint8_t n : {39, 0, 9}) EXPECT_EQ(lswAddress(n)->v2.value, n);
+
+  // allocating an existing number returns the same entry
+  EXPECT_EQ(lswAllocAt(9), &lswEntries()[1]);
+  EXPECT_EQ(lswEntryCount(), 3);
+
+  // not set up: reads empty, a write to it is not kept
+  lswAddress(20)->func = LS_FUNC_VPOS;
+  EXPECT_EQ(lswAddress(20)->func, LS_FUNC_NONE);
+  EXPECT_EQ(lswEntryCount(), 3);
+
+  lswClear(9);
+  EXPECT_EQ(lswEntryCount(), 2);
+  EXPECT_EQ(lswAddress(9)->func, LS_FUNC_NONE);
+  EXPECT_EQ(lswAddress(39)->v2.value, 39);
+
+  EXPECT_EQ(lswAllocAt(MAX_LOGICAL_SWITCHES), nullptr);
+}
+
+TEST_F(ArenaInsertDeleteTest, StoreKeepsNumber)
+{
+  LogicalSwitchData src = {};
+  src.func = LS_FUNC_VPOS;
+  src.number = 7;  // e.g. copied from L8
+  ASSERT_TRUE(lswStore(30, src));
+  ASSERT_EQ(lswEntryCount(), 1);
+  EXPECT_EQ(lswEntries()[0].number, 30);
+  EXPECT_EQ(lswAddress(30)->func, LS_FUNC_VPOS);
+
+  // storing an empty one removes it
+  ASSERT_TRUE(lswStore(30, LogicalSwitchData{}));
+  EXPECT_EQ(lswEntryCount(), 0);
+
+  CustomFunctionData fn = {};
+  fn.swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 1);
+  fn.func = FUNC_PLAY_SOUND;
+  fn.number = 2;
+  ASSERT_TRUE(customFnStore(50, fn));
+  ASSERT_EQ(customFnEntryCount(), 1);
+  EXPECT_EQ(customFnEntries()[0].number, 50);
+  EXPECT_EQ(getCustomFnCount(), 51);
+}
+
+TEST_F(ArenaInsertDeleteTest, InsertDeleteRenumbersWithGaps)
+{
+  // SF3 and SF10
+  for (uint8_t n : {2, 9}) {
+    CustomFunctionData* cf = customFnAllocAt(n);
+    ASSERT_NE(cf, nullptr);
+    cf->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, n);
+  }
+  uint8_t entries = customFnEntryCount();
+
+  // insert at SF2 (free): both move up
+  ASSERT_TRUE(insertCustomFn(1));
+  EXPECT_TRUE(customFnAddress(2)->isEmpty());
+  EXPECT_EQ(customFnAddress(3)->swtch, (SwitchRef_(SWITCH_TYPE_SWITCH, 2)));
+  EXPECT_EQ(customFnAddress(10)->swtch, (SwitchRef_(SWITCH_TYPE_SWITCH, 9)));
+  EXPECT_EQ(customFnEntryCount(), entries);  // nothing allocated
+
+  // delete SF5 (free): SF11 moves down, SF4 below it stays
+  deleteCustomFn(4);
+  EXPECT_EQ(customFnAddress(3)->swtch, (SwitchRef_(SWITCH_TYPE_SWITCH, 2)));
+  EXPECT_EQ(customFnAddress(9)->swtch, (SwitchRef_(SWITCH_TYPE_SWITCH, 9)));
+
+  // delete SF4 (set up): removed, SF10 becomes SF9
+  deleteCustomFn(3);
+  EXPECT_EQ(customFnEntryCount(), entries - 1);
+  EXPECT_EQ(customFnAddress(8)->swtch, (SwitchRef_(SWITCH_TYPE_SWITCH, 9)));
+
+  // insert fails when the last number is in use
+  customFnAllocAt(MAX_SPECIAL_FUNCTIONS - 1)->swtch =
+      SwitchRef_(SWITCH_TYPE_SWITCH, 1);
+  EXPECT_FALSE(insertCustomFn(0));
+  EXPECT_EQ(customFnAddress(8)->swtch, (SwitchRef_(SWITCH_TYPE_SWITCH, 9)));
+}
+
+TEST_F(ArenaInsertDeleteTest, YamlSparseOutOfOrder)
+{
+  // Hand-written file: keys out of order, an empty entry, a duplicate
+  // (the last one wins, as before)
+  static const char yaml[] =
+      "logicalSw:\n"
+      "   39:\n"
+      "      func: FUNC_VPOS\n"
+      "   4:\n"
+      "      func: FUNC_NONE\n"
+      "   0:\n"
+      "      func: FUNC_VNEG\n"
+      "   39:\n"
+      "      func: FUNC_APOS\n"
+      "customFn:\n"
+      "   60:\n"
+      "      swtch: \"L1\"\n"
+      "      func: PLAY_SOUND\n"
+      "      def: \"Bp1,1x\"\n"
+      "   2:\n"
+      "      swtch: \"L40\"\n"
+      "      func: PLAY_SOUND\n"
+      "      def: \"Bp2,1x\"\n";
+
+  char tmpDir[] = "/tmp/edgetx_test_XXXXXX";
+  ASSERT_NE(mkdtemp(tmpDir), nullptr);
+  char path[300];
+  snprintf(path, sizeof(path), "%s/MODELS", tmpDir);
+  mkdir(path, 0755);
+  snprintf(path, sizeof(path), "%s/MODELS/sparse.yml", tmpDir);
+  FILE* f = fopen(path, "w");
+  ASSERT_NE(f, nullptr);
+  fputs(yaml, f);
+  fclose(f);
+  simuFatfsSetPaths(tmpDir, nullptr);
+
+  const char* err = readModelYaml("sparse.yml", (uint8_t*)&g_model, sizeof(g_model));
+  ASSERT_EQ(err, nullptr) << err;
+
+  ASSERT_EQ(lswEntryCount(), 2);  // L5 was empty
+  EXPECT_EQ(lswEntries()[0].number, 0);
+  EXPECT_EQ(lswEntries()[0].func, LS_FUNC_VNEG);
+  EXPECT_EQ(lswEntries()[1].number, 39);
+  EXPECT_EQ(lswEntries()[1].func, LS_FUNC_APOS);
+  EXPECT_EQ(getLswCount(), 40);
+
+  ASSERT_EQ(customFnEntryCount(), 2);
+  EXPECT_EQ(customFnEntries()[0].number, 2);
+  EXPECT_EQ(customFnEntries()[1].number, 60);
+  EXPECT_EQ(customFnAddress(60)->swtch, (SwitchRef_(SWITCH_TYPE_LOGICAL, 0)));
+
+  // written back keyed by number, in order
+  err = writeModelYaml("sparse2.yml");
+  ASSERT_EQ(err, nullptr) << err;
+  snprintf(path, sizeof(path), "%s/MODELS/sparse2.yml", tmpDir);
+  f = fopen(path, "r");
+  ASSERT_NE(f, nullptr);
+  std::string out;
+  char buf[256];
+  while (fgets(buf, sizeof(buf), f)) out += buf;
+  fclose(f);
+  SCOPED_TRACE(out.substr(out.find("logicalSw:")));
+  size_t l0 = out.find("logicalSw:");
+  ASSERT_NE(l0, std::string::npos);
+  EXPECT_LT(out.find("   0:", l0), out.find("   39:", l0));
+  EXPECT_EQ(out.find("   4:", l0), std::string::npos);
+  size_t c0 = out.find("customFn:");
+  ASSERT_NE(c0, std::string::npos);
+  EXPECT_LT(out.find("   2:", c0), out.find("   60:", c0));
+
+  // and read again identically
+  err = readModelYaml("sparse2.yml", (uint8_t*)&g_model, sizeof(g_model));
+  ASSERT_EQ(err, nullptr) << err;
+  EXPECT_EQ(lswEntryCount(), 2);
+  EXPECT_EQ(lswAddress(39)->func, LS_FUNC_APOS);
+  EXPECT_EQ(customFnEntryCount(), 2);
+  EXPECT_EQ(customFnAddress(2)->swtch, (SwitchRef_(SWITCH_TYPE_LOGICAL, 39)));
+
+  simuFatfsSetPaths(TESTS_PATH, nullptr);
+  remove(path);
+  snprintf(path, sizeof(path), "%s/MODELS/sparse.yml", tmpDir);
+  remove(path);
+  snprintf(path, sizeof(path), "%s/MODELS", tmpDir);
+  rmdir(path);
+  rmdir(tmpDir);
 }
 
 TEST_F(ArenaInsertDeleteTest, YamlWriteDoesNotGrowSections)
@@ -761,30 +947,30 @@ TEST_F(ArenaInsertDeleteTest, YamlWriteDoesNotGrowSections)
     EXPECT_EQ(g_modelArena.sectionCount(s), before[s]) << "section " << (int)s;
 }
 
-TEST_F(ArenaInsertDeleteTest, TrimAllocRoundTrip)
+TEST_F(ArenaInsertDeleteTest, AllocRemoveRoundTrip)
 {
   uint32_t emptyBytes = g_modelArena.usedBytes();
 
-  // Simulate UI: select slot 5, back out without editing
+  // Simulate UI: select L6, back out without editing
   ASSERT_NE(lswAllocAt(5), nullptr);
-  EXPECT_EQ(g_modelArena.sectionCount(ARENA_LOGICAL_SW), 6);
+  EXPECT_EQ(g_modelArena.sectionCount(ARENA_LOGICAL_SW), 1);
 
-  lswTrimTrailing();
+  lswRemoveEmpty();
   EXPECT_EQ(g_modelArena.sectionCount(ARENA_LOGICAL_SW), 0);
   EXPECT_EQ(g_modelArena.usedBytes(), emptyBytes);
 
-  // Now allocate slot 2 and make it non-empty
+  // L3 set up: L1, L2 take nothing
   ASSERT_NE(lswAllocAt(2), nullptr);
   lswAddress(2)->func = LS_FUNC_VPOS;
 
-  lswTrimTrailing();
-  // Slots 0,1 are empty but kept because slot 2 is non-empty
-  EXPECT_EQ(g_modelArena.sectionCount(ARENA_LOGICAL_SW), 3);
+  lswRemoveEmpty();
+  EXPECT_EQ(g_modelArena.sectionCount(ARENA_LOGICAL_SW), 1);
+  EXPECT_EQ(g_modelArena.usedBytes(), emptyBytes + sizeof(LogicalSwitchData));
 }
 
 TEST_F(ArenaInsertDeleteTest, TrimSectionTo)
 {
-  ASSERT_NE(lswAllocAt(4), nullptr);
+  for (uint8_t i = 0; i < 5; i++) ASSERT_NE(lswAllocAt(i), nullptr);
   EXPECT_EQ(g_modelArena.sectionCount(ARENA_LOGICAL_SW), 5);
 
   lswAddress(0)->func = LS_FUNC_VPOS;

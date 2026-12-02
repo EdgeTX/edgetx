@@ -741,11 +741,8 @@ void FunctionsPage::newSF(Window *window, bool pasteSF)
 
   // search for unused switches
   for (uint8_t i = 0; i < MAX_SPECIAL_FUNCTIONS; i++) {
-    bool unused = (i >= g_modelArena.sectionCount(ARENA_CUSTOM_FN)) ||
-                  customFunctionData(i)->swtch.isNone();
-    if (unused) {
+    if (customFunctionData(i)->swtch.isNone()) {
       menu->addLineBuffered(prefix + std::to_string(i + 1), [=]() {
-        if (!customFnAllocAt(i)) return;  // arena full
         if (pasteSF) {
           pasteSpecialFunction(window, i, nullptr);
         } else {
@@ -762,9 +759,10 @@ void FunctionsPage::pasteSpecialFunction(Window *window, uint8_t index,
 {
   CustomFunctionData *cfn = customFunctionData(index);
   if (CFN_FUNC(cfn) == FUNC_PLAY_SCRIPT) LUA_LOAD_MODEL_SCRIPTS();
-  *cfn = clipboard.data.cfn;
+  if (!storeFunction(index, clipboard.data.cfn)) return;  // memory full
+  cfn = customFunctionData(index);
   if (CFN_FUNC(cfn) == FUNC_PLAY_SCRIPT) LUA_LOAD_MODEL_SCRIPTS();
-  storageDirty(EE_MODEL);
+  setDirty();
   focusIndex = index;
   if (!button)
     rebuild(window);
@@ -773,6 +771,7 @@ void FunctionsPage::pasteSpecialFunction(Window *window, uint8_t index,
 void FunctionsPage::editSpecialFunction(Window *window, uint8_t index,
                                         FunctionLineButton *button)
 {
+  if (!allocFunction(index)) return;  // memory full
   auto edit = editPage(index);
   edit->onClosing([=]() {
     CustomFunctionData *cfn = customFunctionData(index);
@@ -783,7 +782,7 @@ void FunctionsPage::editSpecialFunction(Window *window, uint8_t index,
         return; // Skip full rebuild
       }
     } else {
-      customFnTrimTrailing();
+      removeEmptyFunctions();
     }
     rebuild(window);
   });
@@ -866,7 +865,7 @@ void FunctionsPage::build(Window *window)
           for (int j = i; j < MAX_SPECIAL_FUNCTIONS; j++) {
             if (!customFunctionData(j)->isEmpty()) {
               menu->addLine(STR_INSERT, [=]() {
-                insertCustomFn(i);
+                if (!insertFunction(i)) return;
                 editSpecialFunction(window, i, nullptr);
               });
               break;
@@ -876,9 +875,7 @@ void FunctionsPage::build(Window *window)
         if (isActive) {
           menu->addLine(STR_CLEAR, [=]() {
             if (CFN_FUNC(cfn) == FUNC_PLAY_SCRIPT) LUA_LOAD_MODEL_SCRIPTS();
-            memset(cfn, 0, sizeof(CustomFunctionData));
-            customFnTrimTrailing();
-            SET_DIRTY();
+            clearFunction(i);
             rebuild(window);
           });
         }
@@ -886,7 +883,7 @@ void FunctionsPage::build(Window *window)
           if (!customFunctionData(j)->isEmpty()) {
             menu->addLine(STR_DELETE, [=]() {
               if (CFN_FUNC(cfn) == FUNC_PLAY_SCRIPT) LUA_LOAD_MODEL_SCRIPTS();
-              deleteCustomFn(i);
+              deleteFunction(i);
               rebuild(window);
             });
             break;
@@ -995,6 +992,37 @@ CustomFunctionData *SpecialFunctionsPage::customFunctionData(
   return customFnAddress(index);
 }
 
+CustomFunctionData *SpecialFunctionsPage::allocFunction(uint8_t index) const
+{
+  return customFnAllocAt(index);
+}
+
+bool SpecialFunctionsPage::storeFunction(uint8_t index,
+                                         const CustomFunctionData &src) const
+{
+  return customFnStore(index, src);
+}
+
+void SpecialFunctionsPage::clearFunction(uint8_t index) const
+{
+  clearCustomFn(index);
+}
+
+bool SpecialFunctionsPage::insertFunction(uint8_t index) const
+{
+  return insertCustomFn(index);
+}
+
+void SpecialFunctionsPage::deleteFunction(uint8_t index) const
+{
+  deleteCustomFn(index);
+}
+
+void SpecialFunctionsPage::removeEmptyFunctions() const
+{
+  customFnRemoveEmpty();
+}
+
 FunctionEditPage *SpecialFunctionsPage::editPage(uint8_t index) const
 {
   return new SpecialFunctionEditPage(index);
@@ -1072,6 +1100,37 @@ GlobalFunctionsPage::GlobalFunctionsPage(const PageDef& pageDef) :
 CustomFunctionData *GlobalFunctionsPage::customFunctionData(uint8_t index) const
 {
   return globalFnAddress(index);
+}
+
+CustomFunctionData *GlobalFunctionsPage::allocFunction(uint8_t index) const
+{
+  return globalFnAllocAt(index);
+}
+
+bool GlobalFunctionsPage::storeFunction(uint8_t index,
+                                        const CustomFunctionData &src) const
+{
+  return globalFnStore(index, src);
+}
+
+void GlobalFunctionsPage::clearFunction(uint8_t index) const
+{
+  clearGlobalFn(index);
+}
+
+bool GlobalFunctionsPage::insertFunction(uint8_t index) const
+{
+  return insertGlobalFn(index);
+}
+
+void GlobalFunctionsPage::deleteFunction(uint8_t index) const
+{
+  deleteGlobalFn(index);
+}
+
+void GlobalFunctionsPage::removeEmptyFunctions() const
+{
+  globalFnRemoveEmpty();
 }
 
 FunctionEditPage *GlobalFunctionsPage::editPage(uint8_t index) const

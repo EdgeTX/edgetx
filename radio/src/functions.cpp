@@ -193,7 +193,7 @@ void evalFunctions(CustomFunctionData * functions, uint8_t count, CustomFunction
   g_model.cfsResetSFState();
 #endif
 
-  bool isModelFunctions = (functions == customFnAddress(0));
+  bool isModelFunctions = (&functionsContext == &modelFunctionsContext);
   uint8_t playFirstIndex = (isModelFunctions ? 1 : 1+MAX_SPECIAL_FUNCTIONS);
   uint8_t numFunctions = count;
   #define PLAY_INDEX   (i+playFirstIndex)
@@ -214,8 +214,10 @@ void evalFunctions(CustomFunctionData * functions, uint8_t count, CustomFunction
   bool videoEnabled = false;
 #endif
 
-  for (uint8_t i=0; i<numFunctions; i++) {
-    CustomFunctionData * cfn = &functions[i];
+  // Stored functions in number order; run-time state is indexed by number
+  for (uint8_t pos=0; pos<numFunctions; pos++) {
+    CustomFunctionData * cfn = &functions[pos];
+    uint8_t i = cfn->number;
     // Skip functions evaluated in UI task
     if (isUIFunction(CFN_FUNC(cfn), CFN_PARAM(cfn))) {
       continue;
@@ -495,8 +497,9 @@ void evalUIFunctions(CustomFunctionData * functions, uint8_t count, CustomFuncti
   MASK_FUNC_TYPE newActiveFunctions = 0;
   MASK_CFN_TYPE  newActiveSwitches = 0;
 
-  for (uint8_t i=0; i<count; i++) {
-    CustomFunctionData * cfn = &functions[i];
+  for (uint8_t pos=0; pos<count; pos++) {
+    CustomFunctionData * cfn = &functions[pos];
+    uint8_t i = cfn->number;
     // Skip functions evaluated in mixer task
     if (!isUIFunction(CFN_FUNC(cfn), CFN_PARAM(cfn))) {
       continue;

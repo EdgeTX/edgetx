@@ -1252,8 +1252,8 @@ static int luaModelSetLogicalSwitch(lua_State *L)
 {
   unsigned int idx = luaL_checkinteger(L, 1);
   if (idx < MAX_LOGICAL_SWITCHES) {
-    LogicalSwitchData * sw = lswAddress(idx);
-    memclear(sw, sizeof(LogicalSwitchData));
+    LogicalSwitchData ls = {};
+    LogicalSwitchData * sw = &ls;
     luaL_checktype(L, -1, LUA_TTABLE);
     for (lua_pushnil(L); lua_next(L, -2); lua_pop(L, 1)) {
       luaL_checktype(L, -2, LUA_TSTRING); // key is string
@@ -1286,6 +1286,7 @@ static int luaModelSetLogicalSwitch(lua_State *L)
         sw->lsPersist = lua_toboolean(L, -1);
       }
     }
+    lswStore(idx, ls);  // ignored when model memory is full
     storageDirty(EE_MODEL);
   }
 
@@ -1618,8 +1619,8 @@ static int luaModelSetCustomFunction(lua_State *L)
 {
   unsigned int idx = luaL_checkinteger(L, 1);
   if (idx < MAX_SPECIAL_FUNCTIONS) {
-    CustomFunctionData * cfn = customFnAddress(idx);
-    memclear(cfn, sizeof(CustomFunctionData));
+    CustomFunctionData fn = {};
+    CustomFunctionData * cfn = &fn;
     luaL_checktype(L, -1, LUA_TTABLE);
     for (lua_pushnil(L); lua_next(L, -2); lua_pop(L, 1)) {
       luaL_checktype(L, -2, LUA_TSTRING); // key is string
@@ -1650,6 +1651,7 @@ static int luaModelSetCustomFunction(lua_State *L)
         cfn->repeat = luaL_checkinteger(L, -1);
       }
     }
+    customFnStore(idx, fn);  // ignored when model memory is full
     storageDirty(EE_MODEL);
   }
 

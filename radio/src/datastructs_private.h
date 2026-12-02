@@ -166,7 +166,10 @@ union LSValue {
 
 static_assert(sizeof(LSValue) == 4, "LSValue must be 32 bits");
 
+// Stored sorted by number, only the logical switches set up: the YAML index
+// is the number (CUST_IDX), kept in 'number'.
 PACK(struct LogicalSwitchData {
+  CUST_IDX(logicalSw, r_lsw_idx, w_lsw_idx);
   uint8_t  func ENUM(LogicalSwitchesFunctions);
   CUST_ATTR(def,r_logicSw,w_logicSw);
   LSValue  v1 SKIP;
@@ -175,7 +178,7 @@ PACK(struct LogicalSwitchData {
   SwitchRef andsw;
   uint8_t  lsPersist:1;
   uint8_t  lsState:1;
-  uint8_t  spare:6 SKIP;
+  uint8_t  number:6 SKIP;
   uint8_t  delay;
   uint8_t  duration;
 });
@@ -184,7 +187,10 @@ PACK(struct LogicalSwitchData {
  * SpecialFunction structure
  */
 
+// Stored sorted by number, only the functions set up: the YAML index is the
+// number (CUST_IDX), kept in 'number'.
 PACK(struct CustomFunctionData {
+  CUST_IDX(customFn, r_cfn_idx, w_cfn_idx);
   SwitchRef swtch;
   uint8_t func ENUM(Functions);
   CUST_ATTR(def,r_customFn,w_customFn);
@@ -207,6 +213,7 @@ PACK(struct CustomFunctionData {
   }) NAME(fp) SKIP;
   uint8_t active : 1 SKIP;
   int8_t repeat:7 SKIP;
+  uint8_t number SKIP;
 
   bool isEmpty() const
   {
@@ -818,8 +825,8 @@ PACK(struct ModelData {
   CUST_EXTERN_ARRAY_NOIDX(expoData, struct_ExpoData, MAX_EXPOS, yaml_drv_expo);
   CUST_EXTERN_ARRAY(curves, struct_CurveHeader, MAX_CURVES, yaml_drv_curves);
   CUST_EXTERN_ARRAY_NOIDX(points, struct_signed_8, MAX_CURVE_POINTS, yaml_drv_points);
-  CUST_EXTERN_ARRAY(logicalSw, struct_LogicalSwitchData, MAX_LOGICAL_SWITCHES, yaml_drv_logical_sw);
-  CUST_EXTERN_ARRAY(customFn, struct_CustomFunctionData, MAX_SPECIAL_FUNCTIONS, yaml_drv_custom_fn);
+  CUST_EXTERN_ARRAY_NOIDX(logicalSw, struct_LogicalSwitchData, MAX_LOGICAL_SWITCHES, yaml_drv_logical_sw);
+  CUST_EXTERN_ARRAY_NOIDX(customFn, struct_CustomFunctionData, MAX_SPECIAL_FUNCTIONS, yaml_drv_custom_fn);
 
   SwashRingData swashR FUNC(swash_is_active);
   CUST_EXTERN_ARRAY(flightModeData, struct_FlightModeData, MAX_FLIGHT_MODES, yaml_drv_fmd);
@@ -1151,7 +1158,7 @@ PACK(struct RadioData {
   NOBACKUP(int8_t   varioPitch CUST(r_vPitch,w_vPitch));
   NOBACKUP(int8_t   varioRange CUST(r_vPitch,w_vPitch));
   NOBACKUP(int8_t   varioRepeat);
-  CUST_EXTERN_ARRAY(customFn, struct_CustomFunctionData, MAX_SPECIAL_FUNCTIONS, yaml_drv_radio_cfn);
+  CUST_EXTERN_ARRAY_NOIDX(customFn, struct_CustomFunctionData, MAX_SPECIAL_FUNCTIONS, yaml_drv_radio_cfn);
 
   CUST_ATTR(auxSerialMode, r_serialMode, nullptr);
   CUST_ATTR(aux2SerialMode, r_serialMode, nullptr);
