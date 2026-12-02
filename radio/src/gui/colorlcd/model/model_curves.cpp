@@ -169,7 +169,7 @@ void ModelCurvesPage::newCV(Window *window, bool presetCV)
   if (i >= MAX_CURVES) return;
 
   if (!curveAllocAt(i)) {
-    new MessageDialog(STR_WARNING, STR_MEMORYWARNING);
+    new MessageDialog(STR_WARNING, STR_MODEL_MEMORY_FULL);
     return;
   }
   focusIndex = i;

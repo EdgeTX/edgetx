@@ -563,6 +563,8 @@
 #define TR_BATTERYWARNING              "Battery Low"
 #define TR_INACTIVITYALARM             "Inactivity"
 #define TR_MEMORYWARNING               "Memory Low"
+#define TR_MODEL_MEMORY                TR("Model mem.", "Model memory")
+#define TR_MODEL_MEMORY_FULL           "Model memory full"
 #define TR_ALARMWARNING                "Sound Off"
 #define TR_RSSI_SHUTDOWN_ALARM         TR("Rssi Shutdown", "Check Rssi on Shutdown")
 #define TR_TRAINER_SHUTDOWN_ALARM          TR("Trainer alarm", "check trainer connection")

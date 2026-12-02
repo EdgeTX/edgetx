@@ -555,7 +555,7 @@ void ModelLogicalSwitchesPage::newLS(Window* window, bool pasteLS)
 
   if (pasteLS) {
     if (!lswStore(i, clipboard.data.csw)) {
-      new MessageDialog(STR_WARNING, STR_MEMORYWARNING);
+      new MessageDialog(STR_WARNING, STR_MODEL_MEMORY_FULL);
       return;
     }
     storageDirty(EE_MODEL);
@@ -563,7 +563,7 @@ void ModelLogicalSwitchesPage::newLS(Window* window, bool pasteLS)
     rebuild(window);
   } else {
     if (!lswAllocAt(i)) {
-      new MessageDialog(STR_WARNING, STR_MEMORYWARNING);
+      new MessageDialog(STR_WARNING, STR_MODEL_MEMORY_FULL);
       return;
     }
     Window* lsWindow = new LogicalSwitchEditPage(i);

@@ -741,7 +741,7 @@ void FunctionsPage::rebuild(Window *window)
 void FunctionsPage::newSF(Window *window, uint8_t index, bool pasteSF)
 {
   if (!insertFunction(index)) {
-    new MessageDialog(STR_WARNING, STR_MEMORYWARNING);
+    new MessageDialog(STR_WARNING, STR_MODEL_MEMORY_FULL);
     return;
   }
   if (pasteSF) {

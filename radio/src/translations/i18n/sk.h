@@ -570,6 +570,8 @@
 #define TR_BATTERYWARNING              "Vybitá batéria"
 #define TR_INACTIVITYALARM             TR("Nečinnosť", "Nečinnosť rádia")
 #define TR_MEMORYWARNING               "Plná pamäť"
+#define TR_MODEL_MEMORY                TR("Model mem.", "Model memory")
+#define TR_MODEL_MEMORY_FULL           "Model memory full"
 #define TR_ALARMWARNING                TR("Vypnutý zvuk", "Upozorniť na vypnutý zvuk")
 #define TR_RSSI_SHUTDOWN_ALARM         TR("Rssi pri vyp.", "Strážiť RSSI pri vypnutí")
 #define TR_TRAINER_SHUTDOWN_ALARM      TR("Tréner vypnutý", "Kontrola trénera pri vypnutí")

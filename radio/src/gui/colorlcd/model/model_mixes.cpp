@@ -170,9 +170,12 @@ ModelMixesPage::ModelMixesPage(const PageDef& pageDef) : InputMixPageBase(pageDe
 
 bool ModelMixesPage::reachMixesLimit()
 {
-  if (getMixCount() >= MAX_MIXERS ||
-      g_modelArena.freeBytes() < sizeof(MixData)) {
+  if (getMixCount() >= MAX_MIXERS) {
     new MessageDialog(STR_WARNING, STR_NOFREEMIXER);
+    return true;
+  }
+  if (g_modelArena.freeBytes() < sizeof(MixData)) {
+    new MessageDialog(STR_WARNING, STR_MODEL_MEMORY_FULL);
     return true;
   }
   return false;
