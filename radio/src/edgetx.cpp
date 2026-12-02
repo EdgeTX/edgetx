@@ -29,6 +29,7 @@
 #endif
 
 #include "edgetx.h"
+#include "names.h"
 #include "io/frsky_firmware_update.h"
 #include "hal/adc_driver.h"
 #include "hal/switch_driver.h"
@@ -1411,13 +1412,16 @@ void instantTrim()
   AUDIO_WARNING2();
 }
 
+// Output 'ch' takes mixer channel getOutputSrcCh(ch): the subtrim is computed
+// from that one. A disabled output keeps its subtrim.
 void copySticksToOffset(uint8_t ch)
 {
+  if (limitAddress(ch)->srcCh < 0) return;
   mixerTaskStop();
   int32_t zero = (int32_t)channelOutputs[ch];
 
   evalFlightModeMixes(e_perout_mode_nosticks+e_perout_mode_notrainer, 0);
-  int32_t val = chans[ch];
+  int32_t val = chans[getOutputSrcCh(ch)];
   LimitData *ld = limitAddress(ch);
   limit_min_max_t lim = LIMIT_MIN(ld);
   if (val < 0) {
@@ -1434,15 +1438,17 @@ void copySticksToOffset(uint8_t ch)
 void copyTrimsToOffset(uint8_t ch)
 {
   int16_t zero;
+  if (limitAddress(ch)->srcCh < 0) return;
+  uint8_t src = getOutputSrcCh(ch);
 
   mixerTaskStop();
 
   evalFlightModeMixes(e_perout_mode_noinput, 0); // do output loop - zero input sticks and trims
-  zero = applyLimits(ch, chans[ch]);
+  zero = applyLimits(ch, chans[src]);
 
   evalFlightModeMixes(e_perout_mode_noinput-e_perout_mode_notrims, 0); // do output loop - only trims
 
-  int16_t output = applyLimits(ch, chans[ch]) - zero;
+  int16_t output = applyLimits(ch, chans[src]) - zero;
   LimitData* ld = limitAddress(ch);
   if (!ld->offset.isSource) {
     int16_t v = ld->offset.value;
@@ -1546,15 +1552,15 @@ void moveTrimsToOffsets() // copy state of 3 primary to subtrim
   evalFlightModeMixes(e_perout_mode_noinput, 0); // do output loop - zero input sticks and trims
 
   for (uint8_t i = 0; i < MAX_OUTPUT_CHANNELS; i++) {
-    zeros[i] = applyLimits(i, chans[i]);
+    zeros[i] = applyLimits(i, chans[getOutputSrcCh(i)]);
   }
 
   evalFlightModeMixes(e_perout_mode_noinput-e_perout_mode_notrims, 0); // do output loop - only trims
 
   for (uint8_t i = 0; i < MAX_OUTPUT_CHANNELS; i++) {
-    int16_t diff = applyLimits(i, chans[i]) - zeros[i];
+    int16_t diff = applyLimits(i, chans[getOutputSrcCh(i)]) - zeros[i];
     LimitData* ld = limitAddress(i);
-    if (ld->offset.isSource) continue;
+    if (ld->offset.isSource || ld->srcCh < 0) continue;
     int16_t v = ld->offset.value;
     if (ld->revert)
       diff = -diff;

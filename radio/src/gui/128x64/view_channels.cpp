@@ -56,12 +56,15 @@ void menuChannelsViewCommon(event_t event)
     LimitData * ld = limitAddress(ch);
     const uint8_t y = 9 + line * 7;
     const int32_t val = mixersView ? ex_chans[ch] : channelOutputs[ch];
-    const char* label = nameGet(NAME_OUTPUT, ch);
+    // mixer view: mixer channels (MXn), else outputs (CHn)
+    const char* label = mixersView ? nameGet(NAME_CHANNEL, ch) : nameGet(NAME_OUTPUT, ch);
     const uint8_t lenLabel = strnlen(label, LEN_CHANNEL_NAME);
 
     // Channel name if present, number if not
     if (lenLabel > 0) {
       lcdDrawSizedText(CHANNEL_NAME_OFFSET, y, label, LEN_CHANNEL_NAME, SMLSIZE);
+    } else if (mixersView) {
+      putsMixCh(CHANNEL_NAME_OFFSET, y, ch + 1, SMLSIZE);
     } else {
       putsChn(CHANNEL_NAME_OFFSET, y, ch + 1, SMLSIZE);
     }

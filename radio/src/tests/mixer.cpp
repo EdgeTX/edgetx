@@ -429,6 +429,22 @@ TEST_F(TrimsTest, CopyTrimsToOffset)
   EXPECT_EQ(g_model.limitData[ELE_CHAN].offset.numericValue(), -195);
 }
 
+// An output takes the trims of the mixer channel it is mapped to
+TEST_F(TrimsTest, CopyTrimsToOffsetMappedOutput)
+{
+  limitAddress(4)->srcCh = ELE_CHAN + 1;  // output 5 takes the elevator
+  setTrimValue(0, MIXSRC_TRIMELE - MIXSRC_FIRST_TRIM, -100);
+  evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
+  copyTrimsToOffset(4);
+  EXPECT_EQ(g_model.limitData[4].offset.numericValue(), -195);
+  EXPECT_EQ(g_model.limitData[ELE_CHAN].offset.numericValue(), 0);
+
+  // a disabled output keeps its subtrim
+  limitAddress(5)->srcCh = -1;
+  copyTrimsToOffset(5);
+  EXPECT_EQ(g_model.limitData[5].offset.numericValue(), 0);
+}
+
 TEST_F(TrimsTest, CopySticksToOffset)
 {
   anaSetFiltered(inputMappingConvertMode(ELE_STICK), -100);
@@ -754,6 +770,35 @@ TEST_F(MixerTest, LimitsFromGVar)
   *gvarValueAllocAt(1, 0) = 40;
   evalMixes(1);
   EXPECT_EQ(channelOutputs[0], -410);
+}
+
+TEST_F(MixerTest, OutputMapping)
+{
+  mixAllocAt(0)->destCh = 0;
+  mixAllocAt(0)->srcRaw = SourceRef_(SOURCE_TYPE_MIN, 0);
+  mixAllocAt(0)->weight.setNumeric(100);
+  // the default model has one line per channel: CH3 is line 2
+  mixAllocAt(2)->destCh = 2;
+  mixAllocAt(2)->srcRaw = SourceRef_(SOURCE_TYPE_MAX, 0);
+  mixAllocAt(2)->weight.setNumeric(100);
+
+  // default: output 1 takes CH1
+  evalMixes(1);
+  EXPECT_EQ(channelOutputs[0], -1024);
+  EXPECT_EQ(channelOutputs[2], 1024);
+
+  // output 1 takes CH3, with its own limits; CH1 itself is unchanged
+  limitAddress(0)->srcCh = 3;
+  limitAddress(0)->max.setNumeric(-500);  // 50 %
+  evalMixes(1);
+  EXPECT_EQ(channelOutputs[0], 512);
+  EXPECT_EQ(channelOutputs[2], 1024);
+  EXPECT_EQ(ex_chans[0], -1024);
+
+  // output 1 disabled
+  limitAddress(0)->srcCh = -1;
+  evalMixes(1);
+  EXPECT_EQ(channelOutputs[0], 0);
 }
 
 TEST_F(MixerTest, LimitOffsetFromGVar)

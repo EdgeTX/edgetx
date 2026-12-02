@@ -87,7 +87,7 @@ void onMixesMenu(const char * result)
 
 void displayHeaderChannelName(uint8_t ch)
 {
-  const char* name = nameGet(NAME_OUTPUT, ch);
+  const char* name = nameGet(NAME_CHANNEL, ch);
   if (name[0] != '\0') {
     lcdDrawSizedText(MIX_HDR_GAUGE_POS_X - FWNUM * 5 - 1, 1, name, strnlen(name, LEN_CHANNEL_NAME), SMLSIZE|RIGHT);
   }
@@ -130,7 +130,7 @@ void displayMixLine(coord_t y, MixData * md)
 
 void displayHeaderChannelName(uint8_t ch)
 {
-  const char* name = nameGet(NAME_OUTPUT, ch);
+  const char* name = nameGet(NAME_CHANNEL, ch);
   uint8_t len = strnlen(name, LEN_CHANNEL_NAME);
   if (len) {
     lcdDrawSizedText(80, 1, name, len, SMLSIZE);
@@ -326,7 +326,7 @@ void menuModelMixAll(event_t event)
     MixData * md = mixAddress(i);
     if (i < getMixCount() && (md->destCh + 1 == ch)) {
       if (cur-menuVerticalOffset >= 0 && cur-menuVerticalOffset < NUM_BODY_LINES) {
-        putsChn(0, y, ch, ((s_copyMode || sub != cur) ? 0 : INVERS)); // show CHx
+        putsMixCh(0, y, ch, ((s_copyMode || sub != cur) ? 0 : INVERS)); // show MXx
       }
       uint8_t mixCnt = 0;
       do {
@@ -392,7 +392,7 @@ void menuModelMixAll(event_t event)
         }
       }
       if (cur-menuVerticalOffset >= 0 && cur-menuVerticalOffset < NUM_BODY_LINES) {
-        putsChn(0, y, ch, attr); // show CHx
+        putsMixCh(0, y, ch, attr); // show MXx
         if (s_copyMode == MOVE_MODE && s_copySrcCh == ch) {
           lcdDrawRect(22, y-1, LCD_W-22, 9, DOTTED);
         }

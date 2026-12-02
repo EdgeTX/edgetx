@@ -126,7 +126,8 @@ class OutputLineButton : public ListLineButton
       lv_obj_add_state(source, ETX_STATE_NAME_FONT_SMALL);
 #endif
       char chanStr[LEN_CHANNEL_NAME + 16];
-      char* s = strAppend(chanStr, getSourceString(SourceRef_(SOURCE_TYPE_CHANNEL, (uint16_t)index)));
+      // the output's own name: the channel it takes may have another one
+      char* s = strAppend(chanStr, nameGet(NAME_OUTPUT, index), LEN_CHANNEL_NAME);
       s = strAppend(s, "\n");
       s = strAppend(s, STR_CH);
       strAppendUnsigned(s, index + 1);
@@ -135,7 +136,9 @@ class OutputLineButton : public ListLineButton
 #if !NARROW_LAYOUT
       lv_obj_clear_state(source, ETX_STATE_NAME_FONT_SMALL);
 #endif
-      lv_label_set_text(source, getSourceString(SourceRef_(SOURCE_TYPE_CHANNEL, (uint16_t)index)));
+      char chanStr[8];
+      strAppendStringWithIndex(chanStr, STR_CH, index + 1);
+      lv_label_set_text(source, chanStr);
     }
     if (output->revert) {
       lv_obj_clear_flag(revert, LV_OBJ_FLAG_HIDDEN);
@@ -206,7 +209,7 @@ class OutputLineButton : public ListLineButton
     if (value != newValue) {
       value = newValue;
 
-      int chanVal = calcRESXto100(ex_chans[index]);
+      int chanVal = calcRESXto100(ex_chans[getOutputSrcCh(index)]);
 
       if (chanVal < -DEADBAND) {
         lv_obj_add_state(min, ETX_STATE_MINMAX_BOLD);
@@ -264,6 +267,7 @@ void ModelOutputsPage::build(Window* window)
         output->revert = false;
         output->curve = 0;
         output->symetrical = 0;
+        output->srcCh = 0;
         storageDirty(EE_MODEL);
         btn->refresh();
       });

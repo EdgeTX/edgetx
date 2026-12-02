@@ -687,6 +687,8 @@
 #define STR_MODE currentLangStrings->STR_MODE
 #define STR_MODEL_MEMORY currentLangStrings->STR_MODEL_MEMORY
 #define STR_MODEL_MEMORY_FULL currentLangStrings->STR_MODEL_MEMORY_FULL
+#define STR_MIXCH currentLangStrings->STR_MIXCH
+#define STR_MIXCH_NAME currentLangStrings->STR_MIXCH_NAME
 #define STR_MODEL_MENU_TABS currentLangStrings->STR_MODEL_MENU_TABS
 #define STR_MODEL_QUICK_SELECT currentLangStrings->STR_MODEL_QUICK_SELECT
 #define STR_MODEL_SHUTDOWN currentLangStrings->STR_MODEL_SHUTDOWN

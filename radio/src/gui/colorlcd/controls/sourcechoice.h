@@ -36,6 +36,11 @@ class SourceChoice : public Choice
                bool allowInvert = false);
 
   void setAvailableHandler(std::function<bool(SourceRef)> handler);
+  // Label of a source, getSourceString() by default
+  void setSourceNameHandler(std::function<const char*(SourceRef)> handler)
+  {
+    sourceName = std::move(handler);
+  }
 
  protected:
   friend SourceChoiceMenuToolbar;
@@ -46,6 +51,7 @@ class SourceChoice : public Choice
   std::function<SourceRef()> _getSourceRef;
   std::function<void(SourceRef)> _setSourceRef;
   std::function<bool(SourceRef)> isRefAvailable;
+  std::function<const char*(SourceRef)> sourceName;
 
   // Flat list of all valid SourceRefs and toolbar group boundaries
   std::vector<SourceRef> entries;

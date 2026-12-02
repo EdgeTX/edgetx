@@ -142,7 +142,7 @@ void FunctionLineButton::refresh()
   switch (func) {
     case FUNC_OVERRIDE_CHANNEL:
       sprintf(s + strlen(s), "%s = %s",
-              getSourceString(SourceRef_(SOURCE_TYPE_CHANNEL, (uint16_t)CFN_CH_INDEX(cfn))),
+              getOutputString(CFN_CH_INDEX(cfn)),
               formatNumberAsString(CFN_PARAM(cfn)).c_str());
       break;
 

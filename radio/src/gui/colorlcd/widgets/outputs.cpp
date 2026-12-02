@@ -89,7 +89,7 @@ class ChannelValue : public Window
       formatNumberAsString(s, 16, channel + 1, LEADING0, 2, "", " ");
       strAppend(s + 3, nameGet(NAME_OUTPUT, channel), LEN_CHANNEL_NAME);
     } else {
-      getSourceString(s, SourceRef_(SOURCE_TYPE_CHANNEL, (uint16_t)channel));
+      strAppendStringWithIndex(s, STR_CH, channel + 1);
     }
     lv_label_set_text(chanLabel, s);
   }
