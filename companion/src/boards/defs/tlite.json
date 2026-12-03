@@ -2,11 +2,6 @@
     "basedOn": [
         "bw"
     ],
-    "battery": {
-        "vmax": 42,
-        "vmin": 34,
-        "vwarn": 36
-    },
     "contrast": {
         "max": 30
     },
@@ -45,5 +40,10 @@
     "name": "Jumper T-Lite",
     "supported": false,
     "trainerModuleCPPM": false,
-    "trainerModuleSBUS": false
+    "trainerModuleSBUS": false,
+    "txBattery": {
+        "vmax": 42,
+        "vmin": 34,
+        "vwarn": 36
+    }
 }

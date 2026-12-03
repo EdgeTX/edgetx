@@ -5,11 +5,6 @@
     "basedOn": [
         "color"
     ],
-    "battery": {
-        "vmax": 80,
-        "vmin": 60,
-        "vwarn": 65
-    },
     "externalAntenna": true,
     "flashSize": 2097152,
     "hwAntennaSwitch": true,
@@ -41,5 +36,10 @@
         }
     ],
     "name": "HelloRadioSky V12",
+    "txBattery": {
+        "vmax": 80,
+        "vmin": 60,
+        "vwarn": 65
+    },
     "vcpSerialMode": true
 }

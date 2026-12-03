@@ -2,11 +2,6 @@
     "basedOn": [
         "bw"
     ],
-    "battery": {
-        "vmax": 80,
-        "vmin": 60,
-        "vwarn": 65
-    },
     "contrast": {
         "max": 30
     },
@@ -48,5 +43,10 @@
     "rotEncNav": true,
     "supported": false,
     "trainerModuleCPPM": false,
-    "trainerModuleSBUS": false
+    "trainerModuleSBUS": false,
+    "txBattery": {
+        "vmax": 80,
+        "vmin": 60,
+        "vwarn": 65
+    }
 }

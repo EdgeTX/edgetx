@@ -962,21 +962,23 @@ void AppData::convertSettings(QSettings & settings)
 
             settings.setValue(profileFwTypePath.arg(i), newfwType);
 
-            if (oldfwtype.count() > 2) {
-              if (oldfwtype.last().size() == 2)
-                newfwLang = oldfwtype.last();
+            if (settings.value(profilePath.arg(i) % "/fwLanguage").toString().trimmed().isEmpty()) {
+              if (oldfwtype.count() > 2) {
+                if (oldfwtype.last().size() == 2)
+                  newfwLang = oldfwtype.last();
 
-              // invalid or non-existent language
-              if (!Firmware::getLanguageList().contains(newfwLang)) {
-                // depending on the OS environment this does not always return a valid language
-                newfwLang = QLocale::languageToString(QLocale().language()).split("_").first();
+                // invalid or non-existent language
+                if (!Firmware::getLanguageList().contains(newfwLang)) {
+                  // depending on the OS environment this does not always return a valid language
+                  newfwLang = QLocale().name().left(2);
+                }
               }
+
+              if (!Firmware::getLanguageList().contains(newfwLang))
+                newfwLang = "en"; // give up trying
+
+              settings.setValue(profilePath.arg(i) % "/fwLanguage", newfwLang);
             }
-
-            if (!Firmware::getLanguageList().contains(newfwLang))
-              newfwLang = "en"; // give up trying
-
-            settings.setValue(profilePath.arg(i) % "/fwLanguage", newfwLang);
 
             if ((oldfwtype.count() - fwidx - (newfwLang.isEmpty() ? 0 : 1)) > 1) {
               newfwOpts = oldfwtype.mid(fwidx + 1, oldfwtype.count() - fwidx - 1 - (newfwLang.isEmpty() ? 0 : 1)).join("-");

@@ -43,16 +43,16 @@ Firmware::Firmware(const QString & id) :
       m_defn.name = Json::valueStdString(obj, "name", "unknown", false);
       m_defn.boardId = Json::valueStdString(obj, "board", id.toStdString(), false);
 
-      if (Board::exists(m_defn.boardId.c_str())) {
-        m_board = Board::getBoard(m_defn.boardId.c_str(), false);
+      // board unknown will be returned if specified board not found
+      m_board = Board::getBoard(m_defn.boardId.c_str(), false);
 
-        if (m_supported && !m_board->isSupported()) {
-          m_supported = false;
-          qDebug() << "Warning: firmware unsupported as board " << m_defn.boardId << "is unsupported";
-        }
-      } else {
+      if (m_supported && !m_board->isSupported()) {
         m_supported = false;
-        qDebug() << "Error: cannot find board:" << m_defn.boardId;
+        qDebug().noquote() << "Warning: firmware"
+                           << m_id << ":" << m_defn.name
+                           << "unsupported as board"
+                           << m_board->getId() << ":" << m_board->getName()
+                           << "is unsupported";
       }
     } else {
       qDebug() << "Error: attempt to register hidden firmware id:" << id;
@@ -139,10 +139,13 @@ QString Firmware::getOptionTooltip(const QString & opt)
   return registeredOptions.value(opt, tr("No tooltip available for this option"));
 }
 
-Board * Firmware::getBoard(bool forceLoad) const
+Board * Firmware::getBoard(bool forceLoad)
 {
-  if (!m_board->isLoaded() && forceLoad)
-    m_board->loadDefinition();
+  if (forceLoad && !m_board->loadDefinition()) {
+    qCritical() << "Firmware:" << m_id << "error attempting to load board:" << m_defn.boardId;
+    m_supported = false;
+    m_valid = false;
+  }
 
   return m_board;
 }
@@ -393,7 +396,13 @@ bool Firmware::isAvailable(const QString & id)
 bool Firmware::isOptionDuplicate(const OptionsGroup & grp, const QString & val)
 {
   // qDebug() << val;
-  return grp.contains(val);
+
+  for (const QString &itm : grp) {
+    if (itm == val)
+      return true;
+  }
+
+  return false;
 }
 
 bool Firmware::isOptionDuplicate(const OptionsList & options, const QString & val)
@@ -410,9 +419,9 @@ bool Firmware::isOptionAvailable(const OptionsList & options, const QString & va
 {
   // qDebug() << val;
 
-  for (OptionsList::const_iterator it = options.cbegin(); it != options.cend(); ++it) {
-    for (OptionsGroup::const_iterator itg = it->cbegin(); itg != it->cend(); ++itg) {
-      if (itg->contains(val))
+  for (const OptionsGroup &itg : options) {
+    for (const QString &itm : itg) {
+      if (itm == val)
         return true;
     }
   }
@@ -431,6 +440,8 @@ bool Firmware::loadDefinition()
     though some overrides are rejected as not practical to apply
   */
   Stopwatch s1("Load Firmware");
+
+  m_basedOnList.clear();
 
   if (loadDefinition(QString("%1/%2.json").arg(FWDEFNSDIR).arg("default"))) {
     if (loadDefinition(QString("%1/%2.json").arg(FWDEFNSDIR).arg(m_id))) {
@@ -458,7 +469,6 @@ bool Firmware::loadDefinition(const QString & path)
   bool success = true;
   QJsonDocument *doc = new QJsonDocument();
   QJsonObject o;
-  QStringList depends;  // stores basedOn tree and used to test for circular references
 
   if (Json::load(doc, path)) {
     if (doc->isObject()) {
@@ -472,15 +482,16 @@ bool Firmware::loadDefinition(const QString & path)
           if ((*it).isString()) {
             QString p = QString("%1/%2.json").arg(FWDEFNSDIR).arg((*it).toString());
 
-            if (!depends.contains(p)) {
-              depends.append(p);
-
-              if (!loadDefinition(p))
+            for (const QString &id : m_basedOnList) {
+              if (p == id) {
+                qCritical() << "CRITICAL: circular dependency detected in:" << path << "basedOn:" << (*it).toString();
                 success = false;
-            } else {
-              qCritical() << "ERROR: circular dependency chain detected";
-              success = false;
+                break;
+              }
             }
+
+            if (success && loadDefinition(p))
+              m_basedOnList.append(p);
           }
         }
       }
@@ -834,16 +845,16 @@ bool Firmware::postLoad()
 {
   // set values here to avoid maintaining business rules elsewhere
   if (m_defn.boardId.empty())
-    m_defn.boardId = m_defn.id;
+    m_defn.boardId = m_id.toStdString();
 
   if (m_defn.downloadId.empty())
-    m_defn.downloadId = m_defn.id;
+    m_defn.downloadId = m_id.toStdString();
 
   if (m_defn.simulator.empty())
-    m_defn.simulator = m_defn.id;
+    m_defn.simulator = m_id.toStdString();
 
   if (m_defn.bluetoothName.empty())
-    m_defn.bluetoothName = m_defn.id;
+    m_defn.bluetoothName = m_id.toStdString();
 
   return true;
 }
@@ -857,14 +868,14 @@ bool Firmware::setCurrent(Firmware * firmware)
 {
   bool result = false;
 
-  if (firmware && firmware->loadDefinition()) {
+  if (firmware->loadDefinition()) {
     result = true;
     m_current = firmware;
     m_current->getBoard(true);  // ensure board definition is loaded as it may only be a skeleton
-  }
+    firmware->setOptions(g.currentProfile().fwOptions());
+  } else
+    firmware->setOptions("");
 
-  // ensure not using stale options
-  firmware->setOptions(g.currentProfile().fwOptions());
 
   // call after board definition loaded as Firmware::getCapabilities falls thru to Board::getCapabilities
   // m_current->dumpCapabilities();
@@ -878,17 +889,25 @@ bool Firmware::setCurrent(Firmware * firmware)
 
 bool Firmware::setOptions(const QString & options)
 {
-  const QStringList opts = options.split("-");
+  bool result = true;
+  QStringList validOpts;
 
-  for (const auto & opt : opts) {
-    if (!isOptionAvailable(m_defn.options, opt)) {
-      qWarning() << "option not available to be selected:" << opt;
-      return false;
+  if (!options.trimmed().isEmpty()) {
+    const QStringList opts = options.split("-");
+
+    for (const auto &opt : opts) {
+      if (!isOptionAvailable(m_defn.options, opt)) {
+        qWarning() << "Unsupported option:" << opt;
+        result = false;
+      } else {
+        validOpts.append(opt);
+      }
     }
+
   }
 
-  m_options = opts;
-  return true;
+  m_options = validOpts;
+  return result;
 }
 
 //
@@ -1000,7 +1019,7 @@ void Firmware::buildJson()
 
     QJsonDocument doc(obj);
 
-    QFile defn(QString("/src/repos/edgetx/edgetx/companion/src/firmwares/defs/%1.json").arg(regfwrec[regfwheader.indexOf("hwdef")]));
+    QFile defn(QString("/src/edgetx/companion/src/firmwares/defs/%1.json").arg(regfwrec[regfwheader.indexOf("hwdef")]));
 
     if (defn.open(QIODevice::WriteOnly | QIODevice::Text)) {
       defn.write(doc.toJson(QJsonDocument::Indented));

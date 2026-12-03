@@ -2,11 +2,6 @@
     "basedOn": [
         "bw"
     ],
-    "battery": {
-        "vmax": 83,
-        "vmin": 67,
-        "vwarn": 66
-    },
     "contrast": {
         "max": 254,
         "min": 2
@@ -44,5 +39,10 @@
         }
     ],
     "name": "Jumper T20",
-    "rotEncNav": true
+    "rotEncNav": true,
+    "txBattery": {
+        "vmax": 83,
+        "vmin": 67,
+        "vwarn": 66
+    }
 }

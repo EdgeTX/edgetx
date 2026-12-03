@@ -2,11 +2,6 @@
     "basedOn": [
         "bw"
     ],
-    "battery": {
-        "vmax": 42,
-        "vmin": 34,
-        "vwarn": 36
-    },
     "contrast": {
         "max": 30
     },
@@ -28,5 +23,10 @@
     "name": "Radiomaster T8",
     "supported": false,
     "trainerModuleCPPM": false,
-    "trainerModuleSBUS": false
+    "trainerModuleSBUS": false,
+    "txBattery": {
+        "vmax": 42,
+        "vmin": 34,
+        "vwarn": 36
+    }
 }

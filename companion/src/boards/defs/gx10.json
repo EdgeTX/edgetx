@@ -6,11 +6,6 @@
         "color",
         "inputs_accl"
     ],
-    "battery": {
-        "vmax": 83,
-        "vmin": 67,
-        "vwarn": 66
-    },
     "chargeWhileOn": true,
     "flashSize": 2097152,
     "modules": [
@@ -42,5 +37,10 @@
     ],
     "name": "Radiomaster GX10",
     "rotEncNav": true,
+    "txBattery": {
+        "vmax": 83,
+        "vmin": 67,
+        "vwarn": 66
+    },
     "vcpSerialMode": true
 }
