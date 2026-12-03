@@ -2,11 +2,6 @@
     "basedOn": [
         "bw"
     ],
-    "battery": {
-        "vmax": 83,
-        "vmin": 67,
-        "vwarn": 66
-    },
     "contrast": {
         "max": 30
     },
@@ -43,5 +38,10 @@
         }
     ],
     "name": "Taranis X-Lite",
-    "supported": false
+    "supported": false,
+    "txBattery": {
+        "vmax": 83,
+        "vmin": 67,
+        "vwarn": 66
+    }
 }

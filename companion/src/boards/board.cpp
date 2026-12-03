@@ -160,6 +160,7 @@ Board::Board(const QString & id) :
   m_valid(false),
   m_inputCnt({0, 0, 0, 0, 0, 0, 0, 0, 0}),
   m_switchCnt({0, 0, 0}),
+  legacyTrimSourcesLookupTable(legacyTrimSourcesLut),
   trimSwitchesLookupTable(trimSwitchesLut),
   rawSwitchTypesLookupTable(RawSwitch::getRawSwitchTypesLookupTable()),
   rawSourceSpecialTypesLookupTable(RawSource::getSpecialTypesLookupTable())
@@ -188,7 +189,8 @@ Board::Board(const QString & id) :
         loadModules(bdobj.value("modules"));
       }
 
-      if (Json::load(hwdoc, QString("%1/%2.json").arg(HWDEFNSDIR).arg(m_hwdefn))) {
+      // board unknown.json has no hwdefn
+      if (m_id != BOARD_ID_UNKNOWN && Json::load(hwdoc, QString("%1/%2.json").arg(HWDEFNSDIR).arg(m_hwdefn))) {
         QJsonObject hwobj = hwdoc->object();
 
         if (Json::isObject(hwobj, "identity")) {
@@ -206,6 +208,7 @@ Board::Board(const QString & id) :
 
   delete bddoc;
   delete hwdoc;
+  delete dfltdoc;
 }
 
 Board::~Board()
@@ -633,13 +636,11 @@ const QList<int> Board::supportedInternalModules() const
   return modules;
 }
 
-#define BR(min, max, warn) vmin = min - 90; vmax = max - 120; vwarn = warn;
-
 void Board::getBatteryRange(int & vmin, int & vmax, unsigned int & vwarn) const
 {
-  vmin = m_hardware.battery.vmin;
-  vmax = m_hardware.battery.vmax;
-  vwarn = m_hardware.battery.vwarn;
+  vmin = m_hardware.txBattery.vmin;
+  vmax = m_hardware.txBattery.vmax;
+  vwarn = m_hardware.txBattery.vwarn;
 }
 
 //  static
@@ -1286,7 +1287,8 @@ const bool Board::isSwitchFunc(int index) const
 
 bool Board::loadDefinition()
 {
-  if (m_loaded) return true;
+  if (m_loaded || m_id == BOARD_ID_UNKNOWN)
+    return true;
 
   /*
     always load default.json first (saves having to include default in basedOn tree)
@@ -1296,6 +1298,8 @@ bool Board::loadDefinition()
     though some overrides are rejected as not practical to apply
   */
   Stopwatch s1("Load Board");
+
+  m_basedOnList.clear();
 
   if (loadDefinition(QString("%1/%2.json").arg(BDDEFNSDIR).arg("default"))) {
     if (loadDefinition(QString("%1/%2.json").arg(HWDEFNSDIR).arg(m_hwdefn))) {
@@ -1338,7 +1342,6 @@ bool Board::loadDefinition(const QString & path)
   bool success = true;
   QJsonDocument *doc = new QJsonDocument();
   QJsonObject o;
-  QStringList depends;  // stores basedOn tree and used to test for circular references
 
   if (Json::load(doc, path)) {
     if (doc->isObject()) {
@@ -1352,15 +1355,16 @@ bool Board::loadDefinition(const QString & path)
           if ((*it).isString()) {
             QString p = QString("%1/%2.json").arg(QFileInfo(path).path()).arg((*it).toString());
 
-            if (!depends.contains(p)) {
-              depends.append(p);
-
-              if (!loadDefinition(p))
+            for (const QString &id : m_basedOnList) {
+              if (p == id) {
+                qCritical() << "CRITICAL: circular dependency detected in:" << path << "basedOn:" << (*it).toString();
                 success = false;
-            } else {
-              qCritical() << "ERROR: circular dependency chain detected";
-              success = false;
+                break;
+              }
             }
+
+            if (success && loadDefinition(p))
+              m_basedOnList.append(p);
           }
         }
       }
@@ -1382,7 +1386,7 @@ bool Board::loadDefinition(const QString & path)
   m_supported = Json::valueBool(o, "supported", true, false);
 
   // keys not processed in iteration
-  const QStringList skipKeys {"backlight", "basedOn", "comments", "hidden", "hwdefn",
+  const QStringList skipKeys {"basedOn", "comments", "hidden", "hwdefn",
                               "modules", "name", "rotenc", "supported", "touch", "usb"};
 
   for (QJsonObject::const_iterator it = o.constBegin(); it != o.constEnd(); ++it) {
@@ -1400,8 +1404,8 @@ bool Board::loadDefinition(const QString & path)
     else if (it.key() == "backlight")
       loadBacklight(it);
 
-    else if (it.key() == "battery")
-      loadBattery(it);
+    else if (it.key() == "txBattery")
+      loadTxBattery(it);
 
     else if (it.key() == "chargeWhileOn")
       m_hardware.chargeWhileOn = Json::valueBool(it, m_hardware.chargeWhileOn);
@@ -1541,18 +1545,10 @@ void Board::loadBacklight(QJsonObject::const_iterator & oit)
     else if (it.key() == "onBrightness")
       bd.onBrightness = Json::valueInt(it, bd.onBrightness);
 
-    else
-      JSON_NO_RULE(it);
+    // hwdefns has key but not used so suppress errors
+    //else
+    //  JSON_NO_RULE(it);
   }
-}
-
-void Board::loadBattery(QJsonObject::const_iterator & oit)
-{
-  //JSON_ITER_VAL(oit);
-  JSON_OBJ_INIT_R(oit, o);
-  m_hardware.battery.vmin = Json::valueInt(o, "vmin", m_hardware.battery.vmin, false, 42 * 3);  // 4.2 * 3s
-  m_hardware.battery.vmax = Json::valueInt(o, "vmax", m_hardware.battery.vmax, false, 42 * 3);
-  m_hardware.battery.vwarn = Json::valueInt(o, "vwarn", m_hardware.battery.vwarn, false, 42 * 3);
 }
 
 void Board::loadDisplay(QJsonObject::const_iterator & it)
@@ -1884,6 +1880,16 @@ void Board::loadTrims(QJsonObject::const_iterator & oit)
   }
 }
 
+void Board::loadTxBattery(QJsonObject::const_iterator & oit)
+{
+  //JSON_ITER_VAL(oit);
+  JSON_OBJ_INIT_R(oit, o);
+  // TODO move offsets to yaml decode/encode
+  m_hardware.txBattery.vmin = (Json::valueInt(o, "vmin", m_hardware.txBattery.vmin + 90, false, 160, 30) - 90);
+  m_hardware.txBattery.vmax = (Json::valueInt(o, "vmax", m_hardware.txBattery.vmax + 120, false, 160, 30) - 120);
+  m_hardware.txBattery.vwarn = Json::valueInt(o, "vwarn", m_hardware.txBattery.vwarn, false, 160, 30);
+}
+
 // fix ups and compute counts
 bool Board::postLoad()
 {
@@ -2133,6 +2139,7 @@ void Board::buildJson()
   const QStringList hasSwitchesVoice = {"v16"};
   const QStringList hasChargeWhileOn = {"gx10", "gx15", "n14", "tx16smk3", "tx15"};
   const QStringList hasHats = {"el18", "nv14", "pl18", "pl18ev", "pl18u"};
+  const QStringList stickDeadZone = {"el18", "nv14", "pl18", "pl18ev", "pl18u"};
   const QStringList unsupported = {"lr3pro", "t12", "t8", "tlite", "tpro", "tx12", "x7", "x9d", "x9d+", "x9lite", "x9lites", "xlite", "xlites" };
 
   while (!regbdsin.atEnd()) {
@@ -2170,16 +2177,19 @@ void Board::buildJson()
     if (hasHats.contains(hwdef))
       obj["hats"] = QJsonValue(true);
 
+    if (stickDeadZone.contains(hwdef))
+      obj["stickDeadZone"] = QJsonValue(2);
+
     if (regbdrec[regbdheader.indexOf("eepromsize")].toInt() > 0)
       obj["eepromSize"] = regbdrec[regbdheader.indexOf("eepromsize")].toInt();;
     if (regbdrec[regbdheader.indexOf("flashsize")].toInt() > 0)
       obj["flashSize"] = regbdrec[regbdheader.indexOf("flashsize")].toInt();;
 
-    QJsonObject battery;
-    battery["vmin"] = regbdrec[regbdheader.indexOf("vmin")].toInt();
-    battery["vmax"] = regbdrec[regbdheader.indexOf("vmax")].toInt();;
-    battery["vwarn"] = regbdrec[regbdheader.indexOf("vwarn")].toInt();;
-    obj["battery"] = battery;
+    QJsonObject txBattery;
+    txBattery["vmin"] = regbdrec[regbdheader.indexOf("vmin")].toInt();
+    txBattery["vmax"] = regbdrec[regbdheader.indexOf("vmax")].toInt();;
+    txBattery["vwarn"] = regbdrec[regbdheader.indexOf("vwarn")].toInt();;
+    obj["txBattery"] = txBattery;
 
     QJsonArray mods;
 
@@ -2316,7 +2326,7 @@ void Board::buildJson()
 
     QJsonDocument doc(obj);
 
-    QFile defn(QString("/src/repos/edgetx/edgetx/companion/src/boards/defs/%1.json").arg(regbdrec[regbdheader.indexOf("hwdef")]));
+    QFile defn(QString("/src/edgetx/companion/src/boards/defs/%1.json").arg(regbdrec[regbdheader.indexOf("hwdef")]));
 
     if (defn.open(QIODevice::WriteOnly | QIODevice::Text)) {
       defn.write(doc.toJson(QJsonDocument::Indented));

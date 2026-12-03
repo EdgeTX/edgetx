@@ -94,8 +94,7 @@ class Firmware
     };
 
     struct FirmwareDefn {
-      std::string       id                {"unknown"};
-      std::string       name              {"unknown"};
+      std::string       name              {""};
       std::string       boardId           {""};                 // default id
       std::string       downloadId        {""};                 // default id
       std::string       simulator         {""};                 // default id
@@ -104,7 +103,7 @@ class Firmware
       bool              labels            {false};               // same as categories?
       bool              modelsList        {false};               // depreciated?? - read yaml but not write check
 
-      std::string       bluetoothName     {"unknown"};
+      std::string       bluetoothName     {""};
       CurvesDefn        curves;
       CustomScreensDefn customScreens;
       Json::sizes_t     expos             {CPN_MAX_EXPOS, EXPODATA_NAME_LEN};
@@ -135,7 +134,7 @@ class Firmware
     explicit Firmware(const QString & id);
     virtual ~ Firmware() {}
 
-    Board * getBoard(bool forceLoad = true) const;
+    Board * getBoard(bool forceLoad = true);
     const QString getDownloadId() const { return m_defn.downloadId.c_str(); }
     const QString getId() const { return m_id; }
     const QString getFullName() const;
@@ -183,6 +182,7 @@ class Firmware
     bool m_supported;       // false - hide from list of available firmwares but available for conversion
     bool m_loaded;
     bool m_valid;
+    QStringList m_basedOnList;
     FirmwareDefn m_defn;
     Board *m_board;         // pointer to BoardFactories Board
     QStringList m_options;  // selection from m_defn.options mirrors profile fwOptions

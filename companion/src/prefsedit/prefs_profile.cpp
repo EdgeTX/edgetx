@@ -118,7 +118,7 @@ QString PrefsProfilePanel::getLanguage()
     lang = profile.fwLanguage();
   else {
     // depending on the OS environment this does not always return a valid language
-    lang = QLocale::languageToString(QLocale().language()).split("_").first();
+    lang = QLocale().name().left(2);
 
     if (!Firmware::getLanguageList().contains(lang))
       lang = "en";  // give up trying

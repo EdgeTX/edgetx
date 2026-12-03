@@ -2,11 +2,6 @@
     "basedOn": [
         "bw"
     ],
-    "battery": {
-        "vmax": 80,
-        "vmin": 60,
-        "vwarn": 65
-    },
     "contrast": {
         "max": 30
     },
@@ -43,5 +38,10 @@
     ],
     "name": "Taranis X7/X7S",
     "rotEncNav": true,
-    "supported": false
+    "supported": false,
+    "txBattery": {
+        "vmax": 80,
+        "vmin": 60,
+        "vwarn": 65
+    }
 }

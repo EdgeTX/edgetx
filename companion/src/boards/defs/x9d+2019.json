@@ -2,11 +2,6 @@
     "basedOn": [
         "bw"
     ],
-    "battery": {
-        "vmax": 80,
-        "vmin": 60,
-        "vwarn": 65
-    },
     "contrast": {
         "min": 0
     },
@@ -42,5 +37,10 @@
         }
     ],
     "name": "Taranis X9D+ 2019",
-    "rotEncNav": true
+    "rotEncNav": true,
+    "txBattery": {
+        "vmax": 80,
+        "vmin": 60,
+        "vwarn": 65
+    }
 }

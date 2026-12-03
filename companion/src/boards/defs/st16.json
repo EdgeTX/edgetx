@@ -5,11 +5,6 @@
     "basedOn": [
         "color"
     ],
-    "battery": {
-        "vmax": 86,
-        "vmin": 70,
-        "vwarn": 80
-    },
     "flashSize": 2097152,
     "modules": [
         {
@@ -46,5 +41,10 @@
     "name": "FlySky ST16",
     "rotEncNav": true,
     "trainerModuleSBUS": false,
+    "txBattery": {
+        "vmax": 86,
+        "vmin": 70,
+        "vwarn": 80
+    },
     "vcpSerialMode": true
 }
