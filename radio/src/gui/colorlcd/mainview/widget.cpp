@@ -282,7 +282,7 @@ bool Widget::onLongPress()
     lv_indev_wait_release(lv_indev_get_act());
     openMenu();
   }
-  return true;
+  return false;
 }
 
 const WidgetOption* Widget::getOptionDefinitions() const
