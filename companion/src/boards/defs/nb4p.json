@@ -2,11 +2,6 @@
     "basedOn": [
         "bw"
     ],
-    "battery": {
-        "vmax": 43,
-        "vmin": 35,
-        "vwarn": 37
-    },
     "flashSize": 2097152,
     "modules": [
         {
@@ -23,5 +18,10 @@
     ],
     "name": "FlySky NB4+",
     "trainerModuleSBUS": false,
+    "txBattery": {
+        "vmax": 43,
+        "vmin": 35,
+        "vwarn": 37
+    },
     "vcpSerialMode": true
 }

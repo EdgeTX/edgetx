@@ -2,11 +2,6 @@
     "basedOn": [
         "bw"
     ],
-    "battery": {
-        "vmax": 83,
-        "vmin": 67,
-        "vwarn": 66
-    },
     "chargeWhileOn": true,
     "contrast": {
         "max": 254,
@@ -43,5 +38,10 @@
     ],
     "name": "BETAFPV NexRadio 14",
     "rotEncNav": true,
+    "txBattery": {
+        "vmax": 83,
+        "vmin": 67,
+        "vwarn": 66
+    },
     "vcpSerialMode": true
 }

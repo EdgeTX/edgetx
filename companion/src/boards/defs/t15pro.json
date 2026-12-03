@@ -5,11 +5,6 @@
     "basedOn": [
         "color"
     ],
-    "battery": {
-        "vmax": 80,
-        "vmin": 60,
-        "vwarn": 65
-    },
     "flashSize": 2097152,
     "modules": [
         {
@@ -42,5 +37,10 @@
     ],
     "name": "Jumper T15 Pro",
     "rotEncNav": true,
+    "txBattery": {
+        "vmax": 80,
+        "vmin": 60,
+        "vwarn": 65
+    },
     "vcpSerialMode": true
 }

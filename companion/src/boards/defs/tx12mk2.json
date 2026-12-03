@@ -2,11 +2,6 @@
     "basedOn": [
         "bw"
     ],
-    "battery": {
-        "vmax": 80,
-        "vmin": 60,
-        "vwarn": 65
-    },
     "contrast": {
         "max": 30
     },
@@ -46,5 +41,10 @@
     ],
     "name": "Radiomaster TX12 Mark II",
     "rotEncNav": true,
+    "txBattery": {
+        "vmax": 80,
+        "vmin": 60,
+        "vwarn": 65
+    },
     "vcpSerialMode": true
 }

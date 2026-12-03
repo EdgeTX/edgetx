@@ -36,9 +36,11 @@ class AbstractStaticItemModel;
 class SemanticVersion;
 class GeneralSettings;
 
+constexpr char BOARD_ID_UNKNOWN[]  {"unknown"};
+
 // definition json files are compiled resources
-constexpr char BDDEFNSDIR[] { ":/bddefs" };
-constexpr char HWDEFNSDIR[] { ":/hwdefs" };
+constexpr char BDDEFNSDIR[] {":/bddefs"};
+constexpr char HWDEFNSDIR[] {":/hwdefs"};
 
 // identiying names of static abstract item models
 constexpr char AIM_BOARD_POT_TYPE[]      {"board.pottype"};
@@ -297,7 +299,7 @@ class Board
       int  delay         {0};
       bool keys          {false};
       int  min           {0};
-      int  mode          {0};
+      int  mode          {3};   // BACKLIGHT_MODE_KEYSCTRL
       int  offBrightness {0};
       int  onBrightness  {0};
 
@@ -440,7 +442,7 @@ class Board
       // sourced from board definitions
       bool          auxSerialMode           {false};
       bool          aux2SerialMode          {false};
-      BatteryDefn   battery                 {60, 80, 65};
+      BatteryDefn   txBattery               {60, 80, 65};
       BacklightDefn backlight;
       bool          chargeWhileOn           {false};
       Json::range_t contrast                {10, 45, 25};
@@ -582,6 +584,8 @@ class Board
     QString m_name;
     bool m_loaded;
     bool m_valid;
+    QStringList m_basedOnList;
+
 
     InputsTable m_inputs;
     SwitchesTable m_switches;
@@ -623,7 +627,6 @@ class Board
 
     void loadADCInputs(QJsonObject::const_iterator & it);
     void loadBacklight(QJsonObject::const_iterator & it);
-    void loadBattery(QJsonObject::const_iterator & it);
     void loadDisplay(QJsonObject::const_iterator & it);
     void loadHaptic(QJsonObject::const_iterator & it);
     void loadHardware(QJsonObject::const_iterator & it);
@@ -638,6 +641,7 @@ class Board
     void loadSwitches(QJsonObject::const_iterator & it);
     void loadTrainer(QJsonObject::const_iterator & it);
     void loadTrims(QJsonObject::const_iterator & it);
+    void loadTxBattery(QJsonObject::const_iterator & it);
 
     bool postLoad();
 

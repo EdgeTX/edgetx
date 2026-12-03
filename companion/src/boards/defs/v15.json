@@ -6,11 +6,6 @@
         "color",
         "inputs_accl"
     ],
-    "battery": {
-        "vmax": 86,
-        "vmin": 70,
-        "vwarn": 74
-    },
     "flashSize": 2097152,
     "modules": [
         {
@@ -42,5 +37,10 @@
         }
     ],
     "name": "HelloRadioSky V15",
+    "txBattery": {
+        "vmax": 86,
+        "vmin": 70,
+        "vwarn": 74
+    },
     "vcpSerialMode": true
 }

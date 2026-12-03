@@ -2,11 +2,6 @@
     "basedOn": [
         "bw"
     ],
-    "battery": {
-        "vmax": 83,
-        "vmin": 67,
-        "vwarn": 66
-    },
     "contrast": {
         "max": 30
     },
@@ -47,5 +42,10 @@
     ],
     "name": "Taranis X-Lite S/PRO",
     "supported": false,
-    "switchableJack": true
+    "switchableJack": true,
+    "txBattery": {
+        "vmax": 83,
+        "vmin": 67,
+        "vwarn": 66
+    }
 }

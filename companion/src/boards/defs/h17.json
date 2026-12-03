@@ -2,11 +2,6 @@
     "basedOn": [
         "color"
     ],
-    "battery": {
-        "vmax": 86,
-        "vmin": 70,
-        "vwarn": 74
-    },
     "flashSize": 2097152,
     "modules": [
         {
@@ -40,5 +35,10 @@
     "name": "Senduwing H17",
     "rotEncNav": true,
     "trainerModuleSBUS": false,
+    "txBattery": {
+        "vmax": 86,
+        "vmin": 70,
+        "vwarn": 74
+    },
     "vcpSerialMode": true
 }
