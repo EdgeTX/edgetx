@@ -1031,7 +1031,7 @@
 #define TR_MODELIDUNIQUE               "ID je unikátní"
 #define TR_MODULE                      "Modul"
 #define TR_RX_NAME                     "Jméno RX"
-#define TR_TELEMETRY_TYPE              TR("Typ", "Typ telemetrie")
+#define TR_TELEMETRY_TYPE              TR("Typ tel.", "Typ telemetrie")
 #define TR_TELEMETRY_SENSORS           "Senzory"
 #define TR_VALUE                       "Hodnota"
 #define TR_PERIOD                      "Perioda"
@@ -1047,6 +1047,7 @@
 #define TR_AFHDS3_ONE_TO_MANY          "Multicast"
 #define TR_AFHDS3_ACTUAL_POWER         TR("Act. pow", "Aktuální výkon")
 #define TR_IBUS2_SENSORS_MODE_ONLY     "Only in the iBUS2 mode can the sensors be set."
+#define TR_REGION                      "Oblast"
 #define TR_ANTENNACONFIRM1             "Opravdu přepnout?"
 #define TR_ANTENNA_MODES_1           "Interní"
 #define TR_ANTENNA_MODES_2           "Zeptat se"

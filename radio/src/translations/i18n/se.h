@@ -1034,7 +1034,7 @@
 #define TR_MODELIDUNIQUE                "ID är unikt"
 #define TR_MODULE                       "Modul"
 #define TR_RX_NAME                      "Rx namn"
-#define TR_TELEMETRY_TYPE               "Telemetrityp"
+#define TR_TELEMETRY_TYPE               TR("Tel.typ", "Telemetrityp")
 #define TR_TELEMETRY_SENSORS            "Sensorer"
 #define TR_VALUE                        "Värde"
 #define TR_PERIOD                       "Period"
@@ -1050,6 +1050,7 @@
 #define TR_AFHDS3_ONE_TO_MANY           "Multicast"
 #define TR_AFHDS3_ACTUAL_POWER          TR("Act. pow", "Actual power")
 #define TR_IBUS2_SENSORS_MODE_ONLY      "Sensorerna kan endast ställas in i iBUS2-läge."
+#define TR_REGION                       "Region"
 #define TR_ANTENNACONFIRM1              "EXT. ANTENN"
 
 #define TR_ANTENNA_MODES_1              "Intern"

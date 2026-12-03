@@ -730,6 +730,7 @@
 #define TR_AFHDS3_ONE_TO_MANY           "Multicast"
 #define TR_AFHDS3_ACTUAL_POWER          TR("Pot. att.", "Potenza Attuale")
 #define TR_IBUS2_SENSORS_MODE_ONLY     "Only in the iBUS2 mode can the sensors be set."
+#define TR_REGION                      "Regione"
 #define TR_GPS_COORDS_FORMAT            TR("GPS Coords", "Formato Coordinate")
 #define TR_VARIO                        TR("Vario", "Variometro")
 #define TR_PITCH_AT_ZERO                "Pitch a Zero"
@@ -1032,7 +1033,7 @@
 #define TR_MODELIDUNIQUE                "ID è unico"
 #define TR_MODULE                       "Modulo"
 #define TR_RX_NAME                      "Nome RX"
-#define TR_TELEMETRY_TYPE               TR("Tipo", "Tipo telemetria")
+#define TR_TELEMETRY_TYPE               TR("Tipo tel.", "Tipo telemetria")
 #define TR_TELEMETRY_SENSORS            "Sensori"
 #define TR_VALUE                        "Valore"
 #define TR_PERIOD                       "Periodo"
