@@ -1403,3 +1403,5 @@
 #define TR_LONG_PRESS             "לחיצה ארוכה"
 #define TR_OPEN_QUICK_MENU        "פתח תפריט מהיר"
 #define TR_QUICK_MENU_FAVORITES   "מועדפים בתפריט מהיר"
+
+#define TR_HRS_TOOLS              "HRS Tools"

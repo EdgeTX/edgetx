@@ -19,14 +19,48 @@
  * GNU General Public License for more details.
  */
 
-#include "radio_gps_tool.h"
-
 #include <algorithm>
 
 #include "button.h"
 #include "choice.h"
 #include "edgetx.h"
 #include "fonts.h"
+#include "page.h"
+#include "radio_tools.h"
+
+class RadioGpsTool: public Page
+{
+public:
+  explicit RadioGpsTool();
+
+  // Kind of URI encoded in the QR code
+  enum UriType {
+    URI_GEO_RFC5870,      // geo:lat,lon
+    URI_GEO_ANDROID,      // geo:0,0?q=lat,lon
+    URI_GOOGLE_MAPS,      // https://www.google.com/maps/search/?api=1&query=lat,lon
+    URI_APPLE_MAPS,       // https://maps.apple.com/place?coordinate=lat,lon
+    URI_COMAPS,           // cm://map?ll=lat,lon
+    URI_GURU_MAPS,        // guru://show?place=lat,lon
+    URI_TYPE_COUNT
+  };
+
+protected:
+  int8_t gpsSensorID;
+  StaticText* gpsLabel = nullptr;
+  QRCode* gpsQR = nullptr;
+
+  // Remembered across page openings while the radio is powered on
+  static uint8_t uriType;
+
+  static LAYOUT_VAL_SCALED(QR_SZ, 150)
+  static LAYOUT_VAL_SCALED(BTN_SZ, 80)
+  static LAYOUT_VAL_SCALED(CHOICE_W, 170)
+
+  void buildHeader(Window * window);
+  void buildBody(Window * window);
+  void init();
+  void refresh();
+};
 
 // Every supported URI is "<prefix>lat,lon"
 static const char* const uriTypePrefixes[RadioGpsTool::URI_TYPE_COUNT] = {
@@ -126,3 +160,18 @@ void RadioGpsTool::refresh()
     gpsLabel->setText(STR_NODATA);
   }
 }
+
+static bool isModelGPSSensorPresent()
+{
+  for (int i = 0; i < MAX_TELEMETRY_SENSORS; i++) {
+    if (isGPSSensor(i+1)) return true;
+  }
+  return false;
+}
+
+static void run(const std::string&)
+{
+  new RadioGpsTool();
+}
+
+const BuiltinTool radioGpsTool(STR_DEF(STR_GPS_MODEL_LOCATOR), []() { return isModelGPSSensorPresent(); }, run);

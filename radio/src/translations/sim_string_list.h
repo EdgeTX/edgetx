@@ -405,6 +405,10 @@
 #define STR_VUSBJOYSTICK_IF_MODE currentLangStrings->STR_VUSBJOYSTICK_IF_MODE
 #endif
 
+#if defined(RADIO_V15)
+#define STR_HRS_TOOLS currentLangStrings->STR_HRS_TOOLS
+#endif
+
 #define STR_16CH_WITH_TELEMETRY currentLangStrings->STR_16CH_WITH_TELEMETRY
 #define STR_16CH_WITHOUT_TELEMETRY currentLangStrings->STR_16CH_WITHOUT_TELEMETRY
 #define STR_ABOUT_US currentLangStrings->STR_ABOUT_US

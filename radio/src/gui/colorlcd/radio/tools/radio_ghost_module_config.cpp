@@ -19,12 +19,32 @@
  * GNU General Public License for more details.
  */
 
-#include "radio_ghost_module_config.h"
-
 #include "edgetx.h"
 #include "telemetry/ghost.h"
 #include "telemetry/ghost_menu.h"
 #include "os/sleep.h"
+#include "page.h"
+#include "radio_tools.h"
+
+class RadioGhostModuleConfig: public Page
+{
+ public:
+  explicit RadioGhostModuleConfig(uint8_t moduleIdx);
+
+ protected:
+  uint8_t moduleIdx;
+
+  void buildHeader(Window * window);
+  void buildBody(Window * window);
+  void init();
+
+#if defined(HARDWARE_KEYS) && !defined(PCBPL18)
+  void checkEvents() override;
+  void onCancel() override;
+  void onLongPressRTN() override;
+  void doKeyShortcut(event_t) override {}
+#endif
+};
 
 class GhostModuleConfigWindow : public Window
 {
@@ -205,3 +225,10 @@ void RadioGhostModuleConfig::init()
   reusableBuffer.ghostMenu.menuAction = GHST_MENU_CTRL_OPEN;
   moduleState[EXTERNAL_MODULE].counter = GHST_MENU_CONTROL;
 }
+
+static void run(const std::string&)
+{
+  new RadioGhostModuleConfig(EXTERNAL_MODULE);
+}
+
+const BuiltinTool radioGhostModuleConfig(STR_DEF(STR_GHOST_MODULE_CONFIG), []() { return isModuleGhost(EXTERNAL_MODULE); }, run);

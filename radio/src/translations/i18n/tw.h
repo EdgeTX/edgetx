@@ -1403,3 +1403,5 @@
 #define TR_LONG_PRESS             "長按"
 #define TR_OPEN_QUICK_MENU        "打開快捷選項"
 #define TR_QUICK_MENU_FAVORITES   "編輯快捷選項"
+
+#define TR_HRS_TOOLS              "HRS Tools"

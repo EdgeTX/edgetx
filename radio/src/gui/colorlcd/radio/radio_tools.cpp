@@ -26,10 +26,6 @@
 #include "hal/module_port.h"
 #include "lua/lua_api.h"
 #include "edgetx.h"
-#include "radio_ghost_module_config.h"
-#include "radio_spectrum_analyser.h"
-#include "radio_gps_tool.h"
-#include "radio_mic_recorder.h"
 #include "standalone_lua.h"
 #include "etx_lv_theme.h"
 #include "lib_file.h"
@@ -154,51 +150,6 @@ void getLuaToolNames(std::vector<std::string>& nameList)
     nameList.emplace_back(s + luaTools[i].label);
   }
 }
-//-----------------------------------------------------------------------------
-
-static bool isModelGPSSensorPresent()
-{
-  for (int i = 0; i < MAX_TELEMETRY_SENSORS; i++) {
-    if (isGPSSensor(i+1)) return true;
-  }
-  return false;
-}
-
-static void run_gpstool(const std::string&)
-{
-  new RadioGpsTool();
-}
-
-#if defined(MULTIMODULE)
-
-#if defined(HARDWARE_INTERNAL_MODULE)
-static void run_spektrum_int(const std::string&)
-{
-  new RadioSpectrumAnalyser(INTERNAL_MODULE);
-}
-#endif
-
-#if defined(HARDWARE_EXTERNAL_MODULE)
-static void run_spektrum_ext(const std::string&)
-{
-  new RadioSpectrumAnalyser(EXTERNAL_MODULE);
-}
-#endif
-#endif  // defined(MULTIMODULE)
-
-#if defined(GHOST)
-static void run_ghost_config(const std::string&)
-{
-  new RadioGhostModuleConfig(EXTERNAL_MODULE);
-}
-#endif
-
-#if defined(PDM_CLOCK)
-static void run_mic_recorder(const std::string&)
-{
-  new RadioMicRecorder();
-}
-#endif
 
 //-----------------------------------------------------------------------------
 
@@ -223,6 +174,19 @@ struct ToolButton : public TextButton {
 
 //-----------------------------------------------------------------------------
 
+static std::list<BuiltinTool*>* builtinTools = nullptr;
+
+BuiltinTool::BuiltinTool(STR_TYP(name), std::function<bool()> available, ToolExec run) :
+      name(name), available(std::move(available)), run(run)
+{
+  if (builtinTools == nullptr)
+    builtinTools = new std::list<BuiltinTool*>;
+
+  builtinTools->emplace_back(this);
+}
+
+//-----------------------------------------------------------------------------
+
 RadioToolsPage::RadioToolsPage(const PageDef& pageDef) : PageGroupItem(pageDef) {}
 
 void RadioToolsPage::build(Window* window)
@@ -232,62 +196,21 @@ void RadioToolsPage::build(Window* window)
   rebuild(window);
 }
 
-__attribute__((weak)) void customUITools(std::list<ToolEntry>& tools) {}
-
 void RadioToolsPage::rebuild(Window* window)
 {
   window->clear();
 
   std::list<ToolEntry> tools;
 
-#if defined(HARDWARE_INTERNAL_MODULE)
-  bool intSpecAnalyser = false;
-#endif
-#if defined(HARDWARE_EXTERNAL_MODULE)
-  bool extSpecAnalyser = false;
-#endif
-
-#if defined(HARDWARE_INTERNAL_MODULE) && defined(MULTIMODULE)
-  if (g_eeGeneral.internalModule == MODULE_TYPE_MULTIMODULE) {
-    intSpecAnalyser = true;
+  for (auto t: *builtinTools) {
+    if (t->available()) {
+      tools.emplace_back(ToolEntry{STR_VAL(t->name), "", t->run});
+    }
   }
-#endif
-
-#if defined(HARDWARE_EXTERNAL_MODULE) && defined(MULTIMODULE)
-  if (isModuleMultimodule(EXTERNAL_MODULE)) {
-    extSpecAnalyser = true;
-  }
-#endif
-
-  if (isModelGPSSensorPresent())
-    tools.emplace_back(ToolEntry{STR_GPS_MODEL_LOCATOR, "", run_gpstool});
-
-#if defined(HARDWARE_INTERNAL_MODULE)
-  if (intSpecAnalyser)
-    tools.emplace_back(ToolEntry{STR_SPECTRUM_ANALYSER_INT, "", run_spektrum_int});
-#endif
-
-#if defined(HARDWARE_EXTERNAL_MODULE)
-  if (extSpecAnalyser)
-    tools.emplace_back(ToolEntry{STR_SPECTRUM_ANALYSER_EXT, "", run_spektrum_ext});
-#endif
-
-#if defined(GHOST)
-  if (isModuleGhost(EXTERNAL_MODULE)) {
-    tools.emplace_back(ToolEntry{STR_GHOST_MODULE_CONFIG, "", run_ghost_config});
-  }
-#endif
-
-#if defined(PDM_CLOCK)
-  tools.emplace_back(ToolEntry{STR_MIC_RECORDER, "", run_mic_recorder});
-#endif
 
 #if defined(LUA)
   scanLuaTools(tools);
 #endif
-
-  // Radio specific tools
-  customUITools(tools);
 
   tools.sort(tool_compare_nocase);
 
