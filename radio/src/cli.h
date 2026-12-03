@@ -38,6 +38,8 @@ void cliStart();
 uint32_t cliInjectedKeys();
 // Trim switch mask held by the "trim" CLI command, 0 when none
 uint32_t cliInjectedTrims();
+// Runs a model load requested by the "model" CLI command (UI task)
+void cliCheckModelRequest();
 #endif
 
 // Connect serial driver to CLI
