@@ -2,11 +2,6 @@
     "basedOn": [
         "color"
     ],
-    "battery": {
-        "vmax": 83,
-        "vmin": 67,
-        "vwarn": 66
-    },
     "externalAntenna": true,
     "flashSize": 2097152,
     "modules": [
@@ -42,5 +37,10 @@
         }
     ],
     "name": "Horus X10/X10S",
+    "txBattery": {
+        "vmax": 83,
+        "vmin": 67,
+        "vwarn": 66
+    },
     "vcpSerialMode": true
 }

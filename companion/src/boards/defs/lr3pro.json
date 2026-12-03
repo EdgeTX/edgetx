@@ -2,11 +2,6 @@
     "basedOn": [
         "bw"
     ],
-    "battery": {
-        "vmax": 42,
-        "vmin": 34,
-        "vwarn": 36
-    },
     "contrast": {
         "max": 254,
         "min": 2
@@ -46,5 +41,10 @@
     "name": "BETAFPV LR3PRO",
     "supported": false,
     "trainerModuleCPPM": false,
-    "trainerModuleSBUS": false
+    "trainerModuleSBUS": false,
+    "txBattery": {
+        "vmax": 42,
+        "vmin": 34,
+        "vwarn": 36
+    }
 }

@@ -6,11 +6,6 @@
         "color",
         "switches_flex"
     ],
-    "battery": {
-        "vmax": 80,
-        "vmin": 60,
-        "vwarn": 65
-    },
     "flashSize": 2097152,
     "modules": [
         {
@@ -45,5 +40,10 @@
         }
     ],
     "name": "Fatfish F16",
+    "txBattery": {
+        "vmax": 80,
+        "vmin": 60,
+        "vwarn": 65
+    },
     "vcpSerialMode": true
 }

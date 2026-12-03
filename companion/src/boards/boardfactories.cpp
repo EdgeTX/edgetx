@@ -54,7 +54,7 @@ Board * BoardFactories::getBoard(const QString & id, bool forceLoad) const
     }
   }
 
-  qDebug() << "Error: board id:" << id << "not registered";
+  qCritical() << "Error: board id:" << id << "not registered. Unknown used";
   return m_default;
 }
 
@@ -76,7 +76,7 @@ bool BoardFactories::registerBoard(const QString & id)
     auto regboard = getBoard(id);
     qDebug() << "Error - Board id:" << id << "name:" << regboard->getName()
              << "already registered";
-    return false;
+    return true;
   }
 
   BoardFactory *factory = new BoardFactory(id);
@@ -113,6 +113,8 @@ void BoardFactories::registerAllBoards()
     delete doc;
   }
 
+  m_default = getBoard(BOARD_ID_UNKNOWN, true);
+  registered.sort(Qt::CaseInsensitive);
   qDebug() << "Registered boards:" << registered;
   s1.report();
 }

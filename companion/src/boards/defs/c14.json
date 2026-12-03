@@ -2,11 +2,6 @@
     "basedOn": [
         "color"
     ],
-    "battery": {
-        "vmax": 115,
-        "vmin": 85,
-        "vwarn": 87
-    },
     "flashSize": 2097152,
     "modules": [
         {
@@ -30,5 +25,10 @@
     "name": "iFlight Commando 14",
     "rotEncNav": true,
     "trainerModuleSBUS": false,
+    "txBattery": {
+        "vmax": 115,
+        "vmin": 85,
+        "vwarn": 87
+    },
     "vcpSerialMode": true
 }

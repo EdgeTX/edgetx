@@ -2,11 +2,6 @@
     "basedOn": [
         "bw"
     ],
-    "battery": {
-        "vmax": 80,
-        "vmin": 60,
-        "vwarn": 65
-    },
     "contrast": {
         "max": 254,
         "min": 2
@@ -47,5 +42,10 @@
     ],
     "name": "Jumper T14",
     "trainerModuleCPPM": false,
-    "trainerModuleSBUS": false
+    "trainerModuleSBUS": false,
+    "txBattery": {
+        "vmax": 80,
+        "vmin": 60,
+        "vwarn": 65
+    }
 }

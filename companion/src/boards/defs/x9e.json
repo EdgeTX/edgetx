@@ -2,11 +2,6 @@
     "basedOn": [
         "bw"
     ],
-    "battery": {
-        "vmax": 115,
-        "vmin": 85,
-        "vwarn": 87
-    },
     "contrast": {
         "min": 0
     },
@@ -42,5 +37,10 @@
         }
     ],
     "name": "Taranis X9E",
-    "rotEncNav": true
+    "rotEncNav": true,
+    "txBattery": {
+        "vmax": 115,
+        "vmin": 85,
+        "vwarn": 87
+    }
 }

@@ -5,11 +5,6 @@
     "basedOn": [
         "color"
     ],
-    "battery": {
-        "vmax": 43,
-        "vmin": 35,
-        "vwarn": 37
-    },
     "flashSize": 2097152,
     "hats": true,
     "modules": [
@@ -45,6 +40,12 @@
         }
     ],
     "name": "FlySky PL18EV",
+    "stickDeadZone": 2,
     "trainerModuleSBUS": false,
+    "txBattery": {
+        "vmax": 43,
+        "vmin": 35,
+        "vwarn": 37
+    },
     "vcpSerialMode": true
 }

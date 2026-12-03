@@ -5,11 +5,6 @@
     "basedOn": [
         "color"
     ],
-    "battery": {
-        "vmax": 83,
-        "vmin": 67,
-        "vwarn": 66
-    },
     "flashSize": 2097152,
     "modules": [
         {
@@ -44,5 +39,10 @@
         }
     ],
     "name": "Jumper T16",
+    "txBattery": {
+        "vmax": 83,
+        "vmin": 67,
+        "vwarn": 66
+    },
     "vcpSerialMode": true
 }
