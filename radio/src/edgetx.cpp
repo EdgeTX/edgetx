@@ -1255,6 +1255,7 @@ void flightReset(uint8_t check)
   telemetryReset();
 
   s_mixer_first_run_done = false;
+  mixerPrimeNextRun();
 
   START_SILENCE_PERIOD();
 
