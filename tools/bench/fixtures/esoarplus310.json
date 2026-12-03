@@ -1,0 +1,37 @@
+{
+  "model": "../../../radio/src/tests/mixer_models/esoarplus310.yml",
+  "description": "E-Soar Plus 3.1.0 (V-tail), by Mike Shellim: 58 mixes, 6 flight modes; the model behind the startup stutter of #5976",
+  "source": "https://rc-soar.com/edgetx/setups/esoarplus/",
+  "inputs": {
+    "Thr": 100,
+    "SA": "mid"
+  },
+  "flight_modes": [
+    {
+      "name": "Speed",
+      "fm": 5,
+      "inputs": {
+        "SA": "up"
+      }
+    },
+    {
+      "name": "Cruise",
+      "fm": 4,
+      "inputs": {}
+    },
+    {
+      "name": "Thermal",
+      "fm": 0,
+      "inputs": {
+        "SA": "down"
+      }
+    },
+    {
+      "name": "Landing",
+      "fm": 3,
+      "inputs": {
+        "Thr": -100
+      }
+    }
+  ]
+}
