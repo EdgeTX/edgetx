@@ -8,11 +8,6 @@
         "switches_flex",
         "switches_voice"
     ],
-    "battery": {
-        "vmax": 80,
-        "vmin": 60,
-        "vwarn": 65
-    },
     "flashSize": 2097152,
     "modules": [
         {
@@ -47,6 +42,11 @@
         }
     ],
     "name": "HelloRadioSky V16",
+    "txBattery": {
+        "vmax": 80,
+        "vmin": 60,
+        "vwarn": 65
+    },
     "vcpSerialMode": true,
     "voiceControl": true
 }

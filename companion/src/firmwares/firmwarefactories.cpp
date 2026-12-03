@@ -111,7 +111,8 @@ void FirmwareFactories::registerAllFirmwares()
     delete doc;
   }
 
-  Firmware::setFallback(registeredFactories.size() > 1 ? registeredFactories.at(0)->firmware() : nullptr);
+  Firmware::setFallback(registeredFactories.size() > 0 ? registeredFactories.at(0)->firmware() : nullptr);
+  registered.sort(Qt::CaseInsensitive);
   qDebug() << "Registered firmwares:" << registered;
   s1.report();
 }

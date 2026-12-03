@@ -5,11 +5,6 @@
     "basedOn": [
         "color"
     ],
-    "battery": {
-        "vmax": 115,
-        "vmin": 85,
-        "vwarn": 87
-    },
     "externalAntenna": true,
     "flashSize": 2097152,
     "modules": [
@@ -45,5 +40,10 @@
         }
     ],
     "name": "Horus X12S",
+    "txBattery": {
+        "vmax": 115,
+        "vmin": 85,
+        "vwarn": 87
+    },
     "vcpSerialMode": true
 }

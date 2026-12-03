@@ -2,11 +2,6 @@
     "basedOn": [
         "bw"
     ],
-    "battery": {
-        "vmax": 42,
-        "vmin": 30,
-        "vwarn": 32
-    },
     "contrast": {
         "max": 30
     },
@@ -46,5 +41,10 @@
     ],
     "name": "iFlight Commando 8",
     "trainerModuleCPPM": false,
-    "trainerModuleSBUS": false
+    "trainerModuleSBUS": false,
+    "txBattery": {
+        "vmax": 42,
+        "vmin": 30,
+        "vwarn": 32
+    }
 }

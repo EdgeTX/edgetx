@@ -16,7 +16,7 @@
   "board": "",
   "downloadId": "",
   "simulator": "",
-  "bluetoothName": "unknown",
+  "bluetoothName": "",
   "buildOpts": [
   ],
   "curves": {

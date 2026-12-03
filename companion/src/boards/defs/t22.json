@@ -2,11 +2,6 @@
     "basedOn": [
         "color"
     ],
-    "battery": {
-        "vmax": 80,
-        "vmin": 60,
-        "vwarn": 65
-    },
     "flashSize": 2097152,
     "modules": [
         {
@@ -39,5 +34,10 @@
     ],
     "name": "Jumper T22",
     "trainerModuleCPPM": false,
-    "trainerModuleSBUS": false
+    "trainerModuleSBUS": false,
+    "txBattery": {
+        "vmax": 80,
+        "vmin": 60,
+        "vwarn": 65
+    }
 }
