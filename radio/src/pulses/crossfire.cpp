@@ -290,6 +290,7 @@ static uint8_t* _processFrames(void* ctx, uint8_t* buf, uint8_t& len)
     auto module = modulePortGetModule(mod_st);
     lastAlive[module] = get_tmr10ms();                              // valid frame received, note timestamp
     processCrossfireTelemetryFrame(module, p_buf, pkt_len);
+    PERF_COUNT(TELEMETRY_CRSF_PACKETS);
 
     p_buf += pkt_len;
     len -= pkt_len;
