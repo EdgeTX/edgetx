@@ -30,6 +30,9 @@
 #include "strhelpers.h"
 #include "hal/storage.h"
 #include "flash_driver.h"
+#if defined(BOOTLOADER_EXFAT_CHECK)
+#include "sd_exfat_detect.h"
+#endif
 
 // Size of the block read when checking / writing BIN files
 #define BLOCK_LEN 4096
@@ -74,15 +77,29 @@ static bool flashWriteBlock()
   return true;
 }
 
+static FATFS fatFS __DMA;
+#if defined(BOOTLOADER_EXFAT_CHECK)
+static bool sdExFAT = false;
+#endif
+
 void sdInit(void)
 {
   storageInit();
 
-  static FATFS fatFS __DMA;
-  if (f_mount(&fatFS, "", 1) == FR_OK) {
+  FRESULT res = f_mount(&fatFS, "", 1);
+  if (res == FR_OK) {
     f_chdir("/");
   }
+
+#if defined(BOOTLOADER_EXFAT_CHECK)
+  // The FatFs sector window is free to use, as the mount failed
+  sdExFAT = (res == FR_NO_FILESYSTEM) && sdCheckExFAT(fatFS.win);
+#endif
 }
+
+#if defined(BOOTLOADER_EXFAT_CHECK)
+bool sdIsExFAT() { return sdExFAT; }
+#endif
 
 void sdDone()
 {
