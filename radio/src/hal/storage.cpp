@@ -21,6 +21,7 @@
 
 #include "hal/storage.h"
 #include "hal.h"
+#include "hal/fatfs_diskio.h"
 
 #include "debug.h"
 

@@ -96,4 +96,9 @@ bool bootloaderRadioMenu(uint32_t menuItem, event_t event);
 void bootloaderDrawDFUScreen();
 
 void sdInit();
+bool sdIsExFAT();
+
+// ST_DIR_CHECK draw option: the SD card is formatted as exFAT
+#define BL_DIR_CHECK_EXFAT  -1
+
 void blExit();

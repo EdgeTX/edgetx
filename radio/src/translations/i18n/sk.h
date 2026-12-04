@@ -772,6 +772,8 @@
 #define TR_SDCARD                      "SD karta"
 #define TR_NO_FILES_ON_SD              "Žiadne súbory na SD karte!"
 #define TR_NO_SDCARD                   "Chýba SD karta"
+#define TR_SDCARD_EXFAT                "SD exFAT"
+#define TR_SDCARD_FORMAT_FAT32         "Naformátujte na FAT32"
 #define TR_WAITING_FOR_RX              "Čakám na RX..."
 #define TR_WAITING_FOR_MODULE          TR("Čakanie modul", "Čakanie na modul...")
 #define TR_NO_TOOLS                    TR("Nie sú k dispozícii", "Žiadne nástroje k dispozícii")

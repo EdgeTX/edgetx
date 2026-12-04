@@ -769,6 +769,8 @@
 #define TR_SDCARD                      "SD כרטיס"
 #define TR_NO_FILES_ON_SD              "!SD אין קבצים על"
 #define TR_NO_SDCARD                   "SD אין כרטיס"
+#define TR_SDCARD_EXFAT                "exFAT SD"
+#define TR_SDCARD_FORMAT_FAT32         "Format as FAT32"
 #define TR_WAITING_FOR_RX              "...ממתין ל-RX"
 #define TR_WAITING_FOR_MODULE          TR("ממתין למודול", "...ממתין למודול")
 #define TR_NO_TOOLS                    "אין כלי זמין"

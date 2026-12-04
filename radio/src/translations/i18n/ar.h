@@ -777,6 +777,8 @@
 #define TR_SDCARD                      "كرت SD"
 #define TR_NO_FILES_ON_SD              "لا ملفات على SD!"
 #define TR_NO_SDCARD                   "لا يوجد كرت SD"
+#define TR_SDCARD_EXFAT                "exFAT SD"
+#define TR_SDCARD_FORMAT_FAT32         "Format as FAT32"
 #define TR_WAITING_FOR_RX              "بانتظار RX..."
 #define TR_WAITING_FOR_MODULE          TR("بانتظار الموديول", "بانتظار الموديول...")
 #define TR_NO_TOOLS                    "لا توجد أدوات"
