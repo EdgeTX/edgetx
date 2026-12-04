@@ -25,8 +25,9 @@
 
 class Window;
 
-Window* drawFatalErrorScreen(const char* message);
-void runFatalErrorScreen(const char* message);
+Window* drawFatalErrorScreen(const char* message,
+                             const char* submessage = nullptr);
+void runFatalErrorScreen(const char* message, const char* submessage = nullptr);
 
 // Screen templates
 void drawSleepBitmap();

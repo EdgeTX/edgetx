@@ -767,6 +767,8 @@
 #define TR_SDCARD                      "存储卡"
 #define TR_NO_FILES_ON_SD              "存储卡中没有文件!"
 #define TR_NO_SDCARD                   "存储卡未安装"
+#define TR_SDCARD_EXFAT                "exFAT SD"
+#define TR_SDCARD_FORMAT_FAT32         "Format as FAT32"
 #define TR_WAITING_FOR_RX              "等待接收机响应..."
 #define TR_WAITING_FOR_MODULE          TR("等待模块", "等待模块响应...")
 #define TR_NO_TOOLS                    "无可用附加功能"

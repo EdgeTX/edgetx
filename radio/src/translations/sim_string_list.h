@@ -865,6 +865,8 @@
 #define STR_SD_SECTORS currentLangStrings->STR_SD_SECTORS
 #define STR_SD_SIZE currentLangStrings->STR_SD_SIZE
 #define STR_SDCARD_ERROR currentLangStrings->STR_SDCARD_ERROR
+#define STR_SDCARD_EXFAT currentLangStrings->STR_SDCARD_EXFAT
+#define STR_SDCARD_FORMAT_FAT32 currentLangStrings->STR_SDCARD_FORMAT_FAT32
 #define STR_SDCARD_FULL_EXT currentLangStrings->STR_SDCARD_FULL_EXT
 #define STR_SDCARD_FULL currentLangStrings->STR_SDCARD_FULL
 #define STR_SDCARD currentLangStrings->STR_SDCARD
