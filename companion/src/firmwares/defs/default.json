@@ -59,11 +59,6 @@
     "cnt": 9,
     "name": 3
   },
-  "inputs": {
-    "comments": "",
-    "cnt": 32,
-    "name": 4
-  },
   "keyShortcuts": 0,
   "lcdToVideo": false,
   "logicalSw": {
@@ -116,5 +111,10 @@
     "comments": "",
     "cnt": 3,
     "name": 8
+  },
+  "virtualInputs": {
+    "comments": "",
+    "cnt": 32,
+    "name": 4
   }
 }

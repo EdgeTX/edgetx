@@ -377,8 +377,7 @@ bool RawSource::isAvailable(const ModelData * const model,
     bool isVoiceSource = board->getCapability(Capability::HasVoiceControl) &&
                          abs(index) <= SOURCE_TYPE_SPECIAL_RESERVED2;
     // RESERVED3/4 are used as the battery sensor current/power sources on this board
-    // TODO avoid direct board reference as it breaks the rule
-    bool isBatterySource = board->getId() == "v15" &&
+    bool isBatterySource = board->getCapability(Capability::HasTxBatterySensor) &&
                            abs(index) >= SOURCE_TYPE_SPECIAL_TX_BAT_CURRENT;
     if (!isVoiceSource && !isBatterySource)
       return false;
@@ -473,7 +472,7 @@ bool RawSource::isAvailable(const ModelData * const model,
     return false;
 
   if (type == SOURCE_TYPE_INPUT && (flags & AVAILABLE_CONTROLSRC) &&
-      board->isInputFlexGyroAxis(abs(index) - 1))
+      board->isInputFlexIMUSensor(abs(index) - 1))
     return false;
 
   return true;

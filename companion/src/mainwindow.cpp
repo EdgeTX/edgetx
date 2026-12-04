@@ -368,7 +368,7 @@ void MainWindow::openFile(const QString & fileName)
 
 void MainWindow::openFile()
 {
-  QString fileName = QFileDialog::getOpenFileName(this, tr("Open Models and Settings file"), g.eepromDir(), EEPROM_FILES_FILTER);
+  QString fileName = QFileDialog::getOpenFileName(this, tr("Open Models and Settings file"), g.eepromDir(), RADIO_MODEL_FILES_FILTER);
   openFile(fileName);
 }
 

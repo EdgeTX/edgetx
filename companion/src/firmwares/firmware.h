@@ -22,10 +22,13 @@
 #pragma once
 
 #include "../shared/capabilities.h"
+#include "../shared/treemap.h"
 #include "constants.h"
 #include "../helpers/helpers_json.h"
 
 #include <QtCore>
+
+#include <memory>
 
 constexpr char FWDEFNSDIR[] { ":/fwdefs" };
 
@@ -110,7 +113,6 @@ class Firmware
       Json::sizes_t     flightModes       {CPN_MAX_FLIGHT_MODES, FLIGHTMODE_NAME_LEN}; // rename to operatingModes
       Json::sizes_t     globalFuncs       {CPN_MAX_SPECIAL_FUNCTIONS, 0};
       Json::sizes_t     globalVars        {CPN_MAX_GVARS, GVAR_NAME_LEN};
-      Json::sizes_t     inputs            {CPN_MAX_INPUTS, INPUT_NAME_LEN};
       bool              lcdToVideo        {false};
       Json::sizes_t     logicalSwitches   {CPN_MAX_LOGICAL_SWITCHES, 0};
       int               keyShortcuts      {MAX_KEYSHORTCUTS};                        // B&W 0
@@ -127,6 +129,7 @@ class Firmware
       TeleCstmScrnsDefn teleCstmScrns;
       Json::sizes_t     timers            {CPN_MAX_TIMERS, TIMER_NAME_LEN};
       int               topBarZones       {MAX_TOPBAR_ZONES};
+      Json::sizes_t     virtualInputs     {CPN_MAX_INPUTS, INPUT_NAME_LEN};
 
       FirmwareDefn() = default;
     };
@@ -135,22 +138,22 @@ class Firmware
     virtual ~ Firmware() {}
 
     Board * getBoard(bool forceLoad = true);
+    int getCapability(Capability value) const;
+    QString getCapabilityStr(Capability value) const;
     const QString getDownloadId() const { return m_defn.downloadId.c_str(); }
     const QString getId() const { return m_id; }
     const QString getFullName() const;
     const QString getName() const { return m_defn.name.c_str(); }
     const QString getSimulatorId() const { return m_defn.simulator.c_str(); }
 
-    int getCapability(Capability value) const;
-    QString getCapabilityStr(Capability value) const;
-
+    // firmware build and customise hardware options
+    bool isOptionAvailable(const QString & option);
     const OptionsList optionGroups() const { return m_defn.options; }
     bool setOptions(const QString & options);
-    bool isOptionAvailable(const QString & option);
 
     // parse the contents of the loaded json
     bool loadDefinition();
-    bool loadDefinition(const QString & path);
+    bool loadDefinition(TreeMap::Node * parent, const QString & path);
 
     bool isLoaded() { return m_loaded; }
     bool isValid() { return m_valid; }
@@ -176,13 +179,13 @@ class Firmware
 
     // TODO REMOVE BEFORE MERGING
     static void buildJson();
+    // END TODO
 
   private:
     QString m_id;
     bool m_supported;       // false - hide from list of available firmwares but available for conversion
     bool m_loaded;
     bool m_valid;
-    QStringList m_basedOnList;
     FirmwareDefn m_defn;
     Board *m_board;         // pointer to BoardFactories Board
     QStringList m_options;  // selection from m_defn.options mirrors profile fwOptions
