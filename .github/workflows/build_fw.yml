@@ -24,6 +24,7 @@ jobs:
       firmware: ${{ startsWith(github.ref, 'refs/tags/') || steps.filter.outputs.firmware == 'true' }}
       membrowse: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
       membrowse_targets: ${{ steps.targets.outputs.matrix }}
+      membrowse_base: ${{ steps.base.outputs.sha }}
     steps:
       - name: Check out the repo
         uses: actions/checkout@v7
@@ -47,6 +48,30 @@ jobs:
       - name: Load MemBrowse targets
         id: targets
         run: echo "matrix=$(jq -c '.' .github/membrowse-targets.json)" >> "$GITHUB_OUTPUT"
+
+      # MemBrowse compares a PR against the first parent of GitHub's test merge
+      # commit. For a PR stacked on another open PR, that parent is the other
+      # PR's own test merge commit ("Merge <head> into <base>"), which never gets
+      # a report: reports are keyed to the PR head. Compare against that head.
+      # Empty output (MemBrowse's own detection) for any other PR.
+      - name: Resolve MemBrowse base for stacked PRs
+        id: base
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          parents() { gh api "repos/${GITHUB_REPOSITORY}/commits/$1" --jq '[.parents[].sha] | join(" ")'; }
+          read -r base head <<< "$(parents "${GITHUB_SHA}")"
+          [[ "${head}" == "${HEAD_SHA}" ]] || exit 0
+          read -r p1 p2 <<< "$(parents "${base}")"
+          [[ -n "${p2}" ]] || exit 0
+          subject=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${base}" --jq '.commit.message | split("\n")[0]')
+          if [[ "${subject}" == "Merge ${p2} into ${p1}" ]]; then
+            echo "Stacked PR: ${base} is a test merge commit, comparing against ${p2}"
+            echo "sha=${p2}" >> "$GITHUB_OUTPUT"
+          fi
 
   test:
     name: Run tests
@@ -167,6 +192,7 @@ jobs:
           # The shallow checkout has no parent commit; the comparison base is
           # read through the API instead
           GITHUB_TOKEN: ${{ github.token }}
+          MEMBROWSE_BASE_SHA: ${{ needs.changes.outputs.membrowse_base }}
         run: |
           uv venv --quiet /tmp/membrowse
           VIRTUAL_ENV=/tmp/membrowse uv pip install --quiet "${MEMBROWSE_PACKAGE}"
@@ -175,6 +201,7 @@ jobs:
 
           with open(".github/membrowse-targets.json") as f:
               targets = {t["target_name"]: t for t in json.load(f)}
+          base = os.environ.get("MEMBROWSE_BASE_SHA")
           failed = False
           for name in os.environ["FLAVOR"].lower().split(";"):
               t = targets[name]
@@ -184,6 +211,8 @@ jobs:
                       "--map-file", f"{out}/firmware.map",
                       "--upload", "--github", "--target-name", name,
                       "--api-key", os.environ["MEMBROWSE_API_KEY"]]
+              if base:
+                  args += ["--base-sha", base]
               for d in t["ld_include_dirs"].split():
                   args += ["--ld-include-dir", d]
               for v in t["linker_vars"].split():
@@ -248,8 +277,12 @@ jobs:
           TARGETS: ${{ needs.changes.outputs.membrowse_targets }}
           MEMBROWSE_API_KEY: ${{ secrets.MEMBROWSE_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
+          MEMBROWSE_BASE_SHA: ${{ needs.changes.outputs.membrowse_base }}
         run: |
           args=(--upload --github --identical --api-key "${MEMBROWSE_API_KEY}")
+          if [[ -n "${MEMBROWSE_BASE_SHA}" ]]; then
+            args+=(--base-sha "${MEMBROWSE_BASE_SHA}")
+          fi
           failed=0
           for target in $(jq -r '.[].target_name' <<< "${TARGETS}"); do
             echo "::group::${target}"
