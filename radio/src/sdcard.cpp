@@ -605,16 +605,23 @@ bool sdFormat()
     len = sizeof(g_FATFS_Obj.win);
   }
 
-  // FAT32 preferred; FatFs would pick FAT16 below 32GB if both are allowed,
-  // so only fall back to FAT12/16 for volumes too small for FAT32
   MKFS_PARM opt = {};
   opt.fmt = FM_FAT32;
   opt.n_fat = 2;  // as PC / SD Card Formatter do
   opt.align = SD_FORMAT_ALIGN;
-  FRESULT res = f_mkfs("", &opt, buf, len);
-  if (res == FR_MKFS_ABORTED) {
-    opt.fmt = FM_FAT;
-    res = f_mkfs("", &opt, buf, len);
+  opt.au_size = 4096;  // small clusters: the card holds lots of small files
+
+  // FR_MKFS_ABORTED = volume too small for these settings, so relax them:
+  // FAT32 -> FAT12/16 (only FAT16 below 32GB if both were allowed at once),
+  // then let FatFs pick a cluster size that fits
+  FRESULT res;
+  while ((res = f_mkfs("", &opt, buf, len)) == FR_MKFS_ABORTED) {
+    if (opt.fmt == FM_FAT32)
+      opt.fmt = FM_FAT;
+    else if (opt.au_size)
+      opt.au_size = 0;
+    else
+      break;
   }
 
   if (buf != g_FATFS_Obj.win) free(buf);
