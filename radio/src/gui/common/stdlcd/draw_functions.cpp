@@ -24,6 +24,7 @@
 
 #include "hal/adc_driver.h"
 #include "analogs.h"
+#include "os/sleep.h"
 
 #if defined(MULTIMODULE)
 void lcdDrawMultiProtocolString(coord_t x, coord_t y, uint8_t moduleIdx, uint8_t protocol, LcdFlags flags)
@@ -510,6 +511,33 @@ void runFatalErrorScreen(const char * message, const char * submessage)
       }
       WDG_RESET();
     }
+  }
+}
+
+// Blocking [ENTER]/[EXIT] confirmation, usable before the menus are running
+bool runConfirmScreen(const char * title, const char * message)
+{
+  backlightFullOn();
+  POPUP_CONFIRMATION(title, nullptr);
+  SET_WARNING_INFO(message, strlen(message), 0);
+
+  while (true) {
+    lcdClear();
+    DISPLAY_WARNING(getEvent());
+    lcdRefresh();
+
+    if (warningResult) {
+      warningResult = false;
+      return true;
+    }
+    if (!warningText) return false;
+
+    WDG_RESET();
+    if (pwrCheck() == e_power_off) {
+      boardOff();
+      return false;  // only happens in SIMU
+    }
+    sleep_ms(10);
   }
 }
 

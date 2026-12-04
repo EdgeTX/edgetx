@@ -764,6 +764,8 @@
 #define TR_NO_SDCARD           "Brak karty SD"
 #define TR_SDCARD_EXFAT        "SD exFAT"
 #define TR_SDCARD_FORMAT_FAT32 "Sformatuj na FAT32"
+#define TR_SDCARD_FORMAT_CONFIRM TR_SDCARD_FORMAT_FAT32 "?" TR_BW_COL("\036", "\n") TR("Dane zostaną usun.", "Wszystkie dane zostaną usunięte")
+#define TR_SDCARD_RECOVERY_HINT TR("Odzyskać na PC?", "Działała? Spróbuj odzysku na PC")
 #define TR_WAITING_FOR_RX              "Czekam na RX..."
 #define TR_WAITING_FOR_MODULE          TR("Waiting module", "Waiting for module...")
 #define TR_NO_TOOLS                    "Brak narzędzi"

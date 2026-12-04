@@ -774,6 +774,8 @@
 #define TR_NO_SDCARD                   "Ingen SD kort"
 #define TR_SDCARD_EXFAT                "exFAT SD"
 #define TR_SDCARD_FORMAT_FAT32         "Formater som FAT32"
+#define TR_SDCARD_FORMAT_CONFIRM       TR_SDCARD_FORMAT_FAT32 "?" TR_BW_COL("\036", "\n") TR("Alt slettes", "Alle data slettes")
+#define TR_SDCARD_RECOVERY_HINT        TR("Gendan på PC?", "Virkede den? Prøv gendan på PC")
 #define TR_WAITING_FOR_RX              "Venter på RX..."
 #define TR_WAITING_FOR_MODULE          TR("Venter modul", "Venter på modul...")
 #define TR_NO_TOOLS                    "Ingen mulige værktøjer"

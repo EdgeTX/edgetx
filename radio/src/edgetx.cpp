@@ -1589,6 +1589,62 @@ void moveTrimsToOffsets() // copy state of 3 primary to subtrim
 // Overridden by simulator startup
 uint8_t startOptions = 0;
 
+// Storage is readable but holds no FAT volume (exFAT, NTFS, blank...):
+// offer to format it, so the radio can carry on with fresh settings
+static void checkStorageFormat()
+{
+  if (!sdIsUnformatted()) return;
+
+  const bool exFAT = sdIsExFAT();
+  const char* title = exFAT ? STR_SDCARD_EXFAT
+#if defined(STORAGE_USE_SPI_FLASH)
+                            : STR_STORAGE_WARNING;
+#else
+                            : STR_SDCARD_ERROR;
+#endif
+
+  char msg[192];
+  char* s = strAppend(msg, STR_SDCARD_FORMAT_CONFIRM, sizeof(msg) - 1);
+  if (!exFAT) {
+#if defined(COLORLCD)
+    s = strAppend(s, "\n");
+#else
+    s = strAppend(s, "\036");
+#endif
+    strAppend(s, STR_SDCARD_RECOVERY_HINT, msg + sizeof(msg) - 1 - s);
+  }
+
+#if defined(COLORLCD)
+  // Same full screen prompt as the shutdown checks; the backlight
+  // is not started yet at this point of the boot
+  backlightEnable(BACKLIGHT_LEVEL_MAX);
+  if (!confirmationDialog(title, msg)) return;
+#else
+  if (!runConfirmScreen(title, msg)) return;
+#endif
+
+#if defined(COLORLCD)
+  auto w = drawFatalErrorScreen(STR_STORAGE_FORMAT);
+  MainWindow::instance()->run();
+#else
+  lcdClear();
+  showMessageBox(STR_STORAGE_FORMAT);
+#endif
+
+  bool formatted = sdFormat();
+
+#if defined(COLORLCD)
+  w->closeWindow();
+#endif
+
+  if (!formatted) {
+#if !defined(COLORLCD)
+    g_eeGeneral.pwrOffSpeed = 2;
+#endif
+    runFatalErrorScreen(STR_SDCARD_ERROR);
+  }
+}
+
 void edgeTxInit()
 {
   TRACE("edgeTxInit");
@@ -1601,8 +1657,9 @@ void edgeTxInit()
     if (!SD_CARD_PRESENT())
       runFatalErrorScreen(STR_NO_SDCARD);
 
-    // Mount now (the splash would anyway) so an exFAT card is reported
+    // Mount now (the splash would anyway) so an unusable card is reported
     if (!sdMounted()) sdInit();
+    if (!sdMounted()) checkStorageFormat();
     if (sdIsExFAT())
       runFatalErrorScreen(STR_SDCARD_EXFAT, STR_SDCARD_FORMAT_FAT32);
   }
@@ -1666,6 +1723,7 @@ void edgeTxInit()
       sdInit();
 
 #if !defined(COLORLCD)
+    if (!sdMounted()) checkStorageFormat();
     if (!sdMounted()) {
       g_eeGeneral.pwrOffSpeed = 2;
       // FatFs has no exFAT support, so say so rather than "No SD card"

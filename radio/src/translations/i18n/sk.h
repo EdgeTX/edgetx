@@ -774,6 +774,8 @@
 #define TR_NO_SDCARD                   "Chýba SD karta"
 #define TR_SDCARD_EXFAT                "SD exFAT"
 #define TR_SDCARD_FORMAT_FAT32         "Naformátujte na FAT32"
+#define TR_SDCARD_FORMAT_CONFIRM       TR_SDCARD_FORMAT_FAT32 "?" TR_BW_COL("\036", "\n") TR("Všetko sa vymaže", "Všetky dáta budú vymazané")
+#define TR_SDCARD_RECOVERY_HINT        TR("Obnoviť na PC?", "Fungovala? Skúste obnovu na PC")
 #define TR_WAITING_FOR_RX              "Čakám na RX..."
 #define TR_WAITING_FOR_MODULE          TR("Čakanie modul", "Čakanie na modul...")
 #define TR_NO_TOOLS                    TR("Nie sú k dispozícii", "Žiadne nástroje k dispozícii")

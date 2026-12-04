@@ -770,6 +770,8 @@
 #define TR_NO_SDCARD                    "SD-kort saknas"
 #define TR_SDCARD_EXFAT                 "exFAT SD"
 #define TR_SDCARD_FORMAT_FAT32          "Formatera som FAT32"
+#define TR_SDCARD_FORMAT_CONFIRM        TR_SDCARD_FORMAT_FAT32 "?" TR_BW_COL("\036", "\n") TR("Allt raderas", "All data raderas")
+#define TR_SDCARD_RECOVERY_HINT         TR("Återställ på PC?", "Fungerade? Prova återst. på PC")
 #define TR_WAITING_FOR_RX               "Väntar på Rx..."
 #define TR_WAITING_FOR_MODULE           TR("Inväntar modul", "Inväntar radiomodulen...")
 #define TR_NO_TOOLS                     "Inga verktyg tillgängliga"

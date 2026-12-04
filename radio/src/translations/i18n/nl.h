@@ -767,6 +767,8 @@
 #define TR_NO_SDCARD           "Geen SD-Kaart"
 #define TR_SDCARD_EXFAT        "exFAT SD"
 #define TR_SDCARD_FORMAT_FAT32 "Formatteer als FAT32"
+#define TR_SDCARD_FORMAT_CONFIRM TR_SDCARD_FORMAT_FAT32 "?" TR_BW_COL("\036", "\n") TR("Alles wordt gewist", "Alle gegevens worden gewist")
+#define TR_SDCARD_RECOVERY_HINT TR("Herstelbaar op PC?", "Werkte het? Probeer PC-herstel")
 #define TR_WAITING_FOR_RX      "Waiting for RX..."
 #define TR_WAITING_FOR_MODULE  TR("Waiting module", "Waiting for module...")
 #define TR_NO_TOOLS            "No tools available"

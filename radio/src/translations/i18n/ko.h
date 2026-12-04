@@ -798,6 +798,8 @@
 #define TR_NO_SDCARD                      "SD 카드 없음"
 #define TR_SDCARD_EXFAT                   "exFAT SD"
 #define TR_SDCARD_FORMAT_FAT32            "Format as FAT32"
+#define TR_SDCARD_FORMAT_CONFIRM          TR_SDCARD_FORMAT_FAT32 "?" TR_BW_COL("\036", "\n") "모든 데이터가 삭제됩니다"
+#define TR_SDCARD_RECOVERY_HINT           "이전에 작동했다면 먼저 PC에서 복구를"
 #define TR_WAITING_FOR_RX                 "수신기 대기 중..."
 #define TR_WAITING_FOR_MODULE             TR("모듈 대기 중", "모듈 연결 대기 중...")
 #define TR_NO_TOOLS                       "사용 가능한 도구 없음"

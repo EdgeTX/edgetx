@@ -571,6 +571,70 @@ bool sdIsExFAT()
 #endif
 }
 
+bool sdIsUnformatted()
+{
+#if !defined(SIMU) || defined(SIMU_DISKIO)
+  // The storage answered, but holds no FAT volume (exFAT, NTFS, blank...)
+  return sdMountResult == FR_NO_FILESYSTEM;
+#else
+  return false;
+#endif
+}
+
+#if !defined(SIMU) || defined(SIMU_DISKIO)
+// Larger work buffer = fewer (multi-sector) writes when clearing the FATs
+#define SD_FORMAT_BUF_SIZE  (16 * 1024)
+
+// Align the data area to 4MB on SD cards (SD spec allocation unit);
+// let FatFs use the device erase block size on internal flash
+#if defined(STORAGE_USE_SPI_FLASH)
+  #define SD_FORMAT_ALIGN   0
+#else
+  #define SD_FORMAT_ALIGN   8192
+#endif
+
+bool sdFormat()
+{
+  TRACE("sdFormat");
+
+  void* buf = malloc(SD_FORMAT_BUF_SIZE);
+  UINT len = SD_FORMAT_BUF_SIZE;
+  if (!buf) {
+    // The FatFs sector window is free to use, as the mount failed
+    buf = g_FATFS_Obj.win;
+    len = sizeof(g_FATFS_Obj.win);
+  }
+
+  // FAT32 preferred; FatFs would pick FAT16 below 32GB if both are allowed,
+  // so only fall back to FAT12/16 for volumes too small for FAT32
+  MKFS_PARM opt = {};
+  opt.fmt = FM_FAT32;
+  opt.n_fat = 2;  // as PC / SD Card Formatter do
+  opt.align = SD_FORMAT_ALIGN;
+  FRESULT res = f_mkfs("", &opt, buf, len);
+  if (res == FR_MKFS_ABORTED) {
+    opt.fmt = FM_FAT;
+    res = f_mkfs("", &opt, buf, len);
+  }
+
+  if (buf != g_FATFS_Obj.win) free(buf);
+
+  if (res != FR_OK) {
+    TRACE("f_mkfs() failed: %d", res);
+    return false;
+  }
+
+  sdMount();
+  if (!sdMounted()) return false;
+
+  sdCheckAndCreateDirectory(RADIO_PATH);
+  sdCheckAndCreateDirectory(MODELS_PATH);
+  return true;
+}
+#else
+bool sdFormat() { return false; }
+#endif
+
 uint32_t sdMounted()
 {
 #if defined(SIMU) && !defined(SIMU_DISKIO)
