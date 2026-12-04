@@ -43,7 +43,7 @@ void drawAlertBox(const char * title, const char * text, const char * action)
   lcdDrawSolidFilledRect(0, 0, LCD_W, 32);
 
   if (text) {
-    lcdDrawTextAlignedLeft(5*FH, text);
+    lcdDrawTextWrapped(0, 5*FH, text, 2);
   }
 
   if (action) {
