@@ -22,6 +22,7 @@
 #pragma once
 
 #include "../shared/capabilities.h"
+#include "../shared/treemap.h"
 #include "datahelpers.h"
 #include "../helpers/helpers_json.h"
 
@@ -84,6 +85,13 @@ class Board
       SWITCH_FUNC,
       SWITCH_ADC,
       SWITCH_TYPE_COUNT
+    };
+
+    enum SwitchGroup
+    {
+      SWITCH_GROUP_NONE,
+      SWITCH_GROUP_VOICE,
+      SWITCH_GROUP_COUNT
     };
 
     enum StickAxes {
@@ -213,6 +221,7 @@ class Board
       FLEX_AXIS_X,
       FLEX_AXIS_Y,
       FLEX_SWITCH,
+      FLEX_G_FORCE,        // Companion only
       FLEX_TYPE_COUNT
     };
 
@@ -235,59 +244,39 @@ class Board
     };
 
     struct InputInfo {
-      AnalogInputType type;
-      std::string tag;
-      std::string name;
-      std::string label;
-      std::string shortName;
-      FlexType flexType;
-      bool inverted;
+      AnalogInputType type  {AIT_NONE};
+      std::string tag       {""};
+      std::string name      {""};
+      std::string label     {""};
+      std::string shortName {""};
+      FlexType flexType     {FLEX_NONE};
+      bool inverted         {false};
 
-      InputInfo() :
-        type(AIT_NONE),
-        tag(""),
-        name(""),
-        shortName(""),
-        flexType(FLEX_NONE),
-        inverted(false)
-      {}
+      InputInfo() = default;
     };
 
     struct SwitchInfo {
-      SwitchType type;
-      std::string tag;
-      std::string name;
-      SwitchType dflt;
-      bool inverted;
+      SwitchType type   {SWITCH_NOT_AVAILABLE};
+      std::string tag   {""};
+      std::string name  {""};
+      SwitchType dflt   {SWITCH_NOT_AVAILABLE};
+      bool inverted     {false};
 
-      SwitchInfo() :
-        type(SWITCH_NOT_AVAILABLE),
-        tag(""),
-        name(""),
-        dflt(SWITCH_NOT_AVAILABLE),
-        inverted(false)
-      {}
-
+      SwitchInfo() = default;
     };
 
     struct KeyInfo {
-      std::string key;
-      std::string name;
-      std::string label;
+      std::string key   {""};
+      std::string name  {""};
+      std::string label {""};
 
-      KeyInfo() :
-        key(""),
-        name(""),
-        label("")
-      {}
+      KeyInfo() = default;
     };
 
     struct TrimInfo {
-      std::string name;
+      std::string name  {""};
 
-      TrimInfo() :
-        name("")
-      {}
+      TrimInfo() = default;
     };
 
     enum YamlLookupType {
@@ -307,9 +296,10 @@ class Board
     };
 
     struct BatteryDefn {
-      int vmin   {0};
-      int vmax   {0};
-      int vwarn  {0};
+      bool sensor {false};
+      int  vmin   {60};
+      int  vmax   {80};
+      int  vwarn  {65};
 
       BatteryDefn() = default;
     };
@@ -385,17 +375,19 @@ class Board
     };
 
     struct SwitchDefn {
-      std::string tag           {""};
-      SwitchType type           {SWITCH_NOT_AVAILABLE};
-      std::string name          {""};
-      int flags                 {0};
-      bool inverted             {false};
-      SwitchType dflt           {SWITCH_NOT_AVAILABLE};
-      SwitchDisplay display;
-      bool isCustomSwitch       {false};
-      int customSwitchIdx       {-1};
-      LookupValueType cfgYaml   {LVT_TAG};
-      LookupValueType refYaml   {LVT_NAME};
+      std::string     tag             {""};
+      SwitchType      type            {SWITCH_NOT_AVAILABLE};
+      std::string     name            {""};
+      int             flags           {0};
+      bool            inverted        {false};
+      SwitchType      dflt            {SWITCH_NOT_AVAILABLE};
+      SwitchDisplay   display;
+      bool            isCustomSwitch  {false};
+      int             customSwitchIdx {-1};
+      LookupValueType cfgYaml         {LVT_TAG};
+      LookupValueType refYaml         {LVT_NAME};
+      bool            physical        {true};                 // Companion only not in hwdefs - false = virtual, computed
+      SwitchGroup     grp             {SWITCH_GROUP_NONE};    // Companion only not in hwdefs,
 
       SwitchDefn() = default;
     };
@@ -413,13 +405,12 @@ class Board
 
     typedef std::vector<TrimDefn> TrimsTable;
 
-
     struct HardwareDefn {
       int           bluetooth_aux_port      {0};
       bool          bluetooth_builtin       {false};
       bool          bluetooth_optional      {false};
-      std::string   cpu                     {"unknown"};
-      std::string   cpu_type                {"unknown"};
+      std::string   cpu                     {""};
+      std::string   cpu_type                {""};
       bool          haptic                  {false};
       bool          has_audio_mute          {false};
       bool          has_aux_serial          {false};
@@ -440,20 +431,17 @@ class Board
       bool          trainerPort             {true};
 
       // sourced from board definitions
-      bool          auxSerialMode           {false};
-      bool          aux2SerialMode          {false};
-      BatteryDefn   txBattery               {60, 80, 65};
       BacklightDefn backlight;
       bool          chargeWhileOn           {false};
       Json::range_t contrast                {10, 45, 25};
       int           eepromSize              {0};
       bool          externalAntenna         {false};
+      ModulesDefn   externalModules;
       int           flashSize               {0};
       bool          flySkyGimbals           {false};
       bool          hwAntennaSwitch         {false};
       bool          hats                    {false};
       ModulesDefn   internalModules;
-      ModulesDefn   externalModules;
       bool          pwrButtonPress          {true};
       bool          rotEncNav               {false};
       bool          sdCard                  {true};
@@ -462,8 +450,8 @@ class Board
       bool          topLCD                  {false};
       bool          trainerModuleCPPM       {true};
       bool          trainerModuleSBUS       {true};
+      BatteryDefn   txBattery;
       bool          vcpSerialMode           {false};
-      bool          voiceControl            {false};
 
       HardwareDefn() = default;
     };
@@ -471,22 +459,21 @@ class Board
     explicit Board(const QString & id);
     virtual ~Board();
 
+    void getBatteryRange(int & vmin, int & vmax, unsigned int & vwarn) const;
+    int getCapability(const Capability capability) const;
+    QString getCapabilityStr(const Capability capability) const;
     QString getId() { return m_id; }
     const QString getId() const { return m_id; }
     const QString getName() const { return m_name; }
 
-    void getBatteryRange(int & vmin, int & vmax, unsigned int & vwarn) const;
-
-    int getCapability(const Capability capability) const;
-    QString getCapabilityStr(const Capability capability) const;
-
+    const bool isLoaded() { return m_loaded; }
     const bool isSupported() const { return m_supported; }
 
     // inputs
+    const int getInputExtIndex(int index) const;
     const int getInputIndex(const QString val, Board::LookupValueType lvt) const;
     const InputInfo getInputInfo(int index) const;
     const QString getInputName(int index) const;
-    const int getInputExtIndex(int index) const;
     const int getInputPotIndex(int index) const;
     const int getInputSliderIndex(int index) const;
     const QString getInputTag(int index) const;
@@ -500,17 +487,21 @@ class Board
     const bool isInputAvailable(int index) const;
     const bool isInputCalibrated(int index) const;
     const bool isInputConfigurable(int index) const;
-    const bool isInputIgnored(int index) const;
     const bool isInputFlex(int index) const;
-    const bool isInputFlexGyroAxis(int index) const;
+    const bool isInputFlexIMUSensor(int index) const;
     const bool isInputFlexJoystickAxis(int index) const;
     const bool isInputFlexPot(int index) const;
-    const bool isInputFlexSwitch(int index) const;
-    const bool isInputStick(int index) const;
-    const bool isInputSwitch(int index) const;
     const bool isInputFlexPotMultipos(int index) const;
     const bool isInputFlexSlider(int index) const;
+    const bool isInputFlexSwitch(int index) const;
+    const bool isInputIgnored(int index) const;
+    const bool isInputLUX(int index) const;
     const bool isInputRTCBat(int index) const;
+    const bool isInputStick(int index) const;
+    const bool isInputSwitch(int index) const;
+    const bool isInputSwitchStandard(int index) const;
+    const bool isInputSwitchVirtual(int index) const;
+    const bool isInputSwitchOther(int index) const;
     const bool isInputVBat(int index) const;
 
     // keys
@@ -536,6 +527,7 @@ class Board
     const bool isSwitchFlex(int index) const;
     const bool isSwitchFunc(int index) const;
     const bool isSwitchStd(int index) const;
+    const bool isSwitchVoice(int index) const;
 
     // trims
     const int getTrimIndex(const QString val, Board::LookupValueType lvt) const;
@@ -544,12 +536,10 @@ class Board
     const int getTrimYamlIndex(const QString val, YamlLookupType ylt) const;
     const QString getTrimYamlName(int index, YamlLookupType ylt) const;
 
-    const QList<int> supportedInternalModules() const;
-
     bool loadDefinition();
 
     const QString radioModeString() const;
-    const bool isLoaded() { return m_loaded; }
+    const QList<int> supportedInternalModules() const;
 
     // static
     static AbstractStaticItemModel * externalModuleSizeItemModel();
@@ -567,14 +557,16 @@ class Board
 
     // deprecated
     static std::string getLegacyAnalogMappedInputTag(const char * legacytag, const QString & id = BOARD_UNKNOWN);
-
     STRINGTAGMAPPINGFUNCS(legacyTrimSourcesLookupTable, LegacyTrimSource);
+
+    // mapping tables
     STRINGTAGMAPPINGFUNCS(trimSwitchesLookupTable, TrimSwitch);
     STRINGTAGMAPPINGFUNCS(rawSwitchTypesLookupTable, RawSwitchType);
     STRINGTAGMAPPINGFUNCS(rawSourceSpecialTypesLookupTable, RawSourceSpecialType);
 
     // TODO REMOVE BEFORE MERGING
     static void buildJson();
+    // END TODO
 
   private:
 
@@ -584,8 +576,6 @@ class Board
     QString m_name;
     bool m_loaded;
     bool m_valid;
-    QStringList m_basedOnList;
-
 
     InputsTable m_inputs;
     SwitchesTable m_switches;
@@ -597,11 +587,12 @@ class Board
     HardwareDefn m_hardware;
 
     struct InputCounts {
-      unsigned int flexGyroAxes;
+      unsigned int flexIMUSensors;
       unsigned int flexJoystickAxes;
       unsigned int flexPots;
       unsigned int flexSliders;
       unsigned int flexSwitches;
+      unsigned int lux;
       unsigned int rtcbat;
       unsigned int sticks;
       unsigned int switches;
@@ -614,6 +605,7 @@ class Board
       unsigned int std;
       unsigned int flex;
       unsigned int func;
+      unsigned int voice;
     };
 
     SwitchCounts m_switchCnt;
@@ -623,7 +615,7 @@ class Board
     const StringTagMappingTable rawSwitchTypesLookupTable;
     const StringTagMappingTable rawSourceSpecialTypesLookupTable;
 
-    bool loadDefinition(const QString & path);
+    bool loadDefinition(TreeMap::Node * parent, const QString & path);
 
     void loadADCInputs(QJsonObject::const_iterator & it);
     void loadBacklight(QJsonObject::const_iterator & it);
@@ -651,5 +643,6 @@ class Board
     static QString externalModuleSizeToString(int value);
     static int externalModuleStringToSize(const QString & value);
 
+    // depecated
     static StringTagMappingTable getLegacyAnalogsLookupTable(QString boardId = Board::BOARD_UNKNOWN);
 };

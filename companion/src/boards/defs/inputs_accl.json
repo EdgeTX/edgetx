@@ -6,8 +6,9 @@
       {
         "name": "G_FORCE",
         "type": "FLEX",
-        "label": "Accl",
-        "short_label": "Accl"
+        "label": "Acceleration",
+        "short_label": "Accl",
+        "default": "G_FORCE"
       }
     ]
   }

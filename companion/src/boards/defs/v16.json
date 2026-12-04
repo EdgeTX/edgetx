@@ -47,6 +47,5 @@
         "vmin": 60,
         "vwarn": 65
     },
-    "vcpSerialMode": true,
-    "voiceControl": true
+    "vcpSerialMode": true
 }
