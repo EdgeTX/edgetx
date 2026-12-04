@@ -27,6 +27,8 @@
 #include "generalsettings.h"
 #include "modeldata.h"
 
+#include <memory>
+
 // TODO remove all those constants
 // Update: These are now all only used within this class.
 //  External access is only via getCapability(Capability::EEpromSize)
@@ -93,6 +95,7 @@ static const StringTagMappingTable flexTypesLookupTable = {
     {std::to_string(Board::FLEX_AXIS_X),      "AXIS_X"},
     {std::to_string(Board::FLEX_AXIS_Y),      "AXIS_Y"},
     {std::to_string(Board::FLEX_SWITCH),      "SWITCH"},
+    {std::to_string(Board::FLEX_G_FORCE),     "G_FORCE"},   // Companion only
 };
 
 static const StringTagMappingTable stickNamesLookupTable = {
@@ -143,6 +146,12 @@ static const StringTagMappingTable intModuleTypesLookupTable = {
     {std::to_string(MODULE_TYPE_R9M_LITE_PRO_PXX2), "r9mliteproaccess"},
     {std::to_string(MODULE_TYPE_XJT_PXX1),          "xjt"},
     {std::to_string(MODULE_TYPE_XJT_LITE_PXX2),     "xjtlite"},
+};
+
+// Companion only
+static const StringTagMappingTable switchGroupsLookupTable = {
+    {std::to_string(Board::SWITCH_GROUP_NONE), "NONE"},
+    {std::to_string(Board::SWITCH_GROUP_NONE), "VOICE"},
 };
 
 /*
@@ -276,8 +285,11 @@ int Board::getCapability(const Capability capability) const
     case Capability::FlashSize:
       return m_hardware.flashSize;
 
+    case Capability::FlexIMUSensors:
+      return m_inputCnt.flexIMUSensors;
+
     case Capability::FlexInputs:
-      return (m_inputCnt.flexGyroAxes +
+      return (m_inputCnt.flexIMUSensors +
               m_inputCnt.flexJoystickAxes +
               m_inputCnt.flexPots +
               m_inputCnt.flexSliders +
@@ -295,50 +307,8 @@ int Board::getCapability(const Capability capability) const
     case Capability::FunctionSwitchGroups:
       return m_cfs.groups;
 
-    case Capability::GyroAxes:
-      return m_inputCnt.flexGyroAxes;
-
-    case Capability::Gyros:
-      return getCapability(Capability::GyroAxes) / 2;
-
     case Capability::HasAudioMuteGPIO:
       return m_hardware.has_audio_mute;
-
-    case Capability::HasBacklightColor:
-      return m_display.backlight_color;
-
-    case Capability::HasBacklightKeys:
-      return m_hardware.backlight.keys;
-
-    case Capability::HasBlingLEDS:
-      return m_hardware.has_bling_leds;
-
-    case Capability::HasColorLcd:
-      return m_display.color;
-
-    case Capability::HasExternalModuleSupport:
-      return m_hardware.has_ext_module_support;
-
-    case Capability::HasFlySkyGimbals:
-      return m_hardware.flySkyGimbals;
-
-    case Capability::HasInternalModuleSupport:
-      return m_hardware.has_int_module_support;
-
-    case Capability::HasKeyLockCombo:
-      return m_hardware.hasKeyLockCombo;
-
-    case Capability::HasRTC:
-      return m_inputCnt.rtcbat;
-
-    case Capability::HasSDCard:
-      return m_hardware.sdCard;
-
-    case Capability::HasVBat:
-      return m_inputCnt.vbat;
-
-    case Capability::HasHaptic:
-      return m_hardware.haptic;
 
     case Capability::HasAuxSerialMode:
       return m_hardware.has_aux_serial;
@@ -352,8 +322,20 @@ int Board::getCapability(const Capability capability) const
     case Capability::HasAux2SerialPower:
       return m_hardware.has_aux2_serial_pwr;
 
+    case Capability::HasBacklightColor:
+      return m_display.backlight_color;
+
+    case Capability::HasBacklightKeys:
+      return m_hardware.backlight.keys;
+
+    case Capability::HasBlingLEDS:
+      return m_hardware.has_bling_leds;
+
     case Capability::HasChargeWhileOn:
       return m_hardware.chargeWhileOn;
+
+    case Capability::HasColorLcd:
+      return m_display.color;
 
     case Capability::HasCPUF4:
       return m_hardware.cpu_type == "STM32F4";
@@ -367,8 +349,20 @@ int Board::getCapability(const Capability capability) const
     case Capability::HasExternalAntenna:
       return m_hardware.externalAntenna;
 
+    case Capability::HasExternalModuleSupport:
+      return m_hardware.has_ext_module_support;
+
+    case Capability::HasFlySkyGimbals:
+      return m_hardware.flySkyGimbals;
+
+    case Capability::HasHaptic:
+      return m_hardware.haptic;
+
     case Capability::HasHardwareAntennaSwitch:
       return m_hardware.hwAntennaSwitch;
+
+    case Capability::HasHats:
+      return m_hardware.hats;
 
     case Capability::HasIMU:
       return m_hardware.has_imu;
@@ -377,20 +371,39 @@ int Board::getCapability(const Capability capability) const
       return m_hardware.has_internal_gps;
 
     case Capability::HasIntModuleCRSF:
-      return IS_IN_ARRAY(m_hardware.internalModules.available, "crsf");
+      return getCapability(Capability::HasInternalModuleSupport) &&
+             IS_IN_ARRAY(m_hardware.internalModules.available, "crsf");
 
     case Capability::HasIntModuleELRS:
-      return IS_IN_ARRAY(m_hardware.internalModules.available, "elrs");
+      return getCapability(Capability::HasInternalModuleSupport) &&
+             IS_IN_ARRAY(m_hardware.internalModules.available, "elrs");
 
     case Capability::HasIntModuleFlySky:
-      return IS_IN_ARRAY(m_hardware.internalModules.available, "afhds2a") ||
-             IS_IN_ARRAY(m_hardware.internalModules.available, "afhds3");
+      return getCapability(Capability::HasInternalModuleSupport) &&
+             (IS_IN_ARRAY(m_hardware.internalModules.available, "afhds2a") ||
+              IS_IN_ARRAY(m_hardware.internalModules.available, "afhds3"));
 
     case Capability::HasIntModuleMulti:
-      return IS_IN_ARRAY(m_hardware.internalModules.available, "multi");
+      return getCapability(Capability::HasInternalModuleSupport) &&
+             IS_IN_ARRAY(m_hardware.internalModules.available, "multi");
+
+    case Capability::HasInternalModuleSupport:
+      return m_hardware.has_int_module_support;
+
+    case Capability::HasKeyLockCombo:
+      return m_hardware.hasKeyLockCombo;
+
+    case Capability::HasLUX:
+      return m_inputCnt.lux;
 
     case Capability::HasModuleR9MMini:              // TODO revisit in Modules refactor
       return m_id == "xlite" || m_id == "xlites";
+
+    case Capability::HasRTC:
+      return m_inputCnt.rtcbat;
+
+    case Capability::HasSDCard:
+      return m_hardware.sdCard;
 
     case Capability::HasSportConnector:
       return m_hardware.sport_max_baudrate;
@@ -419,14 +432,17 @@ int Board::getCapability(const Capability capability) const
     case Capability::HasTrainerModuleSBUS:
       return m_hardware.trainerModuleSBUS;
 
+    case Capability::HasTxBatterySensor:
+      return m_hardware.txBattery.sensor;
+
+    case Capability::HasVBat:
+      return m_inputCnt.vbat;
+
     case Capability::HasVCPSerialMode:
       return m_hardware.vcpSerialMode;
 
     case Capability::HasVoiceControl:
-      return m_hardware.voiceControl;
-
-    case Capability::HasHats:
-      return m_hardware.hats;
+      return m_switchCnt.voice;
 
     case Capability::Inputs:
       return m_inputs.size();
@@ -438,14 +454,14 @@ int Board::getCapability(const Capability capability) const
       return m_display.w > m_display.h;
 
     case Capability::IsNarrowLayout:
-      // based on radio/src/gui/colorlcd/libui/etx_lv_theme.h
+      // refer radio/src/gui/colorlcd/libui/etx_lv_theme.h
       return (getCapability(Capability::IsPortrait) && getCapability(Capability::LcdWidth) == 320);
 
     case Capability::IsPortrait:
       return m_display.w < m_display.h;
 
     case Capability::IsWideLayout:
-      // based on radio/src/gui/colorlcd/libui/etx_lv_theme.h
+      // refer radio/src/gui/colorlcd/libui/etx_lv_theme.h
       return (!getCapability(Capability::IsNarrowLayout) && getCapability(Capability::LcdWidth) >= 800);
 
     case Capability::Keys:
@@ -467,7 +483,7 @@ int Board::getCapability(const Capability capability) const
       return m_hardware.contrast.max;
 
     case Capability::MaxVolume:
-      return 23;
+      return CPN_MAX_VOLUME;
 
     case Capability::MinContrast:
       return m_hardware.contrast.min;
@@ -478,13 +494,13 @@ int Board::getCapability(const Capability capability) const
       return getCapability(Capability::Inputs);
 
     case Capability::MultiposPotsPositions:
-      return 6;
+      return CPN_MAX_MULTI_POS_POTS_POS;
 
     case Capability::NumFirstUsableModule:
       return m_hardware.has_int_module_support ? 0 : 1;
 
     case Capability::NumFunctionSwitchesPositions:
-       return getCapability(Capability::FunctionSwitches) * 3;
+       return getCapability(Capability::FunctionSwitches) * CPN_MAX_SWITCH_POS;
 
     case Capability::NumTrims:
       return m_trims.size();
@@ -493,7 +509,7 @@ int Board::getCapability(const Capability capability) const
       return (int)m_hardware.has_int_module_support + (int)m_hardware.has_ext_module_support;
 
     case Capability::NumTrimSwitches:
-      return getCapability(Capability::NumTrims) * 2;
+      return getCapability(Capability::NumTrims) * CPN_MAX_TRIM_POS;
 
     case Capability::Pots:
       return m_inputCnt.flexPots;
@@ -510,9 +526,6 @@ int Board::getCapability(const Capability capability) const
     case Capability::SportMaxBaudRate:
       return m_hardware.sport_max_baudrate;
 
-    case Capability::StandardSwitches:
-      return m_switchCnt.std;
-
     case Capability::StatusLedColors:
       return m_hardware.status_led_colors;
 
@@ -528,10 +541,17 @@ int Board::getCapability(const Capability capability) const
     case Capability::Switches:
       return (m_switchCnt.std +
               m_switchCnt.flex +
-              m_switchCnt.func);
+              m_switchCnt.func +
+              m_switchCnt.voice);
 
     case Capability::SwitchesPositions:
-      return getCapability(Capability::Switches) * 3;
+      return getCapability(Capability::Switches) * CPN_MAX_SWITCH_POS;
+
+    case Capability::SwitchesStandard:
+      return m_switchCnt.std;
+
+    case Capability::SwitchesVoice:
+      return m_switchCnt.voice;
 
     default:
       qWarning() << "Warning: unknown capability:" << capability << "returned 0";
@@ -572,6 +592,7 @@ QString Board::getAxisName(int index)
     return CPN_STR_UNKNOWN_ITEM;
 }
 
+// static
 bool Board::exists(const QString & id)
 {
   return BoardFactories::getInstance().isAvailable(id);
@@ -685,6 +706,7 @@ AbstractStaticItemModel * Board::externalModuleSizeItemModel()
   return mdl;
 }
 
+//  static
 QString Board::flexTypeToString(int value)
 {
   switch(value) {
@@ -709,6 +731,7 @@ QString Board::flexTypeToString(int value)
   }
 }
 
+//  static
 AbstractStaticItemModel * Board::flexTypeItemModel()
 {
   AbstractStaticItemModel * mdl = new AbstractStaticItemModel();
@@ -730,11 +753,11 @@ const QString Board::radioModeString() const
   return getCapability(Capability::Air) ? tr("Flight") : tr("Drive");
 }
 
-const int Board::getInputIndex(QString val, Board::LookupValueType lvt) const
+const int Board::getInputIndex(QString val, LookupValueType lvt) const
 {
   for (int i = 0; i < (int)m_inputs.size(); i++) {
-    if ((lvt == Board::LVT_TAG && m_inputs.at(i).tag.c_str() == val) ||
-        (lvt == Board::LVT_NAME && m_inputs.at(i).name.c_str() == val))
+    if ((lvt == LVT_TAG && m_inputs.at(i).tag.c_str() == val) ||
+        (lvt == LVT_NAME && m_inputs.at(i).name.c_str() == val))
       return i;
   }
 
@@ -762,8 +785,8 @@ const QString Board::getInputTag(int index) const
 const int Board::getInputYamlIndex(const QString val, YamlLookupType ylt) const
 {
   for (int i = 0; i < (int)m_inputs.size(); i++) {
-    Board::LookupValueType type = (ylt == YLT_CONFIG ? m_inputs.at(i).cfgYaml : m_inputs.at(i).refYaml);
-    QString tmp = (type == Board::LVT_NAME ? getInputName(i) : getInputTag(i));
+    LookupValueType type = (ylt == YLT_CONFIG ? m_inputs.at(i).cfgYaml : m_inputs.at(i).refYaml);
+    QString tmp = (type == LVT_NAME ? getInputName(i) : getInputTag(i));
 
     if (val == tmp)
       return getInputIndex(val, type);
@@ -775,8 +798,8 @@ const int Board::getInputYamlIndex(const QString val, YamlLookupType ylt) const
 const QString Board::getInputYamlName(int index, YamlLookupType ylt) const
 {
   try {
-    return ((ylt == YLT_CONFIG && m_inputs.at(index).cfgYaml == Board::LVT_NAME) ||
-            m_inputs.at(index).refYaml == Board::LVT_NAME) ?
+    return ((ylt == YLT_CONFIG && m_inputs.at(index).cfgYaml == LVT_NAME) ||
+            m_inputs.at(index).refYaml == LVT_NAME) ?
             getInputName(index) :
             getInputTag(index);
   } catch (...) {
@@ -832,12 +855,12 @@ const int Board::getInputSliderIndex(int index) const
 const int Board::getInputThrottleIndex() const
 {
   if (getCapability(Capability::Sticks) > 0)
-    return getInputTagOffset(Board::getCapability(Capability::Air) ? "RV" : "TH");
+    return getInputTagOffset(getCapability(Capability::Air) ? "RV" : "TH");
 
   return -1;
 }
 
-const int Board::getInputTypeOffset(Board::AnalogInputType type) const
+const int Board::getInputTypeOffset(AnalogInputType type) const
 {
   for (int i = 0; i < (int)m_inputs.size(); i++) {
     if (type == m_inputs.at(i).type)
@@ -957,11 +980,11 @@ const int Board::getSwitchIndexForCFSOffset(const int offset) const
   return -1;
 }
 
-const int Board::getSwitchIndex(QString val, Board::LookupValueType lvt) const
+const int Board::getSwitchIndex(QString val, LookupValueType lvt) const
 {
   for (int i = 0; i < (int)m_switches.size(); i++) {
-    if ((lvt == Board::LVT_TAG && m_switches.at(i).tag.c_str() == val) ||
-        (lvt == Board::LVT_NAME && m_switches.at(i).name.c_str() == val))
+    if ((lvt == LVT_TAG && m_switches.at(i).tag.c_str() == val) ||
+        (lvt == LVT_NAME && m_switches.at(i).name.c_str() == val))
       return i;
   }
 
@@ -1012,7 +1035,7 @@ const int Board::getSwitchTagNum(int index) const
   }
 }
 
-const int Board::getSwitchTypeOffset(Board::SwitchType type) const
+const int Board::getSwitchTypeOffset(SwitchType type) const
 {
   for (int i = 0; i < (int)m_switches.size(); i++) {
     if (type == m_switches.at(i).type)
@@ -1025,8 +1048,8 @@ const int Board::getSwitchTypeOffset(Board::SwitchType type) const
 const int Board::getSwitchYamlIndex(const QString val, YamlLookupType ylt) const
 {
   for (int i = 0; i < (int)m_switches.size(); i++) {
-    Board::LookupValueType type = (ylt == YLT_CONFIG ? m_switches.at(i).cfgYaml : m_switches.at(i).refYaml);
-    QString tmp = (type == Board::LVT_NAME ? getSwitchName(i) : getSwitchTag(i));
+    LookupValueType type = (ylt == YLT_CONFIG ? m_switches.at(i).cfgYaml : m_switches.at(i).refYaml);
+    QString tmp = (type == LVT_NAME ? getSwitchName(i) : getSwitchTag(i));
     if (val == tmp)
       return getSwitchIndex(val, type);
   }
@@ -1037,8 +1060,8 @@ const int Board::getSwitchYamlIndex(const QString val, YamlLookupType ylt) const
 const QString Board::getSwitchYamlName(int index, YamlLookupType ylt) const
 {
   try {
-  return ((ylt == YLT_CONFIG && m_switches.at(index).cfgYaml == Board::LVT_NAME) ||
-          m_switches.at(index).refYaml == Board::LVT_NAME) ?
+  return ((ylt == YLT_CONFIG && m_switches.at(index).cfgYaml == LVT_NAME) ||
+          m_switches.at(index).refYaml == LVT_NAME) ?
           getSwitchName(index) :
           getSwitchTag(index);
   } catch (...) {
@@ -1046,11 +1069,11 @@ const QString Board::getSwitchYamlName(int index, YamlLookupType ylt) const
   }
 }
 
-const int Board::getTrimIndex(QString val, Board::LookupValueType lvt) const
+const int Board::getTrimIndex(QString val, LookupValueType lvt) const
 {
   for (int i = 0; i < (int)m_trims.size(); i++) {
-    if ((lvt == Board::LVT_TAG && m_trims.at(i).tag.c_str() == val) ||
-        (lvt == Board::LVT_NAME && m_trims.at(i).name.c_str() == val))
+    if ((lvt == LVT_TAG && m_trims.at(i).tag.c_str() == val) ||
+        (lvt == LVT_NAME && m_trims.at(i).name.c_str() == val))
       return i;
   }
 
@@ -1078,8 +1101,8 @@ const QString Board::getTrimTag(int index) const
 const int Board::getTrimYamlIndex(const QString val, YamlLookupType ylt) const
 {
   for (int i = 0; i < (int)m_trims.size(); i++) {
-    Board::LookupValueType type = (ylt == YLT_CONFIG ? m_trims.at(i).cfgYaml : m_trims.at(i).refYaml);
-    QString tmp = (type == Board::LVT_NAME ? getTrimName(i) : getTrimTag(i));
+    LookupValueType type = (ylt == YLT_CONFIG ? m_trims.at(i).cfgYaml : m_trims.at(i).refYaml);
+    QString tmp = (type == LVT_NAME ? getTrimName(i) : getTrimTag(i));
     if (val == tmp)
       return getTrimIndex(val, type);
   }
@@ -1090,8 +1113,8 @@ const int Board::getTrimYamlIndex(const QString val, YamlLookupType ylt) const
 const QString Board::getTrimYamlName(int index, YamlLookupType ylt) const
 {
   try {
-    return ((ylt == YLT_CONFIG && m_trims.at(index).cfgYaml == Board::LVT_NAME) ||
-            m_trims.at(index).refYaml == Board::LVT_NAME) ?
+    return ((ylt == YLT_CONFIG && m_trims.at(index).cfgYaml == LVT_NAME) ||
+            m_trims.at(index).refYaml == LVT_NAME) ?
             getTrimName(index) :
             getTrimTag(index);
   } catch (...) {
@@ -1102,9 +1125,9 @@ const QString Board::getTrimYamlName(int index, YamlLookupType ylt) const
 const bool Board::isInputAvailable(int index) const
 {
   try {
-    return (m_inputs.at(index).type == Board::AIT_STICK ||
-           (m_inputs.at(index).type == Board::AIT_FLEX &&
-            (m_inputs.at(index).flexType != Board::FLEX_NONE || isInputFlexGyroAxis(index)) &&
+    return (m_inputs.at(index).type == AIT_STICK ||
+           (m_inputs.at(index).type == AIT_FLEX &&
+            (m_inputs.at(index).flexType != FLEX_NONE || isInputFlexIMUSensor(index)) &&
             !isInputFlexJoystickAxis(index)));
   } catch (...) {
     return false;
@@ -1129,20 +1152,19 @@ const bool Board::isInputIgnored(int index) const
 const bool Board::isInputFlex(int index) const
 {
   try {
-    return m_inputs.at(index).type == Board::AIT_FLEX;
+    return m_inputs.at(index).type == AIT_FLEX;
   } catch (...) {
     return false;
   }
 }
 
-const bool Board::isInputFlexGyroAxis(int index) const
+const bool Board::isInputFlexIMUSensor(int index) const
 {
   try {
-    const char* val = m_inputs.at(index).tag.data();
-
-    return (m_inputs.at(index).type == Board::AIT_FLEX && m_inputs.at(index).tag.size() > 5 &&
-            ((val[0] == 'T' && val[1] == 'I'  && val[2] == 'L' && val[3] == 'T' && val[4] == '_' && (val[5] == 'X' || val[5] == 'Y')) ||
-            m_inputs.at(index).tag == "G_FORCE"));
+    return m_inputs.at(index).type == AIT_FLEX &&
+           (m_inputs.at(index).flexType == FLEX_AXIS_X ||
+            m_inputs.at(index).flexType == FLEX_AXIS_Y ||
+            m_inputs.at(index).flexType == FLEX_G_FORCE);
   } catch (...) {
     return false;
   }
@@ -1153,7 +1175,7 @@ const bool Board::isInputFlexJoystickAxis(int index) const
   try {
     const char* val = m_inputs.at(index).tag.data();
 
-    return (m_inputs.at(index).type == Board::AIT_FLEX && m_inputs.at(index).tag.size() > 2 &&
+    return (m_inputs.at(index).type == AIT_FLEX && m_inputs.at(index).tag.size() > 2 &&
             val[0] == 'J' && val[1] == 'S' && (val[2] == 'x' || val[2] == 'y'));
   } catch (...) {
     return false;
@@ -1166,7 +1188,7 @@ const bool Board::isInputFlexPot(int index) const
     const char* val = m_inputs.at(index).tag.data();
     size_t len = m_inputs.at(index).tag.size();
 
-    return (m_inputs.at(index).type == Board::AIT_FLEX &&
+    return (m_inputs.at(index).type == AIT_FLEX &&
             ((len > 1 && val[0] == 'P' && val[1] >= '0' && val[1] <= '9') ||
               (len > 3 && val[0] == 'E' && val[1] == 'X' && val[2] == 'T' && val[3] >= '0' && val[3] <= '9')));
   } catch (...) {
@@ -1177,7 +1199,8 @@ const bool Board::isInputFlexPot(int index) const
 const bool Board::isInputFlexPotMultipos(int index) const
 {
   try {
-    return m_inputs.at(index).type == Board::AIT_FLEX && m_inputs.at(index).flexType == Board::FLEX_MULTIPOS;
+    return m_inputs.at(index).type == AIT_FLEX &&
+           m_inputs.at(index).flexType == FLEX_MULTIPOS;
   } catch (...) {
     return false;
   }
@@ -1188,7 +1211,7 @@ const bool Board::isInputFlexSlider(int index) const
   try {
     const char* val = m_inputs.at(index).tag.data();
 
-    return (m_inputs.at(index).type == Board::AIT_FLEX && m_inputs.at(index).tag.size() > 2 &&
+    return (m_inputs.at(index).type == AIT_FLEX && m_inputs.at(index).tag.size() > 2 &&
             val[0] == 'S' && val[1] == 'L' && val[2] >= '0' && val[2] <= '9');
   } catch (...) {
     return false;
@@ -1198,7 +1221,17 @@ const bool Board::isInputFlexSlider(int index) const
 const bool Board::isInputFlexSwitch(int index) const
 {
   try {
-    return m_inputs.at(index).type == Board::AIT_FLEX && m_inputs.at(index).flexType == Board::FLEX_SWITCH;
+    return m_inputs.at(index).type == AIT_FLEX &&
+           m_inputs.at(index).flexType == FLEX_SWITCH;
+  } catch (...) {
+    return false;
+  }
+}
+
+const bool Board::isInputLUX(int index) const
+{
+  try {
+    return m_inputs.at(index).type == AIT_LUX;
   } catch (...) {
     return false;
   }
@@ -1207,7 +1240,7 @@ const bool Board::isInputFlexSwitch(int index) const
 const bool Board::isInputRTCBat(int index) const
 {
   try {
-    return m_inputs.at(index).type == Board::AIT_RTC_BAT;
+    return m_inputs.at(index).type == AIT_RTC_BAT;
   } catch (...) {
     return false;
   }
@@ -1216,7 +1249,7 @@ const bool Board::isInputRTCBat(int index) const
 const bool Board::isInputStick(int index) const
 {
   try {
-    return m_inputs.at(index).type == Board::AIT_STICK;
+    return m_inputs.at(index).type == AIT_STICK;
   } catch (...) {
     return false;
   }
@@ -1225,7 +1258,7 @@ const bool Board::isInputStick(int index) const
 const bool Board::isInputSwitch(int index) const
 {
   try {
-    return m_inputs.at(index).type == Board::AIT_SWITCH;
+    return m_inputs.at(index).type == AIT_SWITCH;
   } catch (...) {
     return false;
   }
@@ -1234,7 +1267,7 @@ const bool Board::isInputSwitch(int index) const
 const bool Board::isInputVBat(int index) const
 {
   try {
-    return m_inputs.at(index).type == Board::AIT_VBAT;
+    return m_inputs.at(index).type == AIT_VBAT;
   } catch (...) {
     return false;
   }
@@ -1244,7 +1277,7 @@ const bool Board::isSwitchConfigurable(int index) const
 {
   try {
     if (index >= 0 && index < getCapability(Capability::Switches)) {
-      if (isSwitchStd(index) || isSwitchFunc(index))
+      if (isSwitchStd(index) || isSwitchFunc(index) || isSwitchVoice(index))
         return true;
 
       if (isSwitchFlex(index)) {
@@ -1261,7 +1294,7 @@ const bool Board::isSwitchConfigurable(int index) const
 
 const bool Board::isSwitchStd(int index) const
 {
-  return !(isSwitchFlex(index) || isSwitchFunc(index));
+  return !(isSwitchFlex(index) || isSwitchFunc(index) || isSwitchVoice(index));
 }
 
 const bool Board::isSwitchFlex(int index) const
@@ -1285,6 +1318,11 @@ const bool Board::isSwitchFunc(int index) const
   }
 }
 
+const bool Board::isSwitchVoice(int index) const
+{
+  return m_switches.at(index).grp == SWITCH_GROUP_VOICE;
+}
+
 bool Board::loadDefinition()
 {
   if (m_loaded || m_id == BOARD_ID_UNKNOWN)
@@ -1298,19 +1336,20 @@ bool Board::loadDefinition()
     though some overrides are rejected as not practical to apply
   */
   Stopwatch s1("Load Board");
+  auto root = std::make_unique<TreeMap::Node>("root");
 
-  m_basedOnList.clear();
+  bool success = loadDefinition(root.get(), QString("%1/%2.json").arg(BDDEFNSDIR).arg("default"));
+  if (success) {
+    success = loadDefinition(root.get(), QString("%1/%2.json").arg(HWDEFNSDIR).arg(m_hwdefn));
+    if (success) {
+      success = loadDefinition(root.get(), QString("%1/%2.json").arg(BDDEFNSDIR).arg(m_id));
+      if (success) {
+        success = postLoad();
+      }
+    }
+  }
 
-  if (loadDefinition(QString("%1/%2.json").arg(BDDEFNSDIR).arg("default"))) {
-    if (loadDefinition(QString("%1/%2.json").arg(HWDEFNSDIR).arg(m_hwdefn))) {
-      if (loadDefinition(QString("%1/%2.json").arg(BDDEFNSDIR).arg(m_id))) {
-        if (!postLoad())
-          return false;
-      } else
-        return false;
-    } else
-      return false;
-  } else
+  if (!success)
     return false;
 
   qDebug() << "Board:" << getName() <<
@@ -1318,17 +1357,19 @@ bool Board::loadDefinition()
               "sticks:" << getCapability(Capability::Sticks) <<
               "pots:" << getCapability(Capability::Pots) <<
               "sliders:" << getCapability(Capability::Sliders) <<
-              "gyro axes:" << getCapability(Capability::GyroAxes) <<
+              "imu sensors:" << getCapability(Capability::FlexIMUSensors) <<
               "joystick axes:" << m_inputCnt.flexJoystickAxes <<
               "flex inputs:" << getCapability(Capability::FlexInputs) <<
               "input switches:" << getCapability(Capability::InputSwitches) <<
               "trims:" << getCapability(Capability::NumTrims) <<
               "keys:" << getCapability(Capability::Keys) <<
-              "std switches:" << getCapability(Capability::StandardSwitches) <<
+              "std switches:" << getCapability(Capability::SwitchesStandard) <<
               "flex switches:" << getCapability(Capability::FlexSwitches) <<
               "func switches:" << getCapability(Capability::FunctionSwitches) <<
+              "voice switches:" << getCapability(Capability::SwitchesVoice) <<
               "rtcbat:" << getCapability(Capability::HasRTC) <<
-              "vbat:" << getCapability(Capability::HasVBat);
+              "vbat:" << getCapability(Capability::HasVBat) <<
+              "lux:" << getCapability(Capability::HasLUX);
 
   m_loaded = true;
   m_valid = true;
@@ -1337,38 +1378,34 @@ bool Board::loadDefinition()
 }
 
 // Warning: this function is recursive
-bool Board::loadDefinition(const QString & path)
+bool Board::loadDefinition(TreeMap::Node * parent, const QString & path)
 {
   bool success = true;
   QJsonDocument *doc = new QJsonDocument();
   QJsonObject o;
+  auto child = std::make_unique<TreeMap::Node>(QFileInfo(path).baseName().toStdString());
 
-  if (Json::load(doc, path)) {
-    if (doc->isObject()) {
-      o = doc->object();
+  if (TreeMap::addChild(parent, child.get())) {
+    if (Json::load(doc, path)) {
+      if (doc->isObject()) {
+        o = doc->object();
 
-      // for each dependency walk to its root and retrace path loading definitions
-      if (Json::isArray(o,"basedOn")) {
-        QJsonArray a = o.value("basedOn").toArray();
+        // for each dependency walk to its root and retrace path loading definitions
+        if (Json::isArray(o,"basedOn")) {
+          QJsonArray a = o.value("basedOn").toArray();
 
-        for (QJsonArray::const_iterator it = a.constBegin(); it != a.constEnd(); ++it) {
-          if ((*it).isString()) {
-            QString p = QString("%1/%2.json").arg(QFileInfo(path).path()).arg((*it).toString());
-
-            for (const QString &id : m_basedOnList) {
-              if (p == id) {
-                qCritical() << "CRITICAL: circular dependency detected in:" << path << "basedOn:" << (*it).toString();
-                success = false;
+          for (QJsonArray::const_iterator it = a.constBegin(); it != a.constEnd(); ++it) {
+            if ((*it).isString()) {
+              QString p = QString("%1/%2.json").arg(QFileInfo(path).path()).arg((*it).toString());
+              success = loadDefinition(child.get(), p);
+              if (!success)
                 break;
-              }
             }
-
-            if (success && loadDefinition(p))
-              m_basedOnList.append(p);
           }
         }
       }
-    }
+    } else
+      success = false;
   } else
     success = false;
 
@@ -1403,9 +1440,6 @@ bool Board::loadDefinition(const QString & path)
 
     else if (it.key() == "backlight")
       loadBacklight(it);
-
-    else if (it.key() == "txBattery")
-      loadTxBattery(it);
 
     else if (it.key() == "chargeWhileOn")
       m_hardware.chargeWhileOn = Json::valueBool(it, m_hardware.chargeWhileOn);
@@ -1488,11 +1522,11 @@ bool Board::loadDefinition(const QString & path)
     else if (it.key() == "trims")
       loadTrims(it);
 
+    else if (it.key() == "txBattery")
+      loadTxBattery(it);
+
     else if (it.key() == "vcpSerialMode")
       m_hardware.vcpSerialMode = Json::valueBool(it, m_hardware.vcpSerialMode);
-
-    else if (it.key() == "voiceControl")
-      m_hardware.voiceControl = Json::valueBool(it, m_hardware.voiceControl);
 
     else
       JSON_NO_RULE(it);
@@ -1618,10 +1652,10 @@ void Board::loadInputs(QJsonObject::const_iterator & oit)
     defn.tag = Json::valueStdString(o, "name", defn.tag);
 
     std::string type = Json::valueStdString(o, "type");
-    defn.type = (Board::AnalogInputType)DataHelpers::getStringTagMappingIndex(inputTypesLookupTable, type.c_str());
+    defn.type = (AnalogInputType)DataHelpers::getStringTagMappingIndex(inputTypesLookupTable, type.c_str());
 
-    if (defn.type == Board::AIT_STICK)
-      defn.refYaml = Board::LVT_NAME;
+    if (defn.type == AIT_STICK)
+      defn.refYaml = LVT_NAME;
 
     if (Json::exists(o, "inverted")) {
       const QJsonValue inv = o.value("inverted");
@@ -1633,13 +1667,13 @@ void Board::loadInputs(QJsonObject::const_iterator & oit)
 
     std::string dflt = Json::valueStdString(o, "default", "", false);
 
-    if (defn.type == Board::AIT_FLEX) {
+    if (defn.type == AIT_FLEX) {
       int idx = DataHelpers::getStringTagMappingIndex(flexTypesLookupTable, dflt.c_str());
-      defn.flexType = (Board::FlexType)(idx < 0 ? Board::FLEX_NONE : idx);
+      defn.flexType = (FlexType)(idx < 0 ? FLEX_NONE : idx);
     }
 
     // check for existing input
-    int idx = getInputIndex(defn.tag.c_str(), Board::LVT_TAG);
+    int idx = getInputIndex(defn.tag.c_str(), LVT_TAG);
 
     if (idx < 0) {
       m_inputs.insert(m_inputs.end(), defn);
@@ -1664,7 +1698,7 @@ void Board::loadKeys(QJsonObject::const_iterator & oit)
     k.tag = k.name;
 
     // check for existing key
-    int idx = getInputIndex(k.tag.c_str(), Board::LVT_TAG);
+    int idx = getInputIndex(k.tag.c_str(), LVT_TAG);
 
     if (idx < 0) {
       m_keys.insert(m_keys.end(), k);
@@ -1740,7 +1774,7 @@ void Board::loadModules(const QJsonArray & a)
   }
 }
 
-void Board::loadModules(QJsonObject::const_iterator & oit, Board::ModulesDefn & modules)
+void Board::loadModules(QJsonObject::const_iterator & oit, ModulesDefn & modules)
 {
   JSON_OBJ_INIT_R(oit, o)
 
@@ -1803,14 +1837,14 @@ void Board::loadSwitches(QJsonObject::const_iterator & oit)
 
     int idx = DataHelpers::getStringTagMappingIndex(switchTypesLookupTable,
                                                     Json::valueStdString(o, "type", "NONE", false).c_str());
-    sw.type = idx < 0 ? Board::SWITCH_NOT_AVAILABLE : (Board::SwitchType)idx;
+    sw.type = idx < 0 ? SWITCH_NOT_AVAILABLE : (SwitchType)idx;
 
     sw.flags = Json::valueInt(o, "flags", sw.flags, false);
     sw.inverted = Json::valueBool(o, "inverted", sw.inverted, false);
 
     idx = DataHelpers::getStringTagMappingIndex(switchTypesLookupTable,
                                                 Json::valueStdString(o, "default", "NONE", false).c_str());
-    sw.dflt = idx < 0 ? Board::SWITCH_NOT_AVAILABLE : (Board::SwitchType)idx;
+    sw.dflt = idx < 0 ? SWITCH_NOT_AVAILABLE : (SwitchType)idx;
 
     if (Json::isArray(o, "display")) {
       const QJsonArray &d = o.value("display").toArray();
@@ -1827,18 +1861,24 @@ void Board::loadSwitches(QJsonObject::const_iterator & oit)
     sw.customSwitchIdx = Json::valueInt(o, "cfs_idx", sw.customSwitchIdx, false);
 
     // special handing for ADC
-    if (sw.type == Board::SWITCH_ADC) {
-      if (sw.dflt == Board::SWITCH_TOGGLE) {
+    if (sw.type == SWITCH_ADC) {
+      if (sw.dflt == SWITCH_TOGGLE) {
         // this could be 2 or 3 position toggle so play safe
         // it therefore has an impact on configuring hardware, available switches, simulator widget, yaml encode and decode
-        sw.dflt = Board::SWITCH_3POS;
+        sw.dflt = SWITCH_3POS;
       }
       // make the same
       sw.type = sw.dflt;
     }
 
+    sw.physical = Json::valueBool(o, "physical", sw.physical, false);
+
+    idx = DataHelpers::getStringTagMappingIndex(switchGroupsLookupTable,
+                                                Json::valueStdString(o, "group", "NONE", false).c_str());
+    sw.grp = idx < 0 ? SWITCH_GROUP_NONE : (SwitchGroup)idx;
+
     // check for existing switch
-    idx = getInputIndex(sw.tag.c_str(), Board::LVT_TAG);
+    idx = getInputIndex(sw.tag.c_str(), LVT_TAG);
 
     if (idx < 0) {
       m_switches.insert(m_switches.end(), sw);
@@ -1869,7 +1909,7 @@ void Board::loadTrims(QJsonObject::const_iterator & oit)
     t.tag = t.name;
 
     // check for existing trim
-    int idx = getInputIndex(t.tag.c_str(), Board::LVT_TAG);
+    int idx = getInputIndex(t.tag.c_str(), LVT_TAG);
 
     if (idx < 0) {
       m_trims.insert(m_trims.end(), t);
@@ -1884,13 +1924,30 @@ void Board::loadTxBattery(QJsonObject::const_iterator & oit)
 {
   //JSON_ITER_VAL(oit);
   JSON_OBJ_INIT_R(oit, o);
-  // TODO move offsets to yaml decode/encode
-  m_hardware.txBattery.vmin = (Json::valueInt(o, "vmin", m_hardware.txBattery.vmin + 90, false, 160, 30) - 90);
-  m_hardware.txBattery.vmax = (Json::valueInt(o, "vmax", m_hardware.txBattery.vmax + 120, false, 160, 30) - 120);
-  m_hardware.txBattery.vwarn = Json::valueInt(o, "vwarn", m_hardware.txBattery.vwarn, false, 160, 30);
+
+  for (QJsonObject::const_iterator it = o.constBegin(); it != o.constEnd(); ++it) {
+    if (it.key() == "comments")
+      continue;
+    //JSON_ITER_VAL(it);
+
+    else if (it.key() == "sensor")
+      m_hardware.txBattery.sensor = Json::valueBool(o, "sensor", m_hardware.txBattery.sensor);
+
+    else if (it.key() == "vmin")  // TODO move offsets to yaml decode/encode
+      m_hardware.txBattery.vmin = (Json::valueInt(o, "vmin", m_hardware.txBattery.vmin + 90, false, 160, 30) - 90);
+
+    else if (it.key() == "vmax")  // TODO move offsets to yaml decode/encode
+      m_hardware.txBattery.vmax = (Json::valueInt(o, "vmax", m_hardware.txBattery.vmax + 120, false, 160, 30) - 120);
+
+    else if (it.key() == "vwarn")
+      m_hardware.txBattery.vwarn = Json::valueInt(o, "vwarn", m_hardware.txBattery.vwarn, false, 160, 30);
+
+    else
+      JSON_NO_RULE(it);
+  }
 }
 
-// fix ups and compute counts
+// manual additions, fix ups, initialisation and compute counts
 bool Board::postLoad()
 {
   // ensure the default internal module is set in case default is not parsed
@@ -1900,13 +1957,13 @@ bool Board::postLoad()
 
   // hwdefn json files do not normally specify stick labels so load legacy labels
   for (auto &defn : m_inputs) {
-    if (defn.type == Board::AIT_STICK && defn.name.empty())
+    if (defn.type == AIT_STICK && defn.name.empty())
       defn.name = DataHelpers::getStringTagMappingName(stickNamesLookupTable, defn.tag.c_str());
   }
 
   // Set default labels for LUX inputs if not provided by JSON
   for (auto &defn : m_inputs) {
-    if (defn.type == Board::AIT_LUX) {
+    if (defn.type == AIT_LUX) {
       if (defn.name.empty())
         defn.name = "Ambient light";
       if (defn.shortName.empty())
@@ -1914,10 +1971,9 @@ bool Board::postLoad()
     }
   }
 
-  // TODO json files do not contain gyro defs
-  // Radio cmake directive IMU is currently used
+  // Most hwdefn json files do not contain gyro input definitions
   if (getCapability(Capability::HasIMU)) {
-    if (getInputIndex("TILT_X", Board::LVT_TAG) < 0) {
+    if (getInputIndex("TILT_X", LVT_TAG) < 0) {
       InputDefn defn;
       defn.type = AIT_FLEX;
       defn.tag = "TILT_X";
@@ -1925,12 +1981,12 @@ bool Board::postLoad()
       defn.shortName = "X";
       defn.flexType = FLEX_AXIS_X;
       defn.inverted = false;
-      defn.cfgYaml = Board::LVT_TAG;
-      defn.refYaml = Board::LVT_TAG;  //  non-default
+      defn.cfgYaml = LVT_TAG;
+      defn.refYaml = LVT_TAG;
       m_inputs.insert(m_inputs.end(), defn);
     }
 
-    if (getInputIndex("TILT_Y", Board::LVT_TAG) < 0) {
+    if (getInputIndex("TILT_Y", LVT_TAG) < 0) {
       InputDefn defn;
       defn.type = AIT_FLEX;
       defn.tag = "TILT_Y";
@@ -1938,8 +1994,8 @@ bool Board::postLoad()
       defn.shortName = "Y";
       defn.flexType = FLEX_AXIS_Y;
       defn.inverted = false;
-      defn.cfgYaml = Board::LVT_TAG;
-      defn.refYaml = Board::LVT_TAG;  //  non-default
+      defn.cfgYaml = LVT_TAG;
+      defn.refYaml = LVT_TAG;
       m_inputs.insert(m_inputs.end(), defn);
     }
   }
@@ -1960,18 +2016,18 @@ void Board::setInputCounts()
       m_inputCnt.flexPots++;
     else if (isInputFlexSlider(i))
       m_inputCnt.flexSliders++;
-    else if (isInputFlexGyroAxis(i))
-      m_inputCnt.flexGyroAxes++;
+    else if (isInputFlexIMUSensor(i))
+      m_inputCnt.flexIMUSensors++;
     else if (isInputFlexJoystickAxis(i))
       m_inputCnt.flexJoystickAxes++;
     else if (isInputFlexSwitch(i))
-      m_inputCnt.flexSwitches++;
+      m_inputCnt.lux++;
+    else if (isInputLUX(i))
+      m_inputCnt.lux++;
     else if (isInputRTCBat(i))
       m_inputCnt.rtcbat++;
     else if (isInputVBat(i))
       m_inputCnt.vbat++;
-    else if (isInputSwitch(i))
-      m_inputCnt.switches++;
   }
 }
 
@@ -1985,6 +2041,8 @@ void Board::setSwitchCounts()
       m_switchCnt.flex++;
     else if (isSwitchFunc(i))
       m_switchCnt.func++;
+    else if (isSwitchVoice(i))
+      m_switchCnt.voice++;
   }
 }
 
@@ -2137,6 +2195,7 @@ void Board::buildJson()
   const QStringList hasInputsAccl = {"gx10", "gx15", "tx15", "tx16smk3", "v15", "v16"};
   const QStringList hasSwitchesFlex = {"f16", "mt12", "tx16s", "tx16smk3", "v16"};
   const QStringList hasSwitchesVoice = {"v16"};
+  const QStringList hasTxBatterySensor = {"v15"};
   const QStringList hasChargeWhileOn = {"gx10", "gx15", "n14", "tx16smk3", "tx15"};
   const QStringList hasHats = {"el18", "nv14", "pl18", "pl18ev", "pl18u"};
   const QStringList stickDeadZone = {"el18", "nv14", "pl18", "pl18ev", "pl18u"};
@@ -2164,10 +2223,8 @@ void Board::buildJson()
     if (hasSwitchesFlex.contains(hwdef))
       basedOn.append("switches_flex");
 
-    if (hasSwitchesVoice.contains(hwdef)) {
+    if (hasSwitchesVoice.contains(hwdef))
       basedOn.append("switches_voice");
-      obj["voiceControl"] = QJsonValue(true);
-    }
 
     obj["basedOn"] = basedOn;
 
@@ -2186,6 +2243,9 @@ void Board::buildJson()
       obj["flashSize"] = regbdrec[regbdheader.indexOf("flashsize")].toInt();;
 
     QJsonObject txBattery;
+    if (hasTxBatterySensor.contains(hwdef))
+      txBattery["sensor"] = true;
+
     txBattery["vmin"] = regbdrec[regbdheader.indexOf("vmin")].toInt();
     txBattery["vmax"] = regbdrec[regbdheader.indexOf("vmax")].toInt();;
     txBattery["vwarn"] = regbdrec[regbdheader.indexOf("vwarn")].toInt();;

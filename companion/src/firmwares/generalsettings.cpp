@@ -585,6 +585,7 @@ AbstractStaticItemModel * GeneralSettings::serialModeItemModel()
 {
   AbstractStaticItemModel * mdl = new AbstractStaticItemModel();
   mdl->setName(AIM_GS_SERIALMODE);
+  auto board = getCurrentBoard();
 
 
   for (int i = 0; i < AUX_SERIAL_COUNT; i++) {
@@ -602,8 +603,8 @@ AbstractStaticItemModel * GeneralSettings::serialModeItemModel()
     }
 
     bool avail = i != AUX_SERIAL_SBUS_TRAINER_INV ||
-                 Boards::getCapability(getCurrentBoard(), Board::IsH7) ||
-                 Boards::getCapability(getCurrentBoard(), Board::IsH5);
+                 board->getCapability(Capability::HasCPUH7) ||
+                 board->getCapability(Capability::HasCPUH5);
     mdl->appendToItemList(serialModeToString(i), i, avail, 0, contexts);
   }
 

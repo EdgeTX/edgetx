@@ -1,5 +1,5 @@
 {
-  "comments": "MUST be listed in basedOn BEFORE voice_switches",
+  "comments": "MUST be listed in basedOn BEFORE switches_voice",
   "hidden": true,
   "switches": [
     {

@@ -38,6 +38,7 @@
     ],
     "name": "HelloRadioSky V15",
     "txBattery": {
+        "sensor": true,
         "vmax": 86,
         "vmin": 70,
         "vwarn": 74

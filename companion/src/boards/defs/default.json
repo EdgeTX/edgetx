@@ -77,6 +77,5 @@
     "topLCD": false,
     "trainerModuleCPPM": true,
     "trainerModuleSBUS": true,
-    "vcpSerialMode": false,
-    "voiceControl": false
+    "vcpSerialMode": false
 }

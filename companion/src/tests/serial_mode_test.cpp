@@ -34,7 +34,7 @@ const QByteArray sbusTrainerInvYaml =
 
 void selectFirmware(const char* flavour)
 {
-  Firmware::setCurrentVariant(Firmware::getFirmwareForFlavour(flavour));
+  Firmware::setCurrent(Firmware::getFirmware(flavour));
 }
 
 bool isSerialModeAvailable(int mode, int context)
