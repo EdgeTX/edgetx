@@ -772,7 +772,7 @@
 #define TR_SDCARD_EXFAT                "exFAT SD"
 #define TR_SDCARD_FORMAT_FAT32         "Format as FAT32"
 #define TR_SDCARD_FORMAT_CONFIRM       TR_SDCARD_FORMAT_FAT32 "?" TR_BW_COL("\036", "\n") "כל הנתונים יימחקו"
-#define TR_SDCARD_RECOVERY_HINT        "אם עבד בעבר, נסה קודם שחזור במחשב"
+#define TR_SDCARD_RECOVERY_HINT        "ייתכן שניתן לשחזר את הנתונים במחשב"
 #define TR_WAITING_FOR_RX              "...ממתין ל-RX"
 #define TR_WAITING_FOR_MODULE          TR("ממתין למודול", "...ממתין למודול")
 #define TR_NO_TOOLS                    "אין כלי זמין"

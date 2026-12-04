@@ -770,7 +770,7 @@
 #define TR_SDCARD_EXFAT                "SD exFAT"
 #define TR_SDCARD_FORMAT_FAT32         "Formater en FAT32"
 #define TR_SDCARD_FORMAT_CONFIRM       TR_SDCARD_FORMAT_FAT32 "?" TR_BW_COL("\036", "\n") TR("Tout sera effacé", "Toutes les données seront effacées")
-#define TR_SDCARD_RECOVERY_HINT        TR("Récupérable sur PC?", "Marchait? Essayez récup. PC")
+#define TR_SDCARD_RECOVERY_HINT        TR("Récupérable sur PC", "Récupération possible sur PC")
 #define TR_WAITING_FOR_RX              "Attente du RX..."
 #define TR_WAITING_FOR_MODULE          TR("Attente module", "Attente du module...")
 #define TR_NO_TOOLS                    "Pas d'outils dispo."

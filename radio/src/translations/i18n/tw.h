@@ -767,7 +767,7 @@
 #define TR_SDCARD_EXFAT                "exFAT SD"
 #define TR_SDCARD_FORMAT_FAT32         "Format as FAT32"
 #define TR_SDCARD_FORMAT_CONFIRM       TR_SDCARD_FORMAT_FAT32 "?" TR_BW_COL("\036", "\n") "所有資料將被清除"
-#define TR_SDCARD_RECOVERY_HINT        "如果之前正常，請先嘗試在電腦上復原"
+#define TR_SDCARD_RECOVERY_HINT        "資料可能可在電腦上復原"
 #define TR_WAITING_FOR_RX              "等待接收機響應..."
 #define TR_WAITING_FOR_MODULE          TR("等待模塊", "等待模塊響應...")
 #define TR_NO_TOOLS                    "無可用附加功能"

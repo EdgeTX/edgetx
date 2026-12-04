@@ -771,7 +771,7 @@
 #define TR_SDCARD_EXFAT                "exFAT SD"
 #define TR_SDCARD_FORMAT_FAT32         "Format as FAT32"
 #define TR_SDCARD_FORMAT_CONFIRM       TR_SDCARD_FORMAT_FAT32 "?" TR_BW_COL("\036", "\n") TR("Усе буде стерто", "Усі дані буде видалено")
-#define TR_SDCARD_RECOVERY_HINT        TR("Віднов. на ПК?", "Працювала? Відновіть на ПК")
+#define TR_SDCARD_RECOVERY_HINT        TR("ПК може врятувати", "Дані можна відновити на ПК")
 #define TR_WAITING_FOR_RX              "Чекаємо на RX..."
 #define TR_WAITING_FOR_MODULE          TR("Чекаємо на модуль", "Чекаємо на модуль...")
 #define TR_NO_TOOLS                    "Немає інструментів"

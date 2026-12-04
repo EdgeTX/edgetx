@@ -1603,16 +1603,19 @@ static void checkStorageFormat()
                             : STR_SDCARD_ERROR;
 #endif
 
+  // The recovery hint goes first, so the question asked by the buttons
+  // ("Format as FAT32?") is always the text closest to them
   char msg[192];
-  char* s = strAppend(msg, STR_SDCARD_FORMAT_CONFIRM, sizeof(msg) - 1);
+  char* s = msg;
   if (!exFAT) {
+    s = strAppend(s, STR_SDCARD_RECOVERY_HINT, 96);
 #if defined(COLORLCD)
     s = strAppend(s, "\n");
 #else
     s = strAppend(s, "\036");
 #endif
-    strAppend(s, STR_SDCARD_RECOVERY_HINT, msg + sizeof(msg) - 1 - s);
   }
+  strAppend(s, STR_SDCARD_FORMAT_CONFIRM, msg + sizeof(msg) - 1 - s);
 
 #if defined(COLORLCD)
   // Same full screen prompt as the shutdown checks; the backlight

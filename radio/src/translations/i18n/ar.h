@@ -780,7 +780,7 @@
 #define TR_SDCARD_EXFAT                "exFAT SD"
 #define TR_SDCARD_FORMAT_FAT32         "Format as FAT32"
 #define TR_SDCARD_FORMAT_CONFIRM       TR_SDCARD_FORMAT_FAT32 "?" TR_BW_COL("\036", "\n") "سيتم مسح جميع البيانات"
-#define TR_SDCARD_RECOVERY_HINT        "إذا كانت تعمل سابقًا، جرّب الاسترداد على حاسوب"
+#define TR_SDCARD_RECOVERY_HINT        "قد يمكن استرداد البيانات على حاسوب"
 #define TR_WAITING_FOR_RX              "بانتظار RX..."
 #define TR_WAITING_FOR_MODULE          TR("بانتظار الموديول", "بانتظار الموديول...")
 #define TR_NO_TOOLS                    "لا توجد أدوات"
