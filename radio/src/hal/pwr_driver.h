@@ -69,7 +69,7 @@ uint32_t pwrHoldDuration();
 // button is pressed or the cable is unplugged. A press goes on with the
 // boot, and pwrOnCheck() applies the power on delay to it like to any other
 // press. Unplugging powers the radio off.
-#if defined(POWER_ON_BY_USB)
+#if defined(POWER_ON_BY_USB) && !defined(SIMU)
 // Called in boardInit() right before the power is latched: enters the
 // charging mode when the radio was powered on by the cable, or switched off
 // with the cable plugged in (pwrOffToChargingMode())
