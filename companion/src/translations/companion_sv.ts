@@ -7193,7 +7193,7 @@ fält</translation>
     <message>
         <location filename="../mainwindow.cpp" line="1392"/>
         <source>&lt;html&gt;&lt;p&gt;%1 and Simulator preferences can be imported (restored) from a previosly saved export (backup) file. This will replace current preferences with any preferences found in the file.&lt;/p&gt;&lt;p&gt;An automatic backup of the current preferences will be attempted. But if the current preferences are useful then it is recommended that you make a manual backup first.&lt;/p&gt;&lt;p&gt;For best results when importing preferences, &lt;b&gt;close any other %1 windows you may have open, and make sure the standalone Simulator application is not running.&lt;/p&gt;&lt;p&gt;Do you wish to continue?&lt;/p&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;p&gt;%1 and simulatorns preferences kan importeras (återställas) från en tidigare sparad exportfil (backup). Därmed kommer alla nuvarande preferenser att ersättas med dem i filen.&lt;/p&gt;&lt;p&gt;En automatisk backup av nuvarande preferenser kommer försöka göras men om nuvarande preferenser är användbara rekommenderas att du gör en manuell backup först.&lt;/p&gt;&lt;p&gt;För bästa resultat vid import av preferenser, &lt;b&gt;stäng varje annat %1 fönster som kan vara öppet och se till att ingen fristående simulatorapplikation körs.&lt;/p&gt;&lt;p&gt;Vill du fortsätta?&lt;/p&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;p&gt;%1 och simulatorns preferenser kan importeras (återställas) från en tidigare sparad exportfil (backup). Därmed kommer alla nuvarande preferenser att ersättas med dem i filen.&lt;/p&gt;&lt;p&gt;En automatisk backup av nuvarande preferenser kommer försöka göras men om nuvarande preferenser är användbara rekommenderas att du gör en manuell backup först.&lt;/p&gt;&lt;p&gt;För bästa resultat vid import av preferenser, &lt;b&gt;stäng alla andra %1 fönster som är öppna och se till att ingen fristående simulatorapplikation körs.&lt;/p&gt;&lt;p&gt;Vill du fortsätta?&lt;/p&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1400"/>
@@ -7362,12 +7362,12 @@ Vill du fortsätta?</translation>
     <message>
         <location filename="../mainwindow.cpp" line="813"/>
         <source>Write Models and Settings to SD Path</source>
-        <translation>Skriv modeller och inställningar till SD sökväg</translation>
+        <translation>Skriv modeller och inställningar till SD-sökväg</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="814"/>
         <source>Read Models and Settings from SD Path</source>
-        <translation>Läs modeller och inställningar från SD sökväg</translation>
+        <translation>Läs modeller och inställningar från SD-sökväg</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="818"/>
@@ -7903,7 +7903,7 @@ Vill du spara ändringarna?</translation>
         <location filename="../mdichild.cpp" line="384"/>
         <location filename="../mdichild.cpp" line="419"/>
         <source>Import</source>
-        <translation></translation>
+        <translation>Importera</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="399"/>
@@ -11205,7 +11205,7 @@ Vill du spara förändringarna?</translation>
     <message>
         <location filename="../prefsedit/prefs_profile.cpp" line="298"/>
         <source>Flashing</source>
-        <translation>Flashar</translation>
+        <translation>Flashning</translation>
     </message>
     <message>
         <location filename="../prefsedit/prefs_profile.cpp" line="301"/>
@@ -11368,7 +11368,7 @@ Vill du spara förändringarna?</translation>
     <message>
         <location filename="../prefsedit/prefs_simu.ui" line="263"/>
         <source>Case Colour</source>
-        <translation>Färg på höljet</translation>
+        <translation>Färg på skalet</translation>
     </message>
     <message>
         <location filename="../prefsedit/prefs_simu.ui" line="283"/>
@@ -11558,7 +11558,7 @@ Därefter stäng och starta om Companion för att undvika oväntade problem!</tr
     <message>
         <location filename="../prefsedit/prefs_update.cpp" line="328"/>
         <source>Post Update</source>
-        <translation>Posta uppdatering</translation>
+        <translation>Vid uppdatering</translation>
     </message>
     <message>
         <location filename="../prefsedit/prefs_update.cpp" line="331"/>
