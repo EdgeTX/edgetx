@@ -20,8 +20,8 @@
 // Power latch and power button(s)
 //
 // At boot, each board latches the power (pwrOn()) as soon as it can, right
-// after its USB charging gate if it has one, so that a single press starts
-// the radio. Whether the press was long enough for the power on delay is
+// after pwrChargingMode() on radios that the USB cable powers on, so that a
+// single press starts the radio. Whether the press was long enough for the power on delay is
 // decided later, once the radio settings have been read (pwrOnCheck()).
 
 void pwrInit();
@@ -53,3 +53,28 @@ bool pwrOnByButton();
 // button is still pressed, that is how long the press that started the
 // radio has lasted.
 uint32_t pwrOnDuration();
+
+// Charging mode, on radios that the USB cable powers on (POWER_ON_BY_USB in
+// board.h): while the radio is off with the cable plugged in, it waits in
+// its boot, showing the charge on the board's own display, until the power
+// button is pressed or the cable is unplugged. A press goes on with the
+// boot, and pwrOnCheck() applies the power on delay to it like to any other
+// press. Unplugging powers the radio off.
+#if defined(POWER_ON_BY_USB)
+// Called in boardInit() right before the power is latched: enters the
+// charging mode when the radio was powered on by the cable, or switched off
+// with the cable plugged in (pwrOffToChargingMode())
+void pwrChargingMode();
+
+// Called first in boardOff(): with the cable plugged in, restarts in the
+// charging mode instead of powering off (does not return then)
+void pwrOffToChargingMode();
+
+// Board hooks for the charging mode (default: nothing). Start is called
+// once on entering it, update every 10 ms while it lasts.
+void boardChargingStart();
+void boardChargingUpdate();
+#else
+inline void pwrChargingMode() {}
+inline void pwrOffToChargingMode() {}
+#endif

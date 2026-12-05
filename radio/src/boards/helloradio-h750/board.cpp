@@ -255,7 +255,7 @@ void boardBLInit()
   flashRegisterDriver(QSPI_BASE, 8 * 1024 * 1024, &extflash_driver);
 }
 
-void USBCharger(uint32_t usbchgstatus)
+static void USBCharger(uint32_t usbchgstatus)
 {
   // USB Charger init code can be added here if needed
   static uint32_t usbchgmode=0;
@@ -294,6 +294,27 @@ void USBCharger(uint32_t usbchgstatus)
   rgbLedColorApply();
 }
 
+#if !defined(BOOT)
+void boardChargingUpdate()
+{
+  static uint32_t lastUpdate = 0;
+  static uint32_t chargedCount = 0;
+
+  uint32_t now = timersGetMsTick();
+  if (now - lastUpdate < 500) return;
+  lastUpdate = now;
+
+  USBCharger(chargedCount);
+  if (IS_UCHARGER_ACTIVE()) {
+    ledRed();
+    chargedCount = 0;
+  } else {
+    ledGreen();
+    chargedCount++;
+  }
+}
+#endif
+
 void boardInit()
 {
   // enable interrupts
@@ -320,33 +341,7 @@ void boardInit()
   rgbLedInit();
   led_strip_off();
 
-#if !defined(DEBUG_SEGGER_RTT)
-
-  static uint32_t usbchgstatus=0;
-
-  // This is needed to prevent radio from starting when usb is plugged to charge
-  if (usbPlugged()) {
-    while (usbPlugged() && !pwrPressed()) {//charging loop
-      delay_ms(500);
-      USBCharger(usbchgstatus);
-      if (IS_UCHARGER_ACTIVE())  {
-        /* code */
-        ledRed();
-        usbchgstatus=0;
-      }
-      else{
-        ledGreen();
-        usbchgstatus++;
-      }
-    }
-    if (!pwrPressed()) {
-      pwrOff();
-      // Wait power to drain
-      while (true) {
-      }
-    }
-  }
-#endif
+  pwrChargingMode();
 
   // Latch the power at once so that a single press starts the radio:
   // pwrOnCheck() checks the press against the power on delay later
@@ -386,19 +381,12 @@ void boardOff()
 
 #if !defined(BOOT)
   rgbLedClearAll();
-  while (pwrPressed()) {
-    WDG_RESET();
-  }
-  if (IS_UCHARGER_ACTIVE()||usbPlugged())
-  {
-    while (pwrPressed()) {
-      WDG_RESET();
-    }
-//    RTC->BKP0R = SOFTRESET_REQUEST;
-    NVIC_SystemReset();
-  }
 #endif
 //    RTC->BKP0R = SHUTDOWN_REQUEST;
+#if !defined(BOOT)
+  // Back to the charging mode while the cable powers the radio
+  pwrOffToChargingMode();
+#endif
   pwrOff();
 
   // We reach here only in forced power situations, such as hw-debugging with external power  
