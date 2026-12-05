@@ -2689,6 +2689,22 @@ static void r_jitterFilter(void* user, uint8_t* data, uint32_t bitoffs,
   yaml_put_bits(data, i, bitoffs, 1);
 }
 
+// pre 3.1: pwrOnSpeed shared the pwrOffSpeed encoding, in which the default
+// (0) means 2s. Colour radios ignored it: honouring the value they stored
+// would suddenly add a 2s power on delay, they keep starting without any.
+static void r_pwrOnSpeed(void* user, uint8_t* data, uint32_t bitoffs,
+                         const char* val, uint8_t val_len)
+{
+#if defined(COLORLCD)
+  (void)user; (void)data; (void)bitoffs; (void)val; (void)val_len;
+#else
+  // -2..2 -> 0.5s, 3s, 2s, 1s, 0s
+  static const uint8_t delays[] = {1, 4, 3, 2, 0};
+  int32_t i = yaml_str2int(val, val_len);
+  if (i >= -2 && i <= 2) yaml_put_bits(data, delays[i + 2], bitoffs, 3);
+#endif
+}
+
 static void r_carryTrim(void* user, uint8_t* data, uint32_t bitoffs,
                            const char* val, uint8_t val_len)
 {
