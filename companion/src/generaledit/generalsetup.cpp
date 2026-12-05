@@ -241,7 +241,8 @@ ui(new Ui::GeneralSetup)
     ui->pwrOffIfInactiveLabel->hide();
     ui->pwrOffIfInactiveSB->hide();
   }
-  else if (!IS_TARANIS(board)) {
+  else if (IS_IFLIGHT_C14(board)) {
+    // power button managed by the hardware
     ui->pwrOnDelayLabel->hide();
     ui->pwrOnDelay->hide();
   }
@@ -557,7 +558,7 @@ void GeneralSetupPanel::setValues()
   ui->hapticmodeCB->setCurrentIndex(generalSettings.hapticMode + 2);
   ui->vBatMinDSB->setValue((double)(generalSettings.vBatMin + 90) / 10);
   ui->vBatMaxDSB->setValue((double)(generalSettings.vBatMax + 120) / 10);
-  ui->pwrOnDelay->setCurrentIndex(pwrDelayFromYaml(generalSettings.pwrOnSpeed));
+  ui->pwrOnDelay->setCurrentIndex(generalSettings.pwrOnDelay);
   ui->pwrOffDelay->setCurrentIndex(pwrDelayFromYaml(generalSettings.pwrOffSpeed));
   ui->pwrOffIfInactiveSB->setValue(generalSettings.pwrOffIfInactive);
   ui->registrationId->setText(generalSettings.registrationId);
@@ -688,7 +689,7 @@ void GeneralSetupPanel::on_splashScreenDuration_currentIndexChanged(int index)
 void GeneralSetupPanel::on_pwrOnDelay_currentIndexChanged(int index)
 {
   if (!lock) {
-    generalSettings.pwrOnSpeed = pwrDelayToYaml(index);
+    generalSettings.pwrOnDelay = index;
     emit modified();
   }
 }
