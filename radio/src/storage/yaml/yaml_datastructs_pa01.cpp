@@ -970,6 +970,12 @@ static const struct YamlNode struct_USBJoystickChData[] = {
   YAML_UNSIGNED( "switch_npos", 3 ),
   YAML_END
 };
+static const struct YamlNode struct_QMModelFavorite[] = {
+  YAML_IDX,
+  YAML_CUSTOM("shortcut",r_qmModelFavorite,w_qmModelFavorite),
+  YAML_PADDING( 8 ),
+  YAML_END
+};
 static const struct YamlNode struct_UserData[] = {
   YAML_IDX,
   YAML_CUSTOM("key",r_userdata_key,w_userdata_key),
@@ -1059,6 +1065,7 @@ static const struct YamlNode struct_ModelData[] = {
   YAML_ENUM("modelCustomScriptsDisabled", 2, enum_ModelOverridableEnable, NULL),
   YAML_ENUM("modelTelemetryDisabled", 2, enum_ModelOverridableEnable, NULL),
   YAML_PADDING( 2 ),
+  YAML_ARRAY("qmFavorites", 8, 12, struct_QMModelFavorite, NULL),
   YAML_ARRAY("userData", 0, 50, struct_UserData, userdata_is_active),
   YAML_END
 };
