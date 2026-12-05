@@ -34,6 +34,10 @@
 #include "switches.h"
 #include "input_mapping.h"
 #include "os/task.h"
+#if defined(INTERNAL_GPS) && defined(PCBTX15)
+#include "gps_ubx.h"
+#include "serial.h"
+#endif
 #if defined(LED_STRIP_GPIO)
 #include "boards/generic_stm32/rgb_leds.h"
 #include "hal/rgbleds.h"
@@ -1614,6 +1618,137 @@ static int luaGetTxGPS(lua_State * L)
 #else
     lua_pushnil(L);
 #endif
+  return 1;
+}
+
+
+/*luadoc
+@function getTxGPSSatellites([sequence])
+
+Return the last validated UBX NAV-SAT snapshot from the internal GPS.
+
+@param sequence (number) optional sequence from the previous call. The
+  satellites array is omitted if the snapshot is unchanged.
+
+@retval table or nil (no NAV-SAT snapshot or unsupported radio). The table
+  contains sequence, ageMs, fresh, towMs (GPS time of week in ms), reported,
+  count (retained records), truncated, used, and maxCn0. The satellites array
+  is available only for a fresh snapshot and contains gnssId, svId, cn0
+  (dB-Hz), elevation and azimuth (degrees, omitted for invalid geometry),
+  residualDm (pseudorange residual in decimeters), used, quality, health,
+  and orbitSource. IDs and status codes follow the u-blox NAV-SAT protocol.
+*/
+static int luaGetTxGPSSatellites(lua_State* L)
+{
+#if defined(INTERNAL_GPS)
+  const auto* sat = gpsGetNavSat();
+  if (sat) {
+    const auto previous = luaL_optinteger(L, 1, -1);
+    const uint32_t age = get_tmr10ms() - sat->tick;
+    const bool fresh = age <= GPS_NAV_SAT_MAX_AGE;
+    const auto sequence = gpsData.ubxSatCount;
+    const auto count = std::min(sat->reported, GPS_NAV_SAT_CAPACITY);
+
+    lua_createtable(L, 0, 10);
+    lua_pushtableinteger(L, "sequence", sequence);
+    lua_pushtablenumber(L, "ageMs", 10.0 * age);
+    lua_pushtableboolean(L, "fresh", fresh);
+    lua_pushtableinteger(L, "towMs", sat->towMs);
+    lua_pushtableinteger(L, "reported", sat->reported);
+    lua_pushtableinteger(L, "count", count);
+    lua_pushtableboolean(L, "truncated", sat->reported > count);
+    lua_pushtableinteger(L, "used", sat->used);
+    lua_pushtableinteger(L, "maxCn0", sat->maxCn0);
+
+    if (fresh && previous != lua_Integer(sequence)) {
+      lua_createtable(L, count, 0);
+      for (uint8_t i = 0; i < count; ++i) {
+        const auto& sv = sat->satellites[i];
+        lua_createtable(L, 0, 10);
+        lua_pushtableinteger(L, "gnssId", sv.gnssId);
+        lua_pushtableinteger(L, "svId", sv.svId);
+        lua_pushtableinteger(L, "cn0", sv.cn0);
+        if (sv.elevation >= -90 && sv.elevation <= 90 &&
+            sv.azimuth >= 0 && sv.azimuth <= 360) {
+          lua_pushtableinteger(L, "elevation", sv.elevation);
+          lua_pushtableinteger(L, "azimuth", sv.azimuth);
+        }
+        lua_pushtableinteger(L, "residualDm", sv.residualDm);
+        lua_pushtableboolean(L, "used", sv.flags & (1u << 3));
+        lua_pushtableinteger(L, "quality", sv.flags & 7u);
+        lua_pushtableinteger(L, "health", (sv.flags >> 4) & 3u);
+        lua_pushtableinteger(L, "orbitSource", (sv.flags >> 8) & 7u);
+        lua_rawseti(L, -2, i + 1);
+      }
+      lua_setfield(L, -2, "satellites");
+    }
+    return 1;
+  }
+#endif
+  lua_pushnil(L);
+  return 1;
+}
+
+
+/*luadoc
+@function getTxGPSConfig()
+
+Return TX15 UBX receiver RAM readback and the last settings request status.
+Configured values are present only when readback is fresh. The measured
+position interval is taken from consecutive receiver NAV-PVT timestamps.
+*/
+static int luaGetTxGPSConfig(lua_State* L)
+{
+#if defined(INTERNAL_GPS) && defined(PCBTX15)
+  const auto config = gpsUbxGetSettings();
+  const bool connected = gpsGetProtocol() == GPS_PROTOCOL_UBX;
+  lua_createtable(L, 0, 12);
+  lua_pushtableboolean(L, "connected", connected);
+  lua_pushtableboolean(L, "fresh", config.fresh);
+  lua_pushtableboolean(L, "pending", config.pending);
+  lua_pushtablestring(L, "status", config.status);
+  lua_pushtablestring(L, "profileStatus", config.profileStatus);
+  if (config.savedBaud) lua_pushtableinteger(L, "savedBaud", config.savedBaud);
+  if (config.requested) {
+    lua_pushtablestring(L, "requested", config.requested);
+    lua_pushtableinteger(L, "requestedValue", config.requestedValue);
+  }
+  const int port = serialGetModePort(UART_MODE_GPS);
+  if (port >= 0) lua_pushtableinteger(L, "hostBaud", serialGetBaudrate(port));
+  if (connected && gpsData.ubxPvtIntervalMs && gpsData.lastUbxPvtTick &&
+      get_tmr10ms() - gpsData.lastUbxPvtTick <= 200)
+    lua_pushtableinteger(L, "observedIntervalMs", gpsData.ubxPvtIntervalMs);
+
+  if (config.fresh) {
+    lua_pushtableinteger(L, "baud", config.baud);
+    lua_pushtablenumber(L, "rate", 1000.0 / (uint32_t(config.measurementMs) * config.navRatio));
+    lua_createtable(L, 0, 6);
+    for (unsigned i = 0; i < 6; ++i)
+      lua_pushtableboolean(L, gpsUbxConstellationNames[i], config.constellations & (1u << i));
+    lua_setfield(L, -2, "constellations");
+  }
+#else
+  lua_pushnil(L);
+#endif
+  return 1;
+}
+
+/*luadoc
+@function setTxGPSConfig(setting, value)
+
+Queue a volatile TX15 UBX settings request. Constellation names accept
+0 or 1. Rate accepts 1, 2, 5 or 10 Hz. Baud accepts 115200 or 230400.
+Returns true when queued. Check getTxGPSConfig() for receiver confirmation.
+*/
+static int luaSetTxGPSConfig(lua_State* L)
+{
+  bool queued = false;
+#if defined(INTERNAL_GPS) && defined(PCBTX15)
+  const auto* name = luaL_checkstring(L, 1);
+  const auto value = luaL_checkinteger(L, 2);
+  if (value >= 0 && value <= 230400) queued = gpsUbxRequestSetting(name, value);
+#endif
+  lua_pushboolean(L, queued);
   return 1;
 }
 
@@ -3511,6 +3646,9 @@ LROT_BEGIN(etxlib, NULL, 0)
 #endif
   LROT_FUNCENTRY( getRAS, luaGetRAS )
   LROT_FUNCENTRY( getTxGPS, luaGetTxGPS )
+  LROT_FUNCENTRY( getTxGPSSatellites, luaGetTxGPSSatellites )
+  LROT_FUNCENTRY( getTxGPSConfig, luaGetTxGPSConfig )
+  LROT_FUNCENTRY( setTxGPSConfig, luaSetTxGPSConfig )
   LROT_FUNCENTRY( getFieldInfo, luaGetFieldInfo )
   LROT_FUNCENTRY( getSourceInfo, luaGetFieldInfo )
   LROT_FUNCENTRY( getFlightMode, luaGetFlightMode )
