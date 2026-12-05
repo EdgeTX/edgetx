@@ -11318,7 +11318,7 @@ Vill du spara förändringarna?</translation>
     <message>
         <location filename="../prefsedit/prefs_profile.cpp" line="290"/>
         <source>Build</source>
-        <translation>Bygg</translation>
+        <translation>Bygge</translation>
     </message>
     <message>
         <location filename="../prefsedit/prefs_profile.cpp" line="298"/>
