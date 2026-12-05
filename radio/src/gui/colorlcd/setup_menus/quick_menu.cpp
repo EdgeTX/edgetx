@@ -480,7 +480,9 @@ void QuickMenu::updateFavorites()
 
   int f = 0;
   for (int i = 0; i < MAX_QM_FAVORITES; i += 1) {
-    if (setupFavorite(i, f))
+    if (setupFavorite(g_model.qmFavorites[i].shortcut, g_model.getFavoriteToolName(i), f))
+      f += 1;
+    else if (setupFavorite(g_eeGeneral.qmFavorites[i].shortcut, g_eeGeneral.getFavoriteToolName(i), f))
       f += 1;
   }
   favoritesMenuItems[f].icon = EDGETX_ICONS_COUNT;
@@ -489,17 +491,15 @@ void QuickMenu::updateFavorites()
     subMenus[0]->clearSubMenu();
 }
 
-bool QuickMenu::setupFavorite(int favIdx, int favBtn)
+bool QuickMenu::setupFavorite(uint8_t page, std::string toolName, int favBtn)
 {
-  auto page = g_eeGeneral.qmFavorites[favIdx].shortcut;
-  PageDef& fav = favoritesMenuItems[favBtn];
-
   if (page == QM_NONE)
     return false;
 
+  PageDef& fav = favoritesMenuItems[favBtn];
+
   if (page == QM_APP) {
-    std::string nm = g_eeGeneral.getFavoriteToolName(favIdx);
-    int idx = getLuaToolId(nm);
+    int idx = getLuaToolId(toolName);
     if (idx >= 0) {
       fav.icon = ICON_TOOLS_APPS;
       fav.qmTitle = nullptr;  // retreived on use (no translation strings)
@@ -508,7 +508,7 @@ bool QuickMenu::setupFavorite(int favIdx, int favBtn)
       fav.qmPage = (QMPage)(page + idx);
       fav.create = nullptr;
       fav.enabled = nullptr;
-      fav.action = [=]() { runLuaTool(nm); };
+      fav.action = [=]() { runLuaTool(toolName); };
       return true;
     }
     return false;
