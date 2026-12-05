@@ -254,7 +254,7 @@ void per10ms()
   getPeriodicLuxSensorValue();
 #endif
 
-  outputTelemetryBuffer.per10ms();
+  for (auto& buffer : outputTelemetryBuffer) buffer.per10ms();
 
   heartbeat |= HEART_TIMER_10MS;
 
