@@ -57,9 +57,16 @@ class RadioSettingsFsTest : public ::testing::Test
     fs::remove_all(scratchDir, ec);
   }
 
+  void writeRadioYamlText(const char* text)
+  {
+    std::ofstream f(scratchDir / fs::path(RADIO_SETTINGS_YAML_PATH).relative_path());
+    f << text;
+  }
+
   // Parse radio.yml from the SD card with checksum validation, exactly as
   // done at boot, into a scratch buffer (g_eeGeneral is left untouched).
-  ChecksumResult validateRadioYaml(uint8_t* manuallyEdited = nullptr)
+  ChecksumResult validateRadioYaml(uint8_t* manuallyEdited = nullptr,
+                                   RadioData* out = nullptr)
   {
     auto data = std::make_unique<RadioData>();
     memclear(data.get(), sizeof(RadioData));
@@ -73,6 +80,7 @@ class RadioSettingsFsTest : public ::testing::Test
                      YamlTreeWalker::get_parser_calls(), &tree, &result);
     EXPECT_EQ(err, nullptr) << err;
     if (manuallyEdited) *manuallyEdited = data->manuallyEdited;
+    if (out) *out = *data;
     return result;
   }
 };
@@ -170,4 +178,43 @@ TEST_F(RadioSettingsResetTest, MissingRadioSettingsCreateMissingModel)
 
   EXPECT_TRUE(fs::exists(scratchDir / "RADIO" / "radio.yml"));
   EXPECT_TRUE(fs::exists(scratchDir / CURRENT_MODEL_FILE));
+}
+
+// pre 3.1 pwrOnSpeed shared the pwrOffSpeed encoding (0 = 2s). B&W radios
+// keep their delay, colour radios (which ignored it) keep starting at once.
+TEST_F(RadioSettingsFsTest, PwrOnSpeedConversion)
+{
+  RadioData data;
+  const struct {
+    const char* yaml;
+    uint8_t bw;      // expected pwrOnDelay on B&W
+    uint8_t colour;  // expected pwrOnDelay on colour
+  } cases[] = {
+      {"pwrOnSpeed: 0\n", 3, 0},   // 2s, the default
+      {"pwrOnSpeed: 1\n", 2, 0},   // 1s
+      {"pwrOnSpeed: 2\n", 0, 0},   // 0s
+      {"pwrOnSpeed: -2\n", 1, 0},  // 0.5s
+      {"pwrOnSpeed: -1\n", 4, 0},  // 3s
+      {"pwrOnDelay: 2\n", 2, 2},
+  };
+
+  for (const auto& c : cases) {
+    writeRadioYamlText(c.yaml);
+    validateRadioYaml(nullptr, &data);
+#if defined(COLORLCD)
+    EXPECT_EQ(data.pwrOnDelay, c.colour) << c.yaml;
+#else
+    EXPECT_EQ(data.pwrOnDelay, c.bw) << c.yaml;
+#endif
+  }
+}
+
+TEST_F(RadioSettingsFsTest, PwrOnDelayRoundTrip)
+{
+  g_eeGeneral.pwrOnDelay = 4;
+  ASSERT_EQ(writeGeneralSettings(), nullptr);
+
+  RadioData data;
+  EXPECT_EQ(validateRadioYaml(nullptr, &data), ChecksumResult::Success);
+  EXPECT_EQ(data.pwrOnDelay, 4);
 }

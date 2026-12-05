@@ -391,7 +391,7 @@ class GeneralSettings {
     bool imuInvertY;
     int uartSampleMode;
 
-    int pwrOnSpeed;
+    int pwrOnDelay;   // 0s, 0.5s, 1s, 2s, 3s
     int pwrOffSpeed;
     bool disablePwrOnOffHaptic;
 

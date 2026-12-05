@@ -1194,8 +1194,12 @@ PACK(struct RadioData {
   NOBACKUP(uint8_t  bluetoothBaudrate:4);
   NOBACKUP(uint8_t  bluetoothMode:4 ENUM(BluetoothModes));
 
+  // pre 3.1 pwrOnSpeed (pwrOffSpeed encoding, 0 = 2s): r_pwrOnSpeed
+  // writes at its own offset, keep it just before pwrOnDelay, on a byte
+  // boundary (the generator's CUST_ATTR starts a new byte)
+  CUST_ATTR(pwrOnSpeed, r_pwrOnSpeed, nullptr);
+  NOBACKUP(uint8_t  pwrOnDelay:3); /* 0s, 0.5s, 1s, 2s, 3s */
   NOBACKUP(uint8_t  countryCode:2);
-  NOBACKUP(int8_t   pwrOnSpeed:3);
   NOBACKUP(int8_t   pwrOffSpeed:3);
 
   CUST_ATTR(jitterFilter, r_jitterFilter, nullptr);
