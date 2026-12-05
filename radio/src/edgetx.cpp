@@ -1551,7 +1551,11 @@ static void pwrOnCheck()
       drawStartupAnimation(duration, delay);
       BACKLIGHT_ENABLE();
     } else if (!reached) {
+      // Show that the radio is on until the button is released, also when
+      // the delay was over before the radio settings could be read
       reached = true;
+      drawStartupAnimation(delay, delay);
+      BACKLIGHT_ENABLE();
       pwrOnHaptic();
     }
 
