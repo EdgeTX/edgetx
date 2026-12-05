@@ -51,7 +51,11 @@ bool CurveChoice::onLongPress()
 void CurveChoice::checkEvents()
 {
   Choice::checkEvents();
-  warning(_getValue() && !isCurveUsed(abs(_getValue()) - 1));
+  // CurveParam keeps this choice (hidden) while the ref is a diff or expo, and
+  // then the value is a percentage, not a curve number
+  if (!isVisible()) return;
+  int value = _getValue();
+  warning(value && !isCurveUsed(abs(value) - 1));
 }
 
 CurveParam::CurveParam(Window* parent, const rect_t& rect, CurveRef* ref,

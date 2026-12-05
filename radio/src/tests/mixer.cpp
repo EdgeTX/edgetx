@@ -716,6 +716,19 @@ TEST(Curves, LinearIntpol)
   EXPECT_EQ(applyCustomCurve(-192, 0), -192);
 }
 
+TEST(Curves, UsedOutOfRange)
+{
+  SYSTEM_RESET();
+  MODEL_RESET();
+  MIXER_RESET();
+  setModelDefaults();
+  loadCurves();
+  // only curve indexes below MAX_CURVES exist (#8197)
+  EXPECT_FALSE(isCurveUsed(MAX_CURVES));
+  EXPECT_FALSE(isCurveUsed(42));
+  EXPECT_FALSE(isCurveUsed(99));
+}
+
 
 
 TEST_F(MixerTest, LimitsFromGVar)
