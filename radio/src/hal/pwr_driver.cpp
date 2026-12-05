@@ -23,7 +23,7 @@
 
 #include "board.h"
 
-#if defined(POWER_ON_BY_USB)
+#if defined(POWER_ON_BY_USB) && !defined(SIMU)
 
 #include "debug.h"
 #include "delays_driver.h"
