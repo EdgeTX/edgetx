@@ -195,10 +195,14 @@ void FrskyDeviceFirmwareUpdate::startFrame(uint8_t command)
   memset(&frame[2], 0, 6);
 }
 
+// 7E FF + 8 frame bytes, each one possibly stuffed
+static uint8_t frameTxBuffer[2 + 2 * 8] __DMA_NO_CACHE;
+
 // TODO merge this function
 void FrskyDeviceFirmwareUpdate::sendFrame()
 {
-  uint8_t * ptr = outputTelemetryBuffer.data;
+  uint8_t * const buf = frameTxBuffer;
+  uint8_t * ptr = buf;
   *ptr++ = START_STOP;
   *ptr++ = 0xFF;
   frame[7] = crc16(CRC_1021, frame, 7);
@@ -211,8 +215,7 @@ void FrskyDeviceFirmwareUpdate::sendFrame()
     }
   }
 
-  uart_drv->sendBuffer(uart_ctx, outputTelemetryBuffer.data,
-                       ptr - outputTelemetryBuffer.data);
+  uart_drv->sendBuffer(uart_ctx, buf, ptr - buf);
   return;
 }
 

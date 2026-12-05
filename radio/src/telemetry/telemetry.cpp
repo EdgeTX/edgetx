@@ -455,7 +455,7 @@ void logTelemetryWriteByte(uint8_t data)
 }
 #endif
 
-OutputTelemetryBuffer outputTelemetryBuffer __DMA_NO_CACHE;
+OutputTelemetryBuffer outputTelemetryBuffer[NUM_MODULES] __DMA_NO_CACHE;
 
 #if defined(LUA)
 TelemetryQueue* luaInputTelemetryFifo = nullptr;

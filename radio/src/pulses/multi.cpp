@@ -183,7 +183,8 @@ static void setupPulsesMulti(uint8_t*& p_buf, uint8_t module)
 #if defined(LUA)
       // SPort send
       if ((IS_D16_MULTI(module) || IS_ACCESS_MULTI(module)) &&
-          outputTelemetryBuffer.destination == TELEMETRY_ENDPOINT_SPORT && outputTelemetryBuffer.size) {
+          outputTelemetryBuffer[module].isReady() &&
+          outputTelemetryBuffer[module].size) {
         sendSport(p_buf, module);       //8 bytes of additional data
       }
       else if (IS_HOTT_MULTI(module)) {
@@ -424,19 +425,20 @@ void sendSport(uint8_t*& p_buf, uint8_t module)
 {
   // example: B7 30 30 0C 80 00 00 00 13
   uint8_t j=0;
+  auto& buffer = outputTelemetryBuffer[module];
 
   // unstuff and remove crc
-  for (uint8_t i = 0; i < outputTelemetryBuffer.size - 1 && j < 8; i++, j++) {
-    if (outputTelemetryBuffer.data[i] == BYTE_STUFF) {
+  for (uint8_t i = 0; i < buffer.size - 1 && j < 8; i++, j++) {
+    if (buffer.data[i] == BYTE_STUFF) {
       i++;
-      sendMulti(p_buf, outputTelemetryBuffer.data[i] ^ STUFF_MASK);
+      sendMulti(p_buf, buffer.data[i] ^ STUFF_MASK);
     }
     else {
-      sendMulti(p_buf, outputTelemetryBuffer.data[i]);
+      sendMulti(p_buf, buffer.data[i]);
     }
   }
 
-  outputTelemetryBuffer.reset(); // empty buffer
+  buffer.reset(); // empty buffer
 }
 
 void sendHott(uint8_t*& p_buf, uint8_t module)
