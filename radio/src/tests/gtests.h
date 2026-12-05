@@ -37,7 +37,7 @@ extern int32_t lastAct;
 extern void anaResetFiltered();
 extern void anaSetFiltered(uint8_t chan, uint16_t val);
 
-void doMixerCalculations();
+bool doMixerCalculations();
 
 extern const char * zchar2string(const char * zstring, int size);
 extern const char * nchar2string(const char * string, int size);
@@ -84,7 +84,7 @@ inline void MODEL_RESET()
   anaResetFiltered();
   extern uint8_t s_mixer_first_run_done;
   s_mixer_first_run_done = false;
-  evalMixes(1);  // this is needed to reset fp_act
+  while (!evalMixes(1));  // finishes priming, resets fp_act
   lastFlightMode = 255;
 }
 
