@@ -30,6 +30,10 @@
 #include "options.h"
 #include "static.h"
 
+#if !defined(SIMU)
+#include "cpu_id.h"
+#endif
+
 #if defined(CROSSFIRE)
 #include "mixer_scheduler.h"
 #endif
@@ -413,6 +417,26 @@ void RadioVersionPage::build(Window* window)
     if (i > 0) version += ", ";
     version += options[i];
   }
+
+  version += nl;
+  version += "MCU: ";
+#if defined(SIMU)
+  // placeholder so the simulator shows the same lines as the radio
+  version += "Simulator";
+#else
+  char cpu[48];
+  getCPUInfo(cpu, sizeof(cpu));
+  version += cpu;
+#endif
+
+#if defined(STM32F429xx) && !defined(SIMU)
+  // Early F42x/43x silicon: USB may crash the radio (ES0206 2.2.14, #5899)
+  if (cpuHasPA12FlashErrata()) {
+    version += nl;
+    version += "Early CPU rev: USB may crash radio";
+    if (firmwareUsesFlashBank2()) version += " (B2)";
+  }
+#endif
 
 #if defined(RADIO_T15)
   version += nl;
