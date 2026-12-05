@@ -47,6 +47,12 @@
     },
 
     {
+      "name": "n14",
+      "displayName": "BETAFPV NexRadio 14",
+      "inherits": "firmware",
+      "cacheVariables": { "PCB": "N14" }
+    },
+    {
       "name": "f16",
       "displayName": "Fatfish F16",
       "inherits": "firmware",
@@ -285,6 +291,12 @@
       "displayName": "RadioMaster Boxer",
       "inherits": "firmware",
       "cacheVariables": { "PCB": "X7", "PCBREV": "BOXER" }
+    },
+    {
+      "name": "gx10",
+      "displayName": "RadioMaster GX10",
+      "inherits": "firmware",
+      "cacheVariables": { "PCB": "GX10" }
     },
     {
       "name": "gx12",

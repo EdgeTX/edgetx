@@ -69,7 +69,10 @@ class FirmwareInterface
 
     inline QString getDate() { return date; }
     inline QString getTime() { return time; }
+    // flash image used for inspection (for UF2 this is the concatenated block payloads)
     inline const QByteArray& getFlash() { return flash; }
+    // unmodified input data, to be used when writing to the radio
+    inline const QByteArray& getRawData() const { return rawData; }
     inline int getSize() { return flashSize; }
     inline QString getFlavour() const { return flavour; }
     bool isHardwareCompatible(const FirmwareInterface &previousFirmware) const;
@@ -86,10 +89,30 @@ class FirmwareInterface
     unsigned int save(const QString & fileName);
     bool isValid();
     FirmwareType getType() { return type; }
+    bool isUF2() const { return type == FIRMWARE_TYPE_UF2; }
     const QString typeFileExtn() const { return (type == FIRMWARE_TYPE_UF2 ? "uf2" : "bin"); }
+
+    struct UF2Range {
+      uint32_t addr = 0;
+      QByteArray payload;
+      // reboot block: the payload is written to RAM at addr (not flash), and
+      // the device then restarts at rebootAddress
+      bool reboot = false;
+      uint32_t rebootAddress = 0;
+    };
+
+    // encode ranges as one UF2 file with sequential block numbers (256 byte
+    // payloads, no family ID). A reboot range is encoded as a single block.
+    static QByteArray encodeUF2(const QList<UF2Range> &ranges);
+
+    // board flavour and version from an EdgeTX bootloader image, which has no
+    // labelled version stamps
+    static bool parseBootloaderInfo(const QByteArray &data, QString &flavour,
+                                    QString &version);
 
   private:
     QDialog* parentDialog;
+    QByteArray rawData;
     QByteArray flash;
     uint flashSize = 0;
     QString filename;
@@ -107,7 +130,7 @@ class FirmwareInterface
     uint splashHeight = 0;
     QImage::Format splashFormat;
     bool isValidFlag = false;
-    FirmwareType type;
+    FirmwareType type = FIRMWARE_TYPE_BIN;
 
     void initFlash(const QByteArray & flashData);
     QString seekString(const QString & string);

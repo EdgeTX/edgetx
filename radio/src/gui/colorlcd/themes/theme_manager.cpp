@@ -44,11 +44,18 @@ static uint32_t r_color(const YamlNode* node, const char* val, uint8_t val_len)
 {
   if ((strncmp(val, RGBSTRING, strlen(RGBSTRING)) == 0) &&
       (val[val_len - 1] == ')')) {
-    int r, g, b;
-    int numTokens = sscanf(val, "RGB(%i,%i,%i)", &r, &g, &b);
-
-    if (numTokens == 3) return RGB(r, g, b);
-
+    // "RGB(r,g,b)": no empty components, spaces allowed before ')'
+    const char* p = val + strlen(RGBSTRING);
+    int c[3], i;
+    for (i = 0; i < 3; i++) {
+      char* end;
+      c[i] = strtol(p, &end, 0);
+      if (end == p) break;
+      p = end;
+      while (i == 2 && *p == ' ') p++;
+      if (*p++ != (i < 2 ? ',' : ')')) break;
+    }
+    if (i == 3) return RGB(c[0], c[1], c[2]);
   } else if (val_len > 2 && val[0] == '0' && (val[1] == 'x' || val[1] == 'X')) {
     val += 2;
     val_len -= 2;
@@ -498,6 +505,38 @@ void ThemePersistance::insertDefaultTheme()
 {
   auto themeFile = new DefaultEdgeTxTheme();
   themes.insert(themes.begin(), themeFile);
+}
+
+std::vector<std::string> ThemePersistance::getNames()
+{
+  std::vector<std::string> names;
+  for (auto theme:themes) {
+      names.emplace_back(theme->getName());
+  }
+
+  return names;
+}
+
+void ThemePersistance::applyTheme(int index)
+{
+  if (index >= 0 && index < (int)themes.size()) {
+    auto theme = themes[index];
+    theme->applyTheme();
+  }
+}
+
+ThemeFile* ThemePersistance::getCurrentTheme()
+{
+  if (currentTheme < (int)themes.size())
+    return themes[currentTheme];
+  return nullptr;
+}
+
+ThemeFile* ThemePersistance::getThemeByIndex(int index)
+{
+  if (index < (int) themes.size())
+    return themes[index];
+  return nullptr;
 }
 
 HeaderDateTime::HeaderDateTime(Window* parent, coord_t x, coord_t y) :

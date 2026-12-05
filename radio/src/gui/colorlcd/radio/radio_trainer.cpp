@@ -47,8 +47,6 @@ static const lv_coord_t col_dsc[] = {LV_GRID_FR(7), LV_GRID_FR(15),
                                      LV_GRID_TEMPLATE_LAST};
 #endif
 
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
-
 void RadioTrainerPage::build(Window* form)
 {
   form->padAll(PAD_SMALL);
@@ -57,7 +55,7 @@ void RadioTrainerPage::build(Window* form)
     auto txt = new StaticText(form, rect_t{}, STR_SLAVE, COLOR_THEME_PRIMARY1_INDEX, FONT(L));
     lv_obj_align(txt->getLvObj(), LV_ALIGN_CENTER, 0, 0);
   } else {
-    FlexGridLayout grid(col_dsc, row_dsc, PAD_TINY);
+    FlexGridLayout grid(col_dsc, PAD_TINY);
     form->setFlexLayout();
 
     auto max_sticks = adcGetMaxInputs(ADC_INPUT_MAIN);
@@ -83,7 +81,7 @@ void RadioTrainerPage::build(Window* form)
       LcdFlags flags = LEFT;
       if (g_eeGeneral.ppmunit == PPM_PERCENT_PREC1) flags |= PREC1;
 
-      new DynamicNumber<int16_t>(
+      new DynamicNumber(DN_SIGNED, 
           line, rect_t{},
           [=]() {
             return (trainerInput[i] - g_eeGeneral.trainer.calib[i]) * 2;

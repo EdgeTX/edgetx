@@ -1,0 +1,98 @@
+name: MemBrowse PR Comment
+
+# Posts from the base repository, so PRs from forks get a comment too. The
+# reports are uploaded by the firmware workflow: the "MemBrowse analysis" step
+# of each build job, or the "MemBrowse (no firmware change)" job.
+on:
+  workflow_run:
+    workflows: [Run tests and package firmware]
+    types:
+      - completed
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.event == 'pull_request'
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      # No report exists when no MemBrowse upload succeeded (e.g. a PR
+      # labelled 'ci: skip-fw', a failed build or a cancelled run)
+      - name: Check for uploaded reports
+        id: reports
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          count=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs" \
+            --jq '.jobs[] | select(
+                (.name == "MemBrowse (no firmware change)" and .conclusion == "success")
+                or any(.steps[]?; .name == "MemBrowse analysis" and .conclusion == "success"))
+              | .name' | wc -l)
+          echo "Jobs with a MemBrowse upload: ${count}"
+          echo "found=$([[ ${count} -gt 0 ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      # Stay quiet when no target changed memory or hit a budget alert, unless
+      # an earlier run already commented: that comment is then updated so it
+      # does not go stale. Build-time strings (date, version) move every
+      # target by a few bytes, so region changes of MEMBROWSE_MIN_DELTA bytes
+      # or less, either way, do not count. Uploads to MemBrowse are unaffected.
+      - name: Check for anything to report
+        id: changes
+        if: ${{ steps.reports.outputs.found == 'true' && env.MEMBROWSE_API_KEY != '' }}
+        env:
+          MEMBROWSE_API_KEY: ${{ secrets.MEMBROWSE_API_KEY }}
+          MEMBROWSE_PACKAGE: git+https://github.com/membrowse/membrowse-action@v1
+          COMMIT: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+          MEMBROWSE_MIN_DELTA: 16
+        run: |
+          python3 -m venv /tmp/membrowse
+          /tmp/membrowse/bin/pip install --quiet "${MEMBROWSE_PACKAGE}"
+          if ! /tmp/membrowse/bin/python -m membrowse summary "${COMMIT}" \
+              --api-key "${MEMBROWSE_API_KEY}" --json > /tmp/membrowse-summary.json; then
+            echo "Could not fetch the MemBrowse summary; leaving it to the comment action"
+            echo "post=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          read -r report pr < <(/tmp/membrowse/bin/python - <<'EOF'
+          import json
+          import os
+          from membrowse.utils.summary_formatter import build_summary_template_context
+          with open("/tmp/membrowse-summary.json", encoding="utf-8") as f:
+              summary = json.load(f)
+          ctx = build_summary_template_context(summary)
+          min_delta = int(os.environ.get("MEMBROWSE_MIN_DELTA", "0"))
+          report = any(
+              t["has_alerts"] or any(abs(r["delta"]) > min_delta for r in t["regions"])
+              for t in ctx["targets"]
+          )
+          print("true" if report else "false", summary.get("data", {}).get("pr_number") or "")
+          EOF
+          )
+          # If the check itself broke, post rather than silently drop a report
+          report=${report:-true}
+          echo "Memory changes over ${MEMBROWSE_MIN_DELTA} B or budget alerts: ${report} (PR: ${pr:-unknown})"
+
+          existing=0
+          if [[ "${report}" != "true" && -n "${pr}" ]]; then
+            existing=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${pr}/comments" \
+              --jq '.[] | select(.body | startswith("<!-- membrowse-pr-comment -->")) | .id' | wc -l)
+            echo "Existing MemBrowse comments: ${existing}"
+          fi
+          echo "post=$([[ ${report} == true || ${existing} -gt 0 ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Post combined PR comment
+        if: ${{ steps.changes.outputs.post == 'true' }}
+        uses: membrowse/membrowse-action/comment-action@v1
+        with:
+          api_key: ${{ secrets.MEMBROWSE_API_KEY }}
+          commit: ${{ github.event.workflow_run.head_sha }}
+        env:
+          MEMBROWSE_API_KEY: ${{ secrets.MEMBROWSE_API_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # gh posts the comment; there is no checkout to take the repo from
+          GH_REPO: ${{ github.repository }}

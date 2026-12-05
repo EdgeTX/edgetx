@@ -93,11 +93,11 @@ void BoardJson::afterLoadFixups(Board::Type board, InputsTable * inputs, Switche
 {
   // TODO json files do not contain gyro defs
   // Radio cmake directive IMU is currently used
-  // H17 has no IMU
+  // H17 and T18H7 have no IMU
   if ((IS_TARANIS_XLITES(board) || IS_FAMILY_HORUS_OR_T16(board) ||
        IS_RADIOMASTER_TX15(board) || IS_RADIOMASTER_GX15(board) ||
        IS_RADIOMASTER_TX16SMK3(board) || IS_FLYSKY_PA01(board)) &&
-      !IS_SENDUWING_H17(board)) {
+      !IS_SENDUWING_H17(board) && !IS_JUMPER_T18H7(board)) {
     if (getInputIndex(inputs, "TILT_X", Board::LVT_TAG) < 0) {
       InputDefn defn;
       defn.type = AIT_FLEX;
@@ -118,6 +118,24 @@ void BoardJson::afterLoadFixups(Board::Type board, InputsTable * inputs, Switche
       defn.name = "Tlty";
       defn.shortName = "Y";
       defn.flexType = FLEX_AXIS_Y;
+      defn.inverted = false;
+      defn.cfgYaml = Board::LVT_TAG;
+      defn.refYaml = Board::LVT_TAG;  //  non-default
+      inputs->insert(inputs->end(), defn);
+    }
+  }
+
+  // Accl needs the SC7U22 IMU (IMU_SC7U22 in the radio targets)
+  if (IS_RADIOMASTER_TX15(board) || IS_RADIOMASTER_TX16SMK3(board) ||
+      IS_RADIOMASTER_GX15(board) || IS_RADIOMASTER_GX10(board) ||
+      IS_HELLORADIOSKY_V15(board) || IS_HELLORADIOSKY_V16(board)) {
+    if (getInputIndex(inputs, "G_FORCE", Board::LVT_TAG) < 0) {
+      InputDefn defn;
+      defn.type = AIT_FLEX;
+      defn.tag = "G_FORCE";
+      defn.name = "Accl";
+      defn.shortName = "Accl";
+      defn.flexType = FLEX_NONE;
       defn.inverted = false;
       defn.cfgYaml = Board::LVT_TAG;
       defn.refYaml = Board::LVT_TAG;  //  non-default
@@ -205,8 +223,29 @@ const int BoardJson::getCapability(const Board::Capability capability) const
     case Board::Gyros:
       return getCapability(Board::GyroAxes) / 2;
 
+    case Board::BluetoothAuxPort:
+      return m_hardware.bluetooth_aux_port;
+
+    case Board::BluetoothBuiltin:
+      return m_hardware.bluetooth_builtin;
+
+    case Board::BluetoothOptional:
+      return m_hardware.bluetooth_optional;
+
     case Board::HasAudioMuteGPIO:
       return m_hardware.has_audio_mute;
+
+    case Board::HasAuxSerialMode:
+      return m_hardware.has_aux_serial;
+
+    case Board::HasAuxSerialPower:
+      return m_hardware.has_aux_serial_pwr;
+
+    case Board::HasAux2SerialMode:
+      return m_hardware.has_aux2_serial;
+
+    case Board::HasAux2SerialPower:
+      return m_hardware.has_aux2_serial_pwr;
 
     case Board::HasBacklightColor:
       return m_display.backlight_color;
@@ -217,11 +256,17 @@ const int BoardJson::getCapability(const Board::Capability capability) const
     case Board::StatusLedColors:
       return m_hardware.status_led_colors;
 
+    case Board::HasTrainerJackCrossover:
+      return m_hardware.trainer_jack_crossover;
+
     case Board::HasStatusLedPwm:
       return m_hardware.status_led_pwm;
 
     case Board::HasColorLcd:
       return m_display.color;
+
+    case Board::HasInternalGPS:
+      return m_hardware.has_internal_gps;
 
     case Board::HasExternalModuleSupport:
       return m_hardware.has_ext_module_support;
@@ -817,7 +862,8 @@ const bool BoardJson::isInputAvailable(int index) const
 bool BoardJson::isInputAvailable(const InputDefn & defn)
 {
   return (defn.type == Board::AIT_STICK ||
-          (defn.type == Board::AIT_FLEX && defn.flexType != Board::FLEX_NONE && !isInputFlexJoystickAxis(defn)));
+          (defn.type == Board::AIT_FLEX && (defn.flexType != Board::FLEX_NONE || isInputFlexGyroAxis(defn)) &&
+           !isInputFlexJoystickAxis(defn)));
 }
 
 const bool BoardJson::isInputCalibrated(int index) const
@@ -870,7 +916,8 @@ bool BoardJson::isInputFlexGyroAxis(const InputDefn & defn)
   const char* val = defn.tag.data();
 
   return (defn.type == Board::AIT_FLEX && defn.tag.size() > 5 &&
-          val[0] == 'T' && val[1] == 'I'  && val[2] == 'L' && val[3] == 'T' && val[4] == '_' && (val[5] == 'X' || val[5] == 'Y'));
+          ((val[0] == 'T' && val[1] == 'I'  && val[2] == 'L' && val[3] == 'T' && val[4] == '_' && (val[5] == 'X' || val[5] == 'Y')) ||
+           defn.tag == "G_FORCE"));
 }
 
 const bool BoardJson::isInputFlexJoystickAxis(int index) const
@@ -1119,8 +1166,10 @@ bool BoardJson::loadFile(Board::Type board, QString hwdefn, InputsTable * inputs
               defn.refYaml = LVT_NAME;
           }
 
-          if (!o.value("inverted").isUndefined())
-            defn.inverted = o.value("inverted").toBool();
+          if (!o.value("inverted").isUndefined()) {
+            const QJsonValue inv = o.value("inverted");
+            defn.inverted = inv.isString() ? !inv.toString().isEmpty() : inv.toBool();
+          }
 
           if (!o.value("label").isUndefined())
             defn.name = o.value("label").toString().toStdString();
@@ -1302,12 +1351,26 @@ bool BoardJson::loadFile(Board::Type board, QString hwdefn, InputsTable * inputs
     const QJsonObject &o = obj.value("hardware").toObject();
 
     hardware.has_audio_mute = o.value("has_audio_mute").toBool();
+    hardware.has_aux_serial = o.value("has_aux_serial").toBool();
+    hardware.has_aux_serial_pwr = o.value("has_aux_serial_pwr").toBool();
+    hardware.has_aux2_serial = o.value("has_aux2_serial").toBool();
+    hardware.has_aux2_serial_pwr = o.value("has_aux2_serial_pwr").toBool();
+    hardware.has_internal_gps = o.value("has_internal_gps").toBool();
+    hardware.bluetooth_builtin = o.value("bluetooth").toString() == "builtin";
+    hardware.bluetooth_optional = o.value("bluetooth").toString() == "optional";
+    hardware.bluetooth_aux_port = o.value("bluetooth_aux_port").toInt();
     hardware.has_ext_module_support = o.value("has_ext_module_support").toBool();
     hardware.has_int_module_support = o.value("has_int_module_support").toBool();
     hardware.sport_max_baudrate = o.value("sport_max_baudrate").toInt();
     hardware.surface = o.value("surface").toBool();
     hardware.cpu = o.value("cpu").toString().toStdString();
     hardware.cpu_type = o.value("cpu_type").toString().toStdString();
+  }
+
+  if (obj.value("trainer").isObject()) {
+    const QJsonObject &o = obj.value("trainer").toObject();
+
+    hardware.trainer_jack_crossover = o.value("trainer_jack_crossover").toBool();
   }
 
   if (obj.value("identity").isObject()) {

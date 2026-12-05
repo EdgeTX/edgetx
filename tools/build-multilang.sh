@@ -142,7 +142,7 @@ get_radio_languages() {
         return 1
     fi
     
-    # Extract languages from: set(RADIO_LANGUAGES CN CZ DA DE EN ES FI FR HE HU IT JP KO NL PL PT RU SE SK TW UA)
+    # Extract languages from: set(RADIO_LANGUAGES CN CZ DA DE EN ES FI FR HE IT JP KO NL PL PT RU SE SK TW UA)
     # Strip carriage returns to handle Windows line endings
     grep "^set(RADIO_LANGUAGES" "$cmake_file" | sed 's/set(RADIO_LANGUAGES \(.*\))/\1/' | tr -d '\r'
 }
@@ -160,7 +160,7 @@ get_logographic_languages() {
     
     # Auto-detect logographic languages based on known character sets
     # These are languages that typically use complex character sets that may not display well on B&W screens
-    local known_logographic="CN JP KO TW"
+    local known_logographic="AR CN JP KO TW"
     
     # Could be enhanced to check translation files for unicode/multibyte characters
     # For now, use the known list as fallback

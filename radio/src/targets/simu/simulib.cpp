@@ -49,6 +49,9 @@
 #include <clocale>
 #include <deque>
 #include <stdint.h>
+#if defined(__wasm__)
+#include <thread>
+#endif
 
 // Dummy CPU ID
 static const uint32_t cpu_uid_data[3] = {0x12345678, 0x55AA55AA, 0x87654321};
@@ -179,7 +182,7 @@ time_t simuLocalTimeToEpoch(struct tm* tm)
 #endif
 }
 
-void simuStart(bool tests, int32_t utcOffset)
+static void simuStartImpl(bool tests, int32_t utcOffset, bool bootOnThread)
 {
   if (simu_running)
     return;
@@ -239,8 +242,18 @@ void simuStart(bool tests, int32_t utcOffset)
   lcdInit();
 
 #if !defined(SIMU_BOOTLOADER)
-  simuMain();
+#if defined(__wasm__)
+  if (bootOnThread) {
+    std::thread(simuMain).detach();
+  } else {
+    simuMain();
+  }
 #else
+  (void)bootOnThread;
+  simuMain();
+#endif
+#else
+  (void)bootOnThread;
   pthread_attr_t attr;
   pthread_attr_init(&attr);
   struct sched_param sp;
@@ -253,6 +266,18 @@ void simuStart(bool tests, int32_t utcOffset)
 
   simu_running = true;
 }
+
+void simuStart(bool tests, int32_t utcOffset)
+{
+  simuStartImpl(tests, utcOffset, false);
+}
+
+#if defined(__wasm__)
+void simuStartAsync(bool tests, int32_t utcOffset)
+{
+  simuStartImpl(tests, utcOffset, true);
+}
+#endif
 
 extern task_handle_t mixerTaskId;
 extern task_handle_t menusTaskId;
@@ -789,6 +814,12 @@ int32_t simuGetCapability(uint8_t cap)
       return (auxSerialGetPort(SP_AUX1) != nullptr) ? 1 : 0;
     case 5:  // CAP_SERIAL_AUX2
       return (auxSerialGetPort(SP_AUX2) != nullptr) ? 1 : 0;
+    case 6:  // CAP_TELEM_CROSSFIRE
+#if defined(CROSSFIRE)
+      return 1;
+#else
+      return 0;
+#endif
     default:
       return 0;
   }
@@ -811,9 +842,11 @@ void simuSendTelemetry(uint8_t module, uint8_t protocol,
     case 1:  // SIMU_TELEMETRY_PROTOCOL_FRSKY_HUB
       frskyDProcessPacket(module, data, len);
       break;
+#if defined(CROSSFIRE)
     case 2:  // SIMU_TELEMETRY_PROTOCOL_CROSSFIRE
       processCrossfireTelemetryFrame(module, (uint8_t*)data, len);
       break;
+#endif
     case 3:  // SIMU_TELEMETRY_PROTOCOL_FRSKY_HUB_OOB
       if (len >= 3) {
         uint8_t id = data[0];

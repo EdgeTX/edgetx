@@ -84,7 +84,6 @@
 #define TR_SBUS_PROTOCOLS               TR("No Telem", "No Telemetry"),"SPort"
 #define TR_MULTI_POWER                  "1.6mW","2.0mW","2.5mW","3.2mW","4.0mW","5.0mW","6.3mW","7.9mW","10mW","13mW","16mW","20mW","25mW","32mW","40mW","50mW"
 #define TR_MULTI_WBUS_MODE              "WBUS","PPM"
-#define TR_SPORT_MODES                  STR_SPORT,"F.PORT",STR_FBUS
 #define TR_AFHDS3_PROTOCOLS             "PWM/IBUS","PWM/SBUS","PPM/IBUS","PPM/SBUS"
 #define TR_AFHDS3_POWERS                "25mW","50mW","100mW","250mW","500mW","1W","2W"
 #define TR_FLYSKY_PULSE_PROTO           "PWM","PPM"
@@ -120,9 +119,10 @@
 #define SA16(s) s##_1, s##_2, s##_3, s##_4, s##_5, s##_6, s##_7, s##_8, s##_9, s##_10, s##_11, s##_12, s##_13, s##_14, s##_15, s##_16
 #define SA30(s) s##_1, s##_2, s##_3, s##_4, s##_5, s##_6, s##_7, s##_8, s##_9, s##_10, s##_11, s##_12, s##_13, s##_14, s##_15, s##_16, \
                 s##_17, s##_18, s##_19, s##_20, s##_21, s##_22, s##_23, s##_24, s##_25, s##_26, s##_27, s##_28, s##_29, s##_30
+#define SA38(s) SA30(s), s##_31, s##_32, s##_33, s##_34, s##_35, s##_36, s##_37, s##_38
 
 
-#define TR_VTELEMUNIT               SA30(TR_VTELEMUNIT)
+#define TR_VTELEMUNIT               SA38(TR_VTELEMUNIT)
 
 #define TR_FUNCSOUNDS               SA16(TR_FUNCSOUNDS)
 
@@ -136,6 +136,7 @@
 #define TR_FS_COLOR_LIST            SA9(TR_FS_COLOR_LIST)
 
 #define TR_STATUS_LED_COLORS        SA3(TR_STATUS_LED_COLORS)
+#define TR_TRAINER_JACK_MODES       SA2(TR_TRAINER_JACK_MODES)
 #define TR_VUSBJOYSTICK_CH_AXIS     SA9(TR_VUSBJOYSTICK_CH_AXIS)
 
 #define TR_POTTYPES                 SA8(TR_POTTYPES)
@@ -147,6 +148,9 @@
 #define TR_VBEEPCOUNTDOWN           SA6(TR_VBEEPCOUNTDOWN)
 #define TR_VTMRMODES                SA6(TR_VTMRMODES)
 #define TR_VFSWRESET                SA6(TR_VFSWRESET)
+// App names left untranslated, except Apple's own localised one
+#define TR_GPS_URI_TYPES            TR_GPS_URI_STANDARD, "Android", "Google Maps", \
+                                    TR_GPS_URI_APPLE_MAPS, "CoMaps", "Guru Maps"
 
 #define TR_VBLMODE                  SA5(TR_VBLMODE)
 #if defined(FUNCTION_SWITCHES)
@@ -168,6 +172,7 @@
 #define TR_VBEEPMODE                SA4(TR_VBEEPMODE)
 #define TR_TRNCHN                   SA4(TR_TRNCHN)
 #define TR_USBMODES                 SA4(TR_USBMODES)
+#define TR_MODEL_USBMODES           SA5(TR_MODEL_USBMODES)
 #define TR_COUNTDOWNVALUES          SA4(TR_COUNTDOWNVALUES)
 #define TR_VCURVETYPE               SA4(TR_VCURVETYPE)
 #define TR_VTELEMSCREENTYPE         SA4(TR_VTELEMSCREENTYPE)
@@ -185,7 +190,7 @@
 #define TR_TRNMODE                  SA3(TR_TRNMODE)
 #define TR_VPERSISTENT              SA3(TR_VPERSISTENT)
 #define TR_COUNTRY_CODES            SA3(TR_COUNTRY_CODES)
-#define TR_JACK_MODES               SA3(TR_COUNTRY_CODES)
+#define TR_JACK_MODES               SA3(TR_JACK_MODES)
 #define TR_VDISPLAYTRIMS            SA3(TR_VDISPLAYTRIMS)
 #define TR_ADCFILTERVALUES          SA3(TR_ADCFILTERVALUES)
 #define TR_VMLTPX                   SA3(TR_VMLTPX)
@@ -222,7 +227,7 @@
 #define TR_SPORT_UPDATE_POWER_MODES SA2(TR_SPORT_UPDATE_POWER_MODES)
 #define TR_VUSBJOYSTICK_EXTMODE     SA2(TR_VUSBJOYSTICK_EXTMODE)
 #define TR_SUBTRIMMODES             SA2(TR_SUBTRIMMODES)
-#define TR_IMU_VSRCRAW              SA2(TR_IMU_VSRCRAW)
+#define TR_IMU_VSRCRAW              SA3(TR_IMU_VSRCRAW)
 
 #define TR_EXIT_BTN     BUTTON(TR_EXIT)
 #define TR_MAIN_VIEW_1  TR_MAIN_VIEW_X "1"

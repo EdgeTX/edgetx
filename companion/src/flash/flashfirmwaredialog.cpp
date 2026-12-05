@@ -31,6 +31,7 @@
 #include "storage.h"
 #include "autocollapsiblesection.h"
 
+#include <QApplication>
 #include <QTimer>
 
 FlashFirmwareDialog::FlashFirmwareDialog(QWidget * parent) :
@@ -289,7 +290,11 @@ void FlashFirmwareDialog::writeButtonClicked()
   g.currentProfile().fwName(fwName);
   g.backupOnFlash(ui->checkBackup->isChecked());
 
-  if (imageSource != FIRMWARE) {
+  FirmwareInterface firmware(fwName);
+
+  // splash customisation only applies to binary firmware that embeds a splash
+  // image; UF2 files are always written unmodified
+  if (imageSource != FIRMWARE && !firmware.isUF2() && firmware.hasSplash()) {
     // load the splash image
     const QPixmap pixmap = ui->splash->pixmap(Qt::ReturnByValue);
     QImage image;
@@ -304,7 +309,6 @@ void FlashFirmwareDialog::writeButtonClicked()
     QString tempFile;
     tempFile = generateProcessUniqueTempFileName("flash.bin");
     qDebug() << "patching" << fwName << "with custom splash screen and saving to" << tempFile;
-    FirmwareInterface firmware(fwName);
     firmware.setSplash(image);
 
     if (firmware.save(tempFile) <= 0) {
@@ -320,18 +324,150 @@ void FlashFirmwareDialog::writeButtonClicked()
 
 void FlashFirmwareDialog::startWrite(const QString &filename)
 {
+  bool checkHw = chkHWComp->isChecked();
+  bool checkProfile = chkProfComp->isChecked();
+  bool backup = g.backupOnFlash();
+  FirmwareInterface newfw(filename);
+
+  // UF2 radios keep their firmware in external flash, which the STM32 ROM DFU
+  // does not expose, so the current firmware cannot be read before flashing.
+  // Instead:
+  //  - the hardware and profile checks use the board identification in the
+  //    EdgeTX bootloader, which the ROM DFU can read from internal flash;
+  //  - the firmware is read by the writer once the radio has restarted into
+  //    the new bootloader's DFU (which exposes the firmware flash), before the
+  //    new firmware is written. The backup also holds the old bootloader read
+  //    here, so it has the same layout as CURRENT.UF2 and release files.
+  const bool canReadCurrentFw = !newfw.isUF2() || isUf2DeviceFound();
+
+  Uf2DfuLayout uf2Layout;
+  QByteArray oldBootloader;
+  QString blFlavour;
+  QString blVersion;
+  QString blError;
+  bool haveBlInfo = false;
+
+  if (!canReadCurrentFw) {
+    uf2Layout = getUf2DfuLayout(newfw.getRawData());
+
+    if (!uf2Layout.hasReboot) {
+      blError = tr("the firmware file has no bootloader stage");
+    } else if (checkHw || checkProfile || backup) {
+      QApplication::setOverrideCursor(Qt::WaitCursor);
+      if (readDfuMemory(uf2Layout.bootloaderAddress, uf2Layout.bootloaderSize,
+                        oldBootloader, blError)) {
+        haveBlInfo = FirmwareInterface::parseBootloaderInfo(oldBootloader, blFlavour,
+                                                            blVersion);
+        if (!haveBlInfo)
+          blError = tr("no EdgeTX bootloader identification found");
+      }
+      QApplication::restoreOverrideCursor();
+    }
+  }
+
+  if (!canReadCurrentFw && checkHw && !haveBlInfo) {
+    const auto answer = QMessageBox::warning(
+        this, CPN_STR_TTL_WARNING,
+        tr("The radio could not be identified in DFU mode (%1), so the "
+           "hardware compatibility check cannot be performed.\n\n"
+           "Make sure the selected firmware is for this radio before "
+           "continuing.\n\n"
+           "Continue flashing?").arg(blError),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+
+    if (answer != QMessageBox::Yes) {
+      if (isTempFileName(filename)) {
+        qunlink(filename);
+      }
+      return;
+    }
+  }
+
   close();
 
   ProgressDialog progressDialog(this, tr("Flash Firmware to Radio"),
                                 CompanionIcon("write_flash.png"));
 
   auto progress = progressDialog.progress();
-  bool checkHw = chkHWComp->isChecked();
-  bool checkProfile = chkProfComp->isChecked();
-  bool backup = g.backupOnFlash();
-  FirmwareInterface newfw(filename);
+  bool abort = false;
+  bool backupAfterReboot = false;
 
-  if (checkHw || checkProfile || backup) {
+  if (!canReadCurrentFw) {
+    if (haveBlInfo) {
+      progress->addMessage(tr("Bootloader on radio: %1 %2")
+                           .arg(blFlavour).arg(blVersion));
+    }
+
+    if (checkHw) {
+      if (haveBlInfo) {
+        progress->addMessage(tr("Performing hardware compatibility check (radio: %1, new firmware: %2)")
+                             .arg(blFlavour).arg(newfw.getFlavour()));
+        if (!newfw.getFlavour().isEmpty() && newfw.getFlavour() != blFlavour) {
+          QString errMsg(tr("New firmware is not compatible with the radio"));
+          progress->updateInfoAndMessages(errMsg, QtFatalMsg);
+          abort = true;
+        }
+      } else {
+        progress->addMessage(tr("Hardware compatibility check skipped: %1").arg(blError),
+                             QtWarningMsg);
+      }
+      checkHw = false;
+    }
+
+    if (checkProfile && !abort) {
+      const QString profileFlavour = getCurrentFirmware()->getFlavour();
+      if (haveBlInfo) {
+        progress->addMessage(tr("Performing profile compatibility check (profile: %1, radio: %2, new firmware: %3)")
+                             .arg(profileFlavour).arg(blFlavour).arg(newfw.getFlavour()));
+      } else {
+        progress->addMessage(tr("Performing profile compatibility check (profile: %1, new firmware: %2)")
+                             .arg(profileFlavour).arg(newfw.getFlavour()));
+      }
+      if (haveBlInfo && blFlavour != profileFlavour) {
+        QString errMsg(tr("Radio is not compatible with profile"));
+        progress->updateInfoAndMessages(errMsg, QtFatalMsg);
+        abort = true;
+      } else if (newfw.getFlavour() != profileFlavour) {
+        QString errMsg(tr("New firmware is not compatible with profile"));
+        progress->updateInfoAndMessages(errMsg, QtFatalMsg);
+        abort = true;
+      }
+      checkProfile = false;
+    }
+
+    if (backup && !abort) {
+      if (!oldBootloader.isEmpty()) {
+        // the backup is saved after the new bootloader has been written, so
+        // check the backup directory now rather than fail half way through
+        // (writeFirmwareToFile() makes the final choice of directory)
+        QString backupDir = g.currentProfile().pBackupDir();
+        if (backupDir.isEmpty())
+          backupDir = g.backupDir();
+
+        if (backupDir.isEmpty()) {
+          progress->updateInfoAndMessages(
+              tr("Backup directory not configured for profile or application"),
+              QtFatalMsg);
+          abort = true;
+        } else if (!QFileInfo::exists(backupDir)) {
+          progress->updateInfoAndMessages(
+              tr("Configured backup directory does not exist: %1")
+              .arg(QDir::toNativeSeparators(backupDir)), QtFatalMsg);
+          abort = true;
+        } else {
+          backupAfterReboot = true;
+        }
+      } else {
+        progress->addMessage(tr("Backup of current firmware skipped: %1").arg(blError),
+                             QtWarningMsg);
+      }
+      backup = false;
+    }
+  }
+
+  if (abort) {
+    // nothing to do, the error has been reported
+  } else if (checkHw || checkProfile || backup) {
     progress->updateInfoAndMessages(tr("Reading old firmware..."));
     readFirmware(
         [this, &newfw, progress, checkHw, checkProfile, backup](const QByteArray &_data) {
@@ -349,7 +485,8 @@ void FlashFirmwareDialog::startWrite(const QString &filename)
               return;
             }
 
-            progress->addMessage(tr("Performing hardware compatibity check"));
+            progress->addMessage(tr("Performing hardware compatibility check (radio: %1, new firmware: %2)")
+                                 .arg(currfw.getFlavour()).arg(newfw.getFlavour()));
             if (!newfw.isHardwareCompatible(currfw)) {
               QString errMsg(tr("New firmware is not compatible with current firmware"));
               progress->updateInfoAndMessages(errMsg, QtFatalMsg);
@@ -358,7 +495,9 @@ void FlashFirmwareDialog::startWrite(const QString &filename)
           }
 
           if (checkProfile) {
-            progress->addMessage(tr("Performing profile compatibity check"));
+            progress->addMessage(tr("Performing profile compatibility check (profile: %1, radio: %2, new firmware: %3)")
+                                 .arg(getCurrentFirmware()->getFlavour())
+                                 .arg(currfw.getFlavour()).arg(newfw.getFlavour()));
             if (currfw.getFlavour() != getCurrentFirmware()->getFlavour()) {
               QString errMsg(tr("Current firmware is not compatible with profile"));
               progress->updateInfoAndMessages(errMsg, QtFatalMsg);
@@ -378,15 +517,24 @@ void FlashFirmwareDialog::startWrite(const QString &filename)
           }
 
           progress->addMessage(tr("Flashing new firmware"));
-          writeFirmware(newfw.getFlash(), progress);
+          writeFirmware(newfw.getRawData(), progress);
         },
         [progress](const QString &err) {
           progress->addMessage(tr("Could not read current firmware: %1").arg(err));
         },
         progress);
+  } else if (backupAfterReboot) {
+    progress->setInfo(tr("Flashing new firmware..."));
+    progress->addMessage(tr("The current firmware will be backed up once the "
+                            "new bootloader has been written"));
+    writeFirmware(newfw.getRawData(), progress, uf2Layout, oldBootloader,
+                  [this, progress](const QByteArray &data) {
+                    progress->addMessage(tr("Backing up current firmware"));
+                    return writeFirmwareToFile(this, data, progress);
+                  });
   } else {
     progress->setInfo(tr("Flashing new firmware..."));
-    writeFirmware(newfw.getFlash(), progress);
+    writeFirmware(newfw.getRawData(), progress);
   }
 
   progressDialog.exec();

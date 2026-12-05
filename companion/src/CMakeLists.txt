@@ -96,7 +96,7 @@ configure_file(${COMPANION_SRC_DIRECTORY}/version.h.in ${CMAKE_BINARY_DIR}/versi
 ### Generate .qm files and assemble resource (qrc) file.
 
 # available Companion translations (src/translations/*.ts)
-set(LANGUAGES cs da de en es fi fr he it ja ko nl pl pt ru sv zh_CN zh_TW)
+set(LANGUAGES ar cs da de en es fi fr he it ja ko nl pl pt ru sv zh_CN zh_TW)
 foreach(language ${LANGUAGES})
   list(APPEND companion_TS translations/companion_${language}.ts)
 endforeach(language)
@@ -136,10 +136,19 @@ endif()
 ############# Import radio hardware definitions ###############
 
 set(HWDEFS_DIR "${CMAKE_SOURCE_DIR}/radio/src/boards/hw_defs")
-set(HWDEFS_TMPL "${COMPANION_SRC_DIRECTORY}/hwdefs.qrc.in")
-set(HWDEFS_PHDR "HWDEF_JSON_LIST")
 set(HWDEFS_QRC "${CMAKE_CURRENT_BINARY_DIR}/hwdefs.qrc")
-set(HWDEFS_CMD "${COMPANION_SRC_DIRECTORY}/../util/generate_hwdefs_qrc.py")
+
+# CONFIGURE_DEPENDS re-runs the glob on each build, so adding or removing
+# a definition regenerates the qrc in an existing build folder
+file(GLOB HWDEF_JSON_FILES CONFIGURE_DEPENDS "${HWDEFS_DIR}/*.json")
+list(SORT HWDEF_JSON_FILES)
+set(HWDEF_JSON_ENTRIES "")
+foreach(json_file ${HWDEF_JSON_FILES})
+  get_filename_component(json_file_name ${json_file} NAME)
+  list(APPEND HWDEF_JSON_ENTRIES "    <file alias=\"${json_file_name}\">${json_file}</file>")
+endforeach()
+list(JOIN HWDEF_JSON_ENTRIES "\n" HWDEF_JSON_LIST)
+configure_file(${COMPANION_SRC_DIRECTORY}/hwdefs.qrc.in ${HWDEFS_QRC} @ONLY)
 
 ############# Common lib ###############
 
@@ -157,16 +166,6 @@ set(common_MOC_HDRS
   )
 
 qt_wrap_cpp(common_SRCS ${common_MOC_HDRS})
-
-# qrc used by Companion and Simulator
-add_custom_command(OUTPUT ${HWDEFS_QRC}
-  COMMAND ${PYTHON_EXECUTABLE} ${HWDEFS_CMD}
-      -d ${HWDEFS_DIR}
-      -t ${HWDEFS_TMPL}
-      -p ${HWDEFS_PHDR}
-      -o ${HWDEFS_QRC}
-  DEPENDS ${HWDEFS_TMPL}
-)
 
 set(common_RESOURCES
   companion.qrc
@@ -269,6 +268,11 @@ target_link_libraries(${COMPANION_NAME} PRIVATE
   prefsedit
 )
 
+# Companion can hand off to the standalone simulator (--simulator)
+target_compile_definitions(${COMPANION_NAME} PRIVATE
+  SIMULATOR_EXE_NAME="${SIMULATOR_NAME}"
+)
+
 PrintTargetReport("${COMPANION_NAME}")
 
 ############# Standalone simulator ###############
@@ -338,9 +342,6 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set(COMPANION_DESKTOP_FILE ${CMAKE_CURRENT_BINARY_DIR}/${COMPANION_NAME}.desktop)
   configure_file(${COMPANION_TARGETS_DIR}/companion.desktop.in ${COMPANION_DESKTOP_FILE} @ONLY)
 
-  set(SIMULATOR_DESKTOP_FILE ${CMAKE_CURRENT_BINARY_DIR}/${SIMULATOR_NAME}.desktop)
-  configure_file(${COMPANION_TARGETS_DIR}/simulator.desktop.in ${SIMULATOR_DESKTOP_FILE} @ONLY)
-
   # libsim*.so files
   install(DIRECTORY ${CMAKE_BINARY_DIR}/plugins/
           DESTINATION ${CMAKE_INSTALL_PREFIX}/lib/${COMPANION_NAME})
@@ -362,11 +363,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 
   if(OPENSSL_FOUND)
     get_filename_component(OPENSSL_SSL_LIBRARY_DIR ${OPENSSL_SSL_LIBRARY} DIRECTORY)
-    install(DIRECTORY ${OPENSSL_SSL_LIBRARY_DIR}/
-            DESTINATION ${CMAKE_INSTALL_PREFIX}/lib
-            FILES_MATCHING
-              PATTERN "libcrypto.so.*"
-              PATTERN "libssl.so.*")
+    # Not install(DIRECTORY): it would recreate every subdir as an empty dir
+    file(GLOB OPENSSL_RUNTIME_LIBS
+         "${OPENSSL_SSL_LIBRARY_DIR}/libcrypto.so.*"
+         "${OPENSSL_SSL_LIBRARY_DIR}/libssl.so.*")
+    install(FILES ${OPENSSL_RUNTIME_LIBS}
+            DESTINATION ${CMAKE_INSTALL_PREFIX}/lib)
   endif()
 
   set(OperatingSystem "Linux")
@@ -446,9 +448,18 @@ elseif(APPLE)
   set(companion_app_dir "${COMPANION_OSX_APP_BUNDLE_NAME}.app")
   set(companion_res_dir "${companion_app_dir}/Contents/Resources")
 
-  # Only Companion is distributed for macOS
   install(TARGETS ${COMPANION_NAME}
           BUNDLE DESTINATION . COMPONENT Runtime)
+
+  # The standalone simulator ships inside the Companion bundle as a plain executable,
+  # sharing its Qt frameworks, SDL and WASM modules
+  set_target_properties(${SIMULATOR_NAME} PROPERTIES
+      MACOSX_BUNDLE FALSE
+      INSTALL_RPATH "@executable_path/../Frameworks"
+      BUILD_WITH_INSTALL_RPATH TRUE
+  )
+  install(TARGETS ${SIMULATOR_NAME}
+          RUNTIME DESTINATION "${companion_app_dir}/Contents/MacOS" COMPONENT Runtime)
 
   # libsims
   install(DIRECTORY ${CMAKE_BINARY_DIR}/plugins/
@@ -559,6 +570,7 @@ elseif(APPLE)
     CONTENT "
       qt_deploy_runtime_dependencies(
         EXECUTABLE \"${companion_app_dir}\"
+        ADDITIONAL_EXECUTABLES \"${companion_app_dir}/Contents/MacOS/${SIMULATOR_NAME}\"
         NO_TRANSLATIONS
         NO_COMPILER_RUNTIME
         GENERATE_QT_CONF

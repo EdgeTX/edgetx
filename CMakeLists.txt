@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.21)
 project(EdgeTX)
 
 set(VERSION_MAJOR "3")
-set(VERSION_MINOR "0")
+set(VERSION_MINOR "1")
 set(VERSION_REVISION "0")
 set(CODENAME "dev")
 string(TIMESTAMP BUILD_YEAR "%Y")
@@ -32,6 +32,9 @@ endif()
 set(VERSION_FAMILY ${VERSION_MAJOR}.${VERSION_MINOR})
 set(VERSION ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_REVISION})
 
+# rs-dfu release for Companion and the flash targets (also read by CI)
+set(RS_DFU_VERSION "v0.7.3")
+
 option(EdgeTX_SUPERBUILD "Cross-compile EdgeTX for each toolchain" ON)
 include(ExternalProject)
 
@@ -51,6 +54,8 @@ endif()
 if(EdgeTX_SUPERBUILD)
   include(Macros)
   CollectCommandLineArgs(CMAKE_ARGS)
+  # SDL2 is only used by the native build (simulator audio and joystick)
+  CollectCommandLineArgs(ARM_CMAKE_ARGS EXCLUDE "^SDL2_DIR$")
   message("-- CMAKE_ARGS: ${CMAKE_ARGS}")
   message("-- CMAKE_BUILD_TYPE: ${CMAKE_BUILD_TYPE}")
 
@@ -62,7 +67,7 @@ if(EdgeTX_SUPERBUILD)
     SOURCE_DIR ${CMAKE_SOURCE_DIR}
     BINARY_DIR ${CMAKE_BINARY_DIR}/native
     LIST_SEPARATOR |
-    CMAKE_ARGS ${CMAKE_ARGS} -Wno-dev -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
+    CMAKE_ARGS ${CMAKE_ARGS} ${NO_AUTHOR_WARNINGS_FLAG} -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
     CMAKE_CACHE_ARGS
       -DCMAKE_TOOLCHAIN_FILE:FILEPATH=${CMAKE_SOURCE_DIR}/cmake/toolchain/native.cmake
       -DEdgeTX_SUPERBUILD:BOOL=0
@@ -77,7 +82,7 @@ if(EdgeTX_SUPERBUILD)
     SOURCE_DIR ${CMAKE_SOURCE_DIR}
     BINARY_DIR ${CMAKE_BINARY_DIR}/arm-none-eabi
     LIST_SEPARATOR |
-    CMAKE_ARGS ${CMAKE_ARGS} -Wno-dev -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
+    CMAKE_ARGS ${ARM_CMAKE_ARGS} ${NO_AUTHOR_WARNINGS_FLAG} -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
     CMAKE_CACHE_ARGS
       -DCMAKE_TOOLCHAIN_FILE:FILEPATH=${CMAKE_SOURCE_DIR}/cmake/toolchain/arm-none-eabi.cmake
       -DEdgeTX_SUPERBUILD:BOOL=0
@@ -105,6 +110,7 @@ if(EdgeTX_SUPERBUILD)
 
   add_custom_target(wasi-module
     COMMAND ${CMAKE_COMMAND}
+      -G ${CMAKE_GENERATOR}
       -S ${CMAKE_SOURCE_DIR}/cmake/wasm
       -B ${CMAKE_BINARY_DIR}/wasm
       -DEDGETX_SOURCE_DIR=${CMAKE_SOURCE_DIR}

@@ -27,7 +27,6 @@
 #include "etx_lv_theme.h"
 #include "fm_matrix.h"
 #include "getset_helpers.h"
-#include "gvar_numberedit.h"
 #include "input_source.h"
 #include "source_numberedit.h"
 #include "switchchoice.h"
@@ -42,7 +41,6 @@ static const lv_coord_t col_dsc[] = {LV_GRID_FR(3), LV_GRID_FR(8),
 static const lv_coord_t col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(2),
                                      LV_GRID_TEMPLATE_LAST};
 #endif
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
 
 class InputEditAdvanced : public Page
 {
@@ -53,7 +51,7 @@ class InputEditAdvanced : public Page
     header->setTitle(STR_MENUINPUTS);
     header->setTitle2(title2);
 
-    FlexGridLayout grid(col_dsc, row_dsc, PAD_TINY);
+    FlexGridLayout grid(col_dsc, PAD_TINY);
     body->setFlexLayout();
 
     ExpoData* input = expoAddress(index);
@@ -150,7 +148,7 @@ void InputEditWindow::setTitle()
 
 void InputEditWindow::buildBody(Window* form)
 {
-  FlexGridLayout grid(col_dsc, row_dsc, PAD_TINY);
+  FlexGridLayout grid(col_dsc, PAD_TINY);
   form->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
 
   ExpoData* input = expoAddress(index);

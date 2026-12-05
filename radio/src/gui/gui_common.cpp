@@ -124,7 +124,7 @@ bool isTelemetryFieldAvailable(int index)
 uint8_t getTelemetrySensorsCount()
 {
   uint8_t count = 0;
-  for (auto telemetrySensor : g_model.telemetrySensors) {
+  for (const auto& telemetrySensor : g_model.telemetrySensors) {
     if (telemetrySensor.isAvailable()) {
       ++count;
     }
@@ -236,6 +236,12 @@ static bool isSourceFuncSwitchAvailable(int source) {
 }
 #endif
 
+#if defined(IMU)
+static bool isSourceGForceAvailable(int) {
+  return imuHasGForce();
+}
+#endif
+
 static bool isSourceLSAvailable(int source) {
   LogicalSwitchData * cs = lswAddress(source);
   return (cs->func != LS_FUNC_NONE);
@@ -282,6 +288,7 @@ static struct sourceAvailableCheck sourceChecks[] = {
   { MIXSRC_FIRST_POT, MIXSRC_LAST_POT, SRC_POT, isSourcePotAvailable },
 #if defined(IMU)
   { MIXSRC_TILT_X, MIXSRC_TILT_Y, SRC_TILT, sourceIsAvailable },
+  { MIXSRC_G_FORCE, MIXSRC_G_FORCE, SRC_TILT, isSourceGForceAvailable },
 #endif
 #if defined(LUMINOSITY_SENSOR)
   { MIXSRC_LIGHT, MIXSRC_LIGHT, SRC_LIGHT, sourceIsAvailable },
@@ -847,7 +854,7 @@ void checkExternalAntenna()
 #if defined(INTMODULE_ANTSEL_GPIO) && !defined(SIMU)
     INTMODULE_ANTSEL_EXT();
     LED_ERROR_BEGIN();
-    RAISE_ALERT(STR_ANTENNACONFIRM1, STR_ANTENNACONFIRM2, STR_PRESS_ANY_KEY_TO_SKIP, AU_WARNING1);
+    RAISE_ALERT(STR_ANTENNACONFIRM1, STR_ANTENNACONFIRM2, STR_OK, AU_WARNING1);
 #endif
   } else if (g_eeGeneral.antennaMode == ANTENNA_MODE_PER_MODEL &&
              modelAntennaMode == ANTENNA_MODE_EXTERNAL) {
@@ -1480,25 +1487,25 @@ void setPotType(int index, int value)
 
 uint8_t MODULE_BIND_ROWS(int moduleIdx)
 {
-  if (isModuleELRS(moduleIdx) && CRSF_ELRS_MIN_VER(moduleIdx, 3, 4)) 
-    return 1;
+  if (isModuleELRS(moduleIdx) && CRSF_ELRS_MIN_VER(moduleIdx, 3, 4)) return 1;
 
-  if (isModuleCrossfire(moduleIdx))
-    return 0;
+  if (isModuleCrossfire(moduleIdx)) return 0;
 
   if (isModuleMultimodule(moduleIdx)) {
     if (IS_RX_MULTI(moduleIdx))
       return 1;
     else
       return 2;
-  }
-  else if (isModuleXJTD8(moduleIdx) || isModuleSBUS(moduleIdx) || isModuleAFHDS3(moduleIdx) || isModuleDSMP(moduleIdx)) {
+  } else if (isModuleAFHDS3(moduleIdx)) {
+    // Bind only: no receiver number, no range check
+    return 0;
+  } else if (isModuleXJTD8(moduleIdx) || isModuleSBUS(moduleIdx)) {
     return 1;
-  }
-  else if (isModulePPM(moduleIdx) || isModulePXX1(moduleIdx) || isModulePXX2(moduleIdx) || isModuleDSM2(moduleIdx)) {
+  } else if (isModulePPM(moduleIdx) || isModulePXX1(moduleIdx) ||
+             isModulePXX2(moduleIdx) || isModuleDSM2(moduleIdx) ||
+             isModuleDSMP(moduleIdx)) {
     return 2;
-  }
-  else {
+  } else {
     return HIDDEN_ROW;
   }
 }
@@ -1512,15 +1519,15 @@ uint8_t MODULE_CHANNELS_ROWS(int moduleIdx)
   else if (isModuleMultimodule(moduleIdx)) {
     if (IS_RX_MULTI(moduleIdx))
       return HIDDEN_ROW;
-    else if (g_model.moduleData[moduleIdx].multi.rfProtocol == MODULE_SUBTYPE_MULTI_DSM2)
+    else if (g_model.moduleData[moduleIdx].multi.rfProtocol ==
+             MODULE_SUBTYPE_MULTI_DSM2)
       return 1;
     else
       return 0;
   }
 #endif
   else if (isModuleDSM2(moduleIdx) || isModuleCrossfire(moduleIdx) ||
-             isModuleGhost(moduleIdx) || isModuleSBUS(moduleIdx) ||
-             isModuleDSMP(moduleIdx)) {
+           isModuleGhost(moduleIdx) || isModuleSBUS(moduleIdx)) {
     // fixed number of channels
     return 0;
   } else {

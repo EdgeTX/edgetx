@@ -145,11 +145,12 @@
 #define TR_AUX_SERIAL_MODES_10        "SpaceMouse"
 #define TR_AUX_SERIAL_MODES_11        "외부 모듈"
 #define TR_AUX_SERIAL_MODES_12        "XF Headtracker"
+#define TR_GLOBAL                     "전역"
 #define TR_SWTYPES_1                  "없음"
 #define TR_SWTYPES_2                  "토글"
 #define TR_SWTYPES_3                  "2단"
 #define TR_SWTYPES_4                  "3단"
-#define TR_SWTYPES_5                  "Global"
+#define TR_SWTYPES_5                  TR_GLOBAL
 #define TR_POTTYPES_1                 "없음"
 #define TR_POTTYPES_2                 "다이얼"
 #define TR_POTTYPES_3                 TR("클릭 다이얼", "중심 클릭 다이얼")
@@ -168,6 +169,11 @@
 #define TR_USBMODES_2                 TR("조이스틱", "조이스틱")
 #define TR_USBMODES_3                 TR("SD카드", "저장소")
 #define TR_USBMODES_4                 "시리얼"
+#define TR_MODEL_USBMODES_1           TR_GLOBAL
+#define TR_MODEL_USBMODES_2           TR_USBMODES_1
+#define TR_MODEL_USBMODES_3           TR_USBMODES_2
+#define TR_MODEL_USBMODES_4           TR_USBMODES_3
+#define TR_MODEL_USBMODES_5           TR_USBMODES_4
 #define TR_JACK_MODES_1               "선택 요청"
 #define TR_JACK_MODES_2               "오디오"
 #define TR_JACK_MODES_3               "트레이너"
@@ -198,7 +204,7 @@
 #define TR_CURVE_TYPES_1              "표준"
 #define TR_CURVE_TYPES_2              "사용자 정의"
 
-#define TR_ADCFILTERVALUES_1           "전역"
+#define TR_ADCFILTERVALUES_1           TR_GLOBAL
 #define TR_ADCFILTERVALUES_2           "끔"
 #define TR_ADCFILTERVALUES_3           "켬"
 
@@ -310,6 +316,14 @@
 #define TR_VTELEMUNIT_28               "us"
 #define TR_VTELEMUNIT_29               "km"
 #define TR_VTELEMUNIT_30               "dBm"
+#define TR_VTELEMUNIT_31               ""
+#define TR_VTELEMUNIT_32               ""
+#define TR_VTELEMUNIT_33               ""
+#define TR_VTELEMUNIT_34               ""
+#define TR_VTELEMUNIT_35               ""
+#define TR_VTELEMUNIT_36               "h"
+#define TR_VTELEMUNIT_37               "min"
+#define TR_VTELEMUNIT_38               "s"
 
 #define TR_VTELEMSCREENTYPE_1         "없음"
 #define TR_VTELEMSCREENTYPE_2         "숫자"
@@ -359,6 +373,7 @@
 
 #define TR_IMU_VSRCRAW_1            "기울기X"
 #define TR_IMU_VSRCRAW_2            "기울기Y"
+#define TR_IMU_VSRCRAW_3             "Accl"
 
 #define TR_CYC_VSRCRAW_1            "사이클릭1"
 #define TR_CYC_VSRCRAW_2            "사이클릭2"
@@ -547,6 +562,11 @@
 #define TR_BATTERY_RANGE                  TR("배터리 범위", "배터리 측정 범위")
 #define TR_BATTERYCHARGING                "충전 중..."
 #define TR_BATTERYFULL                    "배터리 충전 완료"
+#define TR_CHARGE_DETECTING               "감지 중..."
+#define TR_CHARGE_TOPPING_OFF             "보충 충전 중..."
+#define TR_CHARGE_NOT_CHARGING            "충전 안 됨"
+#define TR_PRESS_RTN_TO_CLOSE             "RTN을 눌러 닫기"
+#define TR_PRESS_RTN_TO_POWER_OFF         "RTN을 눌러 전원 끄기"
 #define TR_BATTERYNONE                    "배터리 없음!"
 #define TR_BATTERYWARNING                 "배터리 부족"
 #define TR_INACTIVITYALARM                "무작동 경고"
@@ -556,6 +576,9 @@
 #define TR_TRAINER_SHUTDOWN_ALARM         TR("트레이너 상태 확인", "종료 시 트레이너 확인")
 #define TR_MODEL_STILL_POWERED            "모델 전원이 켜져 있음"
 #define TR_TRAINER_STILL_CONNECTED        TR("트레이너 연결됨", "트레이너 아직 연결됨")
+#define TR_TRAINER_JACK_MODE           "Trainer lead"
+#define TR_TRAINER_JACK_MODES_1        "Crossover"
+#define TR_TRAINER_JACK_MODES_2        "Standard"
 #define TR_USB_STILL_CONNECTED            "USB 연결 중"
 
 #define TR_MODEL_SHUTDOWN                 "모델을 종료할까요?"
@@ -731,12 +754,10 @@
 #define TR_MULTI_SERVOFREQ              TR("서보 속도", "서보 업데이트 속도")
 #define TR_MULTI_MAX_THROW              TR("최대 스로우", "최대 이동량 허용")
 #define TR_MULTI_RFCHAN                 TR("RF 채널", "RF 채널 선택")
-#define TR_AFHDS3_RX_FREQ               TR("수신기 주파수", "수신기 RF 주파수")
 #define TR_AFHDS3_ONE_TO_ONE_TELEMETRY  TR("단일/텔레메트리", "Unicast/텔레메트리 모드")
 #define TR_AFHDS3_ONE_TO_MANY           "멀티캐스트"
 
 #define TR_AFHDS3_ACTUAL_POWER          TR("실제 출력", "실제 RF 출력")
-#define TR_AFHDS3_POWER_SOURCE          TR("전원 소스", "전원 공급 방식")
 #define TR_IBUS2_SENSORS_MODE_ONLY     "Only in the iBUS2 mode can the sensors be set."
 #define TR_GPS_COORDS_FORMAT            TR("GPS 좌표", "좌표 표시 형식")
 #define TR_VARIO                        TR("바리오", "수직 속도계")
@@ -745,6 +766,8 @@
 #define TR_REPEAT_AT_ZERO               "제로에서 반복"
 #define TR_BATT_CALIB                   TR("배터리 보정", "배터리 전압 보정")
 #define TR_VOLTAGE                      TR("전압", "전압 소스")
+#define TR_MODULE_SENSOR_VOLTAGE       "전압"
+#define TR_MODULE_SENSOR_CURRENT       "전류"
 #define TR_SELECT_MODEL                 "모델 선택"
 #define TR_SELECT_MODE                  "모드 선택"
 #define TR_CREATE_MODEL                 "모델 생성"
@@ -775,7 +798,6 @@
 #define TR_NO_FILES_ON_SD                 "SD 카드에 파일 없음!"
 #define TR_NO_SDCARD                      "SD 카드 없음"
 #define TR_WAITING_FOR_RX                 "수신기 대기 중..."
-#define TR_WAITING_FOR_TX                 "송신기 대기 중..."
 #define TR_WAITING_FOR_MODULE             TR("모듈 대기 중", "모듈 연결 대기 중...")
 #define TR_NO_TOOLS                       "사용 가능한 도구 없음"
 #define TR_NORMAL                         "정상"
@@ -787,11 +809,7 @@
 #define TR_FLEX_868                       "Flex 868MHz"
 #define TR_16CH_WITHOUT_TELEMETRY         TR("16채널(텔레메트리 없음)", "16채널(텔레메트리 비활성)")
 #define TR_16CH_WITH_TELEMETRY            TR("16채널(텔레메트리 포함)", "16채널(텔레메트리 사용)")
-#define TR_EXT_ANTENNA                    "외부 안테나"
-#define TR_PIN                            "핀"
 
-#define TR_UPDATE_RX_OPTIONS              "수신기 옵션을 업데이트할까요?"
-#define TR_UPDATE_TX_OPTIONS              "송신기 옵션을 업데이트할까요?"
 #define TR_MODULES_RX_VERSION             BUTTON("모듈 / 수신기 버전")
 #define TR_SHOW_MIXER_MONITORS            "믹서 모니터 표시"
 #define TR_MENU_MODULES_RX_VERSION        "모듈 / 수신기 버전"
@@ -800,15 +818,13 @@
 #define TR_STICKS_POTS_SLIDERS            "스틱 / 포트 / 슬라이더"
 #define TR_RF_PROTOCOL                    "RF 프로토콜"
 #define TR_MODULE_OPTIONS                 "모듈 옵션"
-#define TR_POWER                          "전원"
-#define TR_NO_TX_OPTIONS                  "송신기 옵션 없음"
 #define TR_RTC_BATT                       "RTC 배터리"
-#define TR_POWER_METER_EXT                "전력 측정기 (외부)"
-#define TR_POWER_METER_INT                "전력 측정기 (내부)"
 #define TR_SPECTRUM_ANALYSER_EXT          "스펙트럼 분석 (외부)"
 #define TR_SPECTRUM_ANALYSER_INT          "스펙트럼 분석 (내부)"
 #define TR_GHOST_MODULE_CONFIG         "Ghost module config"
 #define TR_GPS_MODEL_LOCATOR           "GPS model locator"
+#define TR_GPS_URI_STANDARD            "Standard"
+#define TR_GPS_URI_APPLE_MAPS          "Apple Maps"
 #define TR_REFRESH                     "Refresh"
 #define TR_SDCARD_FULL                    "SD 카드가 가득 찼습니다"
 
@@ -964,9 +980,6 @@
 #define TR_INTERNALRF                     "내장 RF"
 #define TR_INTERNAL_MODULE                TR("내장 모듈", "내부 RF 모듈")
 #define TR_EXTERNAL_MODULE                TR("외장 모듈", "외부 RF 모듈")
-#define TR_EDGETX_UPGRADE_REQUIRED        "EdgeTX 업그레이드 필요"
-#define TR_TELEMETRY_DISABLED             "텔레메트리 비활성화됨"
-#define TR_MORE_OPTIONS_AVAILABLE         "추가 옵션 사용 가능"
 #define TR_EXTERNALRF                     "외장 RF"
 #define TR_FAILSAFE                       TR("페일세이프", "페일세이프 모드")
 #define TR_FAILSAFESET                    "페일세이프 설정"
@@ -977,9 +990,6 @@
 #define TR_NONE                           "없음"
 #define TR_NONE_UPPERCASE                 "NONE"
 #define TR_MENUSENSOR                     "센서"
-#define TR_POWERMETER_PEAK                "최대값"
-#define TR_POWERMETER_POWER               "출력"
-#define TR_POWERMETER_ATTN                "감쇠"
 #define TR_POWERMETER_FREQ                "주파수"
 #define TR_MENUTOOLS                      "도구"
 #define TR_MIC_RECORDER                "마이크 녹음기"
@@ -999,7 +1009,6 @@
 #define TR_TURN_OFF_RECEIVER              "수신기 전원 끄기"
 #define TR_STOPPING                       "중지 중..."
 #define TR_MENU_SPECTRUM_ANALYSER         "스펙트럼 분석기"
-#define TR_MENU_POWER_METER               "전력 측정기"
 #define TR_SENSOR                         "센서"
 #define TR_COUNTRY_CODE                   "국가 코드"
 #define TR_USBMODE                        "USB 모드"
@@ -1041,7 +1050,6 @@
 #define TR_BYTES                          "바이트"
 #define TR_MODULE_BIND                    BUTTON(TR("바인드", "바인딩"))
 #define TR_MODULE_UNBIND                  BUTTON("바인딩 해제")
-#define TR_POWERMETER_ATTN_NEEDED         "감쇠기 필요"
 #define TR_PXX2_SELECT_RX                 "수신기 선택"
 #define TR_PXX2_DEFAULT                   "<기본값>"
 #define TR_BT_SELECT_DEVICE               "기기 선택"
@@ -1058,7 +1066,6 @@
 #define TR_REGISTER                       BUTTON(TR("등록", "등록"))
 #define TR_MODULE_RANGE                   BUTTON(TR("범위", "범위 테스트"))
 #define TR_RANGE_TEST                     "범위 테스트"
-#define TR_RECEIVER_OPTIONS               TR("수신기 옵션", "RECEIVER OPTIONS")
 #define TR_RESET_BTN                      BUTTON("초기화")
 #define TR_KEYS_BTN                       BUTTON("버튼")
 #define TR_ANALOGS_BTN                    BUTTON(TR("아날로그", "아날로그 입력"))
@@ -1209,7 +1216,6 @@
 #define TR_OTA_UPDATE                     "OTA 업데이트 중..."
 #define TR_MODULE_RESET                   "모듈 초기화 중..."
 #define TR_UNSUPPORTED_RX                 "지원되지 않는 수신기"
-#define TR_OTA_UPDATE_ERROR               "OTA 업데이트 오류"
 #define TR_DEVICE_RESET                   "장치 초기화 중..."
 #define TR_ALTITUDE                       "고도"
 #define TR_SCALE                          "스케일"
@@ -1325,6 +1331,7 @@
 #define TR_VOICE_SWEDISH                "스웨덴어"
 #define TR_VOICE_TAIWANESE              "대만어"
 #define TR_VOICE_JAPANESE               "일본어"
+#define TR_VOICE_ARABIC                 "아랍어"
 #define TR_VOICE_HEBREW                 "히브리어"
 #define TR_VOICE_UKRAINIAN              "우크라이나어"
 #define TR_VOICE_KOREAN                 "한국어"

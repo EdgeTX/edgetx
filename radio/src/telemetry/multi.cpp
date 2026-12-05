@@ -29,6 +29,7 @@
 #include "hitec.h"
 #include "hott.h"
 #include "mlink.h"
+#include "futaba.h"
 #include "trainer.h"
 
 constexpr int32_t MULTI_DESIRED_VERSION = (1 << 24) | (3 << 16) | (3 << 8)  | 0;
@@ -55,7 +56,8 @@ enum MultiPacketTypes : uint8_t
   MLinkTelemetry,
   ConfigTelemetry,
   MultiProtoDef,
-  RLinkTelemetry = 18,
+  LuaPipeTelemetry = 18,
+  FutabaTelemetry = 19,
 };
 
 enum MultiBufferState : uint8_t
@@ -310,12 +312,12 @@ static void processConfigPacket(const uint8_t * packet, uint8_t len)
   }
 }
 
-static void processRLinkPacket(const uint8_t * packet, uint8_t len)
+static void processLuaPipePacket(const uint8_t * packet, uint8_t len)
 {
-  // Multi_Buffer[0..3] == "RLnk" / Lua script is running
+  // Multi_Buffer[0..3] == "Pipe" (or "RLnk") / Lua script is running
   // Multi_Buffer[14]   == 0 RX buffer can be written / >0 Lua has not consumed it
-  // Multi_Buffer[15..] == payload from receiver
-  if (Multi_Buffer && memcmp(Multi_Buffer, "RLnk", 4) == 0 && Multi_Buffer[14] == 0 && len < 32) {
+  // Multi_Buffer[15..] == payload from the module
+  if (isMultiLuaPipe() && Multi_Buffer[14] == 0 && len < 32) {
     memcpy(&Multi_Buffer[15], packet, len);
     Multi_Buffer[14] = len;
   }
@@ -458,6 +460,13 @@ static void processMultiTelemetryPaket(const uint8_t * packet, uint8_t module)
         TRACE("[MP] Received M-Link telemetry len %d <= 6", len);
       break;
 
+    case FutabaTelemetry:
+      if (len >= 3)
+        processFutabaPacket(data, len);
+      else
+        TRACE("[MP] Received Futaba telemetry len %d < 3", len);
+      break;
+
 #if defined(LUA)
     case ConfigTelemetry:
       if (len >= 21)
@@ -466,8 +475,8 @@ static void processMultiTelemetryPaket(const uint8_t * packet, uint8_t module)
         TRACE("[MP] Received Config telemetry len %d < 20", len);
       break;
 
-    case RLinkTelemetry:
-      processRLinkPacket(data, len);
+    case LuaPipeTelemetry:
+      processLuaPipePacket(data, len);
       break;
 #endif
 

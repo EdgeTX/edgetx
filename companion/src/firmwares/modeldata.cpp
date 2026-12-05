@@ -67,6 +67,7 @@ void ModelData::copy(const ModelData & src)
   enableCustomThrottleWarning = src.enableCustomThrottleWarning;
   customThrottleWarningPosition = src.customThrottleWarningPosition;
   jitterFilter = src.jitterFilter;
+  usbMode = src.usbMode;
   beepANACenter = src.beepANACenter;
   extendedLimits = src.extendedLimits;
   extendedTrims = src.extendedTrims;
@@ -251,6 +252,7 @@ void ModelData::clear()
   enableCustomThrottleWarning = false;
   customThrottleWarningPosition = 0;
   jitterFilter = 0;
+  usbMode = 0;
   beepANACenter = 0;
   extendedLimits = false;
   extendedTrims = false;
@@ -856,9 +858,9 @@ int ModelData::updateReference()
   for (int i = 0; i < CPN_MAX_CHNOUT; i++) {
     LimitData *ld = &limitData[i];
     if (!ld->isEmpty()) {
-      updateAdjustRef(ld->min);
-      updateAdjustRef(ld->max);
-      updateAdjustRef(ld->offset);
+      updateSourceNumRef(ld->min);
+      updateSourceNumRef(ld->max);
+      updateSourceNumRef(ld->offset);
       updateLimitCurveRef(ld->curve);
     }
   }
@@ -1003,7 +1005,7 @@ int ModelData::updateReference()
       }
       else {
         for (unsigned int i = 0; i < 4; i++) {
-          updateTelemetryRef(sd->sources[i]);
+          updateSensorCalcSourceRef(sd->sources[i]);
         }
       }
     }
@@ -1165,17 +1167,6 @@ void ModelData::updateLimitCurveRef(CurveReference & crv)
   updateCurveRef(src);
   if (crv.value != src.value)
     crv.value = src.value;
-}
-
-void ModelData::updateAdjustRef(int & value)
-{
-  if (updRefInfo.type != REF_UPD_TYPE_GLOBAL_VARIABLE)
-    return;
-
-  AdjustmentReference adj = AdjustmentReference(value);
-  updateTypeValueRef<AdjustmentReference, AdjustmentReference::AdjustRefType>(adj, AdjustmentReference::ADJUST_REF_GVAR, 1);
-  if (value != adj.toValue())
-    value = adj.toValue();
 }
 
 void ModelData::updateAssignFunc(CustomFunctionData * cfd)
@@ -1396,6 +1387,61 @@ void ModelData::updateTelemetryRef(int & curRef)
     //qDebug() << "Updated reference:" << curRef << " -> " << newRef;
     curRef = newRef;
     updRefInfo.updcnt++;
+  }
+}
+
+void ModelData::updateSensorCalcSourceRef(int & curRef)
+{
+  if (!curRef)
+    return;
+
+  const bool isGVar = SensorData::isGVarSource(curRef);
+  const bool negative = curRef < 0;
+  // 1 based sensor or GVar number
+  int newRef = isGVar ? SensorData::gvarSourceIndex(curRef) + 1 : abs(curRef);
+
+  if (isGVar) {
+    if (updRefInfo.type != REF_UPD_TYPE_GLOBAL_VARIABLE)
+      return;
+
+    const int idxAdj = 1;
+
+    switch (updRefInfo.action)
+    {
+      case REF_UPD_ACT_CLEAR:
+        if (newRef != (updRefInfo.index1 + idxAdj))
+          return;
+        newRef = 0;
+        break;
+      case REF_UPD_ACT_SHIFT:
+        if (newRef < (updRefInfo.index1 + idxAdj))
+          return;
+
+        newRef += updRefInfo.shift;
+
+        if (newRef < (updRefInfo.index1 + idxAdj) || newRef > (updRefInfo.maxindex + idxAdj))
+          newRef = 0;
+        break;
+      case REF_UPD_ACT_SWAP:
+        if (newRef == updRefInfo.index1 + idxAdj)
+          newRef = updRefInfo.index2 + idxAdj;
+        else if (newRef == updRefInfo.index2 + idxAdj)
+          newRef = updRefInfo.index1 + idxAdj;
+        break;
+      default:
+        qDebug() << "Error - unhandled action:" << updRefInfo.action;
+        return;
+    }
+
+    newRef = newRef ? SensorData::gvarSource(newRef - 1, negative) : 0;
+    if (newRef != curRef) {
+      curRef = newRef;
+      updRefInfo.updcnt++;
+    }
+  }
+  else {
+    updateTelemetryRef(newRef);
+    curRef = negative ? -newRef : newRef;
   }
 }
 
@@ -2337,7 +2383,7 @@ void ModelData::initTopBar()
     zone.widgetName = "Radio Info";
   }
 
-  if (zones - 3 >= 0 && Boards::getCapability(getCurrentBoard(), Board::HasInternalGPS)) {
+  if (zones - 3 >= 0 && getCurrentFirmware()->getCapability(InternalGPSAvailable)) {
     ZonePersistentData & zone = topBarData.zones[zones - 3];
     zone.widgetName = "Internal GPS";
   }

@@ -153,11 +153,12 @@
 #define TR_AUX_SERIAL_MODES_11          "Extern modul"
 #define TR_AUX_SERIAL_MODES_12          "XF Headtracker"
 
+#define TR_GLOBAL                       "Global"
 #define TR_SWTYPES_1                    "Ingen"
 #define TR_SWTYPES_2                    "2 pos flipp"
 #define TR_SWTYPES_3                    "2 pos"
 #define TR_SWTYPES_4                    "3 pos"
-#define TR_SWTYPES_5                    "Global"
+#define TR_SWTYPES_5                    TR_GLOBAL
 
 #define TR_POTTYPES_1                   "Ingen"
 #define TR_POTTYPES_2                   "Vred"
@@ -175,8 +176,13 @@
 #define TR_COUNTRY_CODES_3              TR("EU","Europa")
 #define TR_USBMODES_1                   "Fråga"
 #define TR_USBMODES_2                   "Joystick"
-#define TR_USBMODES_3                   TR("SD-kort","SD-kortlagring")
+#define TR_USBMODES_3                   TR3("SD-kort","SD-kort","SD-kortlagring")
 #define TR_USBMODES_4                   "Seriell"
+#define TR_MODEL_USBMODES_1             TR_GLOBAL
+#define TR_MODEL_USBMODES_2             TR_USBMODES_1
+#define TR_MODEL_USBMODES_3             TR_USBMODES_2
+#define TR_MODEL_USBMODES_4             TR_USBMODES_3
+#define TR_MODEL_USBMODES_5             TR_USBMODES_4
 #define TR_JACK_MODES_1                 "Fråga"
 #define TR_JACK_MODES_2                 "Audio"
 #define TR_JACK_MODES_3                 "Lärare"
@@ -202,7 +208,7 @@
 #define TR_CURVE_TYPES_1                "Normal"
 #define TR_CURVE_TYPES_2                "Anpassad"
 
-#define TR_ADCFILTERVALUES_1            "Global"
+#define TR_ADCFILTERVALUES_1            TR_GLOBAL
 #define TR_ADCFILTERVALUES_2            "Av"
 #define TR_ADCFILTERVALUES_3            "På"
 
@@ -312,6 +318,14 @@
 #define TR_VTELEMUNIT_28                "us"
 #define TR_VTELEMUNIT_29                "km"
 #define TR_VTELEMUNIT_30                "dBm"
+#define TR_VTELEMUNIT_31                ""
+#define TR_VTELEMUNIT_32                ""
+#define TR_VTELEMUNIT_33                ""
+#define TR_VTELEMUNIT_34                ""
+#define TR_VTELEMUNIT_35                ""
+#define TR_VTELEMUNIT_36                "h"
+#define TR_VTELEMUNIT_37                "min"
+#define TR_VTELEMUNIT_38                "s"
 
 #define TR_VTELEMSCREENTYPE_1           "Inget"
 #define TR_VTELEMSCREENTYPE_2           "Siffror"
@@ -347,7 +361,7 @@
 #define TR_HATSOPT_1                    "Endast trimm"
 #define TR_HATSOPT_2                    "Endast knapp"
 #define TR_HATSOPT_3                    "Ändringsbar"
-#define TR_HATSOPT_4                    "Global"
+#define TR_HATSOPT_4                    TR_GLOBAL
 #define TR_HATSMODE_TRIMS               "Hattläge: Trimmar"
 #define TR_HATSMODE_KEYS                "Hattläge: Knappar"
 #define TR_HATSMODE_KEYS_HELP           "Vänster sida:\n"\
@@ -363,6 +377,7 @@
 
 #define TR_IMU_VSRCRAW_1                "TltX"
 #define TR_IMU_VSRCRAW_2                "TltY"
+#define TR_IMU_VSRCRAW_3             "Accl"
 
 #define TR_CYC_VSRCRAW_1                "CYK1"
 #define TR_CYC_VSRCRAW_2                "CYK2"
@@ -435,7 +450,7 @@
 #define TR_FONT_SIZES_5                 "L"
 #define TR_FONT_SIZES_6                 "XL"
 #define TR_FONT_SIZES_7                 "XXL"
-#define TR_FONT_SIZES_8                "LXL"
+#define TR_FONT_SIZES_8                 "LXL"
 
 #define TR_ENTER                        "[ENTER]"
 #define TR_OK                           TR_BW_COL(TR("\010\010\010[OK]", "\010\010\010\010\010[OK]"), "Ok")
@@ -544,6 +559,11 @@
 #define TR_BATTERY_RANGE                TR("Batt. min-max", "Batteriindikator min-max")
 #define TR_BATTERYCHARGING              "Laddar..."
 #define TR_BATTERYFULL                  "Batteri fullt"
+#define TR_CHARGE_DETECTING             "Detekterar..."
+#define TR_CHARGE_TOPPING_OFF           "Toppladdar..."
+#define TR_CHARGE_NOT_CHARGING          "Laddar inte"
+#define TR_PRESS_RTN_TO_CLOSE           "Tryck RTN för att stänga"
+#define TR_PRESS_RTN_TO_POWER_OFF       "Tryck RTN för att stänga av"
 #define TR_BATTERYNONE                  "None!"
 #define TR_BATTERYWARNING               "Batteri"
 #define TR_INACTIVITYALARM              "Inaktivitet"
@@ -553,6 +573,9 @@
 #define TR_TRAINER_SHUTDOWN_ALARM       TR("Lärare alarm", "Kolla läraranslutningen")
 #define TR_MODEL_STILL_POWERED          TR("Modell på","Modellen är på")
 #define TR_TRAINER_STILL_CONNECTED      "Lärare fortfarande ansluten"
+#define TR_TRAINER_JACK_MODE           "Trainer lead"
+#define TR_TRAINER_JACK_MODES_1        "Crossover"
+#define TR_TRAINER_JACK_MODES_2        "Standard"
 #define TR_USB_STILL_CONNECTED          "USB är ansluten"
 #define TR_MODEL_SHUTDOWN               "Stänga av?"
 #define TR_PRESS_ENTER_TO_CONFIRM       "Tryck [ENTER] för att bekräfta"
@@ -653,7 +676,7 @@
 #define TR_BAD_RADIO_DATA               "Radiodata felaktig eller saknas"
 #define TR_RADIO_DATA_RECOVERED         TR3("Anv. backupradiodata","Anv. backupradioinställningar","Radioinställningar återställda från backup")
 #define TR_RADIO_DATA_UNRECOVERABLE     TR3("Ogiltiga radioinställn.","Ogiltiga radioinställningar", "Kan inte läsa giltiga radioinställningar")
-#define TR_STORAGE_FORMAT               "SD-Lagring förbereds"
+#define TR_STORAGE_FORMAT               "SD-lagring förbereds"
 #define TR_RADIO_SETUP                  "INSTÄLLNINGAR"
 #define TR_MENUVERSION                  "VERSION"
 #define TR_MENU_RADIO_ANALOGS_CALIB     "KALIBRERADE ANALOGA"
@@ -716,6 +739,8 @@
 #define TR_REPEAT_AT_ZERO               TR("Rep. vid noll", "Repetera vid noll")
 #define TR_BATT_CALIB                   TR("Kalib. batt." ,"Kalibrera batteri")
 #define TR_VOLTAGE                      "Volt"
+#define TR_MODULE_SENSOR_VOLTAGE       "Spänning"
+#define TR_MODULE_SENSOR_CURRENT       "Ström"
 #define TR_SELECT_MODEL                 "Välj modell"
 #define TR_SELECT_MODE                  "Välj läge"
 #define TR_CREATE_MODEL                 "Skapa modell"
@@ -745,7 +770,6 @@
 #define TR_NO_FILES_ON_SD               "Inga filer på SD!"
 #define TR_NO_SDCARD                    "SD-kort saknas"
 #define TR_WAITING_FOR_RX               "Väntar på Rx..."
-#define TR_WAITING_FOR_TX               "Väntar på Tx..."
 #define TR_WAITING_FOR_MODULE           TR("Inväntar modul", "Inväntar radiomodulen...")
 #define TR_NO_TOOLS                     "Inga verktyg tillgängliga"
 #define TR_NORMAL                       "Normal"
@@ -756,10 +780,6 @@
 #define TR_FLEX_868                     "Flex 868MHz"
 #define TR_16CH_WITHOUT_TELEMETRY       TR("16KA utan telem.", "16 KA utan telemetri")
 #define TR_16CH_WITH_TELEMETRY          TR("16KA med telem.", "16 KA med telemetri")
-#define TR_EXT_ANTENNA                  "Ext. antenn"
-#define TR_PIN                          "Pin"
-#define TR_UPDATE_RX_OPTIONS            "Uppdatera Rx alternativ?"
-#define TR_UPDATE_TX_OPTIONS            "Uppdatera Tx alternativ?"
 #define TR_MODULES_RX_VERSION           BUTTON("Moduler / Rx version")
 #define TR_SHOW_MIXER_MONITORS          "Visa mixervärden"
 #define TR_MENU_MODULES_RX_VERSION      "MODULER / RX VERSION"
@@ -768,15 +788,13 @@
 #define TR_STICKS_POTS_SLIDERS          "Axlar/Vred/Reglage"
 #define TR_RF_PROTOCOL                  "RF Protokoll"
 #define TR_MODULE_OPTIONS               "Modulalternativ"
-#define TR_POWER                        "Power"
-#define TR_NO_TX_OPTIONS                "Inga TX-alternativ"
 #define TR_RTC_BATT                     "RTC batteri"
-#define TR_POWER_METER_EXT              "Power Meter (EXT)"
-#define TR_POWER_METER_INT              "Power Meter (INT)"
 #define TR_SPECTRUM_ANALYSER_EXT        "Spektrum (EXT)"
 #define TR_SPECTRUM_ANALYSER_INT        "Spektrum (INT)"
 #define TR_GHOST_MODULE_CONFIG          "Konfig Ghostmodul"
 #define TR_GPS_MODEL_LOCATOR            "GPS modellokalisering"
+#define TR_GPS_URI_STANDARD            "Standard"
+#define TR_GPS_URI_APPLE_MAPS          "Apple Maps"
 #define TR_REFRESH                      "Uppdatera"
 #define TR_SDCARD_FULL                  "SD-kortet fullt"
 #define TR_SDCARD_FULL_EXT               TR_BW_COL(TR_SDCARD_FULL "\036Loggar och " LCDW_128_LINEBREAK "skärmklipp inaktiverade", TR_SDCARD_FULL "\nLoggar och skärmklipp inaktiverade")
@@ -922,9 +940,6 @@
 #define TR_INTERNALRF                   "Intern radiomodul"
 #define TR_INTERNAL_MODULE              TR("Int. modul","Intern modul")
 #define TR_EXTERNAL_MODULE              TR("Ext. modul","Extern modul")
-#define TR_EDGETX_UPGRADE_REQUIRED      "EdgeTX behöver uppgraderas"
-#define TR_TELEMETRY_DISABLED           "Telem. inaktiverad"
-#define TR_MORE_OPTIONS_AVAILABLE       "Fler alternativ finns"
 #define TR_EXTERNALRF                   "Extern radiomodul"
 #define TR_FAILSAFE                     TR("Failsafe", "Failsafeläge")
 #define TR_FAILSAFESET                  "Failsafeinställning"
@@ -935,9 +950,6 @@
 #define TR_NONE                         "Ingen"
 #define TR_NONE_UPPERCASE               "INGEN"
 #define TR_MENUSENSOR                   "SENSOR"
-#define TR_POWERMETER_PEAK              "Topp"
-#define TR_POWERMETER_POWER             "Styrka"
-#define TR_POWERMETER_ATTN              "Attn"
 #define TR_POWERMETER_FREQ              "Frekv."
 #define TR_MENUTOOLS                    "VERKTYG"
 #define TR_MIC_RECORDER                 "Mikrofoninspelning"
@@ -956,7 +968,6 @@
 #define TR_TURN_OFF_RECEIVER            "Stäng av mottagare"
 #define TR_STOPPING                     "Stoppar..."
 #define TR_MENU_SPECTRUM_ANALYSER       "SPEKTRUMANALYSATOR"
-#define TR_MENU_POWER_METER             "EFFEKTMÄTARE"
 #define TR_SENSOR                       "SENSOR"
 #define TR_COUNTRY_CODE                 "Landskod"
 #define TR_USBMODE                      "USB-läge"
@@ -997,7 +1008,6 @@
 #define TR_BYTES                        "byte"
 #define TR_MODULE_BIND                  BUTTON(TR("Bnd", "Parkoppla"))
 #define TR_MODULE_UNBIND                BUTTON("Glöm")
-#define TR_POWERMETER_ATTN_NEEDED       "Attenuator behövs"
 #define TR_PXX2_SELECT_RX               "Välj Rx"
 #define TR_PXX2_DEFAULT                 "<default>"
 #define TR_BT_SELECT_DEVICE             "Välj enhet"
@@ -1013,7 +1023,6 @@
 #define TR_REGISTER                     BUTTON(TR("Reg", "Registrera"))
 #define TR_MODULE_RANGE                 BUTTON(TR("Tst", "Testa"))
 #define TR_RANGE_TEST                   "Test av radiolänkkvalitet (begränsad signalstyrka)"
-#define TR_RECEIVER_OPTIONS             TR("RX ALTERNATIV", "MOTTAGARALTERNATIV")
 #define TR_RESET_BTN                    TR(BUTTON("Nolla"), BUTTON("Återställ"))
 #define TR_KEYS_BTN                     BUTTON(TR("Bryt.","Brytare"))
 #define TR_ANALOGS_BTN                  BUTTON(TR("Ana.","Analoga"))
@@ -1038,12 +1047,10 @@
 #define TR_UNIT                         "Enhet"
 #define TR_TELEMETRY_NEWSENSOR          "Lägg till..."
 #define TR_CHANNELRANGE                 TR("Kanalomr.", "Kanalområde")
-#define TR_AFHDS3_RX_FREQ               TR("Rx frekv.", "Rx frekvens")
-#define TR_AFHDS3_ONE_TO_ONE_TELEMETRY  TR("Unicast/Tel.", "Unicast/Telemetry")
+#define TR_AFHDS3_ONE_TO_ONE_TELEMETRY  TR("Unicast/Tel.", "Unicast/Telemetri")
 #define TR_AFHDS3_ONE_TO_MANY           "Multicast"
 #define TR_AFHDS3_ACTUAL_POWER          TR("Act. pow", "Actual power")
-#define TR_AFHDS3_POWER_SOURCE          "Strömkälla"
-#define TR_IBUS2_SENSORS_MODE_ONLY     "Only in the iBUS2 mode can the sensors be set."
+#define TR_IBUS2_SENSORS_MODE_ONLY      "Sensorerna kan endast ställas in i iBUS2-läge."
 #define TR_ANTENNACONFIRM1              "EXT. ANTENN"
 
 #define TR_ANTENNA_MODES_1              "Intern"
@@ -1056,8 +1063,8 @@
 #define TR_USE_EXTERNAL_ANTENNA         TR("Anv ext. antenn", "Använd extern antenn")
 #define TR_ANTENNACONFIRM2              TR("Kontr. antenn", "Kontrollera att antennen är installerad!")
 #define TR_MODULE_PROTOCOL_FLEX_WARN_LINE1        "Kräver inte"
-#define TR_MODULE_PROTOCOL_FCC_WARN_LINE1         "Kräver FCC"
-#define TR_MODULE_PROTOCOL_EU_WARN_LINE1          "Kräver EU"
+#define TR_MODULE_PROTOCOL_FCC_WARN_LINE1         "Kräver FCC-"
+#define TR_MODULE_PROTOCOL_EU_WARN_LINE1          "Kräver EU-"
 #define TR_MODULE_PROTOCOL_WARN_LINE2             "certifierad firmware"
 #define TR_LOWALARM                     "Lågalarm"
 #define TR_CRITICALALARM                "Kritiskt alarm"
@@ -1088,9 +1095,6 @@
 #define TR_PREFLIGHT_POTSLIDER_CHECK_2  "På"
 #define TR_PREFLIGHT_POTSLIDER_CHECK_3  "Auto"
 #define TR_PREFLIGHT                    "Startkontroller"
-#define TR_PREFLIGHT_POTSLIDER_CHECK_1  "Av"
-#define TR_PREFLIGHT_POTSLIDER_CHECK_2  "På"
-#define TR_PREFLIGHT_POTSLIDER_CHECK_3  "Auto"
 #define TR_CHECKLIST                    TR("Checklista", "Visa checklista")
 #define TR_CHECKLIST_INTERACTIVE        TR3("C-Interakt", "Interakt. checklista", "Interaktiv checklista")
 #define TR_AUX_SERIAL_MODE              "Serieport"
@@ -1173,7 +1177,6 @@
 #define TR_OTA_UPDATE                   "OTA uppdatering..."
 #define TR_MODULE_RESET                 "Module reset..."
 #define TR_UNSUPPORTED_RX               "Rx stöds ej"
-#define TR_OTA_UPDATE_ERROR             "OTA uppdateringsfel"
 #define TR_DEVICE_RESET                 "Device reset..."
 #define TR_ALTITUDE                     "Höjd"
 #define TR_SCALE                        "Skala"
@@ -1298,6 +1301,7 @@
 #define TR_VOICE_SWEDISH                "Svenska"
 #define TR_VOICE_TAIWANESE              "Taiwanesiska"
 #define TR_VOICE_JAPANESE               "Japanska"
+#define TR_VOICE_ARABIC                 "Arabiska"
 #define TR_VOICE_HEBREW                 "Hebreiska"
 #define TR_VOICE_UKRAINIAN              "Ukrainska"
 #define TR_VOICE_KOREAN                 "Koreanska"

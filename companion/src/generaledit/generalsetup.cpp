@@ -140,10 +140,11 @@ ui(new Ui::GeneralSetup)
   ui->adjustRTC->setChecked(generalSettings.adjustRTC);
   ui->usbModeCB->setCurrentIndex(generalSettings.usbMode);
 
-  // "Charge while radio on" is only available on RadioMaster radios
-  // that expose the charger-enable pin (rm-h750 based targets).
+  // "Charge while radio on" is only available on radios that expose a
+  // charger-enable pin (rm-h750 based targets and the BETAFPV N14).
   if (IS_RADIOMASTER_TX16SMK3(board) || IS_RADIOMASTER_TX15(board) ||
-      IS_RADIOMASTER_GX15(board)) {
+      IS_RADIOMASTER_GX15(board) || IS_RADIOMASTER_GX10(board) ||
+      IS_BETAFPV_N14(board)) {
     ui->usbChargeChkB->setChecked(!generalSettings.usbChargeDisabled); // Default is zero=checked
   }
   else {
@@ -166,6 +167,14 @@ ui(new Ui::GeneralSetup)
   else {
     ui->jackModeLabel->hide();
     ui->jackModeCB->hide();
+  }
+
+  if (Boards::getCapability(board, Board::RotaryEncoderNavigation)) {
+    populateRotEncModeCB();
+  }
+  else {
+    ui->rotEncMode_label->hide();
+    ui->rotEncMode_CB->hide();
   }
 
   ui->volume_SL->setMaximum(Boards::getCapability(board, Board::MaxVolume));
@@ -300,6 +309,7 @@ void GeneralSetupPanel::on_timezoneLE_textEdited(const QString &text)
 
 // Copied from tts.h
 enum RadioLanguage {
+  LANG_AR,
   LANG_CN,
   LANG_CZ,
   LANG_DA,
@@ -327,6 +337,7 @@ enum RadioLanguage {
 // Order must match RadioLanguage
 // Note: these align with the radio NOT computer locales - TODO harmonise with ISO and one list!!!
 static const char* langStrings[][2] = {
+  { "Arabic", "ar" },
   { "Chinese", "cn" },
   { "Czech", "cz" },
   { "Danish", "da" },
@@ -366,6 +377,7 @@ void GeneralSetupPanel::populateTextLangCB(QComboBox* b, const char* currLang, b
   // Available text languages
   // B&W
   static RadioLanguage bwLangs[] = {
+    // LANG_AR,   // no fonts
     // LANG_CN,   // no fonts
     LANG_CZ,
     LANG_DA,
@@ -391,6 +403,7 @@ void GeneralSetupPanel::populateTextLangCB(QComboBox* b, const char* currLang, b
   };
   // Color
   static RadioLanguage colorLangs[] = {
+    LANG_AR,
     LANG_CN,
     LANG_CZ,
     LANG_DA,
@@ -598,6 +611,32 @@ void GeneralSetupPanel::showLabelSelectOptions()
     ui->labelMultiMode_CB->hide();
     ui->label_favMultiMode->hide();
     ui->favMultiMode_CB->hide();
+  }
+}
+
+void GeneralSetupPanel::populateRotEncModeCB()
+{
+  QComboBox * b = ui->rotEncMode_CB;
+  QString strings[] = { tr("Normal"), tr("Inverted"), tr("Vertical Inverted, Horizontal Normal"), tr("Vertical Inverted, Horizontal Alternate"),  tr("Normal, Edit Inverted") };
+  int itemCount = 5;
+
+  // colour LCD radios only support Normal and Inverted
+  if (Boards::getCapability(firmware->getBoard(), Board::HasColorLcd)) {
+    itemCount = 2;
+  }
+
+  b->clear();
+  for (int i = 0; i < itemCount; i++) {
+    b->addItem(strings[i], 0);
+  }
+  b->setCurrentIndex(generalSettings.rotEncMode);
+}
+
+void GeneralSetupPanel::on_rotEncMode_CB_currentIndexChanged(int index)
+{
+  if (!lock) {
+    generalSettings.rotEncMode = index;
+    emit modified();
   }
 }
 

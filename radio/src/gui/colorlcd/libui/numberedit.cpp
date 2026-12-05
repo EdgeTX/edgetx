@@ -67,11 +67,20 @@ class NumberArea : public FormField
   {
     setEditMode(false);
     hide();
+
+    // Clear extra focus outline setting from parent field
+    lv_obj_clear_state(parent->getLvObj(), LV_STATE_USER_1);
+
+    // Move back to parent group
+    lv_group_add_obj((lv_group_t*)lv_obj_get_group(parent->getLvObj()), lvobj);
+
     if (changeHandler) changeHandler();
   }
 
   void openKeyboard()
   {
+    // Move to default active group
+    lv_group_add_obj(lv_group_get_default(), lvobj);
     update();
     show();
     lv_group_focus_obj(lvobj);
@@ -117,8 +126,9 @@ NumberEdit::NumberEdit(Window* parent, const rect_t& rect, int vmin, int vmax,
     vmin(vmin),
     vmax(vmax)
 {
-  // Prevent NumberArea focus outline from clipping
-  lv_obj_add_flag(lvobj, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  // Extra focus outline setting to show outline border around NumberArea
+  etx_obj_add_style(lvobj, styles->outline, LV_PART_MAIN | LV_STATE_USER_1);
+  etx_obj_add_style(lvobj, styles->outline_color_focus, LV_PART_MAIN | LV_STATE_USER_1);
 
   if (rect.w == 0 || rect.w == LV_SIZE_CONTENT) setWidth(EdgeTxStyles::EDIT_FLD_WIDTH);
 
@@ -191,13 +201,15 @@ void NumberEdit::onClicked()
     if (edit == nullptr) {
       edit = new NumberArea(
           this,
-          {-(PAD_MEDIUM + 2), -(PAD_BORDER * 2),
+          {-(PAD_MEDIUM + PAD_BORDER), -(PAD_TINY + PAD_BORDER),
           lv_obj_get_width(lvobj), lv_obj_get_height(lvobj)},
           [=]() {
             update();
             if (onEdited) onEdited(currentValue);
           });
     }
+    // Show focus outline around this field since NumberArea will be clipped
+    lv_obj_add_state(lvobj, LV_STATE_USER_1);
     edit->openKeyboard();
   }
 }
@@ -332,4 +344,53 @@ void NumberEdit::handleKBEvent(int n)
       break;
   }
   setValue(value);
+}
+
+void NumberEdit::setPrefix(const std::string& value)
+{
+  prefix = std::move(value);
+  update();
+}
+
+void NumberEdit::setSuffix(const std::string& value)
+{
+  suffix = std::move(value);
+  update();
+}
+
+void NumberEdit::setZeroText(const std::string& value)
+{
+  zeroText = std::move(value);
+  update();
+}
+
+void NumberEdit::setAvailableHandler(std::function<bool(int)> handler)
+{
+  isValueAvailable = std::move(handler);
+}
+
+void NumberEdit::setDisplayHandler(std::function<std::string(int value)> function)
+{
+  displayFunction = std::move(function);
+  update();
+}
+
+void NumberEdit::setSetValueHandler(std::function<void(int)> handler)
+{
+  _setValue = std::move(handler);
+}
+
+void NumberEdit::setGetValueHandler(std::function<int()> handler)
+{
+  _getValue = std::move(handler);
+}
+
+void NumberEdit::setOnEditedHandler(std::function<void(int)> handler)
+{
+  onEdited = std::move(handler);
+}
+
+void NumberEdit::setOnEditStartHandler(std::function<void()> handler)
+{
+  onEditStart = std::move(handler);
 }

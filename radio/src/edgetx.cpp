@@ -152,8 +152,10 @@ void checkValidMCU(void)
   #define TARGET_IDCODE   0x419
 #elif defined(STM32F413xx)
   #define TARGET_IDCODE   0x463
-#elif defined(STM32H750xx) || defined(STM32H747xx)
+#elif defined(STM32H750xx) || defined(STM32H747xx) || defined(STM32H743xx)
   #define TARGET_IDCODE   0x450
+#elif defined(STM32H5)
+  #define TARGET_IDCODE   0x484   // STM32H562/H563/H573
 #elif defined(STM32H7RS)
   #define TARGET_IDCODE   0x485
 #else
@@ -351,7 +353,8 @@ void generalDefault()
 #if defined(DEFAULT_INTERNAL_MODULE)
     g_eeGeneral.internalModule = DEFAULT_INTERNAL_MODULE;
     if (g_eeGeneral.internalModule == MODULE_TYPE_CROSSFIRE)
-      g_eeGeneral.internalModuleBaudrate = min(1, (int)CROSSFIRE_MAX_INTERNAL_BAUDRATE);  // 921k if possible
+      g_eeGeneral.internalModuleBaudrate = CROSSFIRE_INDEX_TO_STORE(
+          min<int>(DEFAULT_INT_CROSSFIRE_BR_IDX, (int)CROSSFIRE_MAX_INTERNAL_BAUDRATE));
 #endif
 
   adcCalibDefaults();
@@ -725,6 +728,17 @@ void checkStatusLed()
 #if defined(STATUS_LED_PWM)
   ledSetBrightness(requiredStatusLedBright);
 #endif
+}
+
+void statusLedInvalidate()
+{
+  // the LED was turned off behind our back (e.g. RGB strip cleared):
+  // force the next checkStatusLed() to rewrite it
+  _statusLedColor = STATUS_LED_COLOR_DEFAULT;
+
+  // checkStatusLed() leaves the boot colour alone, so restore it here
+  // (the boot model load clears the strip)
+  if (_statusLedPhase == STATUS_LED_PHASE_BOOT) ledBoot();
 }
 
 void statusLedSetPhase(uint8_t phase)
@@ -1161,6 +1175,16 @@ void checkTrims()
       int16_t tMax = g_model.extendedTrims ? TRIM_EXTENDED_MAX : TRIM_MAX;
       int16_t tMin = g_model.extendedTrims ? TRIM_EXTENDED_MIN : TRIM_MIN;
 
+      // With extended trims, also stop at the normal limit so that holding the
+      // trim does not run straight into the extended range. Releasing and
+      // pressing again continues. Only the normal trim beep is played here, as
+      // the min/max trim announcement is reserved for the extended limits.
+      if (g_model.extendedTrims &&
+          ((before < TRIM_MAX && after >= TRIM_MAX) ||
+           (before > TRIM_MIN && after <= TRIM_MIN))) {
+        killTrimEvents(event);
+      }
+
       // Play warning whe going past limits and remove any buffered trim moves
       if (before >= tMin && after <= tMin) {
         beepTrim = false;
@@ -1364,6 +1388,8 @@ void instantTrim()
             continue;
           }
           auto newDelta = anas[expo->chn] - anas_0[expo->chn];
+          // trim is reversed along with the input, see getSourceTrimValue()
+          if (virtualInputsTrimsReversed[expo->chn]) newDelta = -newDelta;
           if (addTrim && delta != newDelta) {
             // avoid 2 different delta values
             addTrim = false;
@@ -1399,7 +1425,7 @@ void copySticksToOffset(uint8_t ch)
     lim = LIMIT_MIN(ld);
   }
   zero = (zero*256000 - val*lim) / (1024*256-val);
-  ld->offset = (ld->revert ? -zero : zero);
+  ld->offset = makeLimitNumVal(ld->revert ? -zero : zero);
 
   mixerTaskStart();
   storageDirty(EE_MODEL);
@@ -1417,11 +1443,16 @@ void copyTrimsToOffset(uint8_t ch)
   evalFlightModeMixes(e_perout_mode_noinput-e_perout_mode_notrims, 0); // do output loop - only trims
 
   int16_t output = applyLimits(ch, chans[ch]) - zero;
-  int16_t v = g_model.limitData[ch].offset;
-  if (g_model.limitData[ch].revert)
-    output = -output;
-  v += (output * 125) / 128;
-  g_model.limitData[ch].offset = limit((int16_t)-1000, (int16_t)v, (int16_t)1000); // make sure the offset doesn't go haywire
+  LimitData* ld = limitAddress(ch);
+  LimitNumVal ofs;
+  ofs.rawValue = ld->offset;
+  if (!ofs.isSource) {
+    int16_t v = ofs.value;
+    if (ld->revert)
+      output = -output;
+    v += (output * 125) / 128;
+    ld->offset = makeLimitNumVal(limit((int16_t)-1000, (int16_t)v, (int16_t)1000)); // make sure the offset doesn't go haywire
+  }
 
   mixerTaskStart();
   storageDirty(EE_MODEL);
@@ -1524,12 +1555,16 @@ void moveTrimsToOffsets() // copy state of 3 primary to subtrim
 
   for (uint8_t i = 0; i < MAX_OUTPUT_CHANNELS; i++) {
     int16_t diff = applyLimits(i, chans[i]) - zeros[i];
-    int16_t v = g_model.limitData[i].offset;
-    if (g_model.limitData[i].revert)
+    LimitData* ld = limitAddress(i);
+    LimitNumVal ofs;
+    ofs.rawValue = ld->offset;
+    if (ofs.isSource) continue;
+    int16_t v = ofs.value;
+    if (ld->revert)
       diff = -diff;
     v += (diff * 125) / 128;
 
-    g_model.limitData[i].offset = limit((int16_t) -1000, (int16_t) v, (int16_t) 1000); // make sure the offset doesn't go haywire
+    ld->offset = makeLimitNumVal(limit((int16_t) -1000, (int16_t) v, (int16_t) 1000)); // make sure the offset doesn't go haywire
   }
 
   // reset all trims, except throttle (if throttle trim)
@@ -1670,6 +1705,11 @@ void edgeTxInit()
   }
 #else
   storageReadAll();
+#endif
+
+#if defined(GUI) && !defined(COLORLCD) && defined(STARTUP_ANIMATION)
+  // Re-apply in case the early radio settings read failed
+  lcdSetContrast();
 #endif
 
   initSerialPorts();

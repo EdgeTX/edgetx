@@ -39,12 +39,12 @@ class TextArea : public FormField
     setWindowFlag(NO_FOCUS | IS_EDIT_WINDOW);
 
     lv_textarea_set_max_length(lvobj, length);
-    lv_textarea_set_placeholder_text(lvobj, "---");
-
     setFocusHandler([=](bool focus) {
       if (!focus && editMode)
         Keyboard::hideKeyboard();
     });
+
+    lv_obj_add_event_cb(lvobj, TextArea::onReady, LV_EVENT_READY, this);
 
     update();
   }
@@ -62,11 +62,23 @@ class TextArea : public FormField
 
   void openKeyboard()
   {
+    // Move to default active group
+    lv_group_add_obj(lv_group_get_default(), lvobj);
     update();
     show();
     lv_group_focus_obj(lvobj);
     TextKeyboard::open(this);
     setEditMode(true);
+  }
+
+  void setEnterHandler(std::function<void()> handler)
+  {
+    enterHandler = std::move(handler);
+  }
+
+  void setPlaceholder(const std::string& p)
+  {
+    lv_textarea_set_placeholder_text(lvobj, p.c_str());
   }
 
   void setExcludedChars(std::string& excludedChars) {
@@ -86,7 +98,22 @@ class TextArea : public FormField
   char* value;
   uint8_t length;
   std::function<void()> changeHandler = nullptr;
+  std::function<void()> enterHandler = nullptr;
   std::string allowedChars;
+
+  // For a one-line text area, the keyboard "Enter" key sends LV_EVENT_READY
+  // to the text area only. The "OK" key sends it to the keyboard first, which
+  // closes the keyboard and ends edit mode, then to the text area. So a READY
+  // received while still in edit mode can only come from the "Enter" key.
+  static void onReady(lv_event_t* e)
+  {
+    auto ta = (TextArea*)lv_event_get_user_data(e);
+    if (!ta || !ta->editMode) return;
+    auto handler = ta->enterHandler;
+    // Commit the value and close the keyboard, as the "OK" key does
+    Keyboard::hideKeyboard();
+    if (handler) handler();
+  }
 
   void trim()
   {
@@ -102,6 +129,12 @@ class TextArea : public FormField
   {
     setEditMode(false);
     hide();
+
+    // Clear extra focus outline setting from parent field
+    lv_obj_clear_state(parent->getLvObj(), LV_STATE_USER_1);
+
+    // Move back to parent group
+    lv_group_add_obj((lv_group_t*)lv_obj_get_group(parent->getLvObj()), lvobj);
 
     auto text = lv_textarea_get_text(lvobj);
     if (strncmp(value, text, length) != 0) {
@@ -127,8 +160,9 @@ TextEdit::TextEdit(Window* parent, const rect_t& rect, char* text,
     }),
     updateHandler(updateHandler), text(text), length(length)
 {
-  // Prevent TextArea focus outline from clipping
-  lv_obj_add_flag(lvobj, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  // Extra focus outline setting to show outline border around TextArea
+  etx_obj_add_style(lvobj, styles->outline, LV_PART_MAIN | LV_STATE_USER_1);
+  etx_obj_add_style(lvobj, styles->outline_color_focus, LV_PART_MAIN | LV_STATE_USER_1);
 
   if (rect.w == 0) setWidth(EdgeTxStyles::EDIT_FLD_WIDTH);
 
@@ -142,15 +176,22 @@ void TextEdit::update()
     std::string s(text, length);
     setText(s);
   } else {
-    setText("---");
+    setText(placeholder);
   }
+}
+
+void TextEdit::setPlaceholder(const char* p)
+{
+  placeholder = p ? p : "";
+  if (edit) edit->setPlaceholder(placeholder);
+  update();
 }
 
 void TextEdit::openEdit()
 {
   if (edit == nullptr) {
     edit = new TextArea(this,
-                        {-(PAD_MEDIUM + 2), -(PAD_BORDER * 2),
+                        {-(PAD_MEDIUM + PAD_BORDER), -(PAD_TINY + PAD_BORDER),
                           lv_obj_get_width(lvobj), lv_obj_get_height(lvobj)},
                         text, length,
                         [=]() {
@@ -158,6 +199,10 @@ void TextEdit::openEdit()
                           if (updateHandler) updateHandler();
                         });
   }
+  // Show focus outline around this field since TextArea will be clipped
+  lv_obj_add_state(lvobj, LV_STATE_USER_1);
+  edit->setPlaceholder(placeholder);
+  edit->setEnterHandler(enterHandler);
   edit->setExcludedChars(excludedChars);
   edit->openKeyboard();
 }
@@ -167,10 +212,13 @@ void TextEdit::preview(bool edited, char* text, uint8_t length)
   setWindowFlag(NO_FOCUS | NO_CLICK);
 
   edit = new TextArea(this,
-                      {-(PAD_MEDIUM + 2), -(PAD_BORDER * 2), width(), height()},
+                      {-(PAD_MEDIUM + PAD_BORDER), -(PAD_TINY + PAD_BORDER), width(), height()},
                       text, length, nullptr);
+  edit->setPlaceholder(placeholder);
   edit->setWindowFlag(NO_CLICK);
   lv_group_focus_obj(edit->getLvObj());
+  // Show focus outline around this field since TextArea will be clipped
+  lv_obj_add_state(lvobj, LV_STATE_USER_1);
   lv_obj_add_state(edit->getLvObj(), LV_STATE_FOCUSED);
   if (edited) lv_obj_add_state(edit->getLvObj(), LV_STATE_EDITED);
 }

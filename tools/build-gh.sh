@@ -47,7 +47,7 @@ if [[ -z ${EDGETX_VERSION_SUFFIX} ]]; then
 fi
 
 : "${BUILD_TYPE:=Release}"
-: "${COMMON_OPTIONS:="-DCMAKE_BUILD_TYPE=$BUILD_TYPE -DCMAKE_RULE_MESSAGES=OFF -Wno-dev "}"
+: "${COMMON_OPTIONS:="-DCMAKE_BUILD_TYPE=$BUILD_TYPE -DCMAKE_RULE_MESSAGES=OFF ${CMAKE_NO_AUTHOR_WARNINGS} "}"
 : "${EXTRA_OPTIONS:="$EXTRA_OPTIONS"}"
 
 COMMON_OPTIONS+=${EXTRA_OPTIONS}" "
@@ -60,8 +60,18 @@ determine_max_jobs
 # workaround for GH repo owner
 git config --global --add safe.directory "$(pwd)"
 
-# wipe build directory clean
-rm -rf build && mkdir -p build && cd build
+# Firmware files land where the script was started from
+: "${OUTDIR:=$(pwd)}"
+
+# Optional: keep each target's ELF and map for memory analysis (MemBrowse),
+# in ${MEMBROWSE_OUTDIR}/<target>/. Resolved before leaving the start directory.
+if [[ -n ${MEMBROWSE_OUTDIR} ]]; then
+  MEMBROWSE_OUTDIR=$(realpath -m "${MEMBROWSE_OUTDIR}")
+fi
+
+# Scratch space under build/ - other build trees there are left alone
+BUILD_DIR=$(reset_scratch_build_dir ci-firmware) || exit 1
+cd "${BUILD_DIR}"
 
 GIT_SHA_SHORT=$(git rev-parse --short HEAD)
 
@@ -84,12 +94,19 @@ do
     cmake_build_parallel  . --target arm-none-eabi-configure
     cmake_build_parallel arm-none-eabi --target ${FIRMARE_TARGET}
 
+    # The next target reuses this build tree, so copy the ELF and map out now
+    if [[ -n ${MEMBROWSE_OUTDIR} ]]; then
+        mkdir -p "${MEMBROWSE_OUTDIR}/${target_name}"
+        cp arm-none-eabi/firmware.elf arm-none-eabi/radio/src/firmware.map \
+           "${MEMBROWSE_OUTDIR}/${target_name}/"
+    fi
+
     rm -f CMakeCache.txt arm-none-eabi/CMakeCache.txt
 
     if [ -f "arm-none-eabi/firmware.uf2" ]; then
-        mv arm-none-eabi/firmware.uf2 "../${fw_name}.uf2"
+        mv arm-none-eabi/firmware.uf2 "${OUTDIR}/${fw_name}.uf2"
     else
-        mv arm-none-eabi/firmware.bin "../${fw_name}.bin"
+        mv arm-none-eabi/firmware.bin "${OUTDIR}/${fw_name}.bin"
     fi
     
 done

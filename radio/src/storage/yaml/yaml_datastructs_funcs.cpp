@@ -75,48 +75,45 @@ static bool w_board(void* user, uint8_t* data, uint32_t bitoffs,
   return wf(opaque, FLAVOUR, sizeof(FLAVOUR)-1);
 }
 
-static uint32_t in_read_weight(const YamlNode* node, const char* val, uint8_t val_len)
+// Calculated sensor source: sensor as signed number, GVar as GVn / -GVn
+static uint32_t r_calcSource(const YamlNode* node, const char* val,
+                             uint8_t val_len)
 {
-  if ((strncmp(val, "GV", 2) == 0) || (strncmp(val, "-GV", 3) == 0)) {
-    bool neg = false;
-    int ofst = 2;
-    if (val[0] == '-') {
-      neg = true;
-      ofst = 3;
+  bool neg = (val_len > 0 && val[0] == '-');
+  const char* p = val + (neg ? 1 : 0);
+  uint8_t len = val_len - (neg ? 1 : 0);
+
+  if (len > 2 && p[0] == 'G' && p[1] == 'V') {
+    for (uint8_t i = 2; i < len; i++) {
+      if (p[i] < '0' || p[i] > '9') return 0;
     }
-    int32_t idx = yaml_str2int(val + ofst, val_len - ofst);
-    // Convert to range -MAX_GVARS .. MAX_GVARS - 1
-    if (neg)
-      idx = -idx;
-    else
-      idx = idx - 1;
-    return GV_VALUE_FROM_INDEX(idx);
+    int32_t n = yaml_str2uint(p + 2, len - 2);
+    if (n < 1 || n > MAX_GVARS) return 0;
+    return (uint32_t)calcSourceFromGVar(n - 1, neg);
   }
 
-  return (uint32_t)yaml_str2int(val, val_len);
+  int32_t v = yaml_str2int(val, val_len);
+  if (v < -MAX_TELEMETRY_SENSORS || v > MAX_TELEMETRY_SENSORS) return 0;
+  return (uint32_t)v;
 }
 
-bool in_write_weight(const YamlNode* node, uint32_t val, yaml_writer_func wf,
-                     void* opaque)
+static bool w_calcSource(const YamlNode* node, uint32_t val,
+                         yaml_writer_func wf, void* opaque)
 {
-  int32_t sval = yaml_to_signed(val, node->size);
+  int8_t source = (int8_t)yaml_to_signed(val, node->size);
 
-  if (GV_IS_GV_VALUE(sval)) {
+  if (calcSourceIsGVar(source)) {
     char s[8] = "";
     int ofst = 0;
-    int idx = GV_INDEX_FROM_VALUE(sval);
-    if (idx < 0) {
+    if (source < 0) {
       s[0] = '-';
       ofst = 1;
-      idx = -idx;
-    } else {
-      idx = idx + 1;
     }
-    strAppendStringWithIndex(s + ofst, "GV", idx);
+    strAppendStringWithIndex(s + ofst, "GV", calcSourceGVarIndex(source) + 1);
     return wf(opaque, s, strlen(s));
   }
 
-  char* s = yaml_signed2str(sval);
+  char* s = yaml_signed2str(source);
   return wf(opaque, s, strlen(s));
 }
 
@@ -471,15 +468,20 @@ static uint32_t r_mixSrcRawEx(const YamlNode* node, const char* val, uint8_t val
   return (uint32_t)rv;
 }
 
-static bool w_mixSrcRawExNoQuote(const YamlNode* node, uint32_t val, yaml_writer_func wf, void* opaque)
+static bool w_mixSrcRawSigned(const YamlNode* node, int32_t val, yaml_writer_func wf, void* opaque)
 {
-  // Check for negative 10 bit value. TODO: handle this better!
-  val &= 0x3FF;
-  if (val >= 512) {
+  if (val < 0) {
     if (!wf(opaque, "!", 1)) return false;
-    val = 1024 - val;
+    val = -val;
   }
   return w_mixSrcRaw(node, val, wf, opaque);
+}
+
+static bool w_mixSrcRawExNoQuote(const YamlNode* node, uint32_t val, yaml_writer_func wf, void* opaque)
+{
+  // Generated nodes pass the raw field bits, other callers a signed value
+  int32_t sval = node ? yaml_to_signed(val, node->size) : (int32_t)val;
+  return w_mixSrcRawSigned(node, sval, wf, opaque);
 }
 
 static bool w_mixSrcRawEx(const YamlNode* node, uint32_t val, yaml_writer_func wf, void* opaque)
@@ -489,19 +491,38 @@ static bool w_mixSrcRawEx(const YamlNode* node, uint32_t val, yaml_writer_func w
   return wf(opaque, "\"", 1);
 }
 
+// Legacy 1-based "GVn" / "-GVn" form
+static bool r_legacyGVarSrc(const char* val, uint8_t val_len, int16_t& src)
+{
+  bool neg = val_len > 0 && val[0] == '-';
+  if (neg) {
+    val++;
+    val_len--;
+  }
+  if (val_len < 3 || val[0] != 'G' || val[1] != 'V') return false;
+
+  src = yaml_str2int(val + 2, val_len - 2) - 1 + MIXSRC_FIRST_GVAR;
+  if (neg) src = -src;
+  return true;
+}
+
+static bool isYamlNumber(const char* val, uint8_t val_len)
+{
+  if (val_len > 1 && val[0] == '-') val++;
+  return val[0] >= '0' && val[0] <= '9';
+}
+
 static uint32_t r_sourceNumVal(const YamlNode* node, const char* val, uint8_t val_len)
 {
   SourceNumVal v;
+  int16_t src;
 
-  if (((val[0] == '-') && (val[1] >= '0' && val[1] <= '9')) || (val[0] >= '0' && val[0] <= '9')) {
+  if (isYamlNumber(val, val_len)) {
     v.isSource = 0;
     v.value = (uint32_t)yaml_str2int(val, val_len);
-  } else if ((val[0] == '-') && (val[1] == 'G')) {
+  } else if (r_legacyGVarSrc(val, val_len, src)) {
     v.isSource = 1;
-    v.value = -((val[3] - '0') + MIXSRC_FIRST_GVAR - 1);
-  } else if (val[0] == 'G') {
-    v.isSource = 1;
-    v.value = (val[2] - '0') + MIXSRC_FIRST_GVAR - 1;
+    v.value = src;
   } else {
     v.isSource = 1;
     v.value = r_mixSrcRawEx(node, val, val_len);
@@ -518,6 +539,41 @@ bool w_sourceNumVal(const YamlNode* node, uint32_t val, yaml_writer_func wf,
 
   if (v.isSource)
     return w_mixSrcRawEx(node, v.value, wf, opaque);
+
+  char* s = yaml_signed2str(v.value);
+  return wf(opaque, s, strlen(s));
+}
+
+static uint32_t r_limitNumVal(const YamlNode* node, const char* val, uint8_t val_len)
+{
+  LimitNumVal v;
+  int16_t src;
+
+  if (isYamlNumber(val, val_len)) {
+    v.isSource = 0;
+    v.value = (uint32_t)yaml_str2int(val, val_len);
+  } else if (r_legacyGVarSrc(val, val_len, src)) {
+    v.isSource = 1;
+    v.value = src;
+  } else {
+    v.isSource = 1;
+    v.value = r_mixSrcRawEx(node, val, val_len);
+  }
+
+  return v.rawValue;
+}
+
+bool w_limitNumVal(const YamlNode* node, uint32_t val, yaml_writer_func wf,
+                   void* opaque)
+{
+  LimitNumVal v;
+  v.rawValue = val;
+
+  if (v.isSource) {
+    if (!wf(opaque, "\"", 1)) return false;
+    if (!w_mixSrcRawSigned(node, v.value, wf, opaque)) return false;
+    return wf(opaque, "\"", 1);
+  }
 
   char* s = yaml_signed2str(v.value);
   return wf(opaque, s, strlen(s));
@@ -1595,12 +1651,16 @@ static void r_swtchWarn(void* user, uint8_t* data, uint32_t bitoffs,
   //
   swarnstate_t swtchWarn = 0;
 
-  while (val_len--) {
+  // each entry is a pair: switch letter + state
+  for (; val_len >= 2; val_len -= 2) {
     signed swtch = switchLookupIdx(*(val++));
-    if (swtch < 0) break;
+    char c = *(val++);
+
+    // skip switches unknown on this radio (same as Companion)
+    if (swtch < 0) continue;
 
     swarnstate_t state = 0;
-    switch (*(val++)) {
+    switch (c) {
       case 'u':
         state = 1;
         break;
@@ -1615,8 +1675,8 @@ static void r_swtchWarn(void* user, uint8_t* data, uint32_t bitoffs,
         break;
     }
 
-    // 3 bits per switch
-    swtchWarn |= (state << (3 * swtch));
+    // 2 bits per switch, same layout as ModelData::switchWarning
+    swtchWarn = bfSet<swarnstate_t>(swtchWarn, state, swtch * 2, 2);
   }
   memcpy(data, &swtchWarn, sizeof(swtchWarn));
 
@@ -2366,7 +2426,7 @@ static void r_logicSw(void* user, uint8_t* data, uint32_t bitoffs,
 
 }
 
-static const struct YamlNode _ls_node_v1 = YAML_PADDING(10);
+static const struct YamlNode _ls_node_v1 = YAML_PADDING(11);
 static const struct YamlNode _ls_node_v2 = YAML_PADDING(16);
 
 static bool w_logicSw(void* user, uint8_t* data, uint32_t bitoffs,
