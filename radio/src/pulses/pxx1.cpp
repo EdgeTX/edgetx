@@ -259,12 +259,13 @@ static const etx_serial_init pxx1SerialCfg = {
 
 static void pxx1SportSensorPolling(void* param)
 {
-  if (outputTelemetryBuffer.destination != TELEMETRY_ENDPOINT_SPORT)
+  auto mod_st = (etx_module_state_t*)param;
+  auto& outputBuffer = outputTelemetryBuffer[modulePortGetModule(mod_st)];
+  if (!outputBuffer.isReady())
     return;
 
-  auto mod_rx = (etx_module_driver_t*)param;
-  auto drv = modulePortGetSerialDrv(*mod_rx);
-  auto ctx = modulePortGetCtx(*mod_rx);
+  auto drv = modulePortGetSerialDrv(mod_st->rx);
+  auto ctx = modulePortGetCtx(mod_st->rx);
 
   // Match sensor polling from the module
   // -> detect <0x7E [Physical ID]> as the last sequence
@@ -272,17 +273,15 @@ static void pxx1SportSensorPolling(void* param)
   if (drv->getBufferedBytes(ctx) != 2 ||
       drv->getLastByte(ctx, 2, &b) <= 0 || b != START_STOP ||
       drv->getLastByte(ctx, 1, &b) <= 0 ||
-      b != outputTelemetryBuffer.sport.physicalId)
+      b != outputBuffer.sport.physicalId)
     return;
 
   // fix alignement for DMA
-  memmove(outputTelemetryBuffer.data, outputTelemetryBuffer.data + 1,
-          outputTelemetryBuffer.size - 1);
+  memmove(outputBuffer.data, outputBuffer.data + 1, outputBuffer.size - 1);
 
-  drv->sendBuffer(ctx, outputTelemetryBuffer.data,
-                  outputTelemetryBuffer.size - 1);
+  drv->sendBuffer(ctx, outputBuffer.data, outputBuffer.size - 1);
 
-  outputTelemetryBuffer.reset();
+  outputBuffer.reset();
 }
 
 static void* pxx1Init(uint8_t module)
@@ -341,7 +340,7 @@ static void* pxx1Init(uint8_t module)
     auto drv = modulePortGetSerialDrv(mod_st->rx);
     auto ctx = modulePortGetCtx(mod_st->rx);
     if (drv && ctx && drv->setIdleCb) {
-      drv->setIdleCb(ctx, pxx1SportSensorPolling, &mod_st->rx);
+      drv->setIdleCb(ctx, pxx1SportSensorPolling, mod_st);
     }
   }
 
