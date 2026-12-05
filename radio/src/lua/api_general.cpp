@@ -1044,6 +1044,9 @@ and more generally, to anything connected SPORT bus on the receiver or transmitt
 
 When called without parameters, it will only return the status of the output buffer without sending anything.
 
+The data goes to the internal module if it supports S.Port, else to the
+external one. With a PXX2 (ACCESS) module, the module picks the receiver.
+
 @param sensorId  physical sensor ID
 
 @param frameId   frame ID
@@ -1132,7 +1135,9 @@ When called without parameters, it will only return the status of the output buf
 
 @param module    module index (0 = internal, 1 = external)
 
-@param rxUid     receiver index
+@param rxUid     receiver index. Note: the ACCESS modules known so far (ISRM,
+R9M ACCESS) ignore it for this data: the module picks the receiver itself,
+normally the lowest-numbered receiver that sends telemetry.
 
 @param sensorId  physical sensor ID
 
