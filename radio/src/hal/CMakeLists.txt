@@ -2,6 +2,7 @@
 set(SRC ${SRC}
   hal/key_driver.cpp
   hal/module_port.cpp
+  hal/pwr_driver.cpp
   hal/adc_driver.cpp
   hal/switch_driver.cpp
   hal/usb_driver.cpp
