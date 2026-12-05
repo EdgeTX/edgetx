@@ -183,7 +183,12 @@ void bootloaderMenu()
           state = ST_FILE_LIST;
           continue;
         } else {
-          bootloaderDrawScreen(state, fr);
+#if defined(BOOTLOADER_EXFAT_CHECK)
+          if (fr == FR_NO_FILESYSTEM && sdIsExFAT())
+            bootloaderDrawScreen(state, BL_DIR_CHECK_EXFAT);
+          else
+#endif
+            bootloaderDrawScreen(state, fr);
 
           if (event == EVT_KEY_BREAK(KEY_EXIT) || event == EVT_KEY_BREAK(KEY_ENTER)) {
             vpos = 0;

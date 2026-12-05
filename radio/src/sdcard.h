@@ -120,6 +120,9 @@ void sdMount();
 void sdDone();
 uint32_t sdMounted();
 
+// true if the last mount failed because the card is formatted as exFAT
+bool sdIsExFAT();
+
 uint32_t sdGetNoSectors();
 uint32_t sdGetSize();
 uint32_t sdGetFreeSectors();

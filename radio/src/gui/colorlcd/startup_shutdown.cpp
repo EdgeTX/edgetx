@@ -259,7 +259,7 @@ void drawShutdownAnimation(uint32_t duration, uint32_t totalDuration,
   MainWindow::instance()->run();
 }
 
-Window* drawFatalErrorScreen(const char* message)
+Window* drawFatalErrorScreen(const char* message, const char* submessage)
 {
   auto w = new Window(MainWindow::instance(), {0, 0, LCD_W, LCD_H});
   w->setWindowFlag(OPAQUE);
@@ -268,12 +268,16 @@ Window* drawFatalErrorScreen(const char* message)
   new StaticText(w, rect_t{0, LCD_H / 2 - EdgeTxStyles::STD_FONT_HEIGHT, LCD_W, EdgeTxStyles::STD_FONT_HEIGHT * 2},
                  message, COLOR_WHITE_INDEX, FONT(XL) | CENTERED);
 
+  if (submessage)
+    new StaticText(w, rect_t{0, LCD_H / 2 + EdgeTxStyles::STD_FONT_HEIGHT * 2, LCD_W, EdgeTxStyles::STD_FONT_HEIGHT},
+                   submessage, COLOR_WHITE_INDEX, FONT(STD) | CENTERED);
+
   return w;
 }
 
-void runFatalErrorScreen(const char* message)
+void runFatalErrorScreen(const char* message, const char* submessage)
 {
-  drawFatalErrorScreen(message);
+  drawFatalErrorScreen(message, submessage);
 
   MainWindow::instance()->blockUntilClose(true, []() {
     return false;
