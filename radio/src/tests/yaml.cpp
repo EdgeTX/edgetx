@@ -68,3 +68,44 @@ TEST(Yaml, SkipBlankLines)
   EXPECT_EQ(YamlParser::CONTINUE_PARSING, yp.parse(chunk_3, sizeof(chunk_3) - 1));
   EXPECT_EQ(45, t.foo);
 }
+
+TEST(Yaml, IndentWithinMaxDepth)
+{
+  TestStruct t;
+
+  YamlTreeWalker tree;
+  tree.reset(&_root_node, (uint8_t*)&t);
+
+  // Nesting up to MAX_DEPTH levels must still parse
+  std::string input;
+  for (uint8_t i = 0; i < MAX_DEPTH; i++) {
+    input.append(i, ' ');
+    input += "foo: 1\r\n";
+  }
+
+  YamlParser yp;
+  yp.init(YamlTreeWalker::get_parser_calls(), &tree);
+  EXPECT_EQ(YamlParser::CONTINUE_PARSING,
+            yp.parse(input.c_str(), (unsigned int)input.size()));
+}
+
+TEST(Yaml, IndentBeyondMaxDepthStopsParsing)
+{
+  TestStruct t;
+
+  YamlTreeWalker tree;
+  tree.reset(&_root_node, (uint8_t*)&t);
+
+  // One indent level beyond MAX_DEPTH: parsing must stop instead of
+  // letting the parser's level index run past indents[MAX_DEPTH].
+  std::string input;
+  for (uint8_t i = 0; i <= MAX_DEPTH; i++) {
+    input.append(i, ' ');
+    input += "foo: 1\r\n";
+  }
+
+  YamlParser yp;
+  yp.init(YamlTreeWalker::get_parser_calls(), &tree);
+  EXPECT_EQ(YamlParser::DONE_PARSING,
+            yp.parse(input.c_str(), (unsigned int)input.size()));
+}
