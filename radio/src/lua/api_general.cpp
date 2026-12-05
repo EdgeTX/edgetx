@@ -1089,30 +1089,9 @@ static int luaSportTelemetryPush(lua_State * L)
   uint16_t dataId = luaL_checkinteger(L, 3);
 
   if (outputTelemetryBuffer.isAvailable()) {
-    for (uint8_t i=0; i<MAX_TELEMETRY_SENSORS; i++) {
-      TelemetrySensor & sensor = g_model.telemetrySensors[i];
-      if (sensor.id == dataId) {
-        if (sensor.frskyInstance.rxIndex == TELEMETRY_ENDPOINT_SPORT) {
-          SportTelemetryPacket packet;
-          packet.physicalId = getDataId(luaL_checkinteger(L, 1));
-          packet.primId = luaL_checkinteger(L, 2);
-          packet.dataId = dataId;
-          packet.value = luaL_checkinteger(L, 4);
-          outputTelemetryBuffer.pushSportPacketWithBytestuffing(packet);
-        }
-        else {
-          outputTelemetryBuffer.sport.physicalId = getDataId(luaL_checkinteger(L, 1));
-          outputTelemetryBuffer.sport.primId = luaL_checkinteger(L, 2);
-          outputTelemetryBuffer.sport.dataId = dataId;
-          outputTelemetryBuffer.sport.value = luaL_checkinteger(L, 4);
-        }
-        outputTelemetryBuffer.setDestination(sensor.frskyInstance.rxIndex);
-        lua_pushboolean(L, true);
-        return 1;
-      }
-    }
-
-    // sensor not found: to the module if it is PXX2, else to the SPORT line
+    // The destination is the module, not a receiver: the PXX2 modules pick
+    // the receiver that gets uplink data themselves.
+    // To the module if it is PXX2, else to the SPORT line.
     {
       SportTelemetryPacket packet;
       packet.physicalId = getDataId(luaL_checkinteger(L, 1));
