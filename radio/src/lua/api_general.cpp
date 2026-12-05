@@ -1080,8 +1080,13 @@ static int luaSportTelemetryPush(lua_State * L)
     return 1;
   }
 
+  // The destination is the module, not a receiver: the PXX2 modules pick
+  // the receiver that gets uplink data themselves.
+  uint8_t module = (intmod ? INTERNAL_MODULE : EXTERNAL_MODULE);
+  auto& buffer = outputTelemetryBuffer[module];
+
   if (lua_gettop(L) == 0) {
-    lua_pushboolean(L, outputTelemetryBuffer.isAvailable());
+    lua_pushboolean(L, buffer.isAvailable());
     return 1;
   }
   else if (lua_gettop(L) > int(sizeof(SportTelemetryPacket))) {
@@ -1089,38 +1094,27 @@ static int luaSportTelemetryPush(lua_State * L)
     return 1;
   }
 
-  uint16_t dataId = luaL_checkinteger(L, 3);
-
-  if (outputTelemetryBuffer.isAvailable()) {
-    // The destination is the module, not a receiver: the PXX2 modules pick
-    // the receiver that gets uplink data themselves.
-    // To the module if it is PXX2, else to the SPORT line.
-    {
-      SportTelemetryPacket packet;
-      packet.physicalId = getDataId(luaL_checkinteger(L, 1));
-      packet.primId = luaL_checkinteger(L, 2);
-      packet.dataId = dataId;
-      packet.value = luaL_checkinteger(L, 4);
-
-      uint8_t endpoint = TELEMETRY_ENDPOINT_SPORT;
-#if defined(PXX2) && defined(HARDWARE_EXTERNAL_MODULE)
-      uint8_t module = (intmod ? INTERNAL_MODULE : EXTERNAL_MODULE);
-      if (isModulePXX2(module)) endpoint = module << 2;
-#endif
-      if (endpoint == TELEMETRY_ENDPOINT_SPORT) {
-        outputTelemetryBuffer.pushSportPacketWithBytestuffing(packet);
-      } else {
-        // the PXX2 frame carries the raw packet: the module does the
-        // byte stuffing (and the receiver the CRC) itself
-        outputTelemetryBuffer.sport = packet;
-      }
-      outputTelemetryBuffer.setDestination(endpoint);
-      lua_pushboolean(L, true);
-      return 1;
-    }
+  if (!buffer.isAvailable()) {
+    lua_pushboolean(L, false);
+    return 1;
   }
 
-  lua_pushboolean(L, false);
+  SportTelemetryPacket packet;
+  packet.physicalId = getDataId(luaL_checkinteger(L, 1));
+  packet.primId = luaL_checkinteger(L, 2);
+  packet.dataId = luaL_checkinteger(L, 3);
+  packet.value = luaL_checkinteger(L, 4);
+
+  if (isModulePXX2(module)) {
+    // the PXX2 frame carries the raw packet: the module does the
+    // byte stuffing (and the receiver the CRC) itself
+    buffer.sport = packet;
+  } else {
+    // as on the S.Port line
+    buffer.pushSportPacketWithBytestuffing(packet);
+  }
+  buffer.setReady();
+  lua_pushboolean(L, true);
   return 1;
 }
 
@@ -1168,38 +1162,48 @@ bool getDefaultAccessDestination(uint8_t & destination)
   return false;
 }
 
+static int8_t getDefaultAccessModule()
+{
+  if (isModulePXX2(INTERNAL_MODULE)) return INTERNAL_MODULE;
+  if (isModulePXX2(EXTERNAL_MODULE)) return EXTERNAL_MODULE;
+  return -1;
+}
+
 static int luaAccessTelemetryPush(lua_State * L)
 {
   if (lua_gettop(L) == 0) {
-    lua_pushboolean(L, outputTelemetryBuffer.isAvailable());
+    int8_t module = getDefaultAccessModule();
+    lua_pushboolean(L, module >= 0 &&
+                           outputTelemetryBuffer[module].isAvailable());
     return 1;
   }
 
-  if (outputTelemetryBuffer.isAvailable()) {
-    int8_t module = luaL_checkinteger(L, 1);
-    uint8_t rxUid = luaL_checkinteger(L, 2);
+  int8_t module = luaL_checkinteger(L, 1);
+  uint8_t receiver = luaL_checkinteger(L, 2) & 0x03;
+
+  if (module < 0) {
     uint8_t destination;
-
-    if (module < 0) {
-      if (!getDefaultAccessDestination(destination)) {
-        lua_pushboolean(L, false);
-        return 1;
-      }
+    if (!getDefaultAccessDestination(destination)) {
+      lua_pushboolean(L, false);
+      return 1;
     }
-    else {
-      destination = (module << 2) + rxUid;
-    }
+    module = destination >> 2;
+    receiver = destination & 0x03;
+  }
 
-    outputTelemetryBuffer.sport.physicalId = getDataId(luaL_checkinteger(L, 3));
-    outputTelemetryBuffer.sport.primId = luaL_checkinteger(L, 4);
-    outputTelemetryBuffer.sport.dataId = luaL_checkinteger(L, 5);
-    outputTelemetryBuffer.sport.value = luaL_checkinteger(L, 6);
-    outputTelemetryBuffer.setDestination(destination);
-    lua_pushboolean(L, true);
+  if (module >= NUM_MODULES || !isModulePXX2(module) ||
+      !outputTelemetryBuffer[module].isAvailable()) {
+    lua_pushboolean(L, false);
     return 1;
   }
 
-  lua_pushboolean(L, false);
+  auto& buffer = outputTelemetryBuffer[module];
+  buffer.sport.physicalId = getDataId(luaL_checkinteger(L, 3));
+  buffer.sport.primId = luaL_checkinteger(L, 4);
+  buffer.sport.dataId = luaL_checkinteger(L, 5);
+  buffer.sport.value = luaL_checkinteger(L, 6);
+  buffer.setReady(receiver);
+  lua_pushboolean(L, true);
   return 1;
 }
 
@@ -1381,9 +1385,12 @@ static int luaCrossfireTelemetryPush(lua_State* L)
     return 1;
   }
 
+  auto& outputBuffer =
+      outputTelemetryBuffer[internal ? INTERNAL_MODULE : EXTERNAL_MODULE];
+
   if (lua_gettop(L) == 0) {
-    lua_pushboolean(L, outputTelemetryBuffer.isAvailable());
-  } else if (outputTelemetryBuffer.isAvailable()) {
+    lua_pushboolean(L, outputBuffer.isAvailable());
+  } else if (outputBuffer.isAvailable()) {
     uint8_t command = luaL_checkinteger(L, 1);
     luaL_checktype(L, 2, LUA_TTABLE);
     lua_Integer payloadLen = luaL_len(L, 2);
@@ -1397,42 +1404,42 @@ static int luaCrossfireTelemetryPush(lua_State* L)
 
     uint8_t length = (uint8_t)payloadLen;
 
-    outputTelemetryBuffer.pushByte(MODULE_ADDRESS);
+    outputBuffer.pushByte(MODULE_ADDRESS);
 
     // LENGTH
     if (command == COMMAND_ID) {
       // 1(COMMAND) + length(data) + 1(CRC_BA) + 1(CRC_D5)
-      outputTelemetryBuffer.pushByte(3 + length);
+      outputBuffer.pushByte(3 + length);
     } else {
       // 1(COMMAND) + length(data) + 1(CRC_D5)
-      outputTelemetryBuffer.pushByte(2 + length);
+      outputBuffer.pushByte(2 + length);
     }
 
     // COMMAND
-    outputTelemetryBuffer.pushByte(command);
+    outputBuffer.pushByte(command);
 
     // PAYLOAD
     for (int i = 0; i < length; i++) {
       lua_rawgeti(L, 2, i + 1);
-      outputTelemetryBuffer.pushByte(luaL_checkinteger(L, -1));
+      outputBuffer.pushByte(luaL_checkinteger(L, -1));
       lua_pop(L, 1);
     }
 
     // CRC
     if (command == COMMAND_ID) {
       // 1 byte CRC8_BA (counted from COMMAND byte)
-      outputTelemetryBuffer.pushByte(
-          crc8_BA(outputTelemetryBuffer.data + 2, 1 + length));
+      outputBuffer.pushByte(
+          crc8_BA(outputBuffer.data + 2, 1 + length));
       // 1 byte CRC8_D5 (counted from COMMAND byte including CRC8_BA byte)
-      outputTelemetryBuffer.pushByte(
-          crc8(outputTelemetryBuffer.data + 2, 2 + length));
+      outputBuffer.pushByte(
+          crc8(outputBuffer.data + 2, 2 + length));
     } else {
       // 1 byte CRC8_D5 (counted from COMMAND byte)
-      outputTelemetryBuffer.pushByte(
-          crc8(outputTelemetryBuffer.data + 2, 1 + length));
+      outputBuffer.pushByte(
+          crc8(outputBuffer.data + 2, 1 + length));
     }
 
-    outputTelemetryBuffer.setDestination(internal ? 0 : TELEMETRY_ENDPOINT_SPORT);
+    outputBuffer.setReady();
     lua_pushboolean(L, true);
   } else {
     lua_pushboolean(L, false);
@@ -1505,10 +1512,12 @@ static int luaGhostTelemetryPush(lua_State * L)
     return 1;
   }
 
+  auto& outputBuffer = outputTelemetryBuffer[EXTERNAL_MODULE];
+
   if (lua_gettop(L) == 0) {
-    lua_pushboolean(L, outputTelemetryBuffer.isAvailable());
+    lua_pushboolean(L, outputBuffer.isAvailable());
   }
-  else if (outputTelemetryBuffer.isAvailable()) {
+  else if (outputBuffer.isAvailable()) {
     uint8_t type = luaL_checkinteger(L, 1);
     luaL_checktype(L, 2, LUA_TTABLE);
     lua_Integer payloadLen = luaL_len(L, 2);      // payload length
@@ -1523,19 +1532,19 @@ static int luaGhostTelemetryPush(lua_State * L)
     // Ghost frames are fixed 14B:
     // address(1B) + len (1B) + type(1B) + payload(10B) + crc(1B)
     // -> address + len up-front are inserted later
-    outputTelemetryBuffer.pushByte(type);         // type (1B)
+    outputBuffer.pushByte(type);         // type (1B)
     int i = 0;
     for (; i < length; i++) {                     // data, max 10B
       lua_rawgeti(L, 2, i + 1);
-      outputTelemetryBuffer.pushByte(luaL_checkinteger(L, -1));
+      outputBuffer.pushByte(luaL_checkinteger(L, -1));
       lua_pop(L, 1);
     }
     for (; i < 10; i++) {                         // fill zeroes to frame size
-      outputTelemetryBuffer.pushByte(0);
+      outputBuffer.pushByte(0);
     }
     // CRC over type (1B) + payload (10B)
-    outputTelemetryBuffer.pushByte(crc8(outputTelemetryBuffer.data, 11 ));
-    outputTelemetryBuffer.setDestination(TELEMETRY_ENDPOINT_SPORT);
+    outputBuffer.pushByte(crc8(outputBuffer.data, 11 ));
+    outputBuffer.setReady();
     lua_pushboolean(L, true);
   }
   else {

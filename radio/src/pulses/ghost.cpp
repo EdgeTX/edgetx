@@ -193,9 +193,10 @@ static void ghostSendPulses(void* ctx, uint8_t* buffer, int16_t* channels, uint8
   auto p_data = buffer;
 
 #if defined(LUA)
-  if (outputTelemetryBuffer.destination == TELEMETRY_ENDPOINT_SPORT) {
-    auto len = outputTelemetryBuffer.size;
-    auto f_data = outputTelemetryBuffer.data;
+  auto& outputBuffer = outputTelemetryBuffer[module];
+  if (outputBuffer.isReady()) {
+    auto len = outputBuffer.size;
+    auto f_data = outputBuffer.data;
     while (len >= 12) { // type(1B) + payload(10B) + crc(1B)
       // insert address byte
       *p_data++ = getGhostModuleAddr();
@@ -210,7 +211,7 @@ static void ghostSendPulses(void* ctx, uint8_t* buffer, int16_t* channels, uint8
       p_data += 12; f_data += 12;
       len -= 12;
     }
-    outputTelemetryBuffer.reset();
+    outputBuffer.reset();
   } else
 #endif
   if (moduleState[module].counter == GHST_MENU_CONTROL) {
