@@ -137,14 +137,9 @@ void boardInit()
   // Sets 'hardwareOption.pcbrev' as well
   pwrInit();
 
-#if defined(PWR_BUTTON_PRESS)
-  // A reset releases PWR_ON: after a watchdog or software reset (e.g. leaving
-  // the bootloader) latch it again before the slower init below, or the radio
-  // loses power before it gets there
-  if (WAS_RESET_BY_WATCHDOG_OR_SOFTWARE()) {
-    pwrOn();
-  }
-#endif
+  // Latch the power at once so that a single press starts the radio:
+  // pwrOnCheck() checks the press against the power on delay later
+  pwrOn();
 
   boardInitModulePorts();
 

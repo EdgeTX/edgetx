@@ -230,6 +230,9 @@ void GeneralSettings::init()
   backlightMode = BACKLIGHT_MODE_KEYSCTRL;
   backlightOffBright = IS_FAMILY_HORUS_OR_T16(board) ? 20 : 0;
 
+  // B&W radios start after a 2s press by default, colour ones at once
+  pwrOnDelay = Boards::getCapability(board, Board::HasColorLcd) ? 0 : 3;
+
   backgroundVolume = 1;
   speakerVolume = 0;
   wavVolume = 2;
