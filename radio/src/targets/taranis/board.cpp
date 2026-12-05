@@ -124,6 +124,64 @@ static void gyroInit()
 }
 #endif
 
+#if defined(POWER_ON_BY_USB) && !defined(BOOT)
+#if !defined(USB_CHARGE_LED)
+static uint32_t chargingStartTime;
+#endif
+
+void boardChargingStart()
+{
+#if defined(USB_CHARGE_LED)
+#if defined(AUDIO_MUTE_GPIO)
+  // Charging can make a buzzing noise
+  gpio_init(AUDIO_MUTE_GPIO, GPIO_OUT, GPIO_PIN_SPEED_LOW);
+  gpio_set(AUDIO_MUTE_GPIO);
+#endif
+#else
+  // Battery level on the LEDs: the battery voltage reads need the power
+  adcInit(&_adc_driver);
+  pwrOn();
+  INTERNAL_MODULE_OFF();
+  EXTERNAL_MODULE_OFF();
+  chargingStartTime = timersGetMsTick();
+#endif
+}
+
+#if !defined(USB_CHARGE_LED)
+void boardChargingUpdate()
+{
+#if defined(FUNCTION_SWITCHES)
+  const uint32_t period = 20;
+#else
+  const uint32_t period = 1000;
+#endif
+  static uint32_t lastUpdate = 0;
+
+  uint32_t now = timersGetMsTick();
+  // Let the battery voltage settle first
+  if (now - chargingStartTime < 2000 || now - lastUpdate < period) return;
+  lastUpdate = now;
+
+  getADC();  // Warning: the value read does not include VBAT calibration
+  uint16_t voltage = getBatteryVoltage();
+#if defined(FUNCTION_SWITCHES)
+  // Battery level on the function switch LEDs
+  if (voltage >= 660) fsLedOn(0);
+  if (voltage >= 700) fsLedOn(1);
+  if (voltage >= 740) fsLedOn(2);
+  if (voltage >= 780) fsLedOn(3);
+  if (voltage >= 820) fsLedOn(4);
+  if (voltage >= 842) fsLedOn(5);
+#elif STATUS_LEDS
+  // Battery level on the status LED
+  if (voltage <= 660) ledRed();         // low discharge
+  else if (voltage <= 842) ledBlue();   // charging
+  else ledGreen();                      // charging done
+#endif
+}
+#endif
+#endif
+
 void boardInit()
 {
   LL_APB2_GRP1_EnableClock(LL_APB2_GRP1_PERIPH_SYSCFG);
@@ -139,20 +197,6 @@ void boardInit()
   __enable_irq();
 
   usbInit();
-
-#if defined(USB_CHARGE_LED) && !defined(DEBUG)
-  if (usbPlugged()) {
-#if defined(AUDIO_MUTE_GPIO)
-     // Charging can make a buzzing noise
-     gpio_init(AUDIO_MUTE_GPIO, GPIO_OUT, GPIO_PIN_SPEED_LOW);
-     gpio_set(AUDIO_MUTE_GPIO);
- #endif
-    while (usbPlugged()) {
-      delay_ms(1000);
-    }
-    pwrOff();
-  }
-#endif
 
 #if defined(BLUETOOTH) && !defined(PCBX9E)
   bluetoothInit(BLUETOOTH_DEFAULT_BAUDRATE, true);
@@ -179,41 +223,7 @@ void boardInit()
   initCSD203();
 #endif
 
-// If the radio was powered on by dual use USB, halt the boot process, let battery charge
-// TODO: needs refactoring if any other manufacturer implements either of the following:
-// - function switches and the radio supports charging
-// - single USB for data + charge which powers on radio
-#if defined(MANUFACTURER_JUMPER) && !defined(USB_CHARGE_LED)
-  if (usbPlugged()) {
-    adcInit(&_adc_driver);
-    getADC();
-    pwrOn();  // required to get bat adc reads
-    INTERNAL_MODULE_OFF();
-    EXTERNAL_MODULE_OFF();
-    delay_ms(2000); // let this stabilize
-    while (usbPlugged()) {
-      //    // Let it charge ...
-      getADC();  // Warning: the value read does not include VBAT calibration
-      delay_ms(20);
-#if defined(FUNCTION_SWITCHES)
-      // Support for FS Led to indicate battery charge level
-      if (getBatteryVoltage() >= 660) fsLedOn(0);
-      if (getBatteryVoltage() >= 700) fsLedOn(1);
-      if (getBatteryVoltage() >= 740) fsLedOn(2);
-      if (getBatteryVoltage() >= 780) fsLedOn(3);
-      if (getBatteryVoltage() >= 820) fsLedOn(4);
-      if (getBatteryVoltage() >= 842) fsLedOn(5);
-#elif STATUS_LEDS
-      // Use Status LED to indicate battery charge level instead
-      if (getBatteryVoltage() <= 660) ledRed();         // low discharge
-      else if (getBatteryVoltage() <= 842) ledBlue();   // charging
-      else ledGreen();                                  // charging done
-      delay_ms(1000);
-#endif
-    }
-    pwrOff();
-  }
-#endif
+  pwrChargingMode();
 
   // Latch the power at once so that a single press starts the radio:
   // pwrOnCheck() checks the press against the power on delay later
@@ -312,6 +322,10 @@ void boardOff()
 
   lcdOff();
   SysTick->CTRL = 0; // turn off systick
+#if !defined(BOOT)
+  // Back to the charging mode while the cable powers the radio
+  pwrOffToChargingMode();
+#endif
   pwrOff();
 
   // disable interrupts
