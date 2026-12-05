@@ -553,7 +553,7 @@ static void processBinGPSLocPacket(const uint8_t *packet, const uint16_t pseudoI
 }
 
 
-void processSpektrumPacket(const uint8_t *packet)
+void processSpektrumPacket(uint8_t module, const uint8_t *packet)
 {
   setTelemetryValue(PROTOCOL_TELEMETRY_SPEKTRUM, I2C_PSEUDO_TX_RSSI, 0, 0,
                     packet[1], UNIT_RAW, 0);
@@ -749,7 +749,7 @@ void processSpektrumPacket(const uint8_t *packet)
         // Use the received signal strength of the telemetry packet as indicator
         // Range is 0-31, multiply by 3.2 to get an almost full reading, the maximum the cyrf chip reports
         uint16_t rssi = packet[1] * 32 / 10;
-        telemetryData.rssi.set(min((uint16_t)99, rssi)); // Canot be more than 99
+        telemetryData.rssi[module].set(min((uint16_t)99, rssi)); // Canot be more than 99
         telemetryStreaming = TELEMETRY_TIMEOUT10ms;  // Telemery Alive
       } // FdeA
       else if (sensor->startByte == 10) { // Hold

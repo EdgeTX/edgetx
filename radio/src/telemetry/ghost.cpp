@@ -207,11 +207,11 @@ void processGhostTelemetryFrame(uint8_t module, uint8_t* buffer, uint32_t length
 
       // give OpenTx the LQ value, not RSSI
       if (lqVal) {
-        telemetryData.rssi.set(lqVal);
+        telemetryData.rssi[module].set(lqVal);
         telemetryStreaming = TELEMETRY_TIMEOUT10ms;
       }
       else {
-        telemetryData.rssi.reset();
+        telemetryData.rssi[module].reset();
         telemetryStreaming = 0;
       }
 

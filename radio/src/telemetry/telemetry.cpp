@@ -90,21 +90,25 @@ uint8_t &getTelemetryRxBufferCount(uint8_t moduleIdx)
   return _telemetry_rx_buffer[moduleIdx].length;
 }
 
-rxStatStruct *getRxStatLabels() {
+uint8_t getRxStatModule()
+{
+  // Only one RSSI is shown and checked for the whole radio (top bar, RF
+  // alarms, telemetry settings): if both modules are used, the internal one
+  if (g_model.moduleData[INTERNAL_MODULE].type == MODULE_TYPE_NONE &&
+      g_model.moduleData[EXTERNAL_MODULE].type != MODULE_TYPE_NONE) {
+    return EXTERNAL_MODULE;
+  }
+  return INTERNAL_MODULE;
+}
+
+rxStatStruct *getRxStatLabels() { return getRxStatLabels(getRxStatModule()); }
+
+rxStatStruct *getRxStatLabels(uint8_t moduleToUse)
+{
   // default to RSSI/db notation
   rxStat.label = STR_RXSTAT_LABEL_RSSI;
   rxStat.unit  = STR_RXSTAT_UNIT_DBM;
   rxStat.max   = 99;
-
-  // Currently we can only display a single rx stat in settings/telemetry.
-  // If both modules are used we choose the internal one
-  // TODO: have to rx stat sections in settings/telemetry
-  uint8_t moduleToUse = INTERNAL_MODULE;
-
-  if(g_model.moduleData[INTERNAL_MODULE].type == MODULE_TYPE_NONE &&
-     g_model.moduleData[EXTERNAL_MODULE].type != MODULE_TYPE_NONE) {
-    moduleToUse = EXTERNAL_MODULE;
-  }
 
   uint8_t moduleType = g_model.moduleData[moduleToUse].type;
 
@@ -409,7 +413,7 @@ void telemetryInterrupt10ms()
   }
   else {
 #if !defined(SIMU)
-    telemetryData.rssi.reset();
+    for (auto& rssi : telemetryData.rssi) rssi.reset();
 #endif
     for (int i=0; i<MAX_TELEMETRY_SENSORS; i++) {
       const TelemetrySensor & sensor = g_model.telemetrySensors[i];
