@@ -6821,17 +6821,17 @@ The columns for altitude &quot;GAlt&quot; and for speed &quot;GSpd&quot; are opt
     <message>
         <location filename="../mainwindow.cpp" line="494"/>
         <source>Synchronize SD</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizar SD</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="642"/>
         <source>If you&apos;ve found this program useful, please support by &lt;a href=&apos;%1&apos;&gt;donating&lt;/a&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>Se este programa foi útil, apoie o projeto com uma &lt;a href=&apos;%1&apos;&gt;doação&lt;/a&gt;</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="830"/>
         <source>Compare models</source>
-        <translation type="unfinished"></translation>
+        <translation>Comparar modelos</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="815"/>
@@ -6841,7 +6841,7 @@ The columns for altitude &quot;GAlt&quot; and for speed &quot;GSpd&quot; are opt
     <message>
         <location filename="../mainwindow.cpp" line="1140"/>
         <source>Set Menu Language</source>
-        <translation type="unfinished"></translation>
+        <translation>Definir idioma do menu</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="853"/>
@@ -6851,12 +6851,12 @@ The columns for altitude &quot;GAlt&quot; and for speed &quot;GSpd&quot; are opt
     <message>
         <location filename="../mainwindow.cpp" line="1144"/>
         <source>Use default system language.</source>
-        <translation type="unfinished"></translation>
+        <translation>Usar o idioma predefinido do sistema.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1148"/>
         <source>Use %1 language (some translations may not be complete).</source>
-        <translation type="unfinished"></translation>
+        <translation>Usar o idioma %1 (algumas traduções podem estar incompletas).</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1213"/>
@@ -6866,155 +6866,157 @@ The columns for altitude &quot;GAlt&quot; and for speed &quot;GSpd&quot; are opt
     <message>
         <location filename="../mainwindow.cpp" line="281"/>
         <source>The new theme will be loaded the next time you start Companion.</source>
-        <translation type="unfinished"></translation>
+        <translation>O novo tema será carregado da próxima vez que iniciar o Companion.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="807"/>
         <source>New</source>
-        <translation type="unfinished"></translation>
+        <translation>Novo</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="808"/>
         <source>Open...</source>
-        <translation type="unfinished"></translation>
+        <translation>Abrir...</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="809"/>
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>Gravar</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="810"/>
         <source>Save As...</source>
-        <translation type="unfinished"></translation>
+        <translation>Gravar como...</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="974"/>
         <source>A monochrome black icon theme</source>
-        <translation type="unfinished"></translation>
+        <translation>Tema de ícones monocromático preto</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="976"/>
         <source>A monochrome white icon theme</source>
-        <translation type="unfinished"></translation>
+        <translation>Tema de ícones monocromático branco</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="975"/>
         <source>A monochrome blue icon theme</source>
-        <translation type="unfinished"></translation>
+        <translation>Tema de ícones monocromático azul</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="245"/>
         <location filename="../mainwindow.cpp" line="252"/>
         <source>Checking for updates...</source>
-        <translation type="unfinished"></translation>
+        <translation>A verificar atualizações...</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="431"/>
         <source>There are unsaved file changes which you may lose when switching radio types.
 
 Do you wish to continue?</source>
-        <translation type="unfinished"></translation>
+        <translation>Há alterações não gravadas nos ficheiros, que podem ser perdidas ao mudar o tipo de rádio.
+
+Deseja continuar?</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="487"/>
         <source>No local SD structure path configured!</source>
-        <translation type="unfinished"></translation>
+        <translation>Não foi configurado nenhum caminho local para a estrutura do SD!</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="489"/>
         <source>No Radio or SD card detected!</source>
-        <translation type="unfinished"></translation>
+        <translation>Nenhum rádio ou cartão SD detetado!</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="496"/>
         <source>Local Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasta local</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="497"/>
         <source>Radio Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasta do rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1389"/>
         <source>Please save or close all modified files before importing preferences</source>
-        <translation type="unfinished"></translation>
+        <translation>Grave ou feche todos os ficheiros modificados antes de importar as preferências</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1392"/>
         <source>&lt;html&gt;&lt;p&gt;%1 and Simulator preferences can be imported (restored) from a previosly saved export (backup) file. This will replace current preferences with any preferences found in the file.&lt;/p&gt;&lt;p&gt;An automatic backup of the current preferences will be attempted. But if the current preferences are useful then it is recommended that you make a manual backup first.&lt;/p&gt;&lt;p&gt;For best results when importing preferences, &lt;b&gt;close any other %1 windows you may have open, and make sure the standalone Simulator application is not running.&lt;/p&gt;&lt;p&gt;Do you wish to continue?&lt;/p&gt;&lt;/html&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;html&gt;&lt;p&gt;As preferências do %1 e do Simulador podem ser importadas (restauradas) a partir de um ficheiro de exportação (cópia de segurança) gravado anteriormente. Isto substituirá as preferências atuais pelas que forem encontradas no ficheiro.&lt;/p&gt;&lt;p&gt;Será tentada uma cópia de segurança automática das preferências atuais. Mas, se as preferências atuais forem importantes, recomenda-se fazer primeiro uma cópia de segurança manual.&lt;/p&gt;&lt;p&gt;Para obter melhores resultados ao importar as preferências, &lt;b&gt;feche todas as outras janelas do %1 que estejam abertas e certifique-se de que a aplicação Simulador independente não está em execução.&lt;/p&gt;&lt;p&gt;Deseja continuar?&lt;/p&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1400"/>
         <source>Confirm Preferences Import</source>
-        <translation type="unfinished"></translation>
+        <translation>Confirmar importação das preferências</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1422"/>
         <source>The preferences could not be imported.</source>
-        <translation type="unfinished"></translation>
+        <translation>Não foi possível importar as preferências.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1425"/>
         <source>&lt;html&gt;&lt;p&gt;New preferences have been imported from:&lt;br&gt; %1.&lt;/p&gt;&lt;p&gt;%2 will now re-initialize.&lt;/p&gt;&lt;p&gt;Note that you may need to close and restart %2 before some preferences like language and icon theme take effect.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;html&gt;&lt;p&gt;Foram importadas novas preferências de:&lt;br&gt; %1.&lt;/p&gt;&lt;p&gt;O %2 vai ser reinicializado.&lt;/p&gt;&lt;p&gt;Poderá ser necessário fechar e reiniciar o %2 para que algumas preferências, como o idioma e o tema de ícones, tenham efeito.&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1432"/>
         <source>&lt;p&gt;The previous preferences were backed up to:&lt;br&gt; %1&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;Foi feita uma cópia de segurança das preferências anteriores em:&lt;br&gt; %1&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1494"/>
         <source>Models and Settings read</source>
-        <translation type="unfinished"></translation>
+        <translation>Modelos e configurações lidos</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="579"/>
         <source>This function is not yet implemented</source>
-        <translation type="unfinished"></translation>
+        <translation>Esta função ainda não foi implementada</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="596"/>
         <source>Detect Radio</source>
-        <translation type="unfinished"></translation>
+        <translation>Detetar rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="597"/>
         <source>Radio could not be detected by DFU or UF2 modes</source>
-        <translation type="unfinished"></translation>
+        <translation>Não foi possível detetar o rádio nos modos DFU ou UF2</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="598"/>
         <source>Check cable is securely connected and radio lights are illuminated</source>
-        <translation type="unfinished"></translation>
+        <translation>Verifique se o cabo está bem ligado e se as luzes do rádio estão acesas</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="599"/>
         <source>Note: USB mode is not suitable for reading firmware.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nota: o modo USB não é adequado para ler o firmware.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="603"/>
         <source>Read Firmware From Radio</source>
-        <translation type="unfinished"></translation>
+        <translation>Ler firmware do rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="613"/>
         <source>Could not read radio firmware: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Não foi possível ler o firmware do rádio: %1</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="638"/>
         <source>EdgeTX Home Page: &lt;a href=&apos;%1&apos;&gt;%1&lt;/a&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>Página do EdgeTX: &lt;a href=&apos;%1&apos;&gt;%1&lt;/a&gt;</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="652"/>
         <source>File new &lt;a href=&apos;%1&apos;&gt;Issue or Request&lt;/a&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>Abrir um novo &lt;a href=&apos;%1&apos;&gt;problema ou pedido&lt;/a&gt;</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="654"/>
@@ -7024,143 +7026,143 @@ Do you wish to continue?</source>
     <message>
         <location filename="../mainwindow.cpp" line="811"/>
         <source>Close</source>
-        <translation type="unfinished">Fechar</translation>
+        <translation>Fechar</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="811"/>
         <source>Close Models and Settings file</source>
-        <translation type="unfinished"></translation>
+        <translation>Fechar o ficheiro de modelos e configurações</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="812"/>
         <source>List of recently used files</source>
-        <translation type="unfinished"></translation>
+        <translation>Lista de ficheiros usados recentemente</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="817"/>
         <source>Edit Preferences...</source>
-        <translation type="unfinished"></translation>
+        <translation>Editar preferências...</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="817"/>
         <source>Edit %1 and Simulator preferences (including radio profiles) settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Editar as preferências do %1 e do Simulador (incluindo os perfis de rádio)</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="828"/>
         <location filename="../mainwindow.cpp" line="1564"/>
         <source>Connected Radios</source>
-        <translation type="unfinished"></translation>
+        <translation>Rádios conectados</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="828"/>
         <source>Get a list of connected radios</source>
-        <translation type="unfinished"></translation>
+        <translation>Obter a lista de rádios conectados</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="835"/>
         <source>Radio Profiles</source>
-        <translation type="unfinished"></translation>
+        <translation>Perfis de rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="835"/>
         <source>Create or Select Radio Profiles</source>
-        <translation type="unfinished"></translation>
+        <translation>Criar ou selecionar perfis de rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="851"/>
         <source>Check for updates...</source>
-        <translation type="unfinished"></translation>
+        <translation>Verificar atualizações...</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="851"/>
         <source>Check for updates to EdgeTX and supporting resources</source>
-        <translation type="unfinished"></translation>
+        <translation>Verificar atualizações do EdgeTX e dos recursos de suporte</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="852"/>
         <source>Release notes...</source>
-        <translation type="unfinished"></translation>
+        <translation>Notas de versão...</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="852"/>
         <source>Show release notes</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostrar as notas de versão</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="836"/>
         <source>Create a new Radio Settings Profile</source>
-        <translation type="unfinished"></translation>
+        <translation>Criar um novo perfil de configurações do rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="837"/>
         <source>Copy Current Radio Profile</source>
-        <translation type="unfinished"></translation>
+        <translation>Copiar perfil de rádio atual</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="837"/>
         <source>Duplicate current Radio Settings Profile</source>
-        <translation type="unfinished"></translation>
+        <translation>Duplicar o perfil de configurações do rádio atual</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="838"/>
         <source>Delete Current Radio Profile...</source>
-        <translation type="unfinished"></translation>
+        <translation>Apagar perfil de rádio atual...</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="838"/>
         <source>Delete the current Radio Settings Profile</source>
-        <translation type="unfinished"></translation>
+        <translation>Apagar o perfil de configurações do rádio atual</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="846"/>
         <source>Tabbed Windows</source>
-        <translation type="unfinished"></translation>
+        <translation>Janelas em separadores</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="846"/>
         <source>Use tabs to arrange open windows.</source>
-        <translation type="unfinished"></translation>
+        <translation>Usar separadores para organizar as janelas abertas.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="847"/>
         <source>Tile Windows</source>
-        <translation type="unfinished"></translation>
+        <translation>Janelas lado a lado</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="847"/>
         <source>Arrange open windows across all the available space.</source>
-        <translation type="unfinished"></translation>
+        <translation>Organizar as janelas abertas ocupando todo o espaço disponível.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="848"/>
         <source>Cascade Windows</source>
-        <translation type="unfinished"></translation>
+        <translation>Janelas em cascata</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="848"/>
         <source>Arrange all open windows in a stack.</source>
-        <translation type="unfinished"></translation>
+        <translation>Organizar todas as janelas abertas em pilha.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="849"/>
         <source>Close All Windows</source>
-        <translation type="unfinished"></translation>
+        <translation>Fechar todas as janelas</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="849"/>
         <source>Closes all open files (prompts to save if necessary.</source>
-        <translation type="unfinished"></translation>
+        <translation>Fecha todos os ficheiros abertos (pede para gravar, se necessário).</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="863"/>
         <source>Window</source>
-        <translation type="unfinished"></translation>
+        <translation>Janela</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="875"/>
         <source>Some text will not be translated until the next time you start Companion. Please note that some translations may not be complete.</source>
-        <translation type="unfinished"></translation>
+        <translation>Alguns textos só serão traduzidos da próxima vez que iniciar o Companion. Note que algumas traduções podem estar incompletas.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="883"/>
@@ -7180,180 +7182,180 @@ Do you wish to continue?</source>
     <message>
         <location filename="../mainwindow.cpp" line="563"/>
         <source>Initialising</source>
-        <translation type="unfinished"></translation>
+        <translation>A inicializar</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="569"/>
         <source>Finished %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Concluído %1</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="569"/>
         <source>successfully</source>
-        <translation type="unfinished"></translation>
+        <translation>com sucesso</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="569"/>
         <source>with errors</source>
-        <translation type="unfinished"></translation>
+        <translation>com erros</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="640"/>
         <source>The EdgeTX project was originally forked from &lt;a href=&apos;%1&apos;&gt;OpenTX&lt;/a&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>O projeto EdgeTX derivou originalmente do &lt;a href=&apos;%1&apos;&gt;OpenTX&lt;/a&gt;</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="658"/>
         <source>About EdgeTX Companion</source>
-        <translation type="unfinished"></translation>
+        <translation>Sobre o EdgeTX Companion</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="737"/>
         <source>%1 %2 - Radio: %3 - Profile: %4</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 %2 - Rádio: %3 - Perfil: %4</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="808"/>
         <source>Open an existing Models and Settings file</source>
-        <translation type="unfinished"></translation>
+        <translation>Abrir um ficheiro de modelos e configurações existente</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="809"/>
         <source>Save to Models and Settings file</source>
-        <translation type="unfinished"></translation>
+        <translation>Gravar no ficheiro de modelos e configurações</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="810"/>
         <source>Save Models and Settings to another file name</source>
-        <translation type="unfinished"></translation>
+        <translation>Gravar modelos e configurações com outro nome de ficheiro</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="813"/>
         <source>Write Models and Settings to SD Path</source>
-        <translation type="unfinished"></translation>
+        <translation>Escrever modelos e configurações no caminho do SD</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="814"/>
         <source>Read Models and Settings from SD Path</source>
-        <translation type="unfinished"></translation>
+        <translation>Ler modelos e configurações do caminho do SD</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="818"/>
         <source>Export Settings...</source>
-        <translation type="unfinished"></translation>
+        <translation>Exportar configurações...</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="818"/>
         <source>Save all the current %1 and Simulator preferences (including radio profiles) to a file.</source>
-        <translation type="unfinished"></translation>
+        <translation>Gravar todas as preferências atuais do %1 e do Simulador (incluindo os perfis de rádio) num ficheiro.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="819"/>
         <source>Import Settings...</source>
-        <translation type="unfinished"></translation>
+        <translation>Importar configurações...</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="819"/>
         <source>Load %1 and Simulator preferences from a prevously exported settings file.</source>
-        <translation type="unfinished"></translation>
+        <translation>Carregar as preferências do %1 e do Simulador a partir de um ficheiro de configurações exportado anteriormente.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="830"/>
         <source>Compare Models</source>
-        <translation type="unfinished"></translation>
+        <translation>Comparar modelos</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="831"/>
         <source>Update components...</source>
-        <translation type="unfinished"></translation>
+        <translation>Atualizar componentes...</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="831"/>
         <source>Download and update EdgeTX components and supporting resources</source>
-        <translation type="unfinished"></translation>
+        <translation>Transferir e atualizar os componentes do EdgeTX e os recursos de suporte</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="832"/>
         <source>Synchronize SD card...</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizar cartão SD...</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="840"/>
         <source>File Toolbar</source>
-        <translation type="unfinished"></translation>
+        <translation>Barra de ferramentas Ficheiro</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="840"/>
         <source>Configure File toolbar visibility</source>
-        <translation type="unfinished"></translation>
+        <translation>Configurar a visibilidade da barra de ferramentas Ficheiro</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="841"/>
         <source>Models Toolbar</source>
-        <translation type="unfinished"></translation>
+        <translation>Barra de ferramentas Modelos</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="841"/>
         <source>Configure Models toolbar visibility</source>
-        <translation type="unfinished"></translation>
+        <translation>Configurar a visibilidade da barra de ferramentas Modelos</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="842"/>
         <source>Radio Toolbar</source>
-        <translation type="unfinished"></translation>
+        <translation>Barra de ferramentas Rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="842"/>
         <source>Configure Radio toolbar visibility</source>
-        <translation type="unfinished"></translation>
+        <translation>Configurar a visibilidade da barra de ferramentas Rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="843"/>
         <source>Settings Toolbar</source>
-        <translation type="unfinished"></translation>
+        <translation>Barra de ferramentas Configurações</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="843"/>
         <source>Configure Settings toolbar visibility</source>
-        <translation type="unfinished"></translation>
+        <translation>Configurar a visibilidade da barra de ferramentas Configurações</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="844"/>
         <source>Tools Toolbar</source>
-        <translation type="unfinished"></translation>
+        <translation>Barra de ferramentas Ferramentas</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="844"/>
         <source>Configure Tools toolbar visibility</source>
-        <translation type="unfinished"></translation>
+        <translation>Configurar a visibilidade da barra de ferramentas Ferramentas</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="853"/>
         <source>About</source>
-        <translation type="unfinished"></translation>
+        <translation>Sobre</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="856"/>
         <source>View</source>
-        <translation type="unfinished"></translation>
+        <translation>Ver</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="857"/>
         <location filename="../mainwindow.cpp" line="867"/>
         <source>Models</source>
-        <translation type="unfinished"></translation>
+        <translation>Modelos</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="861"/>
         <location filename="../mainwindow.cpp" line="868"/>
         <source>Radio</source>
-        <translation type="unfinished"></translation>
+        <translation>Rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="862"/>
         <location filename="../mainwindow.cpp" line="870"/>
         <source>Tools</source>
-        <translation type="unfinished"></translation>
+        <translation>Ferramentas</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="896"/>
@@ -7363,42 +7365,42 @@ Do you wish to continue?</source>
     <message>
         <location filename="../mainwindow.cpp" line="982"/>
         <source>Small</source>
-        <translation type="unfinished"></translation>
+        <translation>Pequeno</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="982"/>
         <source>Use small toolbar icons</source>
-        <translation type="unfinished"></translation>
+        <translation>Usar ícones pequenos na barra de ferramentas</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="983"/>
         <source>Use normal size toolbar icons</source>
-        <translation type="unfinished"></translation>
+        <translation>Usar ícones de tamanho normal na barra de ferramentas</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="983"/>
         <source>Normal</source>
-        <translation type="unfinished"></translation>
+        <translation>Normal</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="984"/>
         <source>Use big toolbar icons</source>
-        <translation type="unfinished"></translation>
+        <translation>Usar ícones grandes na barra de ferramentas</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="984"/>
         <source>Big</source>
-        <translation type="unfinished"></translation>
+        <translation>Grande</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="985"/>
         <source>Use huge toolbar icons</source>
-        <translation type="unfinished"></translation>
+        <translation>Usar ícones enormes na barra de ferramentas</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="985"/>
         <source>Huge</source>
-        <translation type="unfinished"></translation>
+        <translation>Enorme</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1241"/>
@@ -7408,52 +7410,52 @@ Do you wish to continue?</source>
     <message>
         <location filename="../mainwindow.cpp" line="1313"/>
         <source>Cannot add profile</source>
-        <translation type="unfinished"></translation>
+        <translation>Não é possível adicionar o perfil</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1313"/>
         <source>There is no space left to add a new profile. Delete an exsting profile before adding a new one.</source>
-        <translation type="unfinished"></translation>
+        <translation>Não há espaço para adicionar um novo perfil. Apague um perfil existente antes de adicionar outro.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1344"/>
         <source> - Copy</source>
-        <translation type="unfinished"></translation>
+        <translation> - Cópia</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1353"/>
         <source>Companion :: Open files warning</source>
-        <translation type="unfinished"></translation>
+        <translation>Companion :: Aviso de ficheiros abertos</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1353"/>
         <source>Please save or close modified file(s) before deleting the active profile.</source>
-        <translation type="unfinished"></translation>
+        <translation>Grave ou feche os ficheiros modificados antes de apagar o perfil ativo.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1361"/>
         <source>Not possible to remove profile</source>
-        <translation type="unfinished"></translation>
+        <translation>Não é possível remover o perfil</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1361"/>
         <source>The default profile can not be removed.</source>
-        <translation type="unfinished"></translation>
+        <translation>O perfil predefinido não pode ser removido.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1366"/>
         <source>Confirm Delete Profile</source>
-        <translation type="unfinished"></translation>
+        <translation>Confirmar remoção do perfil</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1367"/>
         <source>Are you sure you wish to delete the &quot;%1&quot; radio profile? There is no way to undo this action!</source>
-        <translation type="unfinished"></translation>
+        <translation>Tem a certeza de que deseja apagar o perfil de rádio &quot;%1&quot;? Esta ação não pode ser desfeita!</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1405"/>
         <source>Select %1:</source>
-        <translation type="unfinished"></translation>
+        <translation>Selecionar %1:</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1410"/>
@@ -7463,37 +7465,37 @@ Do you wish to continue?</source>
     <message>
         <location filename="../mainwindow.cpp" line="1412"/>
         <source>Press the &apos;Ignore&apos; button to continue anyway.</source>
-        <translation type="unfinished"></translation>
+        <translation>Clique no botão &apos;Ignorar&apos; para continuar mesmo assim.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1484"/>
         <source>Read Models and Settings from Profile SD Path</source>
-        <translation type="unfinished"></translation>
+        <translation>Ler modelos e configurações do caminho do SD do perfil</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="371"/>
         <source>Open Models and Settings file</source>
-        <translation type="unfinished"></translation>
+        <translation>Abrir ficheiro de modelos e configurações</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="807"/>
         <source>Create a new Models and Settings file</source>
-        <translation type="unfinished"></translation>
+        <translation>Criar um novo ficheiro de modelos e configurações</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="815"/>
         <source>Exit</source>
-        <translation type="unfinished"></translation>
+        <translation>Sair</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="972"/>
         <source>Classical</source>
-        <translation type="unfinished"></translation>
+        <translation>Clássico</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="972"/>
         <source>The classic companion9x icon theme</source>
-        <translation type="unfinished"></translation>
+        <translation>O tema de ícones clássico do companion9x</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="973"/>
@@ -7503,124 +7505,124 @@ Do you wish to continue?</source>
     <message>
         <location filename="../mainwindow.cpp" line="973"/>
         <source>Yellow round honey sweet icon theme</source>
-        <translation type="unfinished"></translation>
+        <translation>Tema de ícones amarelos e redondos, doce como mel</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="974"/>
         <source>Monochrome</source>
-        <translation type="unfinished"></translation>
+        <translation>Monocromático</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="976"/>
         <source>MonoWhite</source>
-        <translation type="unfinished"></translation>
+        <translation>Mono branco</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="975"/>
         <source>MonoBlue</source>
-        <translation type="unfinished"></translation>
+        <translation>Mono azul</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1144"/>
         <source>System language</source>
-        <translation type="unfinished"></translation>
+        <translation>Idioma do sistema</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="833"/>
         <source>View Log File...</source>
-        <translation type="unfinished"></translation>
+        <translation>Ver ficheiro de registo...</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="833"/>
         <source>Open and view log file</source>
-        <translation type="unfinished"></translation>
+        <translation>Abrir e ver um ficheiro de registo</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="821"/>
         <source>Edit Radio Splash Image...</source>
-        <translation type="unfinished"></translation>
+        <translation>Editar imagem inicial do rádio...</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="821"/>
         <source>Edit the splash image of your Radio</source>
-        <translation type="unfinished"></translation>
+        <translation>Editar a imagem inicial do seu rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="546"/>
         <location filename="../mainwindow.cpp" line="822"/>
         <source>Read Firmware from Radio</source>
-        <translation type="unfinished"></translation>
+        <translation>Ler firmware do rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="822"/>
         <source>Read firmware from Radio</source>
-        <translation type="unfinished"></translation>
+        <translation>Ler o firmware do rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="823"/>
         <source>Write Firmware to Radio</source>
-        <translation type="unfinished"></translation>
+        <translation>Escrever firmware no rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="823"/>
         <source>Write firmware to Radio</source>
-        <translation type="unfinished"></translation>
+        <translation>Escrever o firmware no rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="836"/>
         <source>Add Radio Profile</source>
-        <translation type="unfinished"></translation>
+        <translation>Adicionar perfil de rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="824"/>
         <source>Write Models and Settings to Radio</source>
-        <translation type="unfinished"></translation>
+        <translation>Escrever modelos e configurações no rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="559"/>
         <location filename="../mainwindow.cpp" line="825"/>
         <source>Read Models and Settings from Radio</source>
-        <translation type="unfinished"></translation>
+        <translation>Ler modelos e configurações do rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="826"/>
         <source>Write Backup to Radio</source>
-        <translation type="unfinished"></translation>
+        <translation>Escrever cópia de segurança no rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="826"/>
         <source>Write Backup from file to Radio</source>
-        <translation type="unfinished"></translation>
+        <translation>Escrever no rádio uma cópia de segurança a partir de um ficheiro</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="827"/>
         <source>Backup Radio to File</source>
-        <translation type="unfinished"></translation>
+        <translation>Fazer cópia de segurança do rádio para um ficheiro</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="827"/>
         <source>Save a complete backup file of all settings and model data in the Radio</source>
-        <translation type="unfinished"></translation>
+        <translation>Gravar um ficheiro de cópia de segurança completo com todas as configurações e dados de modelos do rádio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="832"/>
         <source>SD card synchronization</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronização do cartão SD</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="812"/>
         <source>Recent Files</source>
-        <translation type="unfinished"></translation>
+        <translation>Ficheiros recentes</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="859"/>
         <source>Set Icon Theme</source>
-        <translation type="unfinished"></translation>
+        <translation>Definir tema de ícones</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="860"/>
         <source>Set Icon Size</source>
-        <translation type="unfinished"></translation>
+        <translation>Definir tamanho dos ícones</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="855"/>
@@ -7632,12 +7634,12 @@ Do you wish to continue?</source>
         <location filename="../mainwindow.cpp" line="858"/>
         <location filename="../mainwindow.cpp" line="869"/>
         <source>Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Configurações</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="864"/>
         <source>Help</source>
-        <translation type="unfinished"></translation>
+        <translation>Ajuda</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1160"/>
