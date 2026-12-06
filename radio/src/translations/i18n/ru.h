@@ -732,6 +732,7 @@
 #define TR_AFHDS3_ONE_TO_MANY          "Мультикаст"
 #define TR_AFHDS3_ACTUAL_POWER         TR("Акт. мощность", "Фактич мощность")
 #define TR_IBUS2_SENSORS_MODE_ONLY     "Only in the iBUS2 mode can the sensors be set."
+#define TR_REGION                      "Регион"
 #define TR_GPS_COORDS_FORMAT           TR("Формат коорд GPS", "Формат коорд")
 #define TR_VARIO                       TR("Вариометр", "Вариометр")
 #define TR_PITCH_AT_ZERO               "Тоны при нуле"
@@ -1034,7 +1035,7 @@
 #define TR_MODELIDUNIQUE               "ID уникален"
 #define TR_MODULE                      "Модуль"
 #define TR_RX_NAME                     "Rx Имя"
-#define TR_TELEMETRY_TYPE              TR("Тип", "Тип")
+#define TR_TELEMETRY_TYPE              TR("Тип тел.", "Тип телеметрии")
 #define TR_TELEMETRY_SENSORS           "Сенсоры"
 #define TR_VALUE                       "Значен"
 #define TR_PERIOD                      "Период"

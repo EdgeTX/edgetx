@@ -39,6 +39,13 @@ if(GHOST)
     )
 endif()
 
+if(AFHDS3)
+  set(GUI_SRC
+    ${GUI_SRC}
+    ../common/stdlcd/model_afhds3_options.cpp
+    )
+endif()
+
 if(MULTIMODULE)
   set(GUI_SRC
     ${GUI_SRC}
