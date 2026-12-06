@@ -145,8 +145,14 @@ static int8_t VCP_DeInit_FS(void)
 {
   /* USER CODE BEGIN 4 */
   cdcConnected = false;
-  receiveDataCb = nullptr;
-  baudRateCb = nullptr;
+  // NOTE: receiveDataCb / baudRateCb are intentionally kept here!
+  // They are application-level registrations (see usbSerialSetReceiveDataCb),
+  // and VCP_DeInit_FS() is called by the USB stack on every bus reset while
+  // the CDC class is active (USBD_LL_Reset -> USBD_CDC_DeInit) as well as on
+  // clear-configuration / usbStop(). Clearing them here left the CLI (and
+  // any other serial user) deaf after a host-side reset, because
+  // VCP_Init_FS() cannot restore them (they are only set through
+  // serialInit() -> cliSetSerialDriver()).
   APP_Tx_ptr_in = 0;
   APP_Tx_ptr_out = 0;
   return (USBD_OK);

@@ -185,14 +185,17 @@ void handleUsbConnection()
         usbConnectedWindow = new UsbSDConnected();
 #endif
       }
-#if defined(USB_SERIAL)
-      else if (getSelectedUsbMode() == USB_SERIAL_MODE) {
-        serialInit(SP_VCP, serialGetMode(SP_VCP));
-      }
-#endif
 
       usbStart();
       TRACE("USB started");
+
+      // Bind the serial user (CLI) *after* usbStart(), so the USB serial
+      // driver is bound once the USB stack (and its CDC instance) is up.
+#if defined(USB_SERIAL)
+      if (getSelectedUsbMode() == USB_SERIAL_MODE) {
+        serialInit(SP_VCP, serialGetMode(SP_VCP));
+      }
+#endif
     }
   }
 
