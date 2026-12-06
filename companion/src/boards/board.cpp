@@ -27,6 +27,8 @@
 #include "generalsettings.h"
 #include "modeldata.h"
 
+#include <memory>
+
 // TODO remove all those constants
 // Update: These are now all only used within this class.
 //  External access is only via getCapability(Capability::EEpromSize)
@@ -1298,19 +1300,20 @@ bool Board::loadDefinition()
     though some overrides are rejected as not practical to apply
   */
   Stopwatch s1("Load Board");
+  auto root = std::make_unique<TreeMap::Node>("root");
 
-  m_basedOnList.clear();
+  bool success = loadDefinition(root.get(), QString("%1/%2.json").arg(BDDEFNSDIR).arg("default"));
+  if (success) {
+    success = loadDefinition(root.get(), QString("%1/%2.json").arg(HWDEFNSDIR).arg(m_hwdefn));
+    if (success) {
+      success = loadDefinition(root.get(), QString("%1/%2.json").arg(BDDEFNSDIR).arg(m_id));
+      if (success) {
+        success = postLoad();
+      }
+    }
+  }
 
-  if (loadDefinition(QString("%1/%2.json").arg(BDDEFNSDIR).arg("default"))) {
-    if (loadDefinition(QString("%1/%2.json").arg(HWDEFNSDIR).arg(m_hwdefn))) {
-      if (loadDefinition(QString("%1/%2.json").arg(BDDEFNSDIR).arg(m_id))) {
-        if (!postLoad())
-          return false;
-      } else
-        return false;
-    } else
-      return false;
-  } else
+  if (!success)
     return false;
 
   qDebug() << "Board:" << getName() <<
@@ -1337,38 +1340,34 @@ bool Board::loadDefinition()
 }
 
 // Warning: this function is recursive
-bool Board::loadDefinition(const QString & path)
+bool Board::loadDefinition(TreeMap::Node * parent, const QString & path)
 {
   bool success = true;
   QJsonDocument *doc = new QJsonDocument();
   QJsonObject o;
+  auto child = std::make_unique<TreeMap::Node>(QFileInfo(path).baseName().toStdString());
 
-  if (Json::load(doc, path)) {
-    if (doc->isObject()) {
-      o = doc->object();
+  if (TreeMap::addChild(parent, child.get())) {
+    if (Json::load(doc, path)) {
+      if (doc->isObject()) {
+        o = doc->object();
 
-      // for each dependency walk to its root and retrace path loading definitions
-      if (Json::isArray(o,"basedOn")) {
-        QJsonArray a = o.value("basedOn").toArray();
+        // for each dependency walk to its root and retrace path loading definitions
+        if (Json::isArray(o,"basedOn")) {
+          QJsonArray a = o.value("basedOn").toArray();
 
-        for (QJsonArray::const_iterator it = a.constBegin(); it != a.constEnd(); ++it) {
-          if ((*it).isString()) {
-            QString p = QString("%1/%2.json").arg(QFileInfo(path).path()).arg((*it).toString());
-
-            for (const QString &id : m_basedOnList) {
-              if (p == id) {
-                qCritical() << "CRITICAL: circular dependency detected in:" << path << "basedOn:" << (*it).toString();
-                success = false;
+          for (QJsonArray::const_iterator it = a.constBegin(); it != a.constEnd(); ++it) {
+            if ((*it).isString()) {
+              QString p = QString("%1/%2.json").arg(QFileInfo(path).path()).arg((*it).toString());
+              success = loadDefinition(child.get(), p);
+              if (!success)
                 break;
-              }
             }
-
-            if (success && loadDefinition(p))
-              m_basedOnList.append(p);
           }
         }
       }
-    }
+    } else
+      success = false;
   } else
     success = false;
 

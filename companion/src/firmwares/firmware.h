@@ -22,10 +22,13 @@
 #pragma once
 
 #include "../shared/capabilities.h"
+#include "../shared/treemap.h"
 #include "constants.h"
 #include "../helpers/helpers_json.h"
 
 #include <QtCore>
+
+#include <memory>
 
 constexpr char FWDEFNSDIR[] { ":/fwdefs" };
 
@@ -150,7 +153,7 @@ class Firmware
 
     // parse the contents of the loaded json
     bool loadDefinition();
-    bool loadDefinition(const QString & path);
+    bool loadDefinition(TreeMap::Node * parent, const QString & path);
 
     bool isLoaded() { return m_loaded; }
     bool isValid() { return m_valid; }
@@ -182,7 +185,6 @@ class Firmware
     bool m_supported;       // false - hide from list of available firmwares but available for conversion
     bool m_loaded;
     bool m_valid;
-    QStringList m_basedOnList;
     FirmwareDefn m_defn;
     Board *m_board;         // pointer to BoardFactories Board
     QStringList m_options;  // selection from m_defn.options mirrors profile fwOptions

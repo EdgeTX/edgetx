@@ -22,6 +22,7 @@
 #pragma once
 
 #include "../shared/capabilities.h"
+#include "../shared/treemap.h"
 #include "datahelpers.h"
 #include "../helpers/helpers_json.h"
 
@@ -584,8 +585,6 @@ class Board
     QString m_name;
     bool m_loaded;
     bool m_valid;
-    QStringList m_basedOnList;
-
 
     InputsTable m_inputs;
     SwitchesTable m_switches;
@@ -623,7 +622,7 @@ class Board
     const StringTagMappingTable rawSwitchTypesLookupTable;
     const StringTagMappingTable rawSourceSpecialTypesLookupTable;
 
-    bool loadDefinition(const QString & path);
+    bool loadDefinition(TreeMap::Node * parent, const QString & path);
 
     void loadADCInputs(QJsonObject::const_iterator & it);
     void loadBacklight(QJsonObject::const_iterator & it);

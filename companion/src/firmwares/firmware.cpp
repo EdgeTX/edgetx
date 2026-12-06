@@ -25,6 +25,8 @@
 #include "appdata.h"
 #include "helpers.h"
 
+#include <memory>
+
 Firmware::Firmware(const QString & id) :
   m_id(id),
   m_supported(false),
@@ -441,10 +443,10 @@ bool Firmware::loadDefinition()
   */
   Stopwatch s1("Load Firmware");
 
-  m_basedOnList.clear();
+  auto root = std::make_unique<TreeMap::Node>("root");
 
-  if (loadDefinition(QString("%1/%2.json").arg(FWDEFNSDIR).arg("default"))) {
-    if (loadDefinition(QString("%1/%2.json").arg(FWDEFNSDIR).arg(m_id))) {
+  if (loadDefinition(root.get(), QString("%1/%2.json").arg(FWDEFNSDIR).arg("default"))) {
+    if (loadDefinition(root.get(), QString("%1/%2.json").arg(FWDEFNSDIR).arg(m_id))) {
       if (postLoad()) {
         // this check performed when firmware registered however
         // loading the firmware tree will override so redo
@@ -464,41 +466,38 @@ bool Firmware::loadDefinition()
 }
 
 // Warning: this function is recursive
-bool Firmware::loadDefinition(const QString & path)
+bool Firmware::loadDefinition(TreeMap::Node * parent, const QString & path)
 {
   bool success = true;
   QJsonDocument *doc = new QJsonDocument();
   QJsonObject o;
 
-  if (Json::load(doc, path)) {
-    if (doc->isObject()) {
-      o = doc->object();
+  auto child = std::make_unique<TreeMap::Node>(QFileInfo(path).baseName().toStdString());
 
-      // for each dependency walk to its root and retrace path loading definitions
-      if (Json::isArray(o, "basedOn")) {
-        QJsonArray a = o.value("basedOn").toArray();
+  if (TreeMap::addChild(parent, child.get())) {
+    if (Json::load(doc, path)) {
+      if (doc->isObject()) {
+        o = doc->object();
 
-        for (QJsonArray::const_iterator it = a.constBegin(); it != a.constEnd(); ++it) {
-          if ((*it).isString()) {
-            QString p = QString("%1/%2.json").arg(FWDEFNSDIR).arg((*it).toString());
+        // for each dependency walk to its root and retrace path loading definitions
+        if (Json::isArray(o, "basedOn")) {
+          QJsonArray a = o.value("basedOn").toArray();
 
-            for (const QString &id : m_basedOnList) {
-              if (p == id) {
-                qCritical() << "CRITICAL: circular dependency detected in:" << path << "basedOn:" << (*it).toString();
-                success = false;
+          for (QJsonArray::const_iterator it = a.constBegin(); it != a.constEnd(); ++it) {
+            if ((*it).isString()) {
+              QString p = QString("%1/%2.json").arg(FWDEFNSDIR).arg((*it).toString());
+              success = loadDefinition(child.get(), p);
+              if (!success)
                 break;
-              }
             }
-
-            if (success && loadDefinition(p))
-              m_basedOnList.append(p);
           }
         }
       }
-    }
-  } else {
+    } else
+      success = false;
+  } else
     success = false;
-  }
+
 
   if (!success) {
     qCritical() << "CRITICAL: Load definition" << path << "unsuccessful";
