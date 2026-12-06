@@ -960,6 +960,9 @@ and more generally, to anything connected SPORT bus on the receiver or transmitt
 
 When called without parameters, it will only return the status of the output buffer without sending anything.
 
+The data goes to the internal module if it supports S.Port, else to the
+external one. With a PXX2 (ACCESS) module, the module picks the receiver.
+
 @param sensorId  physical sensor ID
 
 @param frameId   frame ID
@@ -1005,30 +1008,8 @@ static int luaSportTelemetryPush(lua_State * L)
   uint16_t dataId = luaL_checkinteger(L, 3);
 
   if (outputTelemetryBuffer.isAvailable()) {
-    for (uint8_t i=0; i<MAX_TELEMETRY_SENSORS; i++) {
-      TelemetrySensor & sensor = g_model.telemetrySensors[i];
-      if (sensor.id == dataId) {
-        if (sensor.frskyInstance.rxIndex == TELEMETRY_ENDPOINT_SPORT) {
-          SportTelemetryPacket packet;
-          packet.physicalId = getDataId(luaL_checkinteger(L, 1));
-          packet.primId = luaL_checkinteger(L, 2);
-          packet.dataId = dataId;
-          packet.value = luaL_checkinteger(L, 4);
-          outputTelemetryBuffer.pushSportPacketWithBytestuffing(packet);
-        }
-        else {
-          outputTelemetryBuffer.sport.physicalId = getDataId(luaL_checkinteger(L, 1));
-          outputTelemetryBuffer.sport.primId = luaL_checkinteger(L, 2);
-          outputTelemetryBuffer.sport.dataId = dataId;
-          outputTelemetryBuffer.sport.value = luaL_checkinteger(L, 4);
-        }
-        outputTelemetryBuffer.setDestination(sensor.frskyInstance.rxIndex);
-        lua_pushboolean(L, true);
-        return 1;
-      }
-    }
-
-    // sensor not found: to the module if it is PXX2, else to the SPORT line
+    // The destination is the module, not a receiver: the PXX2 modules pick
+    // the receiver that gets uplink data themselves.
     {
       SportTelemetryPacket packet;
       packet.physicalId = getDataId(luaL_checkinteger(L, 1));
@@ -1069,7 +1050,9 @@ When called without parameters, it will only return the status of the output buf
 
 @param module    module index (0 = internal, 1 = external)
 
-@param rxUid     receiver index
+@param rxUid     receiver index. Note: the ACCESS modules known so far (ISRM,
+R9M ACCESS) ignore it for this data: the module picks the receiver itself,
+normally the lowest-numbered receiver that sends telemetry.
 
 @param sensorId  physical sensor ID
 
