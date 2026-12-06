@@ -661,6 +661,16 @@ int setTelemetryValue(TelemetryProtocol protocol, uint16_t id, uint8_t subId,
 
 int setTelemetryValue(TelemetryProtocol protocol, uint16_t id, uint8_t subId, uint8_t instance, int32_t value, uint32_t unit, uint32_t prec)
 {
+#if PERF_ENABLED
+  // values from the modules only: Lua scripts run in another task
+  if (protocol != PROTOCOL_TELEMETRY_LUA) {
+    PERF_START(TELEMETRY_VALUE);
+    int index = setTelemetryValue<int32_t>(protocol, id, subId, instance,
+                                           value, unit, prec);
+    PERF_STOP(TELEMETRY_VALUE);
+    return index;
+  }
+#endif
   return setTelemetryValue<int32_t>(protocol, id, subId, instance, value, unit, prec);
 }
 
