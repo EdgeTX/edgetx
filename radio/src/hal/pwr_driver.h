@@ -44,21 +44,12 @@ inline bool pwrForcePressed() { return false; }
 uint32_t pwrCheck();
 uint32_t pwrPressedDuration();
 
-// Power button press tracking from the first milliseconds of the boot, so
-// that the press is known even when the button was released before the
-// radio settings could be read. Radios without a power button to hold
-// (power switch, power managed by the hardware, simulator) report a press
-// long enough for any delay.
+// The radio is powered on by holding a button, and the press is checked
+// against the power on delay. False for a power switch, power managed by
+// the hardware, or the simulator.
+bool pwrOnByButton();
 
-// Called from the 1 ms timer interrupt
-void pwrHoldSample();
-
-// A press has been seen since the boot
-bool pwrHoldSeen();
-
-// The button is still pressed
-bool pwrHoldActive();
-
-// Duration in ms of the current press, or of the last one once released.
-// A press already going on at the first sample counts from the boot.
-uint32_t pwrHoldDuration();
+// Time in ms since the board latched the power (last pwrOn()). While the
+// button is still pressed, that is how long the press that started the
+// radio has lasted.
+uint32_t pwrOnDuration();

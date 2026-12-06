@@ -893,8 +893,13 @@ const static SetupLineDef setupLines[] = {
     // Pwr On Delay
     STR_DEF(STR_PWR_ON_DELAY),
     [](Window* parent, coord_t x, coord_t y) {
-      new Choice(parent, {x, y, 0, 0}, STR_PWR_OFF_DELAYS, 0, 4,
-                 GET_SET_DEFAULT(g_eeGeneral.pwrOnDelay));
+      new Choice(
+          parent, {x, y, 0, 0}, STR_PWR_ON_DELAYS, 0, 5,
+          [=]() -> int32_t { return pwrOnDelayFromYaml(g_eeGeneral.pwrOnSpeed); },
+          [=](int32_t newValue) {
+            g_eeGeneral.pwrOnSpeed = pwrOnDelayToYaml(newValue);
+            SET_DIRTY();
+          });
     }
   },
   {

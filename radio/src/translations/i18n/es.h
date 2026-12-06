@@ -604,6 +604,7 @@
 #define TR_SPLASHSCREEN                "Pantalla inicio"
 #define TR_PLAY_HELLO                  "Sonido inicio"
 #define TR_PWR_ON_DELAY                TR("Atraso On", "Atraso encendido")
+#define TR_PWR_ON_INSTANT              "Inmediato"
 #define TR_PWR_OFF_DELAY               TR("Atraso Off", "Atraso apagado")
 #define TR_PWR_AUTO_OFF                TR("Encend. Auto Off","Encendido Auto Off")
 #define TR_PWR_ON_OFF_HAPTIC           TR("Vibrar encendido ON/OFF","Vibrar Power ON/OFF")
