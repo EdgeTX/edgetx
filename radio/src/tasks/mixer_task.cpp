@@ -193,6 +193,13 @@ void mixerTask()
       // until the first real pass (startup special functions, SWSRC_ONE)
       if (outputs) {
         pulsesSendChannels();
+
+        // forward telemetry mirror input (host -> module port); called
+        // here (and not, say, from the timer task) because the mixer task
+        // is the only writer of the module serial port: the module port
+        // driver serializes itself, no locking needed
+        telemetryMirrorInputFlush();
+
         doMixerPeriodicUpdates();
       }
 
