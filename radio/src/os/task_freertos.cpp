@@ -73,6 +73,16 @@ bool scheduler_is_running()
   return false;
 }
 
+void scheduler_suspend()
+{
+  if (scheduler_is_running()) vTaskSuspendAll();
+}
+
+void scheduler_resume()
+{
+  if (scheduler_is_running()) xTaskResumeAll();
+}
+
 void mutex_create(mutex_handle_t* h)
 {
   h->_rtos_handle = xSemaphoreCreateMutexStatic(&h->_mutex_struct);

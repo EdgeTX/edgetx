@@ -140,6 +140,9 @@ bool scheduler_is_running()
   return true;
 }
 
+void scheduler_suspend() {}
+void scheduler_resume() {}
+
 void mutex_create(mutex_handle_t* h)
 {
   (void)h;
