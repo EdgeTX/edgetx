@@ -543,6 +543,9 @@ inline bool isModuleRxNumAvailable(uint8_t moduleIdx)
   if (isModuleCrossfire(moduleIdx))
     return true;
 
+  if (isModuleAFHDS3(moduleIdx))
+    return true;
+
   if (isModuleDSMP(moduleIdx)) 
     return true;
 

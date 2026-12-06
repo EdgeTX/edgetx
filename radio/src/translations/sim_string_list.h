@@ -40,7 +40,6 @@
 #define STR_ANADIAGS_MINMAX currentLangStrings->STR_ANADIAGS_MINMAX
 #define STR_ANADIAGS_MOVE currentLangStrings->STR_ANADIAGS_MOVE
 #define STR_ANADIAGS_UNFILTRAW currentLangStrings->STR_ANADIAGS_UNFILTRAW
-#define STR_ANALOG_SERVO currentLangStrings->STR_ANALOG_SERVO
 #define STR_ASK_OVERWRITE currentLangStrings->STR_ASK_OVERWRITE
 #define STR_AUTHOR currentLangStrings->STR_AUTHOR
 #define STR_AUX_SERIAL_PORT_POWER currentLangStrings->STR_AUX_SERIAL_PORT_POWER
@@ -170,7 +169,6 @@
 #define STR_ALIGN_OPTS currentLangStrings->STR_ALIGN_OPTS
 #define STR_COUNTDOWNVALUES currentLangStrings->STR_COUNTDOWNVALUES
 #define STR_FAV_MATCH_MODE currentLangStrings->STR_FAV_MATCH_MODE
-#define STR_FLYSKY_PULSE_PROTO currentLangStrings->STR_FLYSKY_PULSE_PROTO
 #define STR_FLYSKY_SERIAL_PROTO currentLangStrings->STR_FLYSKY_SERIAL_PROTO
 #define STR_FONT_SIZES currentLangStrings->STR_FONT_SIZES
 #define STR_GPS_URI_TYPES currentLangStrings->STR_GPS_URI_TYPES
@@ -364,6 +362,7 @@
 #define STR_AFHDS3_ONE_TO_MANY currentLangStrings->STR_AFHDS3_ONE_TO_MANY
 #define STR_AFHDS3_ONE_TO_ONE_TELEMETRY currentLangStrings->STR_AFHDS3_ONE_TO_ONE_TELEMETRY
 #define STR_IBUS2_SENSORS_MODE_ONLY currentLangStrings->STR_IBUS2_SENSORS_MODE_ONLY
+#define STR_REGION currentLangStrings->STR_REGION
 #endif
 
 #if defined(BLUETOOTH)
@@ -518,7 +517,6 @@
 #define STR_DEVICE_NO_RESPONSE currentLangStrings->STR_DEVICE_NO_RESPONSE
 #define STR_DEVICE_RESET currentLangStrings->STR_DEVICE_RESET
 #define STR_DEVICE_WRONG_REQUEST currentLangStrings->STR_DEVICE_WRONG_REQUEST
-#define STR_DIGITAL_SERVO currentLangStrings->STR_DIGITAL_SERVO
 #define STR_DISABLE_ALARM currentLangStrings->STR_DISABLE_ALARM
 #define STR_DISABLE_CH_MAP currentLangStrings->STR_DISABLE_CH_MAP
 #define STR_DISABLE_INTERNAL currentLangStrings->STR_DISABLE_INTERNAL
@@ -1069,7 +1067,6 @@
 #define STR_WRONG_PCBREV currentLangStrings->STR_WRONG_PCBREV
 #define STR_ADCFILTERVALUES currentLangStrings->STR_ADCFILTERVALUES
 #define STR_AFHDS3_POWERS currentLangStrings->STR_AFHDS3_POWERS
-#define STR_AFHDS3_PROTOCOLS currentLangStrings->STR_AFHDS3_PROTOCOLS
 #define STR_ANTENNA_MODES currentLangStrings->STR_ANTENNA_MODES
 #define STR_AUX_SERIAL_MODES currentLangStrings->STR_AUX_SERIAL_MODES
 #define STR_COUNTRY_CODES currentLangStrings->STR_COUNTRY_CODES
@@ -1136,3 +1133,16 @@
 #define STR_VUNITSSYSTEM currentLangStrings->STR_VUNITSSYSTEM
 #define STR_VVARIOCENTER currentLangStrings->STR_VVARIOCENTER
 #define STR_XJT_ACCST_RF_PROTOCOLS currentLangStrings->STR_XJT_ACCST_RF_PROTOCOLS
+
+#if defined(AFHDS3)
+#define STR_AFHDS3_BUS_TYPES_V0 currentLangStrings->STR_AFHDS3_BUS_TYPES_V0
+#define STR_AFHDS3_PHY_MODES currentLangStrings->STR_AFHDS3_PHY_MODES
+#define STR_AFHDS3_PORT_TYPES_V1 currentLangStrings->STR_AFHDS3_PORT_TYPES_V1
+#define STR_AFHDS3_PWM_FREQS_V0 currentLangStrings->STR_AFHDS3_PWM_FREQS_V0
+#define STR_AFHDS3_PWM_FREQS_V1 currentLangStrings->STR_AFHDS3_PWM_FREQS_V1
+#define STR_AFHDS3_REGIONS currentLangStrings->STR_AFHDS3_REGIONS
+#endif
+
+#if defined(COLORLCD) || defined(AFHDS3)
+#define STR_FLYSKY_PULSE_PROTO currentLangStrings->STR_FLYSKY_PULSE_PROTO
+#endif
