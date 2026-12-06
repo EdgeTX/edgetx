@@ -214,7 +214,7 @@ void mixerTask()
     // Re-arm the trigger only now: when the run took longer than the period,
     // the next one waits for the next period instead of starting right away
     // (back to back runs would starve every lower priority task)
-    mixerSchedulerRearmTrigger();
+    if (mixerSchedulerRearmTrigger()) mixerSchedulerOverrun();
   }
 }
 
