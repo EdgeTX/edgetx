@@ -222,6 +222,12 @@ uint32_t pwrHoldDuration()
   return end - _pwr_hold_start;
 }
 
+#elif defined(PWR_BUTTON_PRESS) && !defined(PWR_BUTTON_MANAGED)
+
+// The bootloader does not track the power button. No weak default in
+// timers_driver.cpp: with LTO, GCC 14 inlined it instead of this definition
+void pwrHoldSample() {}
+
 #elif !defined(BOOT)
 
 // No power button to hold (power switch, or power managed by the hardware):
