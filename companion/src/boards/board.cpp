@@ -1890,7 +1890,7 @@ void Board::loadTxBattery(QJsonObject::const_iterator & oit)
   m_hardware.txBattery.vwarn = Json::valueInt(o, "vwarn", m_hardware.txBattery.vwarn, false, 160, 30);
 }
 
-// fix ups and compute counts
+// manual additions, fix ups, initialisation and compute counts
 bool Board::postLoad()
 {
   // ensure the default internal module is set in case default is not parsed
@@ -1914,8 +1914,7 @@ bool Board::postLoad()
     }
   }
 
-  // TODO json files do not contain gyro defs
-  // Radio cmake directive IMU is currently used
+  // Most hwdefn json files do not contain gyro input definitions
   if (getCapability(Capability::HasIMU)) {
     if (getInputIndex("TILT_X", Board::LVT_TAG) < 0) {
       InputDefn defn;
@@ -1926,7 +1925,7 @@ bool Board::postLoad()
       defn.flexType = FLEX_AXIS_X;
       defn.inverted = false;
       defn.cfgYaml = Board::LVT_TAG;
-      defn.refYaml = Board::LVT_TAG;  //  non-default
+      defn.refYaml = Board::LVT_TAG;
       m_inputs.insert(m_inputs.end(), defn);
     }
 
@@ -1939,7 +1938,7 @@ bool Board::postLoad()
       defn.flexType = FLEX_AXIS_Y;
       defn.inverted = false;
       defn.cfgYaml = Board::LVT_TAG;
-      defn.refYaml = Board::LVT_TAG;  //  non-default
+      defn.refYaml = Board::LVT_TAG;
       m_inputs.insert(m_inputs.end(), defn);
     }
   }

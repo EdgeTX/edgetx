@@ -241,7 +241,7 @@ int Firmware::getCapability(Capability value) const
              m_board->getCapability(Capability::Surface));
 
     case Capability::InputsLength:
-      return m_defn.inputs.name;
+      return m_defn.virtualInputs.name;
 
     case Capability::KeyShortcuts:
       return m_defn.keyShortcuts;
@@ -340,8 +340,8 @@ int Firmware::getCapability(Capability value) const
     case Capability::TrimsRange:
       return 128;
 
-    case Capability::VirtualInputs:   // TODO refactor to use Inputs
-      return CPN_MAX_INPUTS;
+    case Capability::VirtualInputs:
+      return m_defn.virtualInputs.cnt;
 
     case Capability::VoicesMaxLength:
       return 8;
@@ -556,8 +556,8 @@ bool Firmware::loadDefinition(const QString & path)
     else if (it.key() == "globalVars")
       Json::loadSizes(it, m_defn.globalVars, CPN_MAX_GVARS, GVAR_NAME_LEN);
 
-    else if (it.key() == "inputs")
-      Json::loadSizes(it, m_defn.inputs, CPN_MAX_INPUTS, INPUT_NAME_LEN);
+    else if (it.key() == "virtualInputs")
+      Json::loadSizes(it, m_defn.virtualInputs, CPN_MAX_INPUTS, INPUT_NAME_LEN);
 
     else if (it.key() == "lcdToVideo")
       m_defn.lcdToVideo = Json::valueBool(it, m_defn.lcdToVideo);
