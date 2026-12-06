@@ -183,13 +183,18 @@ void mixerTask()
 
       mixerTaskLock();
 
-      doMixerCalculations();
+      bool outputs = doMixerCalculations();
 
       // Radio specific mixer actions
       customMixerActions();
 
-      pulsesSendChannels();
-      doMixerPeriodicUpdates();
+      // nothing to send while the mixer primes after a boot or model load;
+      // periodic updates wait too: s_mixer_first_run_done must stay false
+      // until the first real pass (startup special functions, SWSRC_ONE)
+      if (outputs) {
+        pulsesSendChannels();
+        doMixerPeriodicUpdates();
+      }
 
       mixerTaskUnlock();
 
@@ -211,7 +216,7 @@ void mixerTask()
   }
 }
 
-void doMixerCalculations()
+bool doMixerCalculations()
 {
   static tmr10ms_t lastTMR = 0;
 
@@ -243,9 +248,11 @@ void doMixerCalculations()
   getSwitchesPosition(!s_mixer_first_run_done);
   PERF_STOP(MIXER_SWITCHES);
 
-  evalMixes(tick10ms);
+  bool outputs = evalMixes(tick10ms);
 
 #if defined(HALL_SYNC) && !defined(SIMU)
   gpio_clear(HALL_SYNC);
 #endif
+
+  return outputs;
 }
