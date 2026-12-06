@@ -89,6 +89,8 @@
 #include "luminosity_sensor.h"
 #endif
 
+#include "stall_diag.h"
+
 RadioData  g_eeGeneral;
 ModelData  g_model;
 
@@ -1684,6 +1686,8 @@ void edgeTxInit()
 
     logsInit();
   }
+
+  if (sdMounted()) stallDiagReport();
 
   luaInitMainState();
 #if defined(COLORLCD) && defined(LUA)

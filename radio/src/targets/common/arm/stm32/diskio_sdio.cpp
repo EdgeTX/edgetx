@@ -30,10 +30,12 @@
 #include "stm32_gpio.h"
 
 #include "hal.h"
+#include "stall_diag.h"
 
 #if !defined(BOOT)
 #include "os/task.h"
 #endif
+
 
 #if defined(STORAGE_USE_SDIO)
 
@@ -389,10 +391,16 @@ static int sdio_check_card_state_with_timeout(uint32_t timeout)
   while(HAL_GetTick() - timer < timeout) {
     auto state = sdio_check_card_state();
     if (state != SD_TRANSFER_BUSY) {
+      if (state != SD_TRANSFER_OK) {
+        STALL_DIAG_SD_COUNT(state_error);
+        STALL_DIAG_SD_ERROR(6, sdio.ErrorCode, 0);
+      }
       return state == SD_TRANSFER_OK ? 0 : -1;
     }
   }
 
+  STALL_DIAG_SD_COUNT(state_timeout);
+  STALL_DIAG_SD_ERROR(5, sdio.ErrorCode, 0);
   return -1;
 }
 
@@ -449,7 +457,10 @@ static DRESULT _read_dma(BYTE* buff, DWORD sector, UINT count)
   SCB_CleanInvalidateDCache_by_Addr(buff, count * 512);
 #endif
 
+  STALL_DIAG_SD_COUNT(reads);
   if (_start_read_dma(buff, sector, count) != HAL_OK) {
+    STALL_DIAG_SD_COUNT(read_hal_err);
+    STALL_DIAG_SD_ERROR(1, sdio.ErrorCode, sector);
     TRACE("SD ReadBlocks failed (s:%u/c:%u)", sector, (uint32_t)count);
     return RES_ERROR;
   }
@@ -459,6 +470,8 @@ static DRESULT _read_dma(BYTE* buff, DWORD sector, UINT count)
   while((ReadStatus == 0) && ((HAL_GetTick() - timeout) < SD_TIMEOUT));
 
   if (ReadStatus == 0) {
+    STALL_DIAG_SD_COUNT(read_timeout);
+    STALL_DIAG_SD_ERROR(2, sdio.ErrorCode, sector);
     TRACE("SD read timeout (s:%u c:%u)", sector, (uint32_t)count);
     return RES_ERROR;
   }
@@ -467,7 +480,7 @@ static DRESULT _read_dma(BYTE* buff, DWORD sector, UINT count)
   return RES_OK;
 }
 
-static DRESULT sdio_read(BYTE lun, BYTE * buff, DWORD sector, UINT count)
+static DRESULT _sdio_read(BYTE lun, BYTE * buff, DWORD sector, UINT count)
 {
   DRESULT res = RES_OK;
 
@@ -506,7 +519,10 @@ static DRESULT _write_dma(const BYTE *buff, DWORD sector, UINT count)
 #endif
 
   WriteStatus = 0;
+  STALL_DIAG_SD_COUNT(writes);
   if (HAL_SD_WriteBlocks_DMA(&sdio, (uint8_t*)buff, sector, count) != HAL_OK) {
+    STALL_DIAG_SD_COUNT(write_hal_err);
+    STALL_DIAG_SD_ERROR(3, sdio.ErrorCode, sector);
     TRACE("SD WriteBlocks failed (s:%u/c:%u)", sector, (uint32_t)count);
     return RES_ERROR;
   }
@@ -516,6 +532,8 @@ static DRESULT _write_dma(const BYTE *buff, DWORD sector, UINT count)
   while((WriteStatus == 0) && ((HAL_GetTick() - timeout) < SD_TIMEOUT));
 
   if (WriteStatus == 0) {
+    STALL_DIAG_SD_COUNT(write_timeout);
+    STALL_DIAG_SD_ERROR(4, sdio.ErrorCode, sector);
     TRACE("SD write timeout (s:%u/c:%u)", sector, (uint32_t)count);
     return RES_ERROR;
   }
@@ -524,7 +542,7 @@ static DRESULT _write_dma(const BYTE *buff, DWORD sector, UINT count)
   return RES_OK;
 }
 
-static DRESULT sdio_write(BYTE lun, const BYTE *buff, DWORD sector, UINT count)
+static DRESULT _sdio_write(BYTE lun, const BYTE *buff, DWORD sector, UINT count)
 {
   DRESULT res = RES_OK;
 
@@ -555,6 +573,31 @@ static DRESULT sdio_write(BYTE lun, const BYTE *buff, DWORD sector, UINT count)
   }
 
   return RES_OK;
+}
+
+static DRESULT sdio_read(BYTE lun, BYTE* buff, DWORD sector, UINT count)
+{
+#if defined(STALL_DIAG)
+  uint32_t start = HAL_GetTick();
+  DRESULT res = _sdio_read(lun, buff, sector, count);
+  STALL_DIAG_SD_MAX(read_max_ms, HAL_GetTick() - start);
+  return res;
+#else
+  return _sdio_read(lun, buff, sector, count);
+#endif
+}
+
+static DRESULT sdio_write(BYTE lun, const BYTE* buff, DWORD sector,
+                          UINT count)
+{
+#if defined(STALL_DIAG)
+  uint32_t start = HAL_GetTick();
+  DRESULT res = _sdio_write(lun, buff, sector, count);
+  STALL_DIAG_SD_MAX(write_max_ms, HAL_GetTick() - start);
+  return res;
+#else
+  return _sdio_write(lun, buff, sector, count);
+#endif
 }
 
 static DRESULT sdio_get_sector_count(DWORD* sectors)
@@ -607,8 +650,16 @@ DRESULT sdio_ioctl(BYTE lun, BYTE ctrl, void *buff)
 
     case CTRL_SYNC:
       /* Complete pending write process */
+    {
+#if defined(STALL_DIAG)
+      uint32_t start = HAL_GetTick();
+      STALL_DIAG_SD_COUNT(syncs);
+#endif
       while (sdio_check_card_state() == SD_TRANSFER_BUSY);
-      break;
+#if defined(STALL_DIAG)
+      STALL_DIAG_SD_MAX(sync_max_ms, HAL_GetTick() - start);
+#endif
+    } break;
 
     default:
       break;
@@ -632,8 +683,21 @@ const diskio_driver_t sdio_diskio_driver = {
 extern "C" void HAL_SD_ErrorCallback(SD_HandleTypeDef *hsd)
 {
   UNUSED(hsd);
+  STALL_DIAG_SD_COUNT(error_cb);
+  STALL_DIAG_SD_ERROR(7, hsd->ErrorCode, 0);
   WriteStatus = 2;
 }
+
+#if defined(STALL_DIAG) && !defined(BOOT)
+void stallDiagSdHal(uint32_t out[5])
+{
+  out[0] = sdio.State;
+  out[1] = sdio.ErrorCode;
+  out[2] = sdio.Context;
+  out[3] = ReadStatus;
+  out[4] = WriteStatus;
+}
+#endif
 
 extern "C" void HAL_SD_TxCpltCallback(SD_HandleTypeDef *hsd)
 {

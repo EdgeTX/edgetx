@@ -26,6 +26,7 @@
 #include "os/task.h"
 
 #include "edgetx.h"
+#include "stall_diag.h"
 #include "switches.h"
 #include "hal/usb_driver.h"
 
@@ -165,6 +166,8 @@ void mixerTask()
       return;
     }
 #else
+    stallDiagCheck();
+
     // Emergency power OFF: in case the UI is not functional anymore
     // or maybe locked, this will effectively shutdown and cut power.
     if (isForcePowerOffRequested()) {
@@ -180,7 +183,9 @@ void mixerTask()
 
       mixerTaskLock();
 
+      uint32_t calc = timersGetUsTick();
       bool outputs = doMixerCalculations();
+      calc = timersGetUsTick() - calc;
 
       // Radio specific mixer actions
       customMixerActions();
@@ -206,7 +211,9 @@ void mixerTask()
       WDG_RESET();
 
       PERF_STOP(MIXER);
+      uint32_t start = t0;
       t0 = timersGetUsTick() - t0;
+      stallDiagMixerRun(start, t0, calc);
       if (t0 > maxMixerDuration)
         maxMixerDuration = t0;
     }

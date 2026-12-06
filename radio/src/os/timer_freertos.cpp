@@ -20,10 +20,12 @@
  */
 
 #include "timer.h"
+#include "stall_diag.h"
 
 static void _timer_cb(TimerHandle_t xTimer)
 {
   timer_handle_t* h = (timer_handle_t*)pvTimerGetTimerID(xTimer);
+  STALL_DIAG_TIMER_CB(h->_func);
   if (h->_func) h->_func(h);
 }
 

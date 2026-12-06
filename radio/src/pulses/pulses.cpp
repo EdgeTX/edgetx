@@ -28,6 +28,7 @@
 #include "os/sleep.h"
 #include "tasks/mixer_task.h"
 #include "os/async.h"
+#include "stall_diag.h"
 
 #include "pulses/pxx2.h"
 #include "pulses/flysky.h"
@@ -137,6 +138,7 @@ static volatile bool _module_restart_queued[NUM_MODULES] = {false};
 
 static void _setup_async_module_restart(void* p1, uint32_t p2)
 {
+  STALL_DIAG_ASYNC_FN(_setup_async_module_restart);
   uint8_t module = (uint8_t)(uintptr_t)p1;
   _module_restart_queued[module] = false;
 

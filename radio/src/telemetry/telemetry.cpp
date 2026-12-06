@@ -27,6 +27,7 @@
 #include "pulses/afhds3.h"
 #include "pulses/flysky.h"
 #include "mixer_scheduler.h"
+#include "stall_diag.h"
 #include "io/multi_protolist.h"
 #include "hal/module_port.h"
 #include "sensor_names.h"
@@ -214,6 +215,7 @@ static volatile uint32_t _poll_frame_trigger_time[NUM_MODULES];
 
 static void _poll_frame(void *pvParameter1, uint32_t ulParameter2)
 {
+  STALL_DIAG_ASYNC_FN(_poll_frame);
   _telemetryIsPolling = true;
 
   auto drv = (const etx_proto_driver_t*)pvParameter1;
@@ -566,6 +568,8 @@ void ModuleSyncStatus::update(uint16_t newRefreshRate, int16_t newInputLag)
     newRefreshRate = newRefreshRate * (MIN_REFRESH_RATE / (newRefreshRate + 1));
   else if (newRefreshRate > MAX_REFRESH_RATE)
     newRefreshRate = MAX_REFRESH_RATE;
+
+  stallDiagSyncUpdate(newRefreshRate, newInputLag);
 
   refreshRate = newRefreshRate;
   inputLag    = newInputLag;

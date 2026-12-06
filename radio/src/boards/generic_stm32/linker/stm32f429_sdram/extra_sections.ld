@@ -26,3 +26,11 @@ INCLUDE section_ccm.ld
 } > SDRAM
 
 PROVIDE(_heap_start = _esdram);
+
+/* Diagnostic record kept across software resets (STALL_DIAG builds): top
+   4 KB of the main SRAM, not cleared at boot and above everything the
+   firmware and the bootloader use (the linker refuses an overlap) */
+.stall_diag (ORIGIN(RAM) + LENGTH(RAM) - 4096) (NOLOAD) : AT (ADDR(.stall_diag))
+{
+  KEEP(*(.stall_diag))
+} > RAM

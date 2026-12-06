@@ -23,6 +23,7 @@
 #include <FreeRTOS/include/stream_buffer.h>
 
 #include "hal/abnormal_reboot.h"
+#include "stall_diag.h"
 #include "hal/adc_driver.h"
 #include "hal/audio_driver.h"
 #include "hal/fatfs_diskio.h"
@@ -1314,6 +1315,36 @@ int cliReboot(const char ** argv)
   return 0;
 }
 
+#if defined(STALL_DIAG) && !defined(SIMU)
+int cliStallDiag(const char ** argv)
+{
+  if (!strcmp(cliArg(argv, 1), "sd")) {
+    stallDiagSdPrint(cliSerialPrintf);
+    return 0;
+  }
+  if (!strcmp(cliArg(argv, 1), "timeout")) {
+    int ms = 0;
+    if (toInt(argv, 2, &ms) > 0 && ms > 0) {
+      stallDiagSetTimeout(ms);
+      cliSerialPrint("stall timeout %d ms", ms);
+    } else {
+      cliSerialPrint("usage: stalldiag timeout <ms>");
+    }
+    return 0;
+  }
+  if (!strcmp(cliArg(argv, 1), "sync")) {
+    stallDiagSyncPrint(cliSerialPrintf);
+    return 0;
+  }
+  if (!strcmp(cliArg(argv, 1), "mixer")) {
+    stallDiagMixerPrint(cliSerialPrintf);
+    return 0;
+  }
+  cliSerialPrint("%s", stallDiagTest(cliArg(argv, 1)));
+  return 0;
+}
+#endif
+
 const MemArea memAreas[] = {
   { "RCC", RCC, sizeof(RCC_TypeDef) },
   { "GPIOA", GPIOA, sizeof(GPIO_TypeDef) },
@@ -2519,6 +2550,9 @@ const CliCommand cliCommands[] = {
   { "reboot", cliReboot, "[wdt]" },
 #endif
   { "set", cliSet, "<what> <value>" },
+#if defined(STALL_DIAG) && !defined(SIMU)
+  { "stalldiag", cliStallDiag, "spin | mutex | sd | mixer | sync | timeout <ms>" },
+#endif
 #if defined(ENABLE_SERIAL_PASSTHROUGH)
   { "serialpassthrough", cliSerialPassthrough, "<port type> [<port number>] [<baudrate>] [sport|ppm] [hangup]"},
 #endif

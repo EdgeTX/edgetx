@@ -75,6 +75,17 @@ uint32_t timersGetRunTimeCounter(void);
   #define configCHECK_FOR_STACK_OVERFLOW  0
 #endif
 
+#if defined(STALL_DIAG) && !defined(BOOT)
+  // stall_diag.cpp: task list, stack bounds and overflow detection
+  #undef configMAX_TASK_NAME_LEN
+  #undef configUSE_TRACE_FACILITY
+  #undef configCHECK_FOR_STACK_OVERFLOW
+  #define configMAX_TASK_NAME_LEN         10
+  #define configUSE_TRACE_FACILITY        1
+  #define configCHECK_FOR_STACK_OVERFLOW  2
+  #define configRECORD_STACK_HIGH_ADDRESS 1
+#endif
+
 #define configSUPPORT_DYNAMIC_ALLOCATION 0
 #define configSUPPORT_STATIC_ALLOCATION  1
 
