@@ -287,11 +287,25 @@ static bool qspi_is_memory_mapped(QSPI_HandleTypeDef* h)
 
 static int qspi_abort(QSPI_HandleTypeDef* h)
 {
+  // HAL_QSPI_Abort() does nothing unless the HAL state is busy, while the
+  // peripheral may be in memory-mapped mode without the HAL knowing (see
+  // stm32_qspi_no_init_runtime()). An abort left undone keeps the
+  // peripheral busy after a memory-mapped read: the next command then times
+  // out and the HAL refuses all further commands.
+  if (qspi_is_memory_mapped(h)) h->State = HAL_QSPI_STATE_BUSY_MEM_MAPPED;
+
   if (HAL_QSPI_Abort(h) != HAL_OK) {
     return -1;
   }
 
   return 0;
+}
+
+// Back to the memory-mapped mode left by qspi_abort()
+static void qspi_restore_memory_mapped(QSPI_HandleTypeDef* h, uint32_t ccr)
+{
+  WRITE_REG(h->Instance->CCR, ccr);
+  h->State = HAL_QSPI_STATE_BUSY_MEM_MAPPED;
 }
 
 void stm32_qspi_no_init_runtime()
@@ -389,10 +403,11 @@ int stm32_qspi_nor_erase_sector(uint32_t address)
   }
 
   if (qspi_ccr_backup) {
-    WRITE_REG(hqspi.Instance->CCR, qspi_ccr_backup);
+    qspi_restore_memory_mapped(&hqspi, qspi_ccr_backup);
   }
 
-  return ret;
+  // HAL errors are positive, callers check for < 0
+  return ret == HAL_OK ? 0 : -1;
 }
 
 int stm32_qspi_nor_program(uint32_t address, void* data, uint32_t len)
@@ -432,8 +447,9 @@ int stm32_qspi_nor_program(uint32_t address, void* data, uint32_t len)
   }
 
   if (qspi_ccr_backup) {
-    WRITE_REG(hqspi.Instance->CCR, qspi_ccr_backup);
+    qspi_restore_memory_mapped(&hqspi, qspi_ccr_backup);
   }
 
-  return ret;
+  // HAL errors are positive, callers check for < 0
+  return ret == HAL_OK ? 0 : -1;
 }
