@@ -151,6 +151,7 @@
 #define TR_AUX_SERIAL_MODES_9          "التصحيح"
 #define TR_AUX_SERIAL_MODES_10         "SpaceMouse"
 #define TR_AUX_SERIAL_MODES_11         "موديول خارجي"
+#define TR_AUX_SERIAL_MODES_12         "XF Headtracker"
 #define TR_GLOBAL                      "عام"
 #define TR_SWTYPES_1                   "لا شيء"
 #define TR_SWTYPES_2                   "ضغطة"
