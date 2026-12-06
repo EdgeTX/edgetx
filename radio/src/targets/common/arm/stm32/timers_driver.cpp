@@ -29,10 +29,6 @@
 #if defined(PWR_BUTTON_PRESS) && !defined(PWR_BUTTON_MANAGED)
 #include "hal/pwr_driver.h"
 #define PWR_HOLD_SAMPLING
-
-// This driver is shared with the bootloader, which does not track the power
-// button: the firmware's pwr_driver.cpp overrides this
-__attribute__((weak)) void pwrHoldSample() {}
 #endif
 
 static volatile uint32_t _ms_ticks;
