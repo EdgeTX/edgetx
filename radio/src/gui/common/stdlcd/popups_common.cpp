@@ -26,7 +26,7 @@ const char * warningInfoText;
 uint8_t      warningInfoLength;
 uint8_t      warningType;
 uint8_t      warningResult = 0;
-uint8_t      warningInfoFlags = 0;
+LcdFlags     warningInfoFlags = 0;
 
 uint8_t      popupMenuOffsetType = MENU_OFFSET_INTERNAL;
 void         (* popupFunc)(event_t event) = nullptr;
@@ -284,7 +284,7 @@ bool POPUP_WARNING_ON_UI_TASK(const char * message, const char * info)
   return true;
 }
 
-void SET_WARNING_INFO(const char * info, uint8_t length, uint8_t flags)
+void SET_WARNING_INFO(const char * info, uint8_t length, LcdFlags flags)
 {
   warningInfoText = info;
   warningInfoLength = length;
