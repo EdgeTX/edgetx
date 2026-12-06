@@ -391,6 +391,9 @@ void boardInit()
 uint32_t pwrCheck() { return simu_shutdown ? e_power_off : e_power_on; }
 
 bool pwrPressed() { return false; }
+#if defined(PWR_EXTRA_SWITCH_GPIO)
+bool pwrForcePressed() { return false; }
+#endif
 bool pwrOffPressed()
 {
 #if defined(PWR_BUTTON_PRESS)
