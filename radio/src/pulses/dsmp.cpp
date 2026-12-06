@@ -406,7 +406,7 @@ static void dsmpTelemetryData(uint8_t module, uint8_t data,
         debugPrintf(CRLF);
 #endif
 
-        processSpektrumPacket(rxBuffer);
+        processSpektrumPacket(module, rxBuffer);
         rxBufferCount = 0;
     }
 }

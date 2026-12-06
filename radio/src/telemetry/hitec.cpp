@@ -219,13 +219,13 @@ const HitecSensor * getHitecSensor(uint16_t id)
   return nullptr;
 }
 
-void processHitecPacket(const uint8_t * packet)
+void processHitecPacket(uint8_t module, const uint8_t * packet)
 {
   static uint16_t rssi = 0, lqi = 0;
   // Set TX RSSI Value, reverse MULTIs scaling
   rssi = ((packet[0] * 10) + (rssi * 90)) / 100; // quick filtering
   setTelemetryValue(PROTOCOL_TELEMETRY_HITEC, HITEC_ID_TX_RSSI, 0, 0, rssi >> 1, UNIT_RAW, 0);
-  telemetryData.rssi.set(rssi >> 1);
+  telemetryData.rssi[module].set(rssi >> 1);
   if (packet[0] > 0) telemetryStreaming = TELEMETRY_TIMEOUT10ms;
   // Set TX LQI  Value, reverse MULTIs scaling
   lqi = ((packet[1] * 10) + (lqi * 90)) / 100; // quick filtering
@@ -374,50 +374,6 @@ void processHitecPacket(const uint8_t * packet)
   //unknown
   value = (packet[6] << 24) | (packet[5] << 16) | (packet[4] << 8) | packet[3];
   setTelemetryValue(PROTOCOL_TELEMETRY_HITEC, packet[2], 0, 0, value, UNIT_RAW, 0);
-}
-
-void processHitecTelemetryData(uint8_t data, uint8_t * rxBuffer, uint8_t &rxBufferCount)
-{
-  if (rxBufferCount == 0)
-    return;
-
-  if (data != 0xAA) {
-    TRACE("[HITEC] invalid start byte 0x%02X", data);
-    rxBufferCount = 0;
-    return;
-  }
-
-  if (rxBuffer[3] == HITEC_FRAME_00 || (rxBuffer[3] >= HITEC_FRAME_11 && rxBuffer[3] <= HITEC_FRAME_1C) || rxBuffer[3] == HITEC_FRAME_22) {
-    TRACE("[HITEC] Frame 0x%02X", rxBuffer[3]);
-  }
-  else {
-    TRACE("[HITEC] wrong frame 0x%02X", rxBuffer[3]);
-    rxBufferCount = 0;
-    return;
-  }
-
-  if (rxBufferCount < TELEMETRY_RX_PACKET_SIZE) {
-    rxBuffer[rxBufferCount++] = data;
-  }
-  else {
-    TRACE("[HITEC] array size %d error", rxBufferCount);
-    rxBufferCount = 0;
-    return;
-  }
-
-  if (rxBufferCount >= HITEC_TELEMETRY_LENGTH) {
-    // debug print the content of the packets
-#if 0
-    debugPrintf(" rssi 0x%02X lqi 0x%02X: ",
-                rxBuffer[1], rxBuffer[2]);
-    for (int i=0; i<5; i++) {
-      debugPrintf("%02X ", rxBuffer[4+i]);
-    }
-    debugPrintf(CRLF);
-#endif
-    processHitecPacket(rxBuffer + 1);
-    rxBufferCount = 0;
-  }
 }
 
 void hitecSetDefault(int index, uint16_t id, uint8_t subId, uint8_t instance)

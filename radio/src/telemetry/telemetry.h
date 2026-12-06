@@ -135,6 +135,9 @@ typedef struct {
   uint8_t max;
 } rxStatStruct;
 
+// Label and unit of the RSSI reported by a module's receiver
+rxStatStruct *getRxStatLabels(uint8_t module);
+// Same for the module whose RSSI the radio shows (see getRxStatModule())
 rxStatStruct *getRxStatLabels();
 
 #include "telemetry_sensors.h"

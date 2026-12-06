@@ -538,9 +538,10 @@ class ModuleWindow : public Window
     auto rssiDialog = new DynamicMessageDialog(
         STR_RANGE_TEST,
         [=]() {
-          return std::to_string((int)TELEMETRY_RSSI()) + getRxStatLabels()->unit;
+          return std::to_string((int)TELEMETRY_RSSI(moduleIdx)) +
+                 getRxStatLabels(moduleIdx)->unit;
         },
-        getRxStatLabels()->label, 50,
+        getRxStatLabels(moduleIdx)->label, 50,
         COLOR_THEME_SECONDARY1_INDEX, CENTERED | FONT(XL));
 
     rssiDialog->onClosing([this, closeHandler]() {
