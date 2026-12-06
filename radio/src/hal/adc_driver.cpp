@@ -27,6 +27,10 @@
 
 #include "edgetx.h"
 
+#if defined(CLI)
+#include "cli.h"
+#endif
+
 const etx_hal_adc_driver_t* _hal_adc_driver = nullptr;
 const etx_hal_adc_inputs_t* _hal_adc_inputs = nullptr;
 
@@ -475,6 +479,11 @@ void getADC()
       }
 #endif
     }
+
+#if defined(CLI_INPUT_INJECT)
+    int16_t injected;
+    if (cliInjectedAnalog(x, &injected)) anaSetFiltered(x, injected);
+#endif
 
 #if defined(JITTER_MEASURE)
     if (JITTER_MEASURE_ACTIVE()) {
