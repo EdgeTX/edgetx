@@ -93,7 +93,9 @@ bool GeneralSettings::isInputAvailable(int index) const
 
   return (config.type == Board::AIT_STICK ||
           config.type == Board::AIT_LUX ||
-          (config.type == Board::AIT_FLEX && config.flexType != Board::FLEX_NONE));
+          (config.type == Board::AIT_FLEX &&
+           (config.flexType != Board::FLEX_NONE || Boards::isInputGyroAxis(index)) &&
+          !Boards::isInputJoystickAxis(index)));
 }
 
 bool GeneralSettings::isInputFlexSwitchAvailable(int index) const
