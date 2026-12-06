@@ -527,7 +527,8 @@ int serialGetSbusTrainerPort()
   if (port_nr < 0) port_nr = serialGetModePort(UART_MODE_SBUS_TRAINER_INV);
 #endif
 
-  return port_nr;
+  // Not supported on USB-VCP, even if a saved configuration selects it
+  return port_nr == SP_VCP ? -1 : port_nr;
 }
 
 bool serialGetPortCtx(uint8_t port_nr, void** ctx,

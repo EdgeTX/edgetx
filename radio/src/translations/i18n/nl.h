@@ -1030,7 +1030,7 @@
 #define TR_MODELIDUNIQUE             "ID is unique"
 #define TR_MODULE              "Module-Type"
 #define TR_RX_NAME                     "Rx Name"
-#define TR_TELEMETRY_TYPE      TR("Type", "Telemetrietype")
+#define TR_TELEMETRY_TYPE      TR("Tel. type", "Telemetrietype")
 #define TR_TELEMETRY_SENSORS   "Sensoren"
 #define TR_VALUE               "Waarde"
 #define TR_PERIOD              "Period"
@@ -1046,6 +1046,7 @@
 #define TR_AFHDS3_ONE_TO_MANY          "Multicast"
 #define TR_AFHDS3_ACTUAL_POWER         TR("Act. pow", "Actual power")
 #define TR_IBUS2_SENSORS_MODE_ONLY     "Only in the iBUS2 mode can the sensors be set."
+#define TR_REGION                      "Regio"
 #define TR_ANTENNACONFIRM1     "Antennes wisselen?"
 #define TR_ANTENNA_MODES_1     "Internal"
 #define TR_ANTENNA_MODES_2     "Ask"

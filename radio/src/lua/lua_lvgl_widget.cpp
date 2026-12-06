@@ -2536,8 +2536,7 @@ class WidgetPage : public NavWindow, public LuaEventHandler
              lv_dir_t scrollDir, bool showScrollBar,
              bool showBackBtn, bool showPrevBtn, bool showNextBtn) :
       NavWindow(parent, {0, 0, LCD_W, LCD_H}),
-      backAction(std::move(backAction)), menuAction(menuAction),
-      prevAction(std::move(prevAction)), nextAction(std::move(nextAction)),
+      backAction(std::move(backAction)),
       prevActive(std::move(prevActive)), nextActive(std::move(nextActive)),
       showPrev(showPrevBtn), showNext(showNextBtn)
   {
@@ -2554,7 +2553,7 @@ class WidgetPage : public NavWindow, public LuaEventHandler
 #if defined(HARDWARE_TOUCH)
     if (showBackBtn) {
       new HeaderBackIcon(header);
-      header->addCustomButton(0, 0, this->menuAction);
+      header->addCustomButton(0, 0, menuAction);
       header->addCustomButton(LCD_W - EdgeTxStyles::MENU_HEADER_HEIGHT, 0, this->backAction);
     } else {
       header->addCustomButton(0, 0, this->backAction);
@@ -2594,9 +2593,6 @@ class WidgetPage : public NavWindow, public LuaEventHandler
 
  protected:
   std::function<void()> backAction;
-  std::function<void()> menuAction;
-  std::function<void()> prevAction;
-  std::function<void()> nextAction;
   std::function<bool()> prevActive;
   std::function<bool()> nextActive;
   bool showPrev = false;

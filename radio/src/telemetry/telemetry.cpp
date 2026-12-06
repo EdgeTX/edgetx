@@ -184,9 +184,10 @@ static timer_handle_t telemetryTimer = TIMER_INITIALIZER;
 
 static void telemetryTimerCb(timer_handle_t* h)
 {
-  DEBUG_TIMER_START(debugTimerTelemetryWakeup);
+  PERF_MARK(TELEMETRY_PERIOD);
+  PERF_START(TELEMETRY);
   telemetryWakeup();
-  DEBUG_TIMER_STOP(debugTimerTelemetryWakeup);
+  PERF_STOP(TELEMETRY);
 }
 
 void telemetryStart()
@@ -207,6 +208,9 @@ void telemetryStop()
 }
 
 static volatile bool _poll_frame_queued[NUM_MODULES] = {false};
+#if PERF_ENABLED
+static volatile uint32_t _poll_frame_trigger_time[NUM_MODULES];
+#endif
 
 static void _poll_frame(void *pvParameter1, uint32_t ulParameter2)
 {
@@ -214,6 +218,10 @@ static void _poll_frame(void *pvParameter1, uint32_t ulParameter2)
 
   auto drv = (const etx_proto_driver_t*)pvParameter1;
   auto module = (uint8_t)ulParameter2;
+#if PERF_ENABLED
+  perfRecord(PERF_TELEMETRY_FRAME_DELAY,
+             ticksNow() - _poll_frame_trigger_time[module]);
+#endif
   _poll_frame_queued[module] = false;
 
   auto mod = pulsesGetModuleDriver(module);
@@ -241,7 +249,10 @@ static void _poll_frame(void *pvParameter1, uint32_t ulParameter2)
 
     uint8_t* rxBuffer = getTelemetryRxBuffer(module);
     uint8_t& rxBufferCount = getTelemetryRxBufferCount(module);
+    PERF_START(TELEMETRY_FRAME);
     drv->processFrame(ctx, frame, frame_len, rxBuffer, &rxBufferCount);
+    PERF_STOP(TELEMETRY_FRAME);
+    PERF_ADD(TELEMETRY_BYTES, frame_len);
   }
 
   _telemetryIsPolling = false;
@@ -249,7 +260,19 @@ static void _poll_frame(void *pvParameter1, uint32_t ulParameter2)
 
 void telemetryFrameTrigger_ISR(uint8_t module, const etx_proto_driver_t* drv)
 {
+#if PERF_ENABLED
+  if (_poll_frame_queued[module]) {
+    PERF_COUNT(TELEMETRY_FRAME_MERGED);
+    return;
+  }
+  _poll_frame_trigger_time[module] = ticksNow();
+  // a full timer queue also leaves the data to a later interrupt
+  if (!async_call_isr(_poll_frame, &_poll_frame_queued[module], (void*)drv,
+                      module))
+    PERF_COUNT(TELEMETRY_FRAME_MERGED);
+#else
   async_call_isr(_poll_frame, &_poll_frame_queued[module], (void*)drv, module);
+#endif
 }
 
 inline bool isBadAntennaDetected()
@@ -284,12 +307,15 @@ static inline void pollTelemetry(uint8_t module, const etx_proto_driver_t* drv, 
 
   uint8_t data;
   if (serial_drv->getByte(serial_ctx, &data) > 0) {
+    uint32_t bytes = 0;
     LOG_TELEMETRY_WRITE_START();
     do {
       telemetryMirrorSend(data);
       drv->processData(ctx, data, rxBuffer, &rxBufferCount);
       LOG_TELEMETRY_WRITE_BYTE(data);
+      bytes++;
     } while (serial_drv->getByte(serial_ctx, &data) > 0);
+    PERF_ADD(TELEMETRY_BYTES, bytes);
   }
 }
 

@@ -627,7 +627,8 @@ bool isSerialModeAvailable(uint8_t port_nr, int mode)
 #if defined(USB_SERIAL)
   // Telemetry input & SBUS trainer on VCP is not yet supported
   if (port_nr == SP_VCP &&
-      (mode == UART_MODE_TELEMETRY || mode == UART_MODE_SBUS_TRAINER))
+      (mode == UART_MODE_TELEMETRY || mode == UART_MODE_SBUS_TRAINER ||
+       mode == UART_MODE_SBUS_TRAINER_INV))
     return false;
 #endif
 
@@ -1497,8 +1498,8 @@ uint8_t MODULE_BIND_ROWS(int moduleIdx)
     else
       return 2;
   } else if (isModuleAFHDS3(moduleIdx)) {
-    // Bind only: no receiver number, no range check
-    return 0;
+    // Receiver number + Bind (no range check)
+    return 1;
   } else if (isModuleXJTD8(moduleIdx) || isModuleSBUS(moduleIdx)) {
     return 1;
   } else if (isModulePPM(moduleIdx) || isModulePXX1(moduleIdx) ||

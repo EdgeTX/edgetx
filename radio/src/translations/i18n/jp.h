@@ -730,6 +730,7 @@
 #define TR_AFHDS3_ONE_TO_MANY          "マルチキャスト"
 #define TR_AFHDS3_ACTUAL_POWER         TR("Act. pow", "実電力")
 #define TR_IBUS2_SENSORS_MODE_ONLY     "Only in the iBUS2 mode can the sensors be set."
+#define TR_REGION                      "リージョン"
 #define TR_GPS_COORDS_FORMAT           TR("GPS Coords", "GPS座標形式")
 #define TR_VARIO                       TR("Vario", "バリオメーター")
 #define TR_PITCH_AT_ZERO               "ゼロ ピッチ"
@@ -1032,7 +1033,7 @@
 #define TR_MODELIDUNIQUE               "IDはユニークです"
 #define TR_MODULE                      "モジュール"
 #define TR_RX_NAME                     "受信名称"
-#define TR_TELEMETRY_TYPE              TR("Type", "テレメトリータイプ")
+#define TR_TELEMETRY_TYPE              TR("Tel. type", "テレメトリータイプ")
 #define TR_TELEMETRY_SENSORS           "センサー"
 #define TR_VALUE                       "値"
 #define TR_PERIOD                      "ピリオド"

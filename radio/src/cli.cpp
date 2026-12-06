@@ -1794,31 +1794,70 @@ void printInterrupts()
 }
 #endif //#if defined(DEBUG_INTERRUPTS)
 
-#if defined(DEBUG_TIMERS)
-void printDebugTime(uint32_t time)
+#if PERF_ENABLED
+// cycles -> tenths of a microsecond
+static uint32_t perfTenthsUs(uint64_t cycles, uint32_t cpu)
 {
-  if (time >= 30000) {
-    cliSerialPrintf("%dms", time/1000);
-  }
-  else {
-    cliSerialPrintf("%d.%03dms", time/1000, time%1000);
-  }
+  return (uint32_t)(cycles * 10 / cpu);
 }
 
-void printDebugTimer(const char * name, DebugTimer & timer)
+static void perfPrintUs(uint64_t cycles, uint32_t cpu)
 {
-  cliSerialPrintf("%s: ", name);
-  printDebugTime( timer.getMin());
-  cliSerialPrintf(" - ");
-  printDebugTime(timer.getMax());
-  cliSerialCrlf();
-  timer.reset();
+  uint32_t t = perfTenthsUs(cycles, cpu);
+  cliSerialPrintf(" %7u.%u", t / 10, t % 10);
 }
-void printDebugTimers()
+
+static void perfPrintProbe(PerfProbe probe, uint32_t cpu)
 {
-  for(int n = 0; n < DEBUG_TIMERS_COUNT; n++) {
-    printDebugTimer(debugTimerNames[n], debugTimers[n]);
+  PerfStats s;
+  if (!perfGetStats(probe, s)) return;
+
+  cliSerialPrintf("%-22s %8u", perfProbeName(probe), s.count);
+  perfPrintUs(s.min, cpu);
+  perfPrintUs(s.sum / s.count, cpu);
+  perfPrintUs(s.max, cpu);
+
+  // histogram: first non-empty bucket, then counts up to the last one
+  int first = 0, last = PERF_HIST_BUCKETS - 1;
+  while (first < last && !s.hist[first]) first++;
+  while (last > first && !s.hist[last]) last--;
+  cliSerialPrintf("  %d:", first);
+  for (int b = first; b <= last; b++) {
+    cliSerialPrintf(b == first ? "%u" : ",%u", s.hist[b]);
   }
+  cliSerialCrlf();
+}
+
+static int cliPerf(const char ** argv)
+{
+  if (!strcmp(cliArg(argv, 1), "reset")) {
+    perfReset();
+    return 0;
+  }
+  if (*cliArg(argv, 1)) {
+    cliSerialPrint("%s: Invalid argument \"%s\"", argv[0], cliArg(argv, 1));
+    return -1;
+  }
+
+  uint32_t cpu = perfCyclesPerUs();
+  uint32_t ms = perfMsSinceReset();
+  cliSerialPrint("perf: %u MHz, %u.%03u s since reset, cpu load %d%%", cpu,
+                 ms / 1000, ms % 1000, task_get_cpu_load());
+  if (!perfCounterRunning()) {
+    cliSerialPrint("perf: cycle counter stopped (debugger?), run 'perf reset'");
+  }
+  cliSerialPrint("%-22s %8s %9s %9s %9s  %s", "probe", "count", "min us",
+                 "avg us", "max us", "hist");
+  for (int p = 0; p < PERF_PROBE_COUNT; p++) {
+    perfPrintProbe((PerfProbe)p, cpu);
+  }
+  cliSerialPrint("hist: <first bucket>:<counts>, bucket b = [2^(b-1), 2^b) us");
+  cliSerialPrint("%-22s %8s", "counter", "count");
+  for (int c = 0; c < PERF_COUNTER_COUNT; c++) {
+    cliSerialPrint("%-22s %8u", perfCounterName((PerfCounter)c),
+                   perfGetCount((PerfCounter)c));
+  }
+  return 0;
 }
 #endif
 
@@ -1858,13 +1897,7 @@ void printAudioVars()
 }
 #endif
 
-#if defined(DEBUG)
-
 #include "hal/switch_driver.h"
-
-#if defined(DISK_CACHE)
-#include "disk_cache.h"
-#endif
 
 #if defined(CLI_INPUT_INJECT)
 static uint32_t injKeys, injKeysUntil;
@@ -1934,6 +1967,111 @@ static int cliTrim(const char ** argv)
   return -1;
 }
 
+// Held switch positions: SwitchHwPos + 1, 0 when not held
+static volatile uint8_t injSwitches[32];
+
+bool cliInjectedSwitch(uint8_t idx, SwitchHwPos* pos)
+{
+  if (idx >= DIM(injSwitches) || !injSwitches[idx]) return false;
+  *pos = (SwitchHwPos)(injSwitches[idx] - 1);
+  return true;
+}
+
+static volatile uint32_t injAnalogMask;
+static volatile int16_t injAnalogs[32];
+
+bool cliInjectedAnalog(uint8_t idx, int16_t* value)
+{
+  if (idx >= DIM(injAnalogs) || !(injAnalogMask & (1u << idx))) return false;
+  *value = injAnalogs[idx];
+  return true;
+}
+
+// stick <name> <-100..100|off>: name is a hardware input (LH, P1, SL1...) or
+// a main control label (Rud, Ele, Thr, Ail) as model sources name them
+static int cliStick(const char ** argv)
+{
+  if (!argv[1] || !argv[2]) {
+    cliSerialPrint("%s: usage: stick <name> <-100..100|off>", argv[0]);
+    return -1;
+  }
+
+  int idx = -1;
+  auto max_inputs = adcGetMaxInputs(ADC_INPUT_ALL);
+  for (int i = 0; i < max_inputs && i < (int)DIM(injAnalogs); i++) {
+    const char* name = adcGetInputName(i);
+    if (name && !strcasecmp(name, argv[1])) idx = i;
+  }
+  for (int i = 0; idx < 0 && i < adcGetMaxInputs(ADC_INPUT_MAIN); i++) {
+    if (!strcasecmp(getMainControlLabel(i), argv[1]))
+      idx = inputMappingConvertMode(i);
+  }
+  if (idx < 0 || idx >= (int)DIM(injAnalogs)) {
+    cliSerialPrint("%s: unknown input \"%s\", available:", argv[0], argv[1]);
+    for (int i = 0; i < adcGetMaxInputs(ADC_INPUT_MAIN); i++)
+      cliSerialPrint("  %s", getMainControlLabel(i));
+    for (int i = 0; i < max_inputs && i < (int)DIM(injAnalogs); i++) {
+      const char* name = adcGetInputName(i);
+      if (name) cliSerialPrint("  %s", name);
+    }
+    return -1;
+  }
+
+  if (!strcasecmp(argv[2], "off")) {
+    injAnalogMask &= ~(1u << idx);
+    return 0;
+  }
+
+  int pct;
+  if (toInt(argv, 2, &pct) <= 0 || pct < -100 || pct > 100) {
+    cliSerialPrint("%s: invalid value \"%s\"", argv[0], argv[2]);
+    return -1;
+  }
+  injAnalogs[idx] = pct * RESX / 100;
+  injAnalogMask |= 1u << idx;
+  return 0;
+}
+
+// fm: prints the active flight mode
+static int cliFlightMode(const char ** argv)
+{
+  uint8_t fm = getFlightMode();
+  char name[LEN_FLIGHT_MODE_NAME + 1];
+  strAppend(name, g_model.flightModeData[fm].name, LEN_FLIGHT_MODE_NAME);
+  cliSerialPrint("%u %s", fm, name);
+  return 0;
+}
+
+// switch <name> <up|mid|down|off>: holds a switch position until "off"
+static int cliSwitch(const char ** argv)
+{
+  static const char * const positions[] = {"up", "mid", "down"};
+  if (!argv[1] || !argv[2]) {
+    cliSerialPrint("%s: usage: switch <name> <up|mid|down|off>", argv[0]);
+    return -1;
+  }
+  for (int i = 0; i < switchGetMaxAllSwitches() && i < (int)DIM(injSwitches); i++) {
+    if (!SWITCH_EXISTS(i) || strcasecmp(switchGetDefaultName(i), argv[1])) continue;
+    if (!strcasecmp(argv[2], "off")) {
+      injSwitches[i] = 0;
+      return 0;
+    }
+    for (int pos = 0; pos < (int)DIM(positions); pos++) {
+      if (strcasecmp(argv[2], positions[pos])) continue;
+      if (pos == SWITCH_HW_MID && switchGetHwType(i) == SWITCH_HW_2POS) break;
+      injSwitches[i] = pos + 1;
+      return 0;
+    }
+    cliSerialPrint("%s: invalid position \"%s\"", argv[0], argv[2]);
+    return -1;
+  }
+  cliSerialPrint("%s: unknown switch \"%s\", available:", argv[0], argv[1]);
+  for (int i = 0; i < switchGetMaxAllSwitches() && i < (int)DIM(injSwitches); i++) {
+    if (SWITCH_EXISTS(i)) cliSerialPrint("  %s", switchGetDefaultName(i));
+  }
+  return -1;
+}
+
 #if defined(COLORLCD) && (defined(ROTARY_ENCODER_NAVIGATION) || defined(USE_HATS_AS_KEYS))
 void lvglInjectRotary(int steps);
 
@@ -1969,6 +2107,12 @@ static int cliTouch(const char ** argv)
 #endif
 
 #endif // CLI_INPUT_INJECT
+
+#if defined(DEBUG)
+
+#if defined(DISK_CACHE)
+#include "disk_cache.h"
+#endif
 
 int cliDisplay(const char ** argv)
 {
@@ -2091,11 +2235,6 @@ int cliDisplay(const char ** argv)
 #if defined(DEBUG_INTERRUPTS)
   else if (!strcmp(cliArg(argv, 1), "int")) {
     printInterrupts();
-  }
-#endif
-#if defined(DEBUG_TIMERS)
-  else if (!strcmp(cliArg(argv, 1), "dt")) {
-    printDebugTimers();
   }
 #endif
 #if defined(DEBUG_AUDIO)
@@ -2344,6 +2483,9 @@ const CliCommand cliCommands[] = {
 #if defined(CLI_INPUT_INJECT)
   { "key", cliKey, "<key label> [<ms>]" },
   { "trim", cliTrim, "<label><+|-> [<ms>]" },
+  { "switch", cliSwitch, "<name> <up|mid|down|off>" },
+  { "stick", cliStick, "<name> <-100..100|off>" },
+  { "fm", cliFlightMode, "" },
 #if defined(COLORLCD) && (defined(ROTARY_ENCODER_NAVIGATION) || defined(USE_HATS_AS_KEYS))
   { "rotary", cliRotary, "<steps>" },
 #endif
@@ -2367,6 +2509,9 @@ const CliCommand cliCommands[] = {
   { "play", cliPlay, "<filename>" },
 #if defined(PDM_CLOCK)
   { "rec", cliRecord, "<filename> [<seconds>]" },
+#endif
+#if PERF_ENABLED
+  { "perf", cliPerf, "[reset]" },
 #endif
 #if defined(FIRMWARE_QSPI) || defined(BOOTLOADER_DFU)
   { "reboot", cliReboot, "[wdt | dfu]" },

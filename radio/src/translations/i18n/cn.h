@@ -731,6 +731,7 @@
 #define TR_AFHDS3_ONE_TO_MANY          "Multicast"
 #define TR_AFHDS3_ACTUAL_POWER         TR("Act. pow", "Actual power")
 #define TR_IBUS2_SENSORS_MODE_ONLY     "Only in the iBUS2 mode can the sensors be set."
+#define TR_REGION                      "地区"
 #define TR_GPS_COORDS_FORMAT           TR("方向角", "方向角格式")
 #define TR_VARIO                       TR("变化率", "高度变化率")
 #define TR_PITCH_AT_ZERO               "基准音调"
@@ -1033,7 +1034,7 @@
 #define TR_MODELIDUNIQUE               "ID is unique"
 #define TR_MODULE                      "模块"
 #define TR_RX_NAME                     "接收机名称"
-#define TR_TELEMETRY_TYPE              TR("类型", "回传类型")
+#define TR_TELEMETRY_TYPE              TR("回传", "回传类型")
 #define TR_TELEMETRY_SENSORS           "传感器"
 #define TR_VALUE                       "数值"
 #define TR_PERIOD                      "周期"
@@ -1406,3 +1407,5 @@
 #define TR_LONG_PRESS             "长按"
 #define TR_OPEN_QUICK_MENU        "打开快捷选项"
 #define TR_QUICK_MENU_FAVORITES   "编辑快捷选项"
+
+#define NOVAFLY_THEME_LUA_CN      "。三专业两久人仍令们会但你候先共再削勾匣即厂去受各四坐处如家少就层座得性惯我才担损授掉旧朝权束桨槽每永由画稍符第答简结绕绘绪缺臂致识该越软达返还闲际骤黑齿（），：？" 

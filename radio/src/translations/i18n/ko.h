@@ -759,6 +759,7 @@
 
 #define TR_AFHDS3_ACTUAL_POWER          TR("실제 출력", "실제 RF 출력")
 #define TR_IBUS2_SENSORS_MODE_ONLY     "Only in the iBUS2 mode can the sensors be set."
+#define TR_REGION                      "지역"
 #define TR_GPS_COORDS_FORMAT            TR("GPS 좌표", "좌표 표시 형식")
 #define TR_VARIO                        TR("바리오", "수직 속도계")
 #define TR_PITCH_AT_ZERO                "제로 피치"
@@ -1079,7 +1080,7 @@
 #define TR_MODELIDUNIQUE                  "ID가 고유합니다"
 #define TR_MODULE                         "모듈"
 #define TR_RX_NAME                        "수신기 이름"
-#define TR_TELEMETRY_TYPE                 TR("유형", "텔레메트리 유형")
+#define TR_TELEMETRY_TYPE                 TR("Tel. 유형", "텔레메트리 유형")
 #define TR_TELEMETRY_SENSORS              "센서 목록"
 #define TR_VALUE                          "값"
 #define TR_PERIOD                         "주기"

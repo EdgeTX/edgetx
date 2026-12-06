@@ -741,6 +741,7 @@
 #define TR_AFHDS3_ACTUAL_POWER         TR("القوة الفعلية", "القوة الفعلية")
 #define TR_AFHDS3_POWER_SOURCE         TR("مصدر الطاقة", "مصدر الطاقة")
 #define TR_IBUS2_SENSORS_MODE_ONLY     "ضبط المستشعرات متاح بوضع iBUS2 فقط."
+#define TR_REGION                      "المنطقة"
 #define TR_GPS_COORDS_FORMAT           TR("إحداثيات GPS", "صيغة الإحداثيات")
 #define TR_VARIO                       TR("Vario", "Variometer")
 #define TR_PITCH_AT_ZERO               "النغمة عند الصفر"
@@ -1043,7 +1044,7 @@
 #define TR_MODELIDUNIQUE               "ID فريد"
 #define TR_MODULE                      "الموديول"
 #define TR_RX_NAME                     "اسم Rx"
-#define TR_TELEMETRY_TYPE              TR("النوع", "نوع Telemetry")
+#define TR_TELEMETRY_TYPE              TR("Telem.", "نوع Telemetry")
 #define TR_TELEMETRY_SENSORS           "المستشعرات"
 #define TR_VALUE                       "القيمة"
 #define TR_PERIOD                      "الفترة"

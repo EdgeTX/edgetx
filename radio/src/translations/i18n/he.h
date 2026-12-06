@@ -733,6 +733,7 @@
 #define TR_AFHDS3_ONE_TO_MANY          "Multicast"
 #define TR_AFHDS3_ACTUAL_POWER         TR("עוצמה בפועל", "עוצמה בפועל")
 #define TR_IBUS2_SENSORS_MODE_ONLY     ".ניתן להגדיר חיישנים רק במצב iBUS2"
+#define TR_REGION                      "אזור"
 #define TR_GPS_COORDS_FORMAT           TR("קואורדינטות", "פורמט קואורדינטות")
 #define TR_VARIO                       TR("Vario", "הגדרות תדר")
 #define TR_PITCH_AT_ZERO               "תדר מינימלי"
@@ -1035,7 +1036,7 @@
 #define TR_MODELIDUNIQUE               "מספר המקלט פנוי לשימוש"
 #define TR_MODULE                      "מודול"
 #define TR_RX_NAME                     "שם מקלט"
-#define TR_TELEMETRY_TYPE              TR("סוג", "סוג טלמטריה")
+#define TR_TELEMETRY_TYPE              TR("טלמטריה", "סוג טלמטריה")
 #define TR_TELEMETRY_SENSORS           "חיישנים"
 #define TR_VALUE                       "ערך"
 #define TR_PERIOD                      "פרק זמן"
