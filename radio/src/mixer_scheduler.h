@@ -52,6 +52,10 @@ void mixerSchedulerEnableTrigger();
 // Disable the timer trigger
 void mixerSchedulerDisableTrigger();
 
+// Re-enable the timer trigger after a mixer run, dropping a trigger that
+// came while the mixer was running (returns true if one was dropped)
+bool mixerSchedulerRearmTrigger();
+
 // Trigger mixer from heartbeat interrupt 
 void mixerSchedulerSoftTrigger();
 
@@ -71,6 +75,7 @@ void mixerSchedulerISRTrigger();
 
 #define mixerSchedulerEnableTrigger()
 #define mixerSchedulerDisableTrigger()
+#define mixerSchedulerRearmTrigger() (false)
 
 #define mixerSchedulerSoftTrigger()
 

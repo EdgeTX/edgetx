@@ -160,9 +160,6 @@ void mixerTask()
     gpio_clear(EXTMODULE_TX_GPIO);
 #endif
 
-    // re-enable trigger
-    mixerSchedulerEnableTrigger();
-
 #if defined(SIMU)
     if (pwrCheck() == e_power_off) {
       return;
@@ -213,6 +210,11 @@ void mixerTask()
       if (t0 > maxMixerDuration)
         maxMixerDuration = t0;
     }
+
+    // Re-arm the trigger only now: when the run took longer than the period,
+    // the next one waits for the next period instead of starting right away
+    // (back to back runs would starve every lower priority task)
+    mixerSchedulerRearmTrigger();
   }
 }
 
