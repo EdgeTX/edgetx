@@ -36,6 +36,12 @@ class QMPageChoice : public Choice
                std::function<void(int16_t)> setValue,
                const char *title);
 
+  QMPageChoice(Window* parent, const rect_t& rect,
+               int16_t vmin, int16_t vmax,
+               std::function<int16_t()> getValue,
+               std::function<void(int16_t)> setValue,
+               const char *title);
+
   static LAYOUT_ORIENTATION(TABLE_WIDTH, LCD_W * 5 / 8, LCD_W / 2 + PAD_LARGE * 3)
 
  protected:

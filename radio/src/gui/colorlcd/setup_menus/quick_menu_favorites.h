@@ -23,15 +23,25 @@
 
 #include "page.h"
 
-class QMFavoritesPage : public SubPage
+class QMFavoritesPageBase : public SubPage
 {
  public:
-  QMFavoritesPage();
+  QMFavoritesPageBase(EdgeTxIcon icon, const char* title);
 
  protected:
   bool changed = false;
 
-  void addKey(event_t event, std::vector<std::string> qmPages, const char* nm);
-
   void onCancel() override;
+};
+
+class QMFavoritesPage : public QMFavoritesPageBase
+{
+ public:
+  QMFavoritesPage();
+};
+
+class QMModelFavoritesPage : public QMFavoritesPageBase
+{
+ public:
+  QMModelFavoritesPage();
 };
