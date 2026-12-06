@@ -27,6 +27,7 @@
 #include "hal/watchdog_driver.h"
 
 static volatile uint32_t _ms_ticks;
+static volatile tmr10ms_t _10ms_ticks;
 
 static void _init_1ms_timer()
 {
@@ -54,6 +55,11 @@ void timersInit()
 uint32_t timersGetMsTick()
 {
   return _ms_ticks;
+}
+
+tmr10ms_t timersGet10msTick()
+{
+  return _10ms_ticks;
 }
 
 uint32_t timersGetUsTick()
@@ -99,6 +105,7 @@ static inline void _interrupt_1ms()
   // 10ms loop
   if (pre_scale == 10) {
     pre_scale = 0;
+    ++_10ms_ticks;
 
     if (watchdogTimeout) {
       watchdogTimeout -= 1;

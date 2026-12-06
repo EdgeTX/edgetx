@@ -107,10 +107,10 @@ bool isForcePowerOffRequested()
 {
   if (pwrOffPressed()) {
     if (timeForcePowerOffPressed == 0) {
-      timeForcePowerOffPressed = get_tmr10ms();
+      timeForcePowerOffPressed = timersGet10msTick();
     }
     else {
-      uint16_t delay = (uint16_t)get_tmr10ms() - timeForcePowerOffPressed;
+      uint16_t delay = (uint16_t)timersGet10msTick() - timeForcePowerOffPressed;
       if (delay > 1000/*10s*/) {
         return true;
       }
@@ -220,7 +220,7 @@ bool doMixerCalculations()
 {
   static tmr10ms_t lastTMR = 0;
 
-  tmr10ms_t tmr10ms = get_tmr10ms();
+  tmr10ms_t tmr10ms = timersGet10msTick();
 
 #if defined(HALL_SYNC) && !defined(SIMU)
   gpio_set(HALL_SYNC);
@@ -234,10 +234,8 @@ bool doMixerCalculations()
   }
 #endif
 
-  uint8_t tick10ms = (tmr10ms >= lastTMR ? tmr10ms - lastTMR : 1);
-  // handle tick10ms overrun
-  // correct overflow handling costs a lot of code; happens only each 11 min;
-  // therefore forget the exact calculation and use only 1 instead; good compromise
+  tmr10ms_t elapsed = tmr10ms - lastTMR;  // wrap safe
+  uint8_t tick10ms = elapsed > 255 ? 255 : elapsed;
   lastTMR = tmr10ms;
 
   PERF_START(MIXER_ADC);

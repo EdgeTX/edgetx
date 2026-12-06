@@ -1278,7 +1278,7 @@ bool evalMixes(uint8_t tick10ms)
   uint8_t fm = getFlightMode();
 
   if (lastFlightMode != fm) {
-    flightModeTransitionTime = get_tmr10ms();
+    flightModeTransitionTime = timersGet10msTick();
 
     if (lastFlightMode == 255) {
       fp_act[fm] = MAX_ACT;
@@ -1300,7 +1300,8 @@ bool evalMixes(uint8_t tick10ms)
     lastFlightMode = fm;
   }
 
-  if (flightModeTransitionTime && get_tmr10ms() > flightModeTransitionTime+SWITCHES_DELAY()) {
+  if (flightModeTransitionTime &&
+      (tmr10ms_t)(timersGet10msTick() - flightModeTransitionTime) > (tmr10ms_t)SWITCHES_DELAY()) {
     flightModeTransitionTime = 0;
     if (fm != flightModeTransitionLast) {
       if (flightModeTransitionLast != 255) {
@@ -1415,12 +1416,10 @@ void doMixerPeriodicUpdates()
 {
   static tmr10ms_t lastTMR = 0;
 
-  tmr10ms_t tmr10ms = get_tmr10ms();
+  tmr10ms_t tmr10ms = timersGet10msTick();
 
-  uint8_t tick10ms = (tmr10ms >= lastTMR ? tmr10ms - lastTMR : 1);
-  // handle tick10ms overrun
-  // correct overflow handling costs a lot of code; happens only each 11 min;
-  // therefore forget the exact calculation and use only 1 instead; good compromise
+  tmr10ms_t elapsed = tmr10ms - lastTMR;  // wrap safe
+  uint8_t tick10ms = elapsed > 255 ? 255 : elapsed;
   lastTMR = tmr10ms;
 
   PERF_START(MIXER_PERIODIC);
