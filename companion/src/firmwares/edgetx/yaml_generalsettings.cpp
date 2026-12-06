@@ -335,7 +335,7 @@ Node convert<GeneralSettings>::encode(const GeneralSettings& rhs)
     node["serialPort"] = serialPort;
 
   node["antennaMode"] = antennaModeLut << rhs.antennaMode;
-  node["pwrOnDelay"] = rhs.pwrOnDelay;
+  node["pwrOnSpeed"] = rhs.pwrOnSpeed;
   node["pwrOffSpeed"] = rhs.pwrOffSpeed;
   node["pwrOffIfInactive"] = rhs.pwrOffIfInactive; // Power off after inactivity
   node["disablePwrOnOffHaptic"] = (int)rhs.disablePwrOnOffHaptic;
@@ -662,17 +662,7 @@ bool convert<GeneralSettings>::decode(const Node& node, GeneralSettings& rhs)
 
   node["antennaMode"] >> antennaModeLut >> rhs.antennaMode;
   node["backlightColor"] >> rhs.backlightColor;
-  if (node["pwrOnDelay"]) {
-    node["pwrOnDelay"] >> rhs.pwrOnDelay;
-  } else if (node["pwrOnSpeed"] &&
-             !Boards::getCapability(fw->getBoard(), Board::HasColorLcd)) {
-    // pre 3.1: pwrOffSpeed encoding, in which the default (0) means 2s.
-    // Colour radios ignored it and keep starting without any delay.
-    static const int delays[] = {1, 4, 3, 2, 0};  // -2..2
-    int speed = 0;
-    node["pwrOnSpeed"] >> speed;
-    if (speed >= -2 && speed <= 2) rhs.pwrOnDelay = delays[speed + 2];
-  }
+  node["pwrOnSpeed"] >> rhs.pwrOnSpeed;
   node["pwrOffSpeed"] >> rhs.pwrOffSpeed;
   node["pwrOffIfInactive"] >> rhs.pwrOffIfInactive;   // Power off after inactivity
   node["disablePwrOnOffHaptic"] >> rhs.disablePwrOnOffHaptic;

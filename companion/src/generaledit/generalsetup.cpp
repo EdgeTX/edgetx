@@ -522,6 +522,7 @@ void GeneralSetupPanel::updateVarioPitchRange()
 int pwrDelayFromYaml(int delay)
 {
   static int8_t vals[] = { 1, 4, 3, 2, 0 };
+  if (delay < -2 || delay > 2) return 3;  // 2s, the default
   return vals[delay + 2];
 }
 
@@ -529,6 +530,20 @@ int pwrDelayToYaml(int delay)
 {
   static int8_t vals[] = { 2, -2, 1, 0, -1 };
   return vals[delay];
+}
+
+// pwrOnSpeed value (unused by the delays): the radio starts on a tap
+constexpr int PWR_ON_INSTANT = 3;
+
+// Power on delay choice: instant, then the power off delays
+static int pwrOnDelayFromYaml(int delay)
+{
+  return delay == PWR_ON_INSTANT ? 0 : pwrDelayFromYaml(delay) + 1;
+}
+
+static int pwrOnDelayToYaml(int delay)
+{
+  return delay == 0 ? PWR_ON_INSTANT : pwrDelayToYaml(delay - 1);
 }
 
 void GeneralSetupPanel::setValues()
@@ -558,7 +573,7 @@ void GeneralSetupPanel::setValues()
   ui->hapticmodeCB->setCurrentIndex(generalSettings.hapticMode + 2);
   ui->vBatMinDSB->setValue((double)(generalSettings.vBatMin + 90) / 10);
   ui->vBatMaxDSB->setValue((double)(generalSettings.vBatMax + 120) / 10);
-  ui->pwrOnDelay->setCurrentIndex(generalSettings.pwrOnDelay);
+  ui->pwrOnDelay->setCurrentIndex(pwrOnDelayFromYaml(generalSettings.pwrOnSpeed));
   ui->pwrOffDelay->setCurrentIndex(pwrDelayFromYaml(generalSettings.pwrOffSpeed));
   ui->pwrOffIfInactiveSB->setValue(generalSettings.pwrOffIfInactive);
   ui->registrationId->setText(generalSettings.registrationId);
@@ -689,7 +704,7 @@ void GeneralSetupPanel::on_splashScreenDuration_currentIndexChanged(int index)
 void GeneralSetupPanel::on_pwrOnDelay_currentIndexChanged(int index)
 {
   if (!lock) {
-    generalSettings.pwrOnDelay = index;
+    generalSettings.pwrOnSpeed = pwrOnDelayToYaml(index);
     emit modified();
   }
 }

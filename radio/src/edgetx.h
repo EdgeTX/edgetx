@@ -883,6 +883,10 @@ extern bool modelTelemetryEnabled();
 
 int pwrDelayFromYaml(int delay);
 int pwrDelayToYaml(int delay);
+// pwrOnSpeed value (unused by the delays): the radio starts on a tap
+constexpr int8_t PWR_ON_INSTANT = 3;
+int pwrOnDelayFromYaml(int delay);
+int pwrOnDelayToYaml(int delay);
 
 void calcBacklightValue(int16_t source);
 void calcVolumeValue(int16_t source);

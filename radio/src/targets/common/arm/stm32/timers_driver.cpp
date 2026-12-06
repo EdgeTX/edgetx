@@ -26,11 +26,6 @@
 #include "hal.h"
 #include "hal/watchdog_driver.h"
 
-#if defined(PWR_BUTTON_PRESS) && !defined(PWR_BUTTON_MANAGED)
-#include "hal/pwr_driver.h"
-#define PWR_HOLD_SAMPLING
-#endif
-
 static volatile uint32_t _ms_ticks;
 
 static void _init_1ms_timer()
@@ -99,9 +94,6 @@ static inline void _interrupt_1ms()
   // 5ms loop
   if(pre_scale == 5 || pre_scale == 10) {
     per5ms();
-#if defined(PWR_HOLD_SAMPLING)
-    pwrHoldSample();
-#endif
   }
   
   // 10ms loop

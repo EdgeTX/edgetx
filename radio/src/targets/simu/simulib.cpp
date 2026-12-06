@@ -404,10 +404,9 @@ void pwrInit() {}
 void pwrOn() {}
 void pwrOff() {}
 
-// Started on purpose: any power on delay is satisfied
-bool pwrHoldSeen() { return true; }
-bool pwrHoldActive() { return false; }
-uint32_t pwrHoldDuration() { return UINT32_MAX; }
+// Started on purpose: no power on delay
+bool pwrOnByButton() { return false; }
+uint32_t pwrOnDuration() { return 0; }
 
 bool UNEXPECTED_SHUTDOWN() { return false; }
 void SET_POWER_REASON(uint32_t value) {}

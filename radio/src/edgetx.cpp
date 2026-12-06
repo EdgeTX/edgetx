@@ -417,22 +417,17 @@ void generalDefault()
   setDefaultOwnerId();
 #endif
 
-#if !defined(COLORLCD)
-  // B&W radios start after a 2s press by default, colour ones at once
-  g_eeGeneral.pwrOnDelay = 3;
-#endif
-
 #if defined(RADIOMASTER_RTF_RELEASE)
   // Those settings are for headless radio
   g_eeGeneral.USBMode = USB_JOYSTICK_MODE;
   g_eeGeneral.disableRtcWarning = 1;
   g_eeGeneral.splashMode = 3; // Disable splash
-  g_eeGeneral.pwrOnDelay = 2; // 1 second
+  g_eeGeneral.pwrOnSpeed = 1; // 1 second
 #endif
 
 #if defined(IFLIGHT_RELEASE)
   g_eeGeneral.splashMode = 3;
-  g_eeGeneral.pwrOnDelay = 0;
+  g_eeGeneral.pwrOnSpeed = 2;
   g_eeGeneral.pwrOffSpeed = 2;
 #endif
 
@@ -1491,6 +1486,7 @@ uint32_t pwrDelayTime(int delay)
   static uint8_t vals[] = { 0, 5, 10, 20, 30 };
   return vals[pwrDelayFromYaml(delay)] * 10;
 }
+#endif
 
 // On radios requiring a two-button chord as accidental-activation
 // protection, only the chord itself should start/continue the on/off delay
@@ -1503,14 +1499,14 @@ inline bool pwrDelayHoldActive()
   return pwrPressed();
 #endif
 }
-#endif
 
-// Power on delay in 10ms units
+// Power on delay in 10ms units. pwrOnSpeed uses the pwrOffSpeed encoding
+// (-2..2, 0 = 2s), PWR_ON_INSTANT is handled by pwrOnCheck()
 static uint32_t pwrOnDelayTime()
 {
-  static const uint8_t vals[] = { 0, 5, 10, 20, 30 };
-  uint8_t delay = g_eeGeneral.pwrOnDelay;
-  return delay < DIM(vals) ? vals[delay] * 10 : 0;
+  static const uint8_t vals[] = { 5, 30, 20, 10, 0 };
+  int8_t speed = g_eeGeneral.pwrOnSpeed;
+  return (speed >= -2 && speed <= 2) ? vals[speed + 2] * 10 : 200;
 }
 
 // Holding the button that long cancels the power on (e.g. pressed in a bag)
@@ -1526,20 +1522,28 @@ static void pwrOnHaptic()
 }
 
 // The board latched the power at the start of the boot. Now that the radio
-// settings are known, check that the press that started the radio was long
-// enough: go on, wait until it is, or power off. Radios without a power
-// button to hold report a press long enough for any delay.
+// settings are known, check the press that started the radio against the
+// power on delay: go on once it is long enough and released, or power off.
+// A button released before this point cannot have been held long enough,
+// except with the "instant" setting, which starts the radio on a tap.
 static void pwrOnCheck()
 {
   // Restarted, not powered on by the user
   if (WAS_RESET_BY_WATCHDOG_OR_SOFTWARE()) return;
 
-  uint32_t delay = pwrOnDelayTime();
+  // Power switch, power managed by the hardware, or a tap on purpose
+  if (!pwrOnByButton() || g_eeGeneral.pwrOnSpeed == PWR_ON_INSTANT) {
+    pwrOnHaptic();
+    return;
+  }
 
-  bool reached = (delay == 0);
+  uint32_t delay = pwrOnDelayTime();
+  bool reached = false;
   bool cancelled = false;
-  while (pwrHoldActive() && delay > 0) {
-    uint32_t duration = pwrHoldDuration() / 10;
+
+  // Still pressed: the press has lasted since the power was latched
+  while (pwrDelayHoldActive()) {
+    uint32_t duration = pwrOnDuration() / 10;
 
     if (duration >= PWR_PRESS_DURATION_MAX) {
       if (!cancelled) {
@@ -1552,11 +1556,12 @@ static void pwrOnCheck()
       drawStartupAnimation(duration, delay);
       BACKLIGHT_ENABLE();
     } else if (!reached) {
-      // Show that the radio is on until the button is released, also when
-      // the delay was over before the radio settings could be read
+      // Show that the radio is on until the button is released
       reached = true;
-      drawStartupAnimation(delay, delay);
-      BACKLIGHT_ENABLE();
+      if (delay > 0) {
+        drawStartupAnimation(delay, delay);
+        BACKLIGHT_ENABLE();
+      }
       pwrOnHaptic();
     }
 
@@ -1565,13 +1570,10 @@ static void pwrOnCheck()
     sleep_ms(10);
   }
 
-  if (cancelled || pwrHoldDuration() / 10 < delay) {
-    TRACE("power on cancelled: press %ums", (unsigned)pwrHoldDuration());
+  if (!reached || cancelled) {
+    TRACE("power on cancelled: press %ums", (unsigned)pwrOnDuration());
     boardOff();
   }
-
-  // The startup animation stays until the splash screen covers it
-  if (!reached) pwrOnHaptic();
 }
 
 void moveTrimsToOffsets() // copy state of 3 primary to subtrim
@@ -1893,6 +1895,7 @@ int main()
 int pwrDelayFromYaml(int delay)
 {
   static int8_t vals[] = { 1, 4, 3, 2, 0 };
+  if (delay < -2 || delay > 2) return 3;  // 2s, the default
   return vals[delay + 2];
 }
 
@@ -1900,6 +1903,17 @@ int pwrDelayToYaml(int delay)
 {
   static int8_t vals[] = { 2, -2, 1, 0, -1 };
   return vals[delay];
+}
+
+// Power on delay choice: instant, then the power off delays
+int pwrOnDelayFromYaml(int delay)
+{
+  return delay == PWR_ON_INSTANT ? 0 : pwrDelayFromYaml(delay) + 1;
+}
+
+int pwrOnDelayToYaml(int delay)
+{
+  return delay == 0 ? PWR_ON_INSTANT : pwrDelayToYaml(delay - 1);
 }
 #endif
 
