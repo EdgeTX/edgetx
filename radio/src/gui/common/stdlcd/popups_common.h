@@ -50,7 +50,7 @@ extern const char * warningInfoText;
 extern uint8_t      warningInfoLength;
 extern uint8_t      warningResult;
 extern uint8_t      warningType;
-extern uint8_t      warningInfoFlags;
+extern LcdFlags     warningInfoFlags;
 
 typedef void         (* PopupFunc)(event_t event);
 extern PopupFunc popupFunc;
@@ -86,14 +86,14 @@ typedef void (* ProgressHandler)(const char *, const char *, int, int);
   inline void POPUP_WARNING(const char *, const char * = nullptr) { }
   inline void POPUP_CONFIRMATION(const char * s, PopupMenuHandler handler) { }
   inline void POPUP_INPUT(const char * s, PopupFunc func) { }
-  inline void SET_WARNING_INFO(const char * info, uint8_t length, uint8_t flags) { }
+  inline void SET_WARNING_INFO(const char * info, uint8_t length, LcdFlags flags) { }
 #else
   #define DISPLAY_WARNING(evt)              (*popupFunc)(evt)
   extern void CLEAR_POPUP();
   extern void POPUP_WAIT(const char * s, const char * = nullptr);
   extern void POPUP_INFORMATION(const char * s);
   extern void POPUP_WARNING(const char * message, const char * info = nullptr);
-  extern void SET_WARNING_INFO(const char * info, uint8_t length, uint8_t flags);
+  extern void SET_WARNING_INFO(const char * info, uint8_t length, LcdFlags flags);
   extern void POPUP_CONFIRMATION(const char * s, PopupMenuHandler handler);
   extern void POPUP_INPUT(const char * s, PopupFunc func);
   extern bool isEventCaughtByPopup();
