@@ -57,7 +57,11 @@ static stm32_usart_t fsUSART = {
   // STM32H5) where TX and RX need distinct peripheral requests.
   .txDMA = FLYSKY_HALL_SERIAL_DMA,
   .txDMA_Stream = FLYSKY_HALL_DMA_Stream_TX,
+#if defined(FLYSKY_HALL_DMA_Channel_TX)
+  .txDMA_Channel = FLYSKY_HALL_DMA_Channel_TX,
+#else
   .txDMA_Channel = FLYSKY_HALL_DMA_Channel,
+#endif
 #endif
 #if defined(FLYSKY_HALL_DMA_Stream_RX)
   // RX DMA is optional: when no RX stream is defined the driver falls back to
