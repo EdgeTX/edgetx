@@ -1523,9 +1523,11 @@ static void pwrOnHaptic()
 
 // The board latched the power at the start of the boot. Now that the radio
 // settings are known, check the press that started the radio against the
-// power on delay: go on once it is long enough and released, or power off.
-// A button released before this point cannot have been held long enough,
-// except with the "instant" setting, which starts the radio on a tap.
+// power on delay: go on once it is long enough, or power off. A button
+// released before this point cannot have been held long enough, except
+// with the "instant" setting, which starts the radio on a tap. The boot goes
+// on with the button still pressed: pwrCheck() ignores that press until it
+// is released.
 static void pwrOnCheck()
 {
   // Restarted, not powered on by the user
@@ -1538,42 +1540,25 @@ static void pwrOnCheck()
   }
 
   uint32_t delay = pwrOnDelayTime();
-  bool reached = false;
-  bool cancelled = false;
 
   // Still pressed: the press has lasted since the power was latched
   while (pwrDelayHoldActive()) {
     uint32_t duration = pwrOnDuration() / 10;
-
-    if (duration >= PWR_PRESS_DURATION_MAX) {
-      if (!cancelled) {
-        cancelled = true;
-        cancelStartupAnimation();
-        drawSleepBitmap();
-        BACKLIGHT_DISABLE();
-      }
-    } else if (duration < delay) {
-      drawStartupAnimation(duration, delay);
-      BACKLIGHT_ENABLE();
-    } else if (!reached) {
-      // Show that the radio is on until the button is released
-      reached = true;
+    if (duration >= delay) {
       if (delay > 0) {
         drawStartupAnimation(delay, delay);
         BACKLIGHT_ENABLE();
       }
       pwrOnHaptic();
+      return;
     }
-
-    // Boot goes on once the button is released, or pwrCheck() would start
-    // the shutdown countdown
+    drawStartupAnimation(duration, delay);
+    BACKLIGHT_ENABLE();
     sleep_ms(10);
   }
 
-  if (!reached || cancelled) {
-    TRACE("power on cancelled: press %ums", (unsigned)pwrOnDuration());
-    boardOff();
-  }
+  TRACE("power on cancelled: press %ums", (unsigned)pwrOnDuration());
+  boardOff();
 }
 
 void moveTrimsToOffsets() // copy state of 3 primary to subtrim
@@ -1966,6 +1951,34 @@ bool pwrOffDueToInactivity()
   return inactivityShutdown;
 }
 
+// The press that started the radio may still be going on after the boot:
+// the power button only counts once it has been released. Held that long,
+// it cancels the power on instead (button pressed in a bag).
+static bool pwrStartPressCheck()
+{
+  static bool released = false;
+  if (released) return false;
+
+  if (!pwrPressed()) {
+    released = true;
+    return false;
+  }
+
+#if defined(PWR_BUTTON_DUAL_KEY1)
+  killEvents(PWR_BUTTON_DUAL_KEY1);
+#if defined(PWR_BUTTON_DUAL_KEY2)
+  killEvents(PWR_BUTTON_DUAL_KEY2);
+#endif
+#endif
+  return true;
+}
+
+static bool pwrStartPressTooLong()
+{
+  return pwrOnByButton() && !WAS_RESET_BY_WATCHDOG_OR_SOFTWARE() &&
+         pwrOnDuration() / 10 >= PWR_PRESS_DURATION_MAX;
+}
+
 uint32_t pwrCheck()
 {
   const char * message = nullptr;
@@ -1981,6 +1994,14 @@ uint32_t pwrCheck()
   bool inactivityShutdown = pwrOffDueToInactivity();
 
   if (pwr_check_state == PWR_CHECK_OFF) {
+    return e_power_off;
+  }
+
+  if (pwrStartPressCheck()) {
+    if (!pwrStartPressTooLong()) return e_power_on;
+    TRACE("power on cancelled: press %ums", (unsigned)pwrOnDuration());
+    drawSleepBitmap();
+    pwr_check_state = PWR_CHECK_OFF;
     return e_power_off;
   }
 
