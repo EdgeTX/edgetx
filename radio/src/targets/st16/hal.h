@@ -27,7 +27,9 @@
 // - Audio      SPI1_TX: DMA1 stream 1
 // - Gimbals  USART2_RX: DMA1 stream 2
 // - Telemetry UART5_RX: DMA1 stream 3
+// - Gimbals  USART2_TX: DMA1 stream 6
 // - Telemetry UART5_TX: DMA1 stream 7
+//   (DMA1 streams 4 and 5 are free)
 // 
 // - ADC3:               DMA2 stream 0
 // - ADC1:               DMA2 stream 4
@@ -397,7 +399,7 @@
 
 #define FLYSKY_HALL_SERIAL_DMA                   DMA1
 #define FLYSKY_HALL_DMA_Stream_RX                LL_DMA_STREAM_2
-#define FLYSKY_HALL_DMA_Stream_TX                LL_DMA_STREAM_4
+#define FLYSKY_HALL_DMA_Stream_TX                LL_DMA_STREAM_6
 #define FLYSKY_HALL_DMA_Channel                  LL_DMAMUX1_REQ_USART2_RX
 #define FLYSKY_HALL_DMA_Channel_TX               LL_DMAMUX1_REQ_USART2_TX
 
