@@ -193,6 +193,7 @@
 #define FLYSKY_HALL_DMA_Stream_RX                LL_DMA_STREAM_2
 #define FLYSKY_HALL_DMA_Stream_TX                LL_DMA_STREAM_4
 #define FLYSKY_HALL_DMA_Channel                  LL_DMAMUX1_REQ_USART2_RX
+#define FLYSKY_HALL_DMA_Channel_TX               LL_DMAMUX1_REQ_USART2_TX
 
 #define LED_CHARGING_START                12
 #define LED_CHARGING_END                  23
