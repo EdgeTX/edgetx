@@ -74,6 +74,11 @@ void WASM_EXPORT(simuSetSwitch)(uint8_t swtch, int8_t state);
 // value to clear the override and go back to the vBatWarn-derived default.
 void WASM_EXPORT(simuSetTxVoltage)(int32_t decivolts);
 
+// USB cable state, for tests: whether 5V is present on the USB port, and the
+// selected USB mode (enum usbMode in hal/usb_driver.h). Defaults to
+// unplugged, joystick mode.
+void simuSetUsb(bool plugged, int mode);
+
 // Touch: call simuTouchDown(x,y) on press and repeatedly during drag
 // (continuous position updates), then simuTouchUp() on release.
 // The firmware detects slides from successive position changes.
