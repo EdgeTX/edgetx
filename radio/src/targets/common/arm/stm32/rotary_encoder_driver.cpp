@@ -58,6 +58,24 @@ rotenc_t rotaryEncoderGetValue()
   return rotencValue;
 }
 
+void rotaryEncoderAddVirtual(rotenc_t delta)
+{
+  if (!delta) return;
+
+  rotencValue += delta;
+
+#if !defined(BOOT) && defined(COLORLCD)
+  // Keep the LVGL encoder acceleration timing sane when the step does not
+  // come from the physical encoder pins.
+  static uint32_t last_tick = 0;
+  uint32_t now = RTOS_GET_MS();
+  if (last_tick != 0) {
+    rotencDt += now - last_tick;
+  }
+  last_tick = now;
+#endif
+}
+
 void rotaryEncoderCheck()
 {
   // Value increment for each state transition of the RE pins

@@ -149,20 +149,21 @@
 // Analog input order (this defines the getAnalogValue() indices used by the
 // custom g11p_key_driver):
 //
-//   0  ST        PA1        6  RAW4 = TR2   PF9    (ADC3)
-//   1  TH        PA0        7  RAW5 = TR3   PA2
-//   2  POT1=VR2  PC2        8  RAW6 = TR4   PA3
-//   3  RAW1=K12  PB0        9  BATT = LIBAT PC1
-//   4  RAW2=K34  PB1       10  RTC_BAT
-//   5  RAW3=TR1  PF8 (ADC3) 11 SWB = SW2   PA6
-//                          12  SWC = SW3   PA7
-//                          13  SWD = SW4   PC3
+//   0  ST        PA1        7  RAW5 = TR3   PA2
+//   1  TH        PA0        8  RAW6 = TR4   PA3
+//   2  POT1=VR2  PC2        9  RAW7 = TR    PC5
+//   3  RAW1=K12  PB0       10  BATT = LIBAT PC1
+//   4  RAW2=K34  PB1       11  RTC_BAT
+//   5  RAW3=TR1  PF8 (ADC3) 12 SWB = SW2   PA6
+//   6  RAW4=TR2  PF9 (ADC3) 13 SWC = SW3   PA7
+//                           14  SWD = SW4   PC3
 //
-// ADC1 (8): ST, TH, K12, K34, TR3, TR4, SW2, SW3
-// ADC3 (6): POT1, TR1, TR2, SW4, LIBAT, RTC_BAT
-//
-// TR_ADC (PC5) and 2S_ADC (PC0) are intentionally not mapped; see
+// RAW7 (TR) is the 5-way mini joystick on the POWER board, decoded by
+// g11p_key_driver.cpp. 2S_ADC (PC0) is intentionally not mapped; see
 // g11p-dev-plan.md section 10.
+//
+// ADC1 (9): ST, TH, K12, K34, TR3, TR4, SW2, SW3, TR
+// ADC3 (6): POT1, TR1, TR2, SW4, LIBAT, RTC_BAT
 //
 // TODO(hardware): validate the analog input ordering/inversion and the switch
 // directions on G11P.
@@ -180,12 +181,14 @@
 #define ADC_GPIO_PIN_RAW4               LL_GPIO_PIN_9      // PF.09 TR2_ADC
 #define ADC_GPIO_PIN_RAW5               LL_GPIO_PIN_2      // PA.02 TR3_ADC
 #define ADC_GPIO_PIN_RAW6               LL_GPIO_PIN_3      // PA.03 TR4_ADC
+#define ADC_GPIO_PIN_RAW7               LL_GPIO_PIN_5      // PC.05 TR_ADC (mini joystick)
 #define ADC_CHANNEL_RAW1                LL_ADC_CHANNEL_9   // ADC12_INP9
 #define ADC_CHANNEL_RAW2                LL_ADC_CHANNEL_5   // ADC12_INP5
 #define ADC_CHANNEL_RAW3                LL_ADC_CHANNEL_8   // ADC3_INP8
 #define ADC_CHANNEL_RAW4                LL_ADC_CHANNEL_2   // ADC3_INP2
 #define ADC_CHANNEL_RAW5                LL_ADC_CHANNEL_14  // ADC12_INP14
 #define ADC_CHANNEL_RAW6                LL_ADC_CHANNEL_15  // ADC12_INP15
+#define ADC_CHANNEL_RAW7                LL_ADC_CHANNEL_8   // ADC12_INP8
 
 #define ADC_GPIO_PIN_SWB                LL_GPIO_PIN_6      // PA.06 SW2_ADC
 #define ADC_GPIO_PIN_SWC                LL_GPIO_PIN_7      // PA.07 SW3_ADC
@@ -201,7 +204,9 @@
    ADC_GPIO_PIN_RAW5 | ADC_GPIO_PIN_RAW6 |                            \
    ADC_GPIO_PIN_SWB | ADC_GPIO_PIN_SWC)
 #define ADC_GPIOB_PINS (ADC_GPIO_PIN_RAW1 | ADC_GPIO_PIN_RAW2)
-#define ADC_GPIOC_PINS (ADC_GPIO_PIN_POT1 | ADC_GPIO_PIN_SWD | ADC_GPIO_PIN_BATT)
+#define ADC_GPIOC_PINS                                                \
+  (ADC_GPIO_PIN_POT1 | ADC_GPIO_PIN_SWD | ADC_GPIO_PIN_BATT |         \
+   ADC_GPIO_PIN_RAW7)
 #define ADC_GPIOF_PINS (ADC_GPIO_PIN_RAW3 | ADC_GPIO_PIN_RAW4)
 
 #define ADC_EXT_CHANNELS                                                   \
@@ -214,7 +219,7 @@
 #define ADC_DIRECTION {                 \
     0,0,   /* ST, TH */                 \
     0,     /* POT1 = VR2 */             \
-    0,0,0,0,0,0, /* RAW1..RAW6 */       \
+    0,0,0,0,0,0,0, /* RAW1..RAW7 */     \
     0,     /* BATT */                   \
     0,     /* RTC_BAT */                \
     0,0,0  /* SWB, SWC, SWD */          \

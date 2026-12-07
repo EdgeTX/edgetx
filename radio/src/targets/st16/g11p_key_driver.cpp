@@ -29,6 +29,9 @@
 
 #if defined(BOOT)
   #include "board.h"
+#else
+  #include "hal/rotary_encoder.h"
+  #include "timers_driver.h"
 #endif
 
 #include "stm32_keys.inc"
@@ -53,6 +56,7 @@
 #define G11P_ADC_TR2   6
 #define G11P_ADC_TR3   7
 #define G11P_ADC_TR4   8
+#define G11P_ADC_TR    9   // mini joystick (TR_ADC, PC5)
 
 // K1/K2 and K3/K4 are resistor ladders on the KEY sub-board: a 5.1K pull-up
 // to 3.3V with each key pulling the node to GND through 5.1K (K1/K3) or
@@ -67,21 +71,75 @@
 #define G11P_TRIM_LOW        1500
 #define G11P_TRIM_HIGH       3500
 
+// G11P 5-way mini joystick ("Five to switch" on the POWER board).
+//
+// The stick is a resistor divider on TR_ADC (PC5, RAW7). With the 10K
+// pull-up (R21) and the per-direction resistors the expected levels are roughly:
+//
+//   none    ~4095  (3.30V)
+//   band A  ~3410  (2.75V, R32 49.9K)
+//   band B  ~2730  (2.20V, R11 20K)
+//   band C  ~2048  (1.65V, R22 10K)
+//   band D  ~1365  (1.10V, R23 4.99K)
+//   band E   ~680  (0.55V, R31 2K)
+//
+// TODO(hardware): the physical direction <-> band order is unconfirmed.
+// Swap the returns in decodeJoystick() once tested on the real stick.
+#define G11P_JOY_NONE        3700
+#define G11P_JOY_LEVEL_A     3070  // ~2.75V
+#define G11P_JOY_LEVEL_B     2380  // ~2.20V
+#define G11P_JOY_LEVEL_C     1700  // ~1.65V
+#define G11P_JOY_LEVEL_D     1000  // ~1.10V (anything below is ~0.55V)
+
+#define G11P_JOY_REPEAT_RATE 12    // *10ms, same as EL18 hats emulation
+
+enum G11PJoyAction {
+  G11P_JOY_ACT_NONE = 0,
+  G11P_JOY_ACT_UP,
+  G11P_JOY_ACT_DOWN,
+  G11P_JOY_ACT_LEFT,
+  G11P_JOY_ACT_RIGHT,
+  G11P_JOY_ACT_CENTER,
+};
+
+#if !defined(BOOT)
+static uint8_t decodeJoystick(uint16_t v)
+{
+  if (v >= G11P_JOY_NONE)      return G11P_JOY_ACT_NONE;
+  if (v >= G11P_JOY_LEVEL_A)   return G11P_JOY_ACT_UP;
+  if (v >= G11P_JOY_LEVEL_B)   return G11P_JOY_ACT_DOWN;
+  if (v >= G11P_JOY_LEVEL_C)   return G11P_JOY_ACT_LEFT;
+  if (v >= G11P_JOY_LEVEL_D)   return G11P_JOY_ACT_RIGHT;
+  return G11P_JOY_ACT_CENTER;
+}
+#endif
+
 static uint32_t decodeKeys(uint16_t k12, uint16_t k34)
 {
   uint32_t result = 0;
 
-  // K1 (5.1K, lower) / K2 (10K, higher) on K12_ADC
+#if defined(BOOT)
+  // Bootloader menu navigation
   if (k12 < G11P_KEY_LEVEL_NONE) {
     if (k12 < G11P_KEY_LEVEL_SPLIT)     result |= 1 << KEY_PAGEUP; // K1
     else                                result |= 1 << KEY_PAGEDN; // K2
   }
-
-  // K3 (5.1K, lower) / K4 (10K, higher) on K34_ADC
   if (k34 < G11P_KEY_LEVEL_NONE) {
     if (k34 < G11P_KEY_LEVEL_SPLIT)     result |= 1 << KEY_UP;     // K3
     else                                result |= 1 << KEY_DOWN;   // K4
   }
+#else
+  // The four POWER-board buttons are the EL18 "left hat" equivalent: the
+  // colour UI opens its menus from SYS/MODEL/TELE and EXIT goes back.
+  if (k12 < G11P_KEY_LEVEL_NONE) {
+    if (k12 < G11P_KEY_LEVEL_SPLIT)     result |= 1 << KEY_SYS;    // K1
+    else                                result |= 1 << KEY_TELE;   // K2
+  }
+  if (k34 < G11P_KEY_LEVEL_NONE) {
+    if (k34 < G11P_KEY_LEVEL_SPLIT)     result |= 1 << KEY_MODEL;  // K3
+    else                                result |= 1 << KEY_EXIT;   // K4
+  }
+#endif
 
   return result;
 }
@@ -177,6 +235,42 @@ void keysInit()
   _init_keys();
 }
 
+#if !defined(BOOT)
+// Mini joystick state, refreshed once per keysPollingCycle().
+static uint8_t _joy_action = G11P_JOY_ACT_NONE;
+static tmr10ms_t _joy_repeat = 0;
+static bool _joy_ready = false;
+
+void pollKeys()
+{
+  uint16_t value = getAnalogValue(G11P_ADC_TR);
+
+  // The ADC buffer is zeroed until the first conversion has completed. Wait
+  // for one valid "stick released" reading before decoding, so a zeroed
+  // buffer cannot be mistaken for a pressed centre.
+  if (!_joy_ready) {
+    if (value >= G11P_JOY_NONE) _joy_ready = true;
+    else return;
+  }
+
+  uint8_t action = decodeJoystick(value);
+  tmr10ms_t now = get_tmr10ms();
+
+  if (action != _joy_action) {
+    _joy_action = action;
+    if (action == G11P_JOY_ACT_UP || action == G11P_JOY_ACT_DOWN) {
+      rotaryEncoderAddVirtual(action == G11P_JOY_ACT_UP ? -1 : 1);
+      _joy_repeat = now + G11P_JOY_REPEAT_RATE;
+    }
+  } else if (action == G11P_JOY_ACT_UP || action == G11P_JOY_ACT_DOWN) {
+    if ((int32_t)(now - _joy_repeat) >= 0) {
+      rotaryEncoderAddVirtual(action == G11P_JOY_ACT_UP ? -1 : 1);
+      _joy_repeat = now + G11P_JOY_REPEAT_RATE;
+    }
+  }
+}
+#endif
+
 uint32_t readKeys()
 {
   uint32_t result = _read_keys();
@@ -187,6 +281,18 @@ uint32_t readKeys()
 #else
   k12 = getAnalogValue(G11P_ADC_K12);
   k34 = getAnalogValue(G11P_ADC_K34);
+
+  // 5-way mini joystick. Left/right/centre are ordinary key events; up/down
+  // also report KEY_UP/KEY_DOWN (so every direction dismisses alerts) while
+  // pollKeys() feeds them to the rotary encoder for scrolling.
+  switch (_joy_action) {
+    case G11P_JOY_ACT_UP:     result |= 1 << KEY_UP;     break;
+    case G11P_JOY_ACT_DOWN:   result |= 1 << KEY_DOWN;   break;
+    case G11P_JOY_ACT_LEFT:   result |= 1 << KEY_PAGEUP; break;
+    case G11P_JOY_ACT_RIGHT:  result |= 1 << KEY_PAGEDN; break;
+    case G11P_JOY_ACT_CENTER: result |= 1 << KEY_ENTER;  break;
+    default: break;
+  }
 #endif
 
   return result | decodeKeys(k12, k34);

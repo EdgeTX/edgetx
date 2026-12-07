@@ -40,5 +40,8 @@ void rotaryEncoderInit();
 // return impulses / granularity
 rotenc_t rotaryEncoderGetValue();
 
+// Inject a virtual rotation step (e.g. from a navigation joystick)
+void rotaryEncoderAddVirtual(rotenc_t delta);
+
 int8_t rotaryEncoderGetAccel();
 void rotaryEncoderResetAccel();

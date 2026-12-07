@@ -814,3 +814,62 @@ Because `decodeKeys()` is shared, this fixes both the bootloader entry and the f
 key/phantom-key behaviour. `boardBLStartCondition()` / `bl_keys.cpp` / `boot.cpp` are
 unchanged.
 
+---
+
+## 12. Fix — G11P mini joystick (TR_ADC) and K1-K4 menu remap
+
+After the firmware boots, the mini joystick does nothing and the colour UI cannot be
+navigated (the rotary encoder and touch panel are not working yet), so the initial
+"press any key" alert cannot be dismissed.
+
+### 12.1 Cause
+
+The mini joystick is the `K1-5203UA-01` "Five to switch" on the `FS-G11P-POWER` board
+(schematic sheet 14). Its resistor divider (`R21` 10K pull-up; `R32` 49.9K / `R11` 20K /
+`R22` 10K / `R23` 4.99K / `R31` 2K per direction) drives net `TR`, which reaches the MCU
+as `TR_ADC` = **PC5 = ADC12_INP8** (sheet 6 `KEY & Port`, via `R84`).
+
+`TR_ADC` was explicitly left unmapped in section 10 ("deferred"), so the joystick
+produced no ADC input and no key event at all.
+
+### 12.2 Changes
+
+- `radio/src/targets/st16/hal.h` (G11P branch): added `RAW7` (PC5, `ADC12_INP8`) to the
+  ADC map and `ADC_DIRECTION`. It is a main (ADC1) channel, so ADC1 now scans 9 channels
+  and ADC3 stays at 6. ADC input indices become: `RAW1..RAW7 = 3..9`, `TR = 9`.
+- `radio/src/targets/st16/g11p_key_driver.cpp`:
+  - `decodeJoystick()` decodes `TR_ADC` into five bands (schematic levels: none ~4095,
+    2.75V/2.20V/1.65V/1.10V/0.55V).
+  - `pollKeys()` (firmware only) edge-detects the stick, injects up/down as virtual
+    rotary steps with a 120 ms repeat (`G11P_JOY_REPEAT_RATE`), and waits for a valid
+    "released" reading before enabling (avoids the zeroed ADC buffer looking like centre).
+  - Left/right/centre are returned as `KEY_PAGEUP`/`KEY_PAGEDN`/`KEY_ENTER`; up/down also
+    return `KEY_UP`/`KEY_DOWN` so every direction dismisses alerts.
+  - `K1-K4` are remapped in firmware to `KEY_SYS` / `KEY_TELE` / `KEY_MODEL` / `KEY_EXIT`
+    (the EL18 "left hat" equivalent, so the colour UI menus are reachable). The BOOT build
+    keeps `PAGEUP`/`PAGEDN`/`UP`/`DOWN` for the bootloader menu, and the K1+K4
+    `readTrims()` boot gesture is unchanged.
+- `radio/src/hal/rotary_encoder.h` +
+  `radio/src/targets/common/arm/stm32/rotary_encoder_driver.cpp`: added
+  `rotaryEncoderAddVirtual()` so the joystick can feed the encoder/LVGL navigation path
+  (updates `rotencValue` and, on colour LCD, `rotencDt` for the acceleration model).
+
+### 12.3 Verification
+
+- Build `FLAVOR=g11p ./tools/build-gh.sh` — passes.
+- Generated `stm32_adc_inputs.inc`: `RAW7 = GPIOC/PC5/LL_ADC_CHANNEL_8`, ADC1 = 9
+  channels, ADC3 = 6, no pin collision; `RAW7` is input index 9.
+- Hardware (UI-based, no ADC measurement required):
+  - any joystick direction dismisses the start-up alert;
+  - up/down scroll lists/values, left/right change page/tab, centre selects;
+  - `K1`/`K3` open the system/model menus, `K4` goes back;
+  - K1+K4 bootloader entry still works; sticks/switches/battery unchanged.
+- If a physical direction does the wrong action, swap the `decodeJoystick()` returns
+  (the direction ↔ band order is the only unconfirmed part of this fix).
+
+Checklist item:
+
+22. [~] Radio: applied section 12 — `TR_ADC` (PC5/RAW7) mapped, 5-way decode + virtual
+    rotary, K1-K4 remapped to SYS/TELE/MODEL/EXIT. `FLAVOR=g11p` builds; hardware/UI
+    verification pending.
+
