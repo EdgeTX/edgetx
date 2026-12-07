@@ -32,7 +32,25 @@
  */
 
 /* DMA Allocation:
-*/
+ *
+ * DMA1
+ * - LEDs       TIM16_UP:  stream 0
+ * - Audio      DAC1_CH1:  stream 1
+ * - Gimbals  USART2_RX:   stream 2
+ * - Telemetry USART1_RX:  stream 3
+ * - LCD        SPI1_TX:   stream 4
+ * - LCD        SPI1_RX:   stream 5
+ * - Gimbals  USART2_TX:   stream 6
+ * - Telemetry USART1_TX:  stream 7
+ *
+ * DMA2
+ * - ADC3:                 stream 0
+ * - Ext. Mod. USART6_TX:  stream 1 (shared with TIM3_UP)
+ * - Ext. Mod. USART6_RX:  stream 3
+ * - ADC1:                 stream 4
+ * - Int. Mod. UART4_RX:   stream 5
+ * - Int. Mod. UART4_TX:   stream 6
+ */
 
 // ADC
 #define ADC_VREF_PREC2                  329
@@ -160,7 +178,7 @@
 
 #define FLYSKY_HALL_SERIAL_DMA                   DMA1
 #define FLYSKY_HALL_DMA_Stream_RX                LL_DMA_STREAM_2
-#define FLYSKY_HALL_DMA_Stream_TX                LL_DMA_STREAM_4
+#define FLYSKY_HALL_DMA_Stream_TX                LL_DMA_STREAM_6
 #define FLYSKY_HALL_DMA_Channel                  LL_DMAMUX1_REQ_USART2_RX
 #define FLYSKY_HALL_DMA_Channel_TX               LL_DMAMUX1_REQ_USART2_TX
 
