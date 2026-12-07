@@ -14,13 +14,19 @@
  */
 
 #include <filesystem>
+#include <fstream>
+#include <string>
 #include <system_error>
 
 #include "gtests.h"
-#include "location.h"
 #include "hal/usb_driver.h"
+#include "location.h"
 
 namespace fs = std::filesystem;
+
+#if defined(LUA)
+extern tmr10ms_t luaCycleStart;
+#endif
 
 class LogsFsTest : public ::testing::Test
 {
@@ -56,16 +62,42 @@ class LogsFsTest : public ::testing::Test
     fs::remove_all(scratchDir, ec);
   }
 
-  std::uintmax_t logsOnCardSize() const
+  // Closes the log file and counts lines. Should be only used as an assertion
+  // operation.
+  int countLogLinesOnCard() const
   {
-    std::uintmax_t size = 0;
+    logsClose();
+    int lines = 0;
     std::error_code ec;
     for (const auto& entry : fs::directory_iterator(scratchDir / "LOGS", ec)) {
-      size += entry.file_size();
+      std::ifstream file(entry.path());
+      std::string line;
+      while (std::getline(file, line)) {
+        lines++;
+      }
     }
-    return size;
+    return lines;
+  }
+
+  void logsWriteWithWait()
+  {
+    g_tmr10ms += logDelay100ms * 10;
+#if defined(LUA)
+    // as LuaAccessFrame::advanceTime() in lua.cpp: start a new Lua task cycle
+    // when the clock moves, or later Lua tests yield
+    luaCycleStart = g_tmr10ms;
+#endif
+    logsWrite();
   }
 };
+
+// Log with no USB connection
+TEST_F(LogsFsTest, logsSaveWithoutUsb)
+{
+  logsWriteWithWait();
+  ASSERT_NE(nullptr, g_oLogFile.obj.fs);
+  EXPECT_EQ(2, countLogLinesOnCard()) << "the log file was not written out";
+}
 
 // #4023: with SD logging running, choosing USB mass storage unmounted the SD
 // card while the logging timer kept the log file open (or opened it again),
@@ -74,19 +106,48 @@ class LogsFsTest : public ::testing::Test
 // log file and must not open it again.
 TEST_F(LogsFsTest, noLogFileOpenInUsbMassStorageMode)
 {
-  // Logging is running, as during a flight
-  logsWrite();
-  ASSERT_NE(nullptr, g_oLogFile.obj.fs);
-
-  // USB plugged in, mass storage chosen: the next timer tick
+  logsWriteWithWait();
   simuSetUsb(true, USB_MASS_STORAGE_MODE);
-  logsWrite();
-  EXPECT_EQ(nullptr, g_oLogFile.obj.fs)
-      << "the log file is open on a card the computer owns";
-  EXPECT_GT(logsOnCardSize(), 0u) << "the log file was not written out";
-
-  // Later ticks must not open it again
-  logsWrite();
+  logsWriteWithWait();
+  logsWriteWithWait();
   EXPECT_EQ(nullptr, g_oLogFile.obj.fs)
       << "the log file was opened on a card the computer owns";
+}
+
+// #5549: SD Card logging should continue when USB is freshly connected
+TEST_F(LogsFsTest, logsSaveInUsbUnselectedMode)
+{
+  logsWriteWithWait();
+  simuSetUsb(true, USB_UNSELECTED_MODE);
+  logsWriteWithWait();
+  EXPECT_EQ(3, countLogLinesOnCard()) << "logging stopped";
+}
+
+// #5549: SD Card logging should continue during USB Serial mode
+TEST_F(LogsFsTest, logsSaveInOpenInUsbSerialMode)
+{
+  logsWriteWithWait();
+  simuSetUsb(true, USB_SERIAL_MODE);
+  logsWriteWithWait();
+  EXPECT_EQ(3, countLogLinesOnCard()) << "logging stopped";
+}
+
+// #5549: SD Card logging should continue during Joystick mode
+TEST_F(LogsFsTest, logsSaveInUsbJoystickMode)
+{
+  logsWriteWithWait();
+  simuSetUsb(true, USB_JOYSTICK_MODE);
+  logsWriteWithWait();
+  EXPECT_EQ(3, countLogLinesOnCard()) << "logging stopped";
+}
+
+// #5549: Logging should stop during mass storage and resume on disconnection.
+TEST_F(LogsFsTest, logsSaveAfterExitingUsbMassStorageMode)
+{
+  logsWriteWithWait();
+  simuSetUsb(true, USB_MASS_STORAGE_MODE);
+  logsWriteWithWait();
+  simuSetUsb(false, USB_JOYSTICK_MODE);
+  logsWriteWithWait();
+  EXPECT_EQ(3, countLogLinesOnCard()) << "logging stopped";
 }
