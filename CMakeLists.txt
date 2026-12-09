@@ -4,7 +4,7 @@ project(EdgeTX)
 
 set(VERSION_MAJOR "3")
 set(VERSION_MINOR "1")
-set(VERSION_REVISION "0")
+set(VERSION_REVISION "1")
 set(CODENAME "dev")
 string(TIMESTAMP BUILD_YEAR "%Y")
 

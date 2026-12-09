@@ -143,6 +143,8 @@ extern TrainerPulsesData trainerPulsesData;
 
 #if !defined(AFHDS3)
   #define MODULE_BUFFER_SIZE 64
+#elif defined(PCBPA01)
+  #define MODULE_BUFFER_SIZE 320
 #else
   #define MODULE_BUFFER_SIZE 128
 #endif
