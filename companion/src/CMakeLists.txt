@@ -463,6 +463,15 @@ elseif(WIN32)
 
   if(SDL2_FOUND AND DEFINED SDL2_LIB_PATH)
     install(FILES "${SDL2_LIB_PATH}" DESTINATION ${INSTALL_DESTINATION})
+
+    # MSYS2's mingw-w64-x86_64-SDL2 is now sdl2-compat: its SDL2.dll loads
+    # SDL3.dll at runtime instead of linking it, so nothing else pulls it in.
+    # Without it Companion fails to start with "Failed to load SDL3 library".
+    get_filename_component(SDL2_LIB_DIR "${SDL2_LIB_PATH}" DIRECTORY)
+    if(EXISTS "${SDL2_LIB_DIR}/SDL3.dll")
+      message(STATUS "SDL3 Lib: ${SDL2_LIB_DIR}/SDL3.dll (for sdl2-compat)")
+      install(FILES "${SDL2_LIB_DIR}/SDL3.dll" DESTINATION ${INSTALL_DESTINATION})
+    endif()
   endif()
 
   # Qt dlls (using windeployqt)
