@@ -1086,22 +1086,27 @@ static int luaSportTelemetryPush(lua_State * L)
       }
     }
 
-    // sensor not found, we send the frame to the SPORT line
+    // sensor not found: to the module if it is PXX2, else to the SPORT line
     {
       SportTelemetryPacket packet;
       packet.physicalId = getDataId(luaL_checkinteger(L, 1));
       packet.primId = luaL_checkinteger(L, 2);
       packet.dataId = dataId;
       packet.value = luaL_checkinteger(L, 4);
-      outputTelemetryBuffer.pushSportPacketWithBytestuffing(packet);
+
+      uint8_t endpoint = TELEMETRY_ENDPOINT_SPORT;
 #if defined(PXX2) && defined(HARDWARE_EXTERNAL_MODULE)
-      uint8_t destination = (intmod ? INTERNAL_MODULE : EXTERNAL_MODULE);
-      outputTelemetryBuffer.setDestination(isModulePXX2(destination)
-                                           ? (destination << 2)
-                                           : TELEMETRY_ENDPOINT_SPORT);
-#else
-      outputTelemetryBuffer.setDestination(TELEMETRY_ENDPOINT_SPORT);
+      uint8_t module = (intmod ? INTERNAL_MODULE : EXTERNAL_MODULE);
+      if (isModulePXX2(module)) endpoint = module << 2;
 #endif
+      if (endpoint == TELEMETRY_ENDPOINT_SPORT) {
+        outputTelemetryBuffer.pushSportPacketWithBytestuffing(packet);
+      } else {
+        // the PXX2 frame carries the raw packet: the module does the
+        // byte stuffing (and the receiver the CRC) itself
+        outputTelemetryBuffer.sport = packet;
+      }
+      outputTelemetryBuffer.setDestination(endpoint);
       lua_pushboolean(L, true);
       return 1;
     }
