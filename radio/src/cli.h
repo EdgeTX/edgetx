@@ -46,6 +46,8 @@ bool cliInjectedSwitch(uint8_t idx, SwitchHwPos* pos);
 // Value in [-1024..1024] held by the "stick" CLI command for the analog
 // input (ADC index): false when none
 bool cliInjectedAnalog(uint8_t idx, int16_t* value);
+// Runs a model load requested by the "model" CLI command (UI task)
+void cliCheckModelRequest();
 #endif
 
 // Connect serial driver to CLI
