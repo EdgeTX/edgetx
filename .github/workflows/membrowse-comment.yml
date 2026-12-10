@@ -40,16 +40,17 @@ jobs:
       # min_change keeps the action quiet unless some target's memory region
       # changed by at least that many bytes, either way, or a budget alert
       # fired; an existing MemBrowse comment is still updated so it does not
-      # go stale. Build-time strings (date, version) move every target by a
-      # few bytes, so changes of 16 B or less do not count. Uploads to
-      # MemBrowse are unaffected.
+      # go stale. The version suffix ("main" vs "PR1234") makes vers_stamp
+      # and firmware_version 2 B longer each, and alignment padding after
+      # them has turned that into region changes of up to 72 B, so changes of
+      # 72 B or less do not count. Uploads to MemBrowse are unaffected.
       - name: Post combined PR comment
         if: ${{ steps.reports.outputs.found == 'true' && env.MEMBROWSE_API_KEY != '' }}
         uses: membrowse/membrowse-action/comment-action@v1
         with:
           api_key: ${{ secrets.MEMBROWSE_API_KEY }}
           commit: ${{ github.event.workflow_run.head_sha }}
-          min_change: 17
+          min_change: 73
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # gh posts the comment; there is no checkout to take the repo from
