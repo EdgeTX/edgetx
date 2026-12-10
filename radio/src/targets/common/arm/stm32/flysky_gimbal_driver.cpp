@@ -49,7 +49,11 @@ static const stm32_usart_t fsUSART = {
   .IRQ_Prio = 4,
   .txDMA = FLYSKY_HALL_SERIAL_DMA,
   .txDMA_Stream = FLYSKY_HALL_DMA_Stream_TX,
+#if defined(FLYSKY_HALL_DMA_Channel_TX)
+  .txDMA_Channel = FLYSKY_HALL_DMA_Channel_TX,
+#else
   .txDMA_Channel = FLYSKY_HALL_DMA_Channel,
+#endif
   .rxDMA = FLYSKY_HALL_SERIAL_DMA,
   .rxDMA_Stream = FLYSKY_HALL_DMA_Stream_RX,
   .rxDMA_Channel = FLYSKY_HALL_DMA_Channel,
