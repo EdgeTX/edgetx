@@ -618,16 +618,13 @@ void ModelLabelsWindow::newModel()
   storageCheck(true);
 
   new SelectTemplateFolder([=](std::string folder, std::string name) {
-    // Create a new blank ModelCell and activate it first, createmodel() will
-    // modify the model in memory.
-    auto newCell = modelCellManager.addModel("", false);
-    modelCellManager.setCurrentModel(newCell);
-
     // Make the new model
     createModel();
 
     // Close Window
     onCancel();
+
+    bool getUniqueName = false;
 
     // Check for not 'Blank Model'
     if (name.size() > 0) {
@@ -642,10 +639,9 @@ void ModelLabelsWindow::newModel()
       LayoutFactory::deleteTopBarWidgets();
       loadModel((name + YAML_EXT).c_str(), false, path);
       storageFlushCurrentModel();
-      storageCheck(true);
 
-      // Update the current cell's data
-      modelCellManager.updateCurrentModelCell();
+      // Check if model name already exists
+      getUniqueName = (modelCellManager.getModelWithName(g_model.header.name) != nullptr);
 
 #if defined(LUA)
       // If there is a wizard Lua script, fire it up
@@ -662,9 +658,17 @@ void ModelLabelsWindow::newModel()
     // Main view layout
     LayoutFactory::loadCustomScreens();
 
-#if defined(USBJ_EX) && defined(STM32) && !defined(SIMU)
-    onUSBJoystickModelChanged();
-#endif
+    // Create and activate ModelCell
+    auto newCell = modelCellManager.addModel("", false);
+    modelCellManager.setCurrentModel(newCell);
+    modelCellManager.updateCurrentModelCell();
+    if (getUniqueName) {
+      // Give the new model a unique name
+      newCell->setUniqueName();
+      strncpy(g_model.header.name, newCell->modelName, LEN_MODEL_NAME);
+    }
+
+    storageCheck(true);
   });
 }
 

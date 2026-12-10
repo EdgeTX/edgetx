@@ -44,15 +44,6 @@ void getModelPath(char * path, const char * filename, const char* pathName)
   strcpy(&path[len + 1], filename);
 }
 
-#if defined(STORAGE_MODELSLIST)
-static void forceSave()
-{
-  storageDirty(EE_GENERAL);
-  storageDirty(EE_MODEL);
-  storageCheck(true);
-}
-#endif
-
 // Whether the file of the current model exists
 static bool currentModelFileExists()
 {
@@ -198,7 +189,7 @@ const char * createModel()
   if (index > 0) {
     setModelDefaults(index);
     memcpy(g_eeGeneral.currModelFilename, filename, sizeof(g_eeGeneral.currModelFilename));
-    forceSave();
+    storageDirty(EE_GENERAL | EE_MODEL);
   }
 
   postModelLoad(false);

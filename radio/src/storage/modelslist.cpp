@@ -717,6 +717,7 @@ bool ModelsList::load()
       auto model = addModel(createModel(), true);
       setCurrentModel(model);
       updateCurrentModelCell();
+      storageCheck(true);
     }
   }
 
