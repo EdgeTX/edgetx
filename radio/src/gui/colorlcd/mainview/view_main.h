@@ -77,6 +77,10 @@ class ViewMain : public NavWindow
 
   static void refreshWidgets();
 
+  // Set topbar visibility [0.0 -> 1.0]
+  void setTopbarVisible(float visible);
+  void setEdgeTxButtonVisible(float visible);
+
  protected:
   static ViewMain* _instance;
 
@@ -88,10 +92,6 @@ class ViewMain : public NavWindow
   QuickMenu* viewMainMenu = nullptr;
 
   void deleteLater(bool detach = true, bool trash = true) override;
-
-  // Set topbar visibility [0.0 -> 1.0]
-  void setTopbarVisible(float visible);
-  void setEdgeTxButtonVisible(float visible);
 
   void _refreshWidgets();
 
