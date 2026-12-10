@@ -259,6 +259,7 @@ void simuMain();
 // latches boot completion and serves UI tree requests (simuUiTreePoll).
 void simuGuiHook();
 void simuUiTreePoll();
+void simuSetUsbPlugged(bool plugged);
 std::string simuFatfsGetCurrentPath();
 std::string simuFatfsGetRealPath(const std::string& p);
 

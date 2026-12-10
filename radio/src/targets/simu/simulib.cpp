@@ -452,7 +452,9 @@ uint32_t readTrims()
   return trims;
 }
 
-int usbPlugged() { return false; }
+static bool simuUsbPlugged = false;
+void simuSetUsbPlugged(bool plugged) { simuUsbPlugged = plugged; }
+int usbPlugged() { return simuUsbPlugged; }
 int getSelectedUsbMode() { return USB_JOYSTICK_MODE; }
 void setSelectedUsbMode(int mode) {}
 void delay_ms(uint32_t ms) { }

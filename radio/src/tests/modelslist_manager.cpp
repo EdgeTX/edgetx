@@ -46,7 +46,12 @@
 #include "dialog.h"
 #include "lcd.h"
 #include "mainwindow.h"
+#include "model/model_select.h"
+#include "model/model_templates.h"
 #include "view_main.h"
+#if defined(USBJ_EX)
+#include "usb_joystick.h"
+#endif
 
 namespace fs = std::filesystem;
 
@@ -1141,5 +1146,99 @@ TEST_F(ModelCellManagerFsTest, NewModelSaveRefreshesLabelsYml)
   EXPECT_NE(labels.find("\n  model0001.yml:\r\n"), std::string::npos);
   EXPECT_EQ(labels.find("\n  :\r\n"), std::string::npos);
 }
+
+#if defined(USBJ_EX)
+namespace
+{
+class TestableModelLabelsWindow : public ModelLabelsWindow
+{
+ public:
+  using ModelLabelsWindow::newModel;
+};
+
+struct ScopedSimuUsbPlugged {
+  explicit ScopedSimuUsbPlugged(bool plugged) { simuSetUsbPlugged(plugged); }
+  ~ScopedSimuUsbPlugged() { simuSetUsbPlugged(false); }
+};
+
+void configureAdvancedUsbJoystick(ModelData& model)
+{
+  model.usbJoystickExtMode = 1;
+  model.usbJoystickIfMode = USBJOYS_JOYSTICK;
+  for (uint8_t i = 0; i <= USBJOYS_AXIS_LAST; ++i) {
+    model.usbJoystickCh[i].mode = USBJOYS_CH_AXIS;
+    model.usbJoystickCh[i].param = i;
+  }
+  for (uint8_t i = 0; i < 7; ++i) {
+    model.usbJoystickCh[9 + i].mode = USBJOYS_CH_SIM;
+    model.usbJoystickCh[9 + i].param = i;
+  }
+}
+}  // namespace
+
+TEST_F(CurrentModelCellTest, NewModelBlankUpdatesUsbJoystickDescriptor)
+{
+  ViewMain::instance();
+  MainWindow::instance()->run();
+
+  configureAdvancedUsbJoystick(g_model);
+  ScopedSimuUsbPlugged usb(true);
+  setupUSBJoystick();
+  ASSERT_GT(usbReportSize(), 19u);
+
+  auto* win = new TestableModelLabelsWindow();
+  win->newModel();
+  auto* picker = static_cast<SelectTemplateFolder*>(Window::topWindow());
+  ASSERT_NE(picker, nullptr);
+  picker->doUpdate("", "");
+  MainWindow::instance()->run();
+
+  EXPECT_EQ(g_model.usbJoystickExtMode, 0);
+  EXPECT_EQ(usbReportSize(), 19u);
+  EXPECT_FALSE(setupUSBJoystick());
+
+  LayoutFactory::deleteCustomScreens();
+  LayoutFactory::deleteTopBarWidgets();
+  MainWindow::instance()->run();
+}
+
+TEST_F(CurrentModelCellTest, NewModelFromTemplateUpdatesUsbJoystickDescriptor)
+{
+  ViewMain::instance();
+  MainWindow::instance()->run();
+
+  g_model.usbJoystickExtMode = 0;
+  ScopedSimuUsbPlugged usb(true);
+  setupUSBJoystick();
+  ASSERT_EQ(usbReportSize(), 19u);
+
+  std::error_code ec;
+  fs::create_directories(scratchDir / "TEMPLATES" / "Test", ec);
+  ASSERT_FALSE(ec);
+  ModelData tmpl;
+  memclear(&tmpl, sizeof(tmpl));
+  strAppend(tmpl.header.name, "AdvTmpl", LEN_MODEL_NAME);
+  configureAdvancedUsbJoystick(tmpl);
+  std::string tmplPath = std::string(TEMPLATES_PATH) + "/Test/adv" + YAML_EXT;
+  ASSERT_EQ(
+      writeFileYaml(tmplPath.c_str(), get_modeldata_nodes(), (uint8_t*)&tmpl, 0),
+      (const char*)nullptr);
+
+  auto* win = new TestableModelLabelsWindow();
+  win->newModel();
+  auto* picker = static_cast<SelectTemplateFolder*>(Window::topWindow());
+  ASSERT_NE(picker, nullptr);
+  picker->doUpdate("Test", "adv");
+  MainWindow::instance()->run();
+
+  EXPECT_EQ(g_model.usbJoystickExtMode, 1);
+  EXPECT_GT(usbReportSize(), 19u);
+  EXPECT_FALSE(setupUSBJoystick());
+
+  LayoutFactory::deleteCustomScreens();
+  LayoutFactory::deleteTopBarWidgets();
+  MainWindow::instance()->run();
+}
+#endif
 
 #endif  // defined(COLORLCD)
