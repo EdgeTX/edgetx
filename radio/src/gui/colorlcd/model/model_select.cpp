@@ -655,6 +655,10 @@ void ModelLabelsWindow::newModel()
 
     // Main view layout
     LayoutFactory::loadCustomScreens();
+
+#if defined(USBJ_EX) && defined(STM32) && !defined(SIMU)
+    onUSBJoystickModelChanged();
+#endif
   });
 }
 
