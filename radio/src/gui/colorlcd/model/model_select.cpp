@@ -29,6 +29,9 @@
 #include "model_templates.h"
 #include "screen_setup.h"
 #include "standalone_lua.h"
+#if defined(USBJ_EX)
+#include "usb_joystick.h"
+#endif
 #include "view_channels.h"
 #include "view_main.h"
 
@@ -662,7 +665,7 @@ void ModelLabelsWindow::newModel()
     // Main view layout
     LayoutFactory::loadCustomScreens();
 
-#if defined(USBJ_EX) && defined(STM32) && !defined(SIMU)
+#if defined(USBJ_EX)
     onUSBJoystickModelChanged();
 #endif
   });
