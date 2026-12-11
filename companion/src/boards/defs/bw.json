@@ -1,0 +1,9 @@
+{
+    "hidden": true,
+    "contrast": {
+        "comments": "",
+        "min": 10,
+        "max": 45,
+        "dflt": 25
+    }
+}

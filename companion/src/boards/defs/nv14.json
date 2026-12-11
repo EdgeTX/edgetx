@@ -1,0 +1,48 @@
+{
+    "backlight": {
+        "min": 1
+    },
+    "basedOn": [
+        "color"
+    ],
+    "flashSize": 2097152,
+    "hats": true,
+    "modules": [
+        {
+            "internal": {
+                "available": [
+                    "afhds2a"
+                ],
+                "default": "afhds2a"
+            }
+        },
+        {
+            "external": {
+                "available": [
+                    "xjt",
+                    "isrm",
+                    "r9m",
+                    "r9maccess",
+                    "dsm2",
+                    "crsf",
+                    "multi",
+                    "ghost",
+                    "afhds3",
+                    "lemondsmp",
+                    "ppm",
+                    "sbus"
+                ],
+                "size": "standard"
+            }
+        }
+    ],
+    "name": "FlySky NV14",
+    "stickDeadZone": 2,
+    "trainerModuleSBUS": false,
+    "txBattery": {
+        "vmax": 42,
+        "vmin": 35,
+        "vwarn": 37
+    },
+    "vcpSerialMode": true
+}
