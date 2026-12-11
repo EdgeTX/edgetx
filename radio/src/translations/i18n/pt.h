@@ -1403,3 +1403,5 @@
 #define TR_LONG_PRESS             "Toque longo"
 #define TR_OPEN_QUICK_MENU        "Abrir Menu Rápido"
 #define TR_QUICK_MENU_FAVORITES   "Favoritos Menu Rápido"
+
+#define TR_HRS_TOOLS              "HRS Tools"

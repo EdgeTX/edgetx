@@ -19,11 +19,11 @@
  * GNU General Public License for more details.
  */
 
-#include "radio_spectrum_analyser.h"
-
 #include "edgetx.h"
 #include "getset_helpers.h"
 #include "numberedit.h"
+#include "page.h"
+#include "radio_tools.h"
 
 #define SET_DIRTY() storageDirty(EE_GENERAL)
 
@@ -320,6 +320,26 @@ class SpectrumWindow : public Window
   uint32_t lastSpan = 0;
 };
 
+class RadioSpectrumAnalyser : public Page
+{
+ public:
+  explicit RadioSpectrumAnalyser(uint8_t moduleIdx);
+
+ protected:
+  uint8_t moduleIdx;
+  lv_point_t trackPts[2];
+  lv_obj_t* trackLine = nullptr;
+  int16_t trackX = -1;
+
+  void buildHeader(Window* window);
+  void buildBody(Window* window);
+  void init();
+  void start();
+  void stop();
+
+  void checkEvents() override;
+};
+
 RadioSpectrumAnalyser::RadioSpectrumAnalyser(uint8_t moduleIdx) :
     Page(ICON_RADIO_TOOLS, PAD_ZERO), moduleIdx(moduleIdx)
 {
@@ -416,3 +436,21 @@ void RadioSpectrumAnalyser::stop()
   }
 #endif
 }
+
+#if defined(HARDWARE_INTERNAL_MODULE)
+static void run_int(const std::string&)
+{
+  new RadioSpectrumAnalyser(INTERNAL_MODULE);
+}
+
+const BuiltinTool radioSpectrumAnalyserInt(STR_DEF(STR_SPECTRUM_ANALYSER_INT), []() { return g_eeGeneral.internalModule == MODULE_TYPE_MULTIMODULE; }, run_int);
+#endif
+
+#if defined(HARDWARE_EXTERNAL_MODULE)
+static void run_ext(const std::string&)
+{
+  new RadioSpectrumAnalyser(EXTERNAL_MODULE);
+}
+
+const BuiltinTool radioSpectrumAnalyserExt(STR_DEF(STR_SPECTRUM_ANALYSER_EXT), []() { return isModuleMultimodule(EXTERNAL_MODULE); }, run_ext);
+#endif
