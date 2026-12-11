@@ -7723,95 +7723,95 @@ Deseja continuar?</translation>
     <message>
         <location filename="../mdichild.cpp" line="271"/>
         <source>Labels Management</source>
-        <translation type="unfinished"></translation>
+        <translation>Gestão de etiquetas</translation>
     </message>
     <message numerus="yes">
         <location filename="../mdichild.cpp" line="352"/>
         <source>%n Model(s)</source>
         <comment>As in &quot;Copy 3 Models&quot; or &quot;Cut 1 Model&quot; or &quot;Delete 3 Models&quot; action).</comment>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n modelo</numerusform>
+            <numerusform>%n modelos</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location filename="../mdichild.cpp" line="353"/>
         <source>%n Model(s)</source>
         <comment>As in &quot;Paste 3 Models&quot; or &quot;Insert 1 Model.&quot;</comment>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n modelo</numerusform>
+            <numerusform>%n modelos</numerusform>
         </translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="354"/>
         <source>Nothing selected</source>
-        <translation type="unfinished"></translation>
+        <translation>Nada selecionado</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="374"/>
         <source>Cut</source>
-        <translation type="unfinished"></translation>
+        <translation>Cortar</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="376"/>
         <source>Copy</source>
-        <translation type="unfinished"></translation>
+        <translation>Copiar</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="378"/>
         <source>Paste</source>
-        <translation type="unfinished"></translation>
+        <translation>Colar</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="380"/>
         <location filename="../mdichild.cpp" line="1002"/>
         <location filename="../mdichild.cpp" line="2091"/>
         <source>Insert</source>
-        <translation type="unfinished"></translation>
+        <translation>Inserir</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="382"/>
         <location filename="../mdichild.cpp" line="417"/>
         <source>Export</source>
-        <translation type="unfinished"></translation>
+        <translation>Exportar</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="399"/>
         <source>Edit Radio Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Editar configurações do rádio</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="400"/>
         <source>Copy Radio Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Copiar configurações do rádio</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="401"/>
         <source>Paste Radio Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Colar configurações do rádio</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="402"/>
         <location filename="../mdichild.cpp" line="1305"/>
         <source>Simulate Radio</source>
-        <translation type="unfinished"></translation>
+        <translation>Simular rádio</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="403"/>
         <source>Radio Models Order</source>
-        <translation type="unfinished"></translation>
+        <translation>Ordem dos modelos do rádio</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="405"/>
         <source>Edit Model</source>
-        <translation type="unfinished"></translation>
+        <translation>Editar modelo</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="372"/>
         <location filename="../mdichild.cpp" line="409"/>
         <source>Delete</source>
-        <translation type="unfinished"></translation>
+        <translation>Apagar</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="249"/>
@@ -7827,162 +7827,162 @@ Deseja continuar?</translation>
         <location filename="../mdichild.cpp" line="384"/>
         <location filename="../mdichild.cpp" line="419"/>
         <source>Import</source>
-        <translation type="unfinished"></translation>
+        <translation>Importar</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="406"/>
         <source>Delete Model</source>
-        <translation type="unfinished"></translation>
+        <translation>Apagar modelo</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="408"/>
         <source>Add</source>
-        <translation type="unfinished"></translation>
+        <translation>Adicionar</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="410"/>
         <source>Rename</source>
-        <translation type="unfinished"></translation>
+        <translation>Renomear</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="411"/>
         <source>Move Up</source>
-        <translation type="unfinished"></translation>
+        <translation>Mover para cima</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="412"/>
         <source>Move Down</source>
-        <translation type="unfinished"></translation>
+        <translation>Mover para baixo</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="414"/>
         <source>Add Model</source>
-        <translation type="unfinished"></translation>
+        <translation>Adicionar modelo</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="415"/>
         <source>Model</source>
-        <translation type="unfinished"></translation>
+        <translation>Modelo</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="416"/>
         <source>Export Model</source>
-        <translation type="unfinished"></translation>
+        <translation>Exportar modelo</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="418"/>
         <source>Import Model</source>
-        <translation type="unfinished"></translation>
+        <translation>Importar modelo</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="420"/>
         <source>Restore from Backup</source>
-        <translation type="unfinished"></translation>
+        <translation>Restaurar a partir da cópia de segurança</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="421"/>
         <source>Model Wizard</source>
-        <translation type="unfinished"></translation>
+        <translation>Assistente de modelos</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="422"/>
         <source>Set as Default</source>
-        <translation type="unfinished"></translation>
+        <translation>Definir como predefinido</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="423"/>
         <source>Print Model</source>
-        <translation type="unfinished"></translation>
+        <translation>Imprimir modelo</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="424"/>
         <location filename="../mdichild.cpp" line="1320"/>
         <source>Simulate Model</source>
-        <translation type="unfinished"></translation>
+        <translation>Simular modelo</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="425"/>
         <source>Duplicate Model</source>
-        <translation type="unfinished"></translation>
+        <translation>Duplicar modelo</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="426"/>
         <source>Show Model Errors</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostrar erros do modelo</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="428"/>
         <source>Show Radio Actions Toolbar</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostrar a barra de ações do rádio</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="429"/>
         <source>Show Model Actions Toolbar</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostrar a barra de ações do modelo</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="430"/>
         <source>Show Labels Actions Toolbar</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostrar a barra de ações das etiquetas</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="739"/>
         <source>read only</source>
-        <translation type="unfinished"></translation>
+        <translation>apenas leitura</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="807"/>
         <source>Cannot insert model, last model in list would be deleted.</source>
-        <translation type="unfinished"></translation>
+        <translation>Não é possível inserir o modelo: o último modelo da lista seria apagado.</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="851"/>
         <source>Cannot add model, could not find an available model slot.</source>
-        <translation type="unfinished"></translation>
+        <translation>Não é possível adicionar o modelo: não foi encontrada uma posição de modelo disponível.</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="977"/>
         <source>Cannot paste model, out of available model slots.</source>
-        <translation type="unfinished"></translation>
+        <translation>Não é possível colar o modelo: não há mais posições de modelo disponíveis.</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1000"/>
         <source>Model already exists! Do you want to overwrite it or insert into a new slot?</source>
-        <translation type="unfinished"></translation>
+        <translation>O modelo já existe! Deseja substituí-lo ou inseri-lo em outra posição?</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1001"/>
         <location filename="../mdichild.cpp" line="2090"/>
         <source>Overwrite</source>
-        <translation type="unfinished"></translation>
+        <translation>Substituir</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1004"/>
         <source>Apply to all remaining models</source>
-        <translation type="unfinished"></translation>
+        <translation>Aplicar a todos os modelos restantes</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1080"/>
         <source>Do you want to overwrite radio general settings?</source>
-        <translation type="unfinished"></translation>
+        <translation>Deseja substituir as configurações gerais do rádio?</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1089"/>
         <source>Unable to Edit Radio Settings whilst models are open for editing.</source>
-        <translation type="unfinished"></translation>
+        <translation>Não é possível editar as configurações do rádio enquanto houver modelos abertos para edição.</translation>
     </message>
     <message numerus="yes">
         <location filename="../mdichild.cpp" line="1184"/>
         <source>Delete %n selected model(s)?</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Apagar %n modelo selecionado?</numerusform>
+            <numerusform>Apagar %n modelos selecionados?</numerusform>
         </translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1215"/>
         <source>Cannot duplicate model, could not find an available model slot.</source>
-        <translation type="unfinished"></translation>
+        <translation>Não é possível duplicar o modelo: não foi encontrada uma posição de modelo disponível.</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1262"/>
@@ -7993,13 +7993,15 @@ Deseja continuar?</translation>
         <location filename="../mdichild.cpp" line="1306"/>
         <source>Operation aborted: %1 models have errors that may affect simulation.
 %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Operação cancelada: %1 modelos têm erros que podem afetar a simulação.
+%2</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1321"/>
         <source>Operation aborted: selected model has errors that may affect simulation.
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Operação cancelada: o modelo selecionado tem erros que podem afetar a simulação.
+%1</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1339"/>
@@ -8009,114 +8011,115 @@ Deseja continuar?</translation>
     <message>
         <location filename="../mdichild.cpp" line="1347"/>
         <source>New File</source>
-        <translation type="unfinished"></translation>
+        <translation>Novo ficheiro</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1347"/>
         <source>Unable to load settings from profile!</source>
-        <translation type="unfinished"></translation>
+        <translation>Não foi possível carregar as configurações do perfil!</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1422"/>
         <location filename="../mdichild.cpp" line="1938"/>
         <source>Invalid file extension!</source>
-        <translation type="unfinished"></translation>
+        <translation>Extensão de ficheiro inválida!</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1472"/>
         <source>Initialising</source>
-        <translation type="unfinished"></translation>
+        <translation>A inicializar</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1479"/>
         <source>Finished %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Concluído %1</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1479"/>
         <source>successfully</source>
-        <translation type="unfinished"></translation>
+        <translation>com sucesso</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1479"/>
         <source>with errors</source>
-        <translation type="unfinished"></translation>
+        <translation>com erros</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1549"/>
         <source>&lt;p&gt;&lt;b&gt;Currently selected radio type (%1) is not compatible with file %3 (from %2), models and settings need to be converted.&lt;/b&gt;&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;&lt;b&gt;O tipo de rádio selecionado (%1) não é compatível com o ficheiro %3 (de %2); é necessário converter os modelos e as configurações.&lt;/b&gt;&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1551"/>
         <source>Do you wish to continue with the conversion?</source>
-        <translation type="unfinished"></translation>
+        <translation>Deseja continuar com a conversão?</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1556"/>
         <source>Choose &lt;i&gt;Apply&lt;/i&gt; to convert the file, or &lt;i&gt;Close&lt;/i&gt; to close it without conversion.</source>
-        <translation type="unfinished"></translation>
+        <translation>Escolha &lt;i&gt;Aplicar&lt;/i&gt; para converter o ficheiro ou &lt;i&gt;Fechar&lt;/i&gt; para fechá-lo sem converter.</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1583"/>
         <source>&lt;b&gt;The conversion generated some important messages, please review them below.&lt;/b&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;b&gt;A conversão gerou algumas mensagens importantes; reveja-as abaixo.&lt;/b&gt;</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1590"/>
         <source>Companion :: Conversion Result for %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Companion :: Resultado da conversão de %1</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1616"/>
         <source>Operation aborted as %1 models have significant errors that may affect model operation.
 %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Operação cancelada porque %1 modelos têm erros graves que podem afetar o funcionamento dos modelos.
+%2</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="2035"/>
         <source>Double click to display errors</source>
-        <translation type="unfinished"></translation>
+        <translation>Clique duas vezes para mostrar os erros</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="2037"/>
         <source>Models Status</source>
-        <translation type="unfinished"></translation>
+        <translation>Estado dos modelos</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="2049"/>
         <source>Open Model file</source>
-        <translation type="unfinished"></translation>
+        <translation>Abrir ficheiro de modelo</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="2081"/>
         <source>Cannot import model, out of available model slots.</source>
-        <translation type="unfinished"></translation>
+        <translation>Não é possível importar o modelo: não há mais posições de modelo disponíveis.</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="2089"/>
         <source>Model slot in use! Do you want to overwrite or insert into a new slot?</source>
-        <translation type="unfinished"></translation>
+        <translation>Posição de modelo em uso! Deseja substituir o modelo ou inseri-lo em outra posição?</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1659"/>
         <source>Models and settings written</source>
-        <translation type="unfinished"></translation>
+        <translation>Modelos e configurações escritos</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1661"/>
         <source>Error writing models and settings!</source>
-        <translation type="unfinished"></translation>
+        <translation>Erro ao escrever os modelos e as configurações!</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="2016"/>
         <source>Models status</source>
-        <translation type="unfinished"></translation>
+        <translation>Estado dos modelos</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="2032"/>
         <source>No errors</source>
-        <translation type="unfinished"></translation>
+        <translation>Sem erros</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1673"/>
@@ -8127,58 +8130,60 @@ Deseja continuar?</translation>
         <location filename="../mdichild.cpp" line="1693"/>
         <source>Error reading file %1:
 %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>Erro ao ler o ficheiro %1:
+%2.</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1769"/>
         <source>Internal module protocol changed to &lt;b&gt;OFF&lt;/b&gt; for %1 models!</source>
-        <translation type="unfinished"></translation>
+        <translation>O protocolo do módulo interno foi alterado para &lt;b&gt;OFF&lt;/b&gt; em %1 modelos!</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1781"/>
         <source>Select a model template file</source>
-        <translation type="unfinished"></translation>
+        <translation>Selecione um ficheiro de modelo base</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1823"/>
         <source>Add a new model using</source>
-        <translation type="unfinished"></translation>
+        <translation>Adicionar um novo modelo usando</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1824"/>
         <source>Defaults</source>
-        <translation type="unfinished"></translation>
+        <translation>Predefinições</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1825"/>
         <source>Edit</source>
-        <translation type="unfinished">Editar</translation>
+        <translation>Editar</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1826"/>
         <source>Wizard</source>
-        <translation type="unfinished"></translation>
+        <translation>Assistente</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1827"/>
         <source>Template</source>
-        <translation type="unfinished"></translation>
+        <translation>Modelo base</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1834"/>
         <source>Failed to remove temporary model!</source>
-        <translation type="unfinished"></translation>
+        <translation>Falha ao remover o modelo temporário!</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1932"/>
         <source>Export model</source>
-        <translation type="unfinished"></translation>
+        <translation>Exportar modelo</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1682"/>
         <source>Error opening file %1:
 %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>Erro ao abrir o ficheiro %1:
+%2.</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1418"/>
@@ -8189,48 +8194,49 @@ Deseja continuar?</translation>
         <location filename="../mdichild.cpp" line="1466"/>
         <location filename="../mdichild.cpp" line="1615"/>
         <source>Write Models and Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Escrever modelos e configurações</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1624"/>
         <source>You are about to overwrite ALL models.</source>
-        <translation type="unfinished"></translation>
+        <translation>Está prestes a substituir TODOS os modelos.</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1625"/>
         <source>Continue?</source>
-        <translation type="unfinished"></translation>
+        <translation>Continuar?</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1630"/>
         <source>Do not show this message again</source>
-        <translation type="unfinished"></translation>
+        <translation>Não mostrar esta mensagem novamente</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1642"/>
         <source>Unable to find radio SD card!</source>
-        <translation type="unfinished"></translation>
+        <translation>Não foi possível encontrar o cartão SD do rádio!</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1649"/>
         <source>Unable to find SD path &apos;%1&apos;!</source>
-        <translation type="unfinished"></translation>
+        <translation>Não foi possível encontrar o caminho do SD &apos;%1&apos;!</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1667"/>
         <source>Open backup Models and Settings file</source>
-        <translation type="unfinished"></translation>
+        <translation>Abrir ficheiro de cópia de segurança de modelos e configurações</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1703"/>
         <source>Invalid binary backup File %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Ficheiro binário de cópia de segurança inválido: %1</translation>
     </message>
     <message>
         <location filename="../mdichild.cpp" line="1499"/>
         <source>%1 has been modified.
 Do you want to save your changes?</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 foi modificado.
+Deseja gravar as alterações?</translation>
     </message>
 </context>
 <context>
