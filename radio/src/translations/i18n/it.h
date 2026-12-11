@@ -604,6 +604,7 @@
 #define TR_SPLASHSCREEN                 TR("Sch. avvio", "Schermata d'avvio")
 #define TR_PLAY_HELLO                   "Suono all'accensione"
 #define TR_PWR_ON_DELAY                 "Rit. accens."
+#define TR_PWR_ON_INSTANT              "Immediato"
 #define TR_PWR_OFF_DELAY                "Rit. spegni."
 #define TR_PWR_AUTO_OFF                 TR("Spegn. aut.","Spegnimento automatico")
 #define TR_PWR_ON_OFF_HAPTIC            TR("Vibraz. Pwr ON/OFF","Vibrazione Pwr ON/OFF")

@@ -35,6 +35,7 @@
 #include "hal/storage.h"
 #include "hal/watchdog_driver.h"
 #include "hal/abnormal_reboot.h"
+#include "hal/pwr_driver.h"
 #include "hal/usb_driver.h"
 #include "hal/audio_driver.h"
 #include "hal/rgbleds.h"
@@ -1479,12 +1480,13 @@ void copyMinMaxToOutputs(uint8_t ch)
   storageDirty(EE_MODEL);
 }
 
-#if defined(PWR_BUTTON_PRESS) || defined(STARTUP_ANIMATION)
+#if defined(PWR_BUTTON_PRESS)
 uint32_t pwrDelayTime(int delay)
 {
   static uint8_t vals[] = { 0, 5, 10, 20, 30 };
   return vals[pwrDelayFromYaml(delay)] * 10;
 }
+#endif
 
 // On radios requiring a two-button chord as accidental-activation
 // protection, only the chord itself should start/continue the on/off delay
@@ -1497,48 +1499,67 @@ inline bool pwrDelayHoldActive()
   return pwrPressed();
 #endif
 }
-#endif
 
-#if defined(STARTUP_ANIMATION)
-
-inline uint32_t PWR_PRESS_DURATION_MIN()
+// Power on delay in 10ms units. pwrOnSpeed uses the pwrOffSpeed encoding
+// (-2..2, 0 = 2s), PWR_ON_INSTANT is handled by pwrOnCheck()
+static uint32_t pwrOnDelayTime()
 {
-  return pwrDelayTime(g_eeGeneral.pwrOnSpeed);
+  static const uint8_t vals[] = { 5, 30, 20, 10, 0 };
+  int8_t speed = g_eeGeneral.pwrOnSpeed;
+  return (speed >= -2 && speed <= 2) ? vals[speed + 2] * 10 : 200;
 }
 
+// Holding the button that long cancels the power on (e.g. pressed in a bag)
 constexpr uint32_t PWR_PRESS_DURATION_MAX = 500; // 5s
 
-void runStartupAnimation()
+static void pwrOnHaptic()
 {
-  tmr10ms_t start = get_tmr10ms();
-  tmr10ms_t duration = 0;
-  bool isPowerOn = false;
-
-  while (pwrDelayHoldActive()) {
-    duration = get_tmr10ms() - start;
-    if (duration < PWR_PRESS_DURATION_MIN()) {
-      drawStartupAnimation(duration, PWR_PRESS_DURATION_MIN());
-    }
-    else if (duration >= PWR_PRESS_DURATION_MAX) {
-      drawSleepBitmap();
-      backlightDisable();
-    }
-    else if (!isPowerOn) {
-      isPowerOn = true;
-      pwrOn();
 #if defined(HAPTIC)
-      if (!g_eeGeneral.disablePwrOnOffHaptic &&
-          (g_eeGeneral.hapticMode != e_mode_quiet))
-        haptic.play(15, 3, PLAY_NOW);
+  if (!g_eeGeneral.disablePwrOnOffHaptic &&
+      (g_eeGeneral.hapticMode != e_mode_quiet))
+    haptic.play(15, 3, PLAY_NOW);
 #endif
-    }
+}
+
+// The board latched the power at the start of the boot. Now that the radio
+// settings are known, check the press that started the radio against the
+// power on delay: go on once it is long enough, or power off. A button
+// released before this point cannot have been held long enough, except
+// with the "instant" setting, which starts the radio on a tap. The boot goes
+// on with the button still pressed: pwrCheck() ignores that press until it
+// is released.
+static void pwrOnCheck()
+{
+  // Restarted, not powered on by the user
+  if (WAS_RESET_BY_WATCHDOG_OR_SOFTWARE()) return;
+
+  // Power switch, power managed by the hardware, or a tap on purpose
+  if (!pwrOnByButton() || g_eeGeneral.pwrOnSpeed == PWR_ON_INSTANT) {
+    pwrOnHaptic();
+    return;
   }
 
-  if (duration <= PWR_PRESS_DURATION_MIN() || duration >= PWR_PRESS_DURATION_MAX) {
-    boardOff();
+  uint32_t delay = pwrOnDelayTime();
+
+  // Still pressed: the press has lasted since the power was latched
+  while (pwrDelayHoldActive()) {
+    uint32_t duration = pwrOnDuration() / 10;
+    if (duration >= delay) {
+      if (delay > 0) {
+        drawStartupAnimation(delay, delay);
+        BACKLIGHT_ENABLE();
+      }
+      pwrOnHaptic();
+      return;
+    }
+    drawStartupAnimation(duration, delay);
+    BACKLIGHT_ENABLE();
+    sleep_ms(10);
   }
+
+  TRACE("power on cancelled: press %ums", (unsigned)pwrOnDuration());
+  boardOff();
 }
-#endif
 
 void moveTrimsToOffsets() // copy state of 3 primary to subtrim
 {
@@ -1603,10 +1624,6 @@ void edgeTxInit()
   }
 #endif
 
-  // Show splash screen (color LCD)
-  if (!(startOptions & OPENTX_START_NO_SPLASH))
-    startSplash();
-
 #if !defined(COLORLCD)
   // TODO add a function for this (duplicated)
   menuHandlers[0] = menuMainView;
@@ -1635,24 +1652,19 @@ void edgeTxInit()
   lcdSetContrast();
 #endif
 
+  // Backlight on once the first screen (startup animation or splash) is
+  // drawn: the panel would otherwise show whatever its memory holds
   currentBacklightBright = requiredBacklightBright = g_eeGeneral.getBrightness();
-  BACKLIGHT_ENABLE(); // we start the backlight during the startup animation
 
-#if defined(STARTUP_ANIMATION)
-  if (WAS_RESET_BY_WATCHDOG_OR_SOFTWARE()) {
-    pwrOn();
-  }
-  else {
-    runStartupAnimation();
-  }
-#else // defined(STARTUP_ANIMATION)
-  pwrOn();
-#if defined(HAPTIC)
-  if (!g_eeGeneral.disablePwrOnOffHaptic &&
-      (g_eeGeneral.hapticMode != e_mode_quiet))
-    haptic.play(15, 3, PLAY_NOW);
-#endif
-#endif
+  pwrOnCheck();
+
+  // Show splash screen (color LCD), once the power on delay check is over:
+  // the startup animation would otherwise come between two splash screens,
+  // and drawing the splash (~300 ms on X10) would delay the decision
+  if (!(startOptions & OPENTX_START_NO_SPLASH))
+    startSplash();
+  cancelStartupAnimation();
+  BACKLIGHT_ENABLE();
 
   // SDCARD related stuff, only enable if normal boot
   if (!UNEXPECTED_SHUTDOWN()) {
@@ -1708,7 +1720,7 @@ void edgeTxInit()
   storageReadAll();
 #endif
 
-#if defined(GUI) && !defined(COLORLCD) && defined(STARTUP_ANIMATION)
+#if defined(GUI) && !defined(COLORLCD)
   // Re-apply in case the early radio settings read failed
   lcdSetContrast();
 #endif
@@ -1800,10 +1812,6 @@ void edgeTxInit()
 #endif
   }
 
-#if defined(GUI) && !defined(COLORLCD) && !defined(STARTUP_ANIMATION)
-  lcdSetContrast();
-#endif
-
   resetBacklightTimeout();
 
   LED_ERROR_END();
@@ -1872,6 +1880,7 @@ int main()
 int pwrDelayFromYaml(int delay)
 {
   static int8_t vals[] = { 1, 4, 3, 2, 0 };
+  if (delay < -2 || delay > 2) return 3;  // 2s, the default
   return vals[delay + 2];
 }
 
@@ -1879,6 +1888,17 @@ int pwrDelayToYaml(int delay)
 {
   static int8_t vals[] = { 2, -2, 1, 0, -1 };
   return vals[delay];
+}
+
+// Power on delay choice: instant, then the power off delays
+int pwrOnDelayFromYaml(int delay)
+{
+  return delay == PWR_ON_INSTANT ? 0 : pwrDelayFromYaml(delay) + 1;
+}
+
+int pwrOnDelayToYaml(int delay)
+{
+  return delay == 0 ? PWR_ON_INSTANT : pwrDelayToYaml(delay - 1);
 }
 #endif
 
@@ -1931,6 +1951,34 @@ bool pwrOffDueToInactivity()
   return inactivityShutdown;
 }
 
+// The press that started the radio may still be going on after the boot:
+// the power button only counts once it has been released. Held that long,
+// it cancels the power on instead (button pressed in a bag).
+static bool pwrStartPressCheck()
+{
+  static bool released = false;
+  if (released) return false;
+
+  if (!pwrPressed()) {
+    released = true;
+    return false;
+  }
+
+#if defined(PWR_BUTTON_DUAL_KEY1)
+  killEvents(PWR_BUTTON_DUAL_KEY1);
+#if defined(PWR_BUTTON_DUAL_KEY2)
+  killEvents(PWR_BUTTON_DUAL_KEY2);
+#endif
+#endif
+  return true;
+}
+
+static bool pwrStartPressTooLong()
+{
+  return pwrOnByButton() && !WAS_RESET_BY_WATCHDOG_OR_SOFTWARE() &&
+         pwrOnDuration() / 10 >= PWR_PRESS_DURATION_MAX;
+}
+
 uint32_t pwrCheck()
 {
   const char * message = nullptr;
@@ -1946,6 +1994,14 @@ uint32_t pwrCheck()
   bool inactivityShutdown = pwrOffDueToInactivity();
 
   if (pwr_check_state == PWR_CHECK_OFF) {
+    return e_power_off;
+  }
+
+  if (pwrStartPressCheck()) {
+    if (!pwrStartPressTooLong()) return e_power_on;
+    TRACE("power on cancelled: press %ums", (unsigned)pwrOnDuration());
+    drawSleepBitmap();
+    pwr_check_state = PWR_CHECK_OFF;
     return e_power_off;
   }
 
@@ -2123,11 +2179,9 @@ uint32_t pwrCheck()
 #else
 uint32_t pwrCheck()
 {
-#if defined(SOFT_PWR_CTRL)
   if (pwrPressed()) {
     return e_power_on;
   }
-#endif
 
   if (usbPlugged()) {
     return e_power_usb;

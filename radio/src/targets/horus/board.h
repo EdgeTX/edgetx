@@ -31,6 +31,7 @@
 
 #include "hal/serial_port.h"
 #include "hal/watchdog_driver.h"
+#include "hal/pwr_driver.h"
 
 #if defined(HARDWARE_TOUCH)
 #include "tp_gt911.h"
@@ -64,7 +65,6 @@ extern uint16_t sessionTimer;
 
 // Board driver
 void boardInit();
-void boardOff();
 
 // PCBREV driver
 enum {
@@ -161,22 +161,6 @@ enum {
 #if defined(__cplusplus) && !defined(SIMU)
 extern "C" {
 #endif
-
-// Power driver
-#define SOFT_PWR_CTRL
-void pwrInit();
-uint32_t pwrCheck();
-void pwrOn();
-void pwrOff();
-void pwrResetHandler();
-bool pwrPressed();
-bool pwrOffPressed();
-#if defined(PWR_EXTRA_SWITCH_GPIO)
-  bool pwrForcePressed();
-#else
-  #define pwrForcePressed() false
-#endif
-uint32_t pwrPressedDuration();
 
 // USB Charger
 void usbChargerInit();

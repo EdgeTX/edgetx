@@ -59,7 +59,8 @@ class RadioSettingsFsTest : public ::testing::Test
 
   // Parse radio.yml from the SD card with checksum validation, exactly as
   // done at boot, into a scratch buffer (g_eeGeneral is left untouched).
-  ChecksumResult validateRadioYaml(uint8_t* manuallyEdited = nullptr)
+  ChecksumResult validateRadioYaml(uint8_t* manuallyEdited = nullptr,
+                                   RadioData* out = nullptr)
   {
     auto data = std::make_unique<RadioData>();
     memclear(data.get(), sizeof(RadioData));
@@ -73,6 +74,7 @@ class RadioSettingsFsTest : public ::testing::Test
                      YamlTreeWalker::get_parser_calls(), &tree, &result);
     EXPECT_EQ(err, nullptr) << err;
     if (manuallyEdited) *manuallyEdited = data->manuallyEdited;
+    if (out) *out = *data;
     return result;
   }
 };
@@ -111,6 +113,34 @@ TEST_F(RadioSettingsFsTest, ValidChecksumWithManuallyEditedSurvivesSave)
   EXPECT_EQ(validateRadioYaml(), ChecksumResult::Success)
       << "radio.yml would be renamed to radio_error.yml on next boot";
 }
+
+// "Instant" power on is stored in pwrOnSpeed, next to the delays
+TEST_F(RadioSettingsFsTest, PwrOnInstantRoundTrip)
+{
+  g_eeGeneral.pwrOnSpeed = PWR_ON_INSTANT;
+  ASSERT_EQ(writeGeneralSettings(), nullptr);
+
+  RadioData data;
+  EXPECT_EQ(validateRadioYaml(nullptr, &data), ChecksumResult::Success);
+  EXPECT_EQ(data.pwrOnSpeed, PWR_ON_INSTANT);
+}
+
+#if defined(PWR_BUTTON_PRESS)
+// Power on choice: instant, 0s, 0.5s, 1s, 2s, 3s
+TEST(PwrOnDelay, ChoiceMapping)
+{
+  EXPECT_EQ(pwrOnDelayFromYaml(PWR_ON_INSTANT), 0);
+  EXPECT_EQ(pwrOnDelayFromYaml(2), 1);   // 0s
+  EXPECT_EQ(pwrOnDelayFromYaml(-2), 2);  // 0.5s
+  EXPECT_EQ(pwrOnDelayFromYaml(1), 3);   // 1s
+  EXPECT_EQ(pwrOnDelayFromYaml(0), 4);   // 2s, the default
+  EXPECT_EQ(pwrOnDelayFromYaml(-1), 5);  // 3s
+  EXPECT_EQ(pwrOnDelayFromYaml(-4), 4);  // out of range: the default
+
+  for (int i = 0; i <= 5; i += 1)
+    EXPECT_EQ(pwrOnDelayFromYaml(pwrOnDelayToYaml(i)), i);
+}
+#endif
 
 // Radio settings that cannot be read are replaced by defaults: the models on
 // the SD card must survive it.

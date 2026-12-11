@@ -605,6 +605,7 @@
 #define TR_SPLASHSCREEN                TR("Startbild Ein", "Startbild Anzeigedauer")
 #define TR_PLAY_HELLO                  "Startton abspielen"
 #define TR_PWR_ON_DELAY                TR("PWR EIN Verzög.", "Einschaltverzögerung")
+#define TR_PWR_ON_INSTANT              "Sofort"
 #define TR_PWR_OFF_DELAY               TR("PWR AUS Verzög.", "Ausschaltverzögerung")
 #define TR_PWR_AUTO_OFF                TR("Autom. Ausschalten","Automatisch Ausschalten")
 #define TR_PWR_ON_OFF_HAPTIC           TR("PWR EIN/AUS Haptik","Power EIN/AUS Haptik")

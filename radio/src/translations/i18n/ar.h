@@ -611,6 +611,7 @@
 #define TR_SPLASHSCREEN                "شاشة البداية"
 #define TR_PLAY_HELLO                  "صوت التشغيل"
 #define TR_PWR_ON_DELAY                "تأخير التشغيل"
+#define TR_PWR_ON_INSTANT              "فوري"
 #define TR_PWR_OFF_DELAY               "تأخير الإطفاء"
 #define TR_PWR_AUTO_OFF                TR("إطفاء تلقائي","إطفاء تلقائي")
 #define TR_PWR_ON_OFF_HAPTIC           TR("اهتزاز التشغيل","اهتزاز التشغيل/الإطفاء")

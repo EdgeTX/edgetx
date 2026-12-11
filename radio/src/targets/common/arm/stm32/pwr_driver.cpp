@@ -22,9 +22,11 @@
 #include "board.h"
 #include "hal/abnormal_reboot.h"
 #include "hal/gpio.h"
+#include "hal/pwr_driver.h"
 #include "hal/usb_driver.h"
 #include "stm32_gpio.h"
 #include "stm32_gpio_driver.h"
+#include "timers_driver.h"
 
 void pwrInit()
 {
@@ -97,6 +99,10 @@ void pwrInit()
 #endif
 }
 
+#if !defined(BOOT)
+static uint32_t _pwr_on_tick = 0;
+#endif
+
 void pwrOn()
 {
 #if defined(PWR_ON_GPIO)
@@ -104,6 +110,9 @@ void pwrOn()
   stm32_gpio_enable_clock(gpio_get_port(PWR_ON_GPIO));
   gpio_set(PWR_ON_GPIO);
   gpio_init(PWR_ON_GPIO, GPIO_OUT, GPIO_PIN_SPEED_LOW);
+#endif
+#if !defined(BOOT)
+  _pwr_on_tick = timersGetMsTick();
 #endif
 }
 
@@ -158,6 +167,16 @@ bool pwrOffPressed()
   return false;
 #endif
 }
+
+#if !defined(BOOT)
+#if defined(PWR_BUTTON_PRESS) && !defined(PWR_BUTTON_MANAGED)
+bool pwrOnByButton() { return true; }
+#else
+bool pwrOnByButton() { return false; }
+#endif
+
+uint32_t pwrOnDuration() { return timersGetMsTick() - _pwr_on_tick; }
+#endif
 
 void pwrResetHandler()
 {

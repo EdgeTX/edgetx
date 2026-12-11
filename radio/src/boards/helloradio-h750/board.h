@@ -29,6 +29,7 @@
 #include "hal.h"
 #include "hal/serial_port.h"
 #include "hal/watchdog_driver.h"
+#include "hal/pwr_driver.h"
 
 #define FLASHSIZE                       0x800000
 #define FLASH_PAGESIZE                  256
@@ -51,7 +52,6 @@ extern uint16_t sessionTimer;
 
 // Board driver
 void boardInit();
-void boardOff();
 
 // CPU Unique ID
 #define LEN_CPU_UID                     (3*8+2)
@@ -139,25 +139,9 @@ extern "C" {
 #endif
 
 // Power driver
-#define SOFT_PWR_CTRL
-#define POWER_ON_DELAY               10 // 1s
-void pwrInit();
 void extModuleInit();
-uint32_t pwrCheck();
 uint32_t lowPowerCheck();
 
-void pwrOn();
-void pwrSoftReboot();
-void pwrOff();
-void pwrResetHandler();
-bool pwrPressed();
-bool pwrOffPressed();
-#if defined(PWR_EXTRA_SWITCH_GPIO)
-  bool pwrForcePressed();
-#else
-  #define pwrForcePressed() false
-#endif
-uint32_t pwrPressedDuration();;
   
 const etx_serial_port_t* auxSerialGetPort(int port_nr);
 #define AUX_SERIAL_POWER_ON()

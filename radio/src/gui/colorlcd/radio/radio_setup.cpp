@@ -890,6 +890,19 @@ const static SetupLineDef setupLines[] = {
   },
 #if defined(PWR_BUTTON_PRESS) && !defined(PWR_BUTTON_MANAGED)
   {
+    // Pwr On Delay
+    STR_DEF(STR_PWR_ON_DELAY),
+    [](Window* parent, coord_t x, coord_t y) {
+      new Choice(
+          parent, {x, y, 0, 0}, STR_PWR_ON_DELAYS, 0, 5,
+          [=]() -> int32_t { return pwrOnDelayFromYaml(g_eeGeneral.pwrOnSpeed); },
+          [=](int32_t newValue) {
+            g_eeGeneral.pwrOnSpeed = pwrOnDelayToYaml(newValue);
+            SET_DIRTY();
+          });
+    }
+  },
+  {
     // Pwr Off Delay
     STR_DEF(STR_PWR_OFF_DELAY),
     [](Window* parent, coord_t x, coord_t y) {
