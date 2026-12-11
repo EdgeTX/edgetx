@@ -74,6 +74,13 @@ void BTDiscoverMenu::selectAddr(const char* addr)
   SET_DIRTY();
 }
 
+static const char _empty_addr[] = "---";
+
+static const char* localAddrText()
+{
+  return bluetooth.localAddr[0] ? bluetooth.localAddr : _empty_addr;
+}
+
 BluetoothTrainerWindow::BluetoothTrainerWindow(Window* parent) :
     Window(parent, rect_t{})
 {
@@ -86,7 +93,7 @@ BluetoothTrainerWindow::BluetoothTrainerWindow(Window* parent) :
 
   auto lclline = newLine(grid);
   new StaticText(lclline, rect_t{}, STR_BLUETOOTH_LOCAL_ADDR);
-  new StaticText(lclline, rect_t{}, bluetooth.localAddr);
+  l_addr = new StaticText(lclline, rect_t{}, localAddrText());
 
   btn_line = newLine(grid);
   grid.nextCell();
@@ -100,13 +107,17 @@ void BluetoothTrainerWindow::setMaster(bool master)
   is_master = master;
 }
 
-static const char _empty_addr[] = "---";
-
 void BluetoothTrainerWindow::checkEvents()
 {
-  if(bluetooth.state != lastbtstate ||
-     reusableBuffer.moduleSetup.bt.devicesCount != devcount)
+  if (bluetooth.state != lastbtstate ||
+      reusableBuffer.moduleSetup.bt.devicesCount != devcount) {
     refresh();
+  } else {
+    const char* addr = localAddrText();
+    if (l_addr->getText() != addr) {
+      l_addr->setText(addr);
+    }
+  }
   lastbtstate = bluetooth.state;
   devcount = reusableBuffer.moduleSetup.bt.devicesCount;
   Window::checkEvents();
@@ -169,6 +180,8 @@ void BluetoothTrainerWindow::refresh()
     state->setText(STR_NOT_CONNECTED);
     if (!is_master) r_addr->setText(_empty_addr);
   }
+
+  l_addr->setText(localAddrText());
 }
 
 void BluetoothTrainerWindow::startScan()
