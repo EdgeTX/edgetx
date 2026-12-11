@@ -72,6 +72,30 @@ void telemetrySetMirrorCb(void* ctx, void (*fct)(void*, uint8_t));
 // Mirror telemetry byte
 void telemetryMirrorSend(uint8_t data);
 
+//
+// Telemetry mirror input (host -> module)
+//
+// Bytes received on the mirror serial port (e.g. host input over USB-VCP)
+// are buffered and forwarded to the telemetry port of the module
+// (radio -> module direction) by telemetryMirrorInputFlush().
+//
+
+// Set polled input source (serial ports without a receive callback)
+void telemetryMirrorSetGetByte(void* ctx, int (*fct)(void*, uint8_t*));
+
+// Use a FIFO for input (serial ports with a receive callback, e.g. USB-VCP)
+void telemetryMirrorAllocRxFifo();
+void telemetryMirrorFreeRxFifo();
+
+// Receive callback (might be called from ISR context)
+void telemetryMirrorReceiveData(uint8_t* buf, uint32_t len);
+
+// Forward buffered input to the module port; never blocks
+void telemetryMirrorInputFlush();
+
+// Number of input bytes dropped (FIFO overflow or no module port)
+uint32_t telemetryMirrorInputDropped();
+
 void telemetryWakeup();
 void telemetryReset();
 
