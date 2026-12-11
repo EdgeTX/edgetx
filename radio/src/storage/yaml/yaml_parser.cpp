@@ -57,6 +57,12 @@ void YamlParser::reset()
 
 bool YamlParser::toChild()
 {
+    // Bound the tree depth: `level` indexes indents[MAX_DEPTH], so an
+    // unchecked descent would write past the end of the array.
+    if (level + 1 >= MAX_DEPTH) {
+        TRACE_YAML("STOP (max depth)!\n");
+        return false;
+    }
     bool ret = calls->to_child(ctx);
     if (ret) level++;
     return ret;
