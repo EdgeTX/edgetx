@@ -123,6 +123,12 @@ uint32_t sdMounted();
 // true if the last mount failed because the card is formatted as exFAT
 bool sdIsExFAT();
 
+// true if the last mount failed because the storage holds no FAT volume
+bool sdIsUnformatted();
+
+// format the storage as FAT32 (FAT12/16 if too small) and remount it
+bool sdFormat();
+
 uint32_t sdGetNoSectors();
 uint32_t sdGetSize();
 uint32_t sdGetFreeSectors();
