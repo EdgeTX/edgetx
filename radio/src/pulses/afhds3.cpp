@@ -161,7 +161,7 @@ enum CHANNELS_DATA_MODE {
 PACK(struct ChannelsData {
   uint8_t mode;
   uint8_t channelsNumber;
-  int16_t data[AFHDS3_MAX_CHANNELS];
+  int16_t data[AFHDS3_CHANNEL_CAPACITY];
 });
 
 union ChannelsData_u {
@@ -288,11 +288,21 @@ class ProtoState
 
     bool sensorCalibration();
 
-  //  void requestInfoAndRun(bool send = false);
+    //  void requestInfoAndRun(bool send = false);
+    uint8_t getChannelCount() const
+    {
+      const uint8_t channels = getPhyModeChannels(cfg.v0.PhyMode);
+#if defined(PCBPA01)
+      if (module_index == INTERNAL_MODULE) return channels;
+#endif
+      return min<uint8_t>(AFHDS3_MAX_CHANNELS, channels);
+    }
 
     uint8_t setFailSafe(int16_t* target, uint8_t rfchannelcount=AFHDS3_MAX_CHANNELS);
 
     inline int16_t convert(int channelValue);
+
+    inline int16_t convert(int channelValue, uint8_t channelIndex);
 
     void sendChannelsData();
 
@@ -454,9 +464,38 @@ void ProtoState::setupFrame()
 //       TRACE("AFHDS3 [BIND]");
       applyConfigFromModel();
 
-      trsp.putFrame(COMMAND::MODULE_SET_CONFIG,
-                     FRAME_TYPE::REQUEST_SET_EXPECT_DATA, cfg.buffer,
-                     cfg.version == 0 ? sizeof(cfg.v0) : sizeof(cfg.v1));
+#if defined(PCBPA01)
+      if (module_index == INTERNAL_MODULE &&
+          cfg.version == 1) {
+        sDATA_ConfigV1Internal32 config = {};
+
+        config.Version = cfg.v1.Version;
+        config.EMIStandard = cfg.v1.EMIStandard;
+        config.IsTwoWay = cfg.v1.IsTwoWay;
+        config.PhyMode = cfg.v1.PhyMode;
+        config.SignalStrengthRCChannelNb =
+            cfg.v1.SignalStrengthRCChannelNb;
+        config.FailsafeTimeout = cfg.v1.FailsafeTimeout;
+        config.FailsafeOutputMode = cfg.v1.FailsafeOutputMode;
+
+        setFailSafe(config.FailSafe, 32);
+
+        std::memcpy(config.NewPortTypes, cfg.v1.NewPortTypes,
+                    sizeof(config.NewPortTypes));
+        config.PWMFrequenciesV1 = cfg.v1.PWMFrequenciesV1;
+        config.BroadcastRXID = 1;
+
+        trsp.putFrame(COMMAND::MODULE_SET_CONFIG,
+                      FRAME_TYPE::REQUEST_SET_EXPECT_DATA,
+                      reinterpret_cast<uint8_t*>(&config),
+                      sizeof(config));
+      } else
+#endif
+      {
+        trsp.putFrame(COMMAND::MODULE_SET_CONFIG,
+                      FRAME_TYPE::REQUEST_SET_EXPECT_DATA, cfg.buffer,
+                      cfg.version == 0 ? sizeof(cfg.v0) : sizeof(cfg.v1));
+      }
 
       trsp.enqueue(COMMAND::MODULE_MODE, FRAME_TYPE::REQUEST_SET_EXPECT_DATA, true,
                    (uint8_t)MODULE_MODE_E::BIND);
@@ -516,6 +555,14 @@ void ProtoState::setupFrame()
     trsp.enqueue(COMMAND::MODULE_GET_CONFIG, FRAME_TYPE::REQUEST_GET_DATA);
     return;
   }*/
+#if defined(PCBPA01)
+  if (module_index == INTERNAL_MODULE &&
+      moduleMode == ::ModuleSettingsMode::MODULE_MODE_NORMAL &&
+      cfg.v0.PhyMode != moduleData->afhds3.phyMode) {
+    trsp.putFrame(COMMAND::MODULE_STATE, FRAME_TYPE::REQUEST_GET_DATA);
+    return;
+  }
+#endif
 
   if (cmdCount++ >= 150) {
 
@@ -526,20 +573,19 @@ void ProtoState::setupFrame()
     COMMAND cmd = periodicRequestCommands[cmdIndex++];
 
     if (cmd == COMMAND::VIRTUAL_FAILSAFE) {
-      Config_u* cfg = this->getConfig();
-      uint8_t len =_phyMode_channels[cfg->v0.PhyMode];
+      uint8_t len = getChannelCount();
       if (!hasTelemetry()) {
-          uint16_t failSafe[AFHDS3_MAX_CHANNELS + 1] = {
-          ((AFHDS3_MAX_CHANNELS << 8) | CHANNELS_DATA_MODE::FAIL_SAFE), 0};
+          const uint8_t frameChannels = max<uint8_t>(AFHDS3_MAX_CHANNELS, len);
+          uint16_t failSafe[AFHDS3_CHANNEL_CAPACITY + 1] = {static_cast<uint16_t>((frameChannels << 8) | CHANNELS_DATA_MODE::FAIL_SAFE), 0};
           setFailSafe((int16_t*)(&failSafe[1]), len);
 //           TRACE("AFHDS ONE WAY FAILSAFE");
           trsp.putFrame(COMMAND::CHANNELS_FAILSAFE_DATA,
                    FRAME_TYPE::REQUEST_SET_NO_RESP, (uint8_t*)failSafe,
-                   AFHDS3_MAX_CHANNELS * 2 + 2);
+                   frameChannels * 2 + 2);
       }
       else if( isConnected() ){
-          uint8_t data[AFHDS3_MAX_CHANNELS*2 + 3] = { (uint8_t)(RX_CMD_FAILSAFE_VALUE&0xFF), (uint8_t)((RX_CMD_FAILSAFE_VALUE>>8)&0xFF), (uint8_t)(2*len)};
-          int16_t failSafe[18];
+          uint8_t data[AFHDS3_CHANNEL_CAPACITY*2 + 3] = { (uint8_t)(RX_CMD_FAILSAFE_VALUE&0xFF), (uint8_t)((RX_CMD_FAILSAFE_VALUE>>8)&0xFF), (uint8_t)(2*len)};
+          int16_t failSafe[AFHDS3_CHANNEL_CAPACITY];
           setFailSafe(&failSafe[0], len);
           std::memcpy( &data[3], failSafe, 2*len );
           trsp.putFrame(COMMAND::SEND_COMMAND, FRAME_TYPE::REQUEST_SET_EXPECT_DATA, data, 2*len+3);
@@ -689,15 +735,55 @@ void ProtoState::parseData(uint8_t* rxBuffer, uint8_t rxBufferCount)
         }
         break;
       case COMMAND::MODULE_GET_CONFIG: {
-//        modelcfgGet = false;
-//         TRACE("AFHDS3 [MODULE_GET_CONFIG]");
-        size_t len = min<size_t>(sizeof(cfg.buffer), rxBufferCount);
-        std::memcpy((void*) cfg.buffer, &responseFrame->value, len);
+        const size_t frameOverhead = sizeof(AfhdsFrame) + 1;
+        if (rxBufferCount <= frameOverhead) break;
+
+        const uint8_t* payload = &responseFrame->value;
+        const size_t payloadSize = rxBufferCount - frameOverhead;
+
+#if defined(PCBPA01)
+        if (module_index == INTERNAL_MODULE &&
+            payloadSize == sizeof(sDATA_ConfigV1Internal32)) {
+          sDATA_ConfigV1Internal32 config = {};
+          std::memcpy(&config, payload, sizeof(config));
+          if (config.Version != 1 ||
+              config.PhyMode < ROUTINE_FLCR1_18CH ||
+              config.PhyMode > ROUTINE_FLCR1_32CH) break;
+
+          cfg.v1.Version = config.Version;
+          cfg.v1.EMIStandard = config.EMIStandard;
+          cfg.v1.IsTwoWay = config.IsTwoWay;
+          cfg.v1.PhyMode = config.PhyMode;
+          cfg.v1.SignalStrengthRCChannelNb =
+              config.SignalStrengthRCChannelNb;
+          cfg.v1.FailsafeTimeout = config.FailsafeTimeout;
+          cfg.v1.FailsafeOutputMode = config.FailsafeOutputMode;
+          std::memcpy(cfg.v1.FailSafe, config.FailSafe,
+                      sizeof(cfg.v1.FailSafe));
+          std::memcpy(cfg.v1.NewPortTypes, config.NewPortTypes,
+                      sizeof(cfg.v1.NewPortTypes));
+          cfg.v1.PWMFrequenciesV1 = config.PWMFrequenciesV1;
+        } else
+#endif
+        {
+          const size_t configSize = payload[0] == 0
+              ? sizeof(cfg.v0) : sizeof(cfg.v1);
+          if (payload[0] > 1 || payloadSize != configSize) break;
+#if defined(PCBPA01)
+          if (payload[3] == ROUTINE_FLCR1_32CH) break;
+#endif
+          std::memcpy(cfg.buffer, payload, configSize);
+        }
+
         moduleData->afhds3.emi = cfg.v0.EMIStandard;
         moduleData->afhds3.telemetry = cfg.v0.IsTwoWay;
-        moduleData->afhds3.phyMode = cfg.v0.PhyMode;
+#if defined(PCBPA01)
+        if (module_index != INTERNAL_MODULE)
+#endif
+        {
+          moduleData->afhds3.phyMode = cfg.v0.PhyMode;
+        }
         cfg.others.ExternalBusType = cfg.v0.ExternalBusType;
-//         TRACE("PhyMode %d, emi %d", moduleData->afhds3.phyMode, moduleData->afhds3.emi);
         SET_DIRTY();
         cfg.others.lastUpdated = get_tmr10ms();
       } break;
@@ -1080,17 +1166,17 @@ void ProtoState::sendChannelsData()
   uint8_t channelsCount = 8 + moduleData->channelsCount;
   uint8_t channels_last = channels_start + channelsCount;
 
-  int16_t buffer[AFHDS3_MAX_CHANNELS + 1] = {0};
+  int16_t buffer[AFHDS3_CHANNEL_CAPACITY  + 1] = {0};
 
   uint8_t* header = (uint8_t*)buffer;
   header[0] = CHANNELS_DATA_MODE::CHANNELS;
 
-  uint8_t channels = _phyMode_channels[cfg.v0.PhyMode];
+  uint8_t channels = getChannelCount();
   header[1] = channels;
 
-  for (uint8_t channel = channels_start, index = 1; channel < channels_last;
+  for (uint8_t channel = channels_start, index = 1; channel < channels_last && channel < MAX_OUTPUT_CHANNELS && index <= channels;
        channel++, index++) {
-    int16_t channelValue = convert(::getChannelValue(channel));
+    int16_t channelValue = convert(::getChannelValue(channel), index - 1);
     buffer[index] = channelValue;
   }
 
@@ -1197,6 +1283,28 @@ inline int16_t ProtoState::convert(int channelValue)
   return ::limit<int16_t>(AFHDS3_FAILSAFE_MIN, channelValue * 10, AFHDS3_FAILSAFE_MAX);
 }
 
+inline int16_t ProtoState::convert(int channelValue, uint8_t channelIndex)
+{
+  const int32_t value = convert(channelValue);
+#if defined(PCBPA01)
+  if (module_index == INTERNAL_MODULE &&
+      cfg.v0.PhyMode == ROUTINE_FLCR1_32CH) {
+    if (channelIndex < 24) {
+      const int32_t magnitude = value < 0 ? -value : value;
+      const int32_t quantized = ((magnitude + 20) / 40) * 40;
+      return value < 0 ? -quantized : quantized;
+    }
+
+    if (value < -5000) return -10000;
+    if (value > 5000) return 10000;
+    return 0;
+  }
+#else
+  (void)channelIndex;
+#endif
+  return value;
+}
+
 uint8_t ProtoState::setFailSafe(int16_t* target, uint8_t rfchannelsCount )
 {
   int16_t pulseValue = 0;
@@ -1204,7 +1312,10 @@ uint8_t ProtoState::setFailSafe(int16_t* target, uint8_t rfchannelsCount )
   uint8_t channelsCount = 8 + moduleData->channelsCount;
   uint8_t channels_last = channels_start + channelsCount;
   std::memset(target, 0, 2*rfchannelsCount );
-  for (uint8_t channel = channels_start, i=0; i<rfchannelsCount && channel < channels_last; channel++, i++) {
+  for (uint8_t channel = channels_start, i = 0;
+       i < rfchannelsCount && channel < channels_last &&
+       channel < MAX_OUTPUT_CHANNELS;
+       channel++, i++) {
     if (moduleData->failsafeMode == FAILSAFE_CUSTOM) {
       if(FAILSAFE_CHANNEL_HOLD==g_model.failsafeChannels[channel]){
         pulseValue = FAILSAFE_HOLD_VALUE;
@@ -1212,7 +1323,7 @@ uint8_t ProtoState::setFailSafe(int16_t* target, uint8_t rfchannelsCount )
         pulseValue = FAILSAFE_NOPULSES_VALUE;
       }
       else{
-        pulseValue = convert(g_model.failsafeChannels[channel]);
+        pulseValue = convert(g_model.failsafeChannels[channel], i);
       }
     }
     else if (moduleData->failsafeMode == FAILSAFE_HOLD) {
@@ -1244,6 +1355,9 @@ void applyModelConfig(uint8_t module)
 
 uint8_t getPhyModeChannels(uint8_t phyMode)
 {
+#if defined(PCBPA01)
+  if (phyMode == ROUTINE_FLCR1_32CH) return 32;
+#endif
   if (phyMode > PHYMODE_MAX) phyMode = CLASSIC_FLCR1_18CH;
   return _phyMode_channels[phyMode];
 }
