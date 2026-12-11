@@ -769,6 +769,8 @@
 #define TR_SDCARD                      "SD Карта"
 #define TR_NO_FILES_ON_SD              "Немає файлів на SD!"
 #define TR_NO_SDCARD                   "SD карта відсутня"
+#define TR_SDCARD_EXFAT                "exFAT SD"
+#define TR_SDCARD_FORMAT_FAT32         "Format as FAT32"
 #define TR_WAITING_FOR_RX              "Чекаємо на RX..."
 #define TR_WAITING_FOR_MODULE          TR("Чекаємо на модуль", "Чекаємо на модуль...")
 #define TR_NO_TOOLS                    "Немає інструментів"

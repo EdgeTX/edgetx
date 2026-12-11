@@ -90,6 +90,13 @@ void bootloaderDrawScreen(BootloaderState st, int opt, const char *str)
     lcdDrawCenteredText(4 * FH, TR_BL_USB_CONNECTED);
   }
   else if (st == ST_DIR_CHECK) {
+#if defined(BOOTLOADER_EXFAT_CHECK)
+    if (opt == BL_DIR_CHECK_EXFAT) {
+      bootloaderDrawMsg(TR_BL_SD_EXFAT, 1, false);
+      bootloaderDrawMsg(TR_BL_FORMAT_FAT32, 2, false);
+    }
+    else
+#endif
     if (opt == FR_NO_PATH) {
       bootloaderDrawMsg(TR_BL_DIR_MISSING, 1, false);
       bootloaderDrawMsg(getFirmwarePath(), 2, false);

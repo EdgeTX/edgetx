@@ -1598,8 +1598,14 @@ void edgeTxInit()
   // SD_CARD_PRESENT() does not work properly on most
   // B&W targets, so that we need to delay the detection
   // until the SD card is mounted (requires RTOS scheduler running)
-  if (!SD_CARD_PRESENT() && !UNEXPECTED_SHUTDOWN()) {
-    runFatalErrorScreen(STR_NO_SDCARD);
+  if (!UNEXPECTED_SHUTDOWN()) {
+    if (!SD_CARD_PRESENT())
+      runFatalErrorScreen(STR_NO_SDCARD);
+
+    // Mount now (the splash would anyway) so an exFAT card is reported
+    if (!sdMounted()) sdInit();
+    if (sdIsExFAT())
+      runFatalErrorScreen(STR_SDCARD_EXFAT, STR_SDCARD_FORMAT_FAT32);
   }
 #endif
 
@@ -1663,7 +1669,11 @@ void edgeTxInit()
 #if !defined(COLORLCD)
     if (!sdMounted()) {
       g_eeGeneral.pwrOffSpeed = 2;
-      runFatalErrorScreen(STR_NO_SDCARD);
+      // FatFs has no exFAT support, so say so rather than "No SD card"
+      if (sdIsExFAT())
+        runFatalErrorScreen(STR_SDCARD_EXFAT, STR_SDCARD_FORMAT_FAT32);
+      else
+        runFatalErrorScreen(STR_NO_SDCARD);
     }
 #endif // !defined(COLORLCD)
 

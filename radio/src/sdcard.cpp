@@ -488,6 +488,7 @@ bool sdIsFull() { return false; }
 
 static bool _g_FATFS_init = false;
 static FATFS g_FATFS_Obj __DMA; // this is in uninitialised section !!!
+static FRESULT sdMountResult = FR_OK;
 
 #if defined(LOG_TELEMETRY)
 FIL g_telemetryFile = {};
@@ -499,6 +500,7 @@ FIL g_bluetoothFile = {};
 
 #include "audio.h"
 #include "sdcard.h"
+#include "sd_exfat_detect.h"
 
 void sdInit()
 {
@@ -513,7 +515,8 @@ void sdMount()
 
   storagePreMountHook();
   
-  if (f_mount(&g_FATFS_Obj, "", 1) == FR_OK) {
+  sdMountResult = f_mount(&g_FATFS_Obj, "", 1);
+  if (sdMountResult == FR_OK) {
     // call sdGetFreeSectors() now because f_getfree() takes a long time first time it's called
     _g_FATFS_init = true;
     sdGetFreeSectors();
@@ -556,6 +559,16 @@ void sdDone()
   }
 
   storageDeInit();
+}
+
+bool sdIsExFAT()
+{
+#if !defined(SIMU) || defined(SIMU_DISKIO)
+  // The FatFs sector window is free to use, as the mount failed
+  return sdMountResult == FR_NO_FILESYSTEM && sdCheckExFAT(g_FATFS_Obj.win);
+#else
+  return false;
+#endif
 }
 
 uint32_t sdMounted()

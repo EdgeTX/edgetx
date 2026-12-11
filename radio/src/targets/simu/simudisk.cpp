@@ -118,4 +118,7 @@ const diskio_driver_t simu_diskio_driver = {
   .ioctl = simu_disk_ioctl,
 };
 
+// Storage comes from the disk image, so host directory paths are not used
+void simuFatfsSetPaths(const char*, const char*) {}
+
 #endif // #if defined(SIMU_DISKIO)

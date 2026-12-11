@@ -24,6 +24,11 @@ else()
     boot_menu.cpp
     bin_fw_files.cpp
   )
+  # exFAT detection does not fit in the 32 KB bootloader of F2/F4 radios
+  if(NOT TARGET_LINKER_DIR MATCHES "^stm32f(20x|40x|413)$")
+    set(BOOTLOADER_EXFAT_CHECK ON)
+    set(BOOTLOADER_SRC ${BOOTLOADER_SRC} ${RADIO_SRC_DIR}/sd_exfat_detect.cpp)
+  endif()
   if(BOOTLOADER_DFU)
     set(BOOTLOADER_SRC ${BOOTLOADER_SRC} boot_dfu.cpp)
   endif()
@@ -59,6 +64,9 @@ add_dependencies(bootloader ${BITMAPS_TARGET})
 
 target_compile_definitions(stm32_drivers_w_dbg_bl PUBLIC BOOT)
 target_compile_definitions(bootloader PUBLIC BOOT)
+if(BOOTLOADER_EXFAT_CHECK)
+  target_compile_definitions(bootloader PRIVATE BOOTLOADER_EXFAT_CHECK)
+endif()
 target_compile_definitions(board_bl PUBLIC BOOT)
 
 if(ARCH STREQUAL ARM)
