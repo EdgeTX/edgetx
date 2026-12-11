@@ -287,7 +287,7 @@ inline int setFlyskyTelemetryValue( int16_t type, uint8_t instance, int32_t valu
 }
 
 
-void processFlySkyIbus2AFHDS3Sensor(const uint8_t * packet, uint8_t len )
+void processFlySkyIbus2AFHDS3Sensor(uint8_t module, const uint8_t * packet, uint8_t len)
 {
   uint16_t type = (packet[0] << 8) | packet[1];
   uint8_t id = packet[2];
@@ -331,7 +331,7 @@ void processFlySkyIbus2AFHDS3Sensor(const uint8_t * packet, uint8_t len )
   }
   else if (IBDT_SIGNAL_STRENGTH == type)
   {
-    telemetryData.rssi.set( value );
+    telemetryData.rssi[module].set( value );
     if (value > 0) telemetryStreaming = TELEMETRY_TIMEOUT10ms;
   }
   else if (IBDT_PRESSURE == type)

@@ -55,4 +55,4 @@ void futabaSetDefault(int index, uint16_t id, uint8_t subId, uint8_t instance);
 
 // data: first slot, RSSI (dBm, signed), link quality % (0xFF: none in this
 // reply), then 2 bytes per slot
-void processFutabaPacket(const uint8_t* data, uint8_t len);
+void processFutabaPacket(uint8_t module, const uint8_t* data, uint8_t len);

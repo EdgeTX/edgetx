@@ -405,7 +405,7 @@ inline void parseResponse(uint8_t* buffer, uint8_t dataLen)
       _flysky_timeout = FLYSKY_MODULE_TIMEOUT;
       break;
     case CMD_RX_SENSOR_DATA:
-      flySkyNv14ProcessTelemetryPacket(&resp->value, dataLen - 3);
+      flySkyNv14ProcessTelemetryPacket(INTERNAL_MODULE, &resp->value, dataLen - 3);
       if (moduleState[INTERNAL_MODULE].mode == MODULE_MODE_NORMAL &&
           _flysky_state >= STATE_IDLE) {
         setFlyskyState(STATE_SEND_CHANNELS);
