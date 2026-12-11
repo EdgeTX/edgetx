@@ -53,6 +53,10 @@ void abnormalRebootResetCmd();
 // (DFU leave): the firmware powers on as after a software reset, without
 // waiting for the power button.
 #define REBOOT_CMD_POWER_ON 0x4E4F5750
+// Set when the radio is switched off while the USB cable keeps it powered:
+// the reset starts the charging mode, as if the cable had just woken the
+// radio up (the reset counts as a power on, not as a software reset)
+#define REBOOT_CMD_CHARGING 0x47524843
 
 // Set the command read by the bootloader after the next reset
 void abnormalRebootSetCmd(uint32_t cmd);

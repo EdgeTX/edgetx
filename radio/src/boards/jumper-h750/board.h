@@ -29,6 +29,8 @@
 #include "hal.h"
 #include "hal/serial_port.h"
 #include "hal/watchdog_driver.h"
+// The USB cable powers the radio on: charging mode (see pwr_driver.h)
+#define POWER_ON_BY_USB
 #include "hal/pwr_driver.h"
 
 #define FLASHSIZE                       0x1000000
