@@ -810,7 +810,7 @@ void ModelsList::setCurrentModel(ModelCell *cell)
   cell->lastOpened = gmktime(&t);
   storageDirty(EE_LABELS);
 
-#if defined(USBJ_EX) && defined(STM32) && !defined(SIMU)
+#if defined(USBJ_EX)
   onUSBJoystickModelChanged();
 #endif
 }
