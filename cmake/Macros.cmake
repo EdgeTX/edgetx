@@ -164,6 +164,18 @@ endmacro()
 # Collect all user-specified command-line cache variables into a list
 # suitable for forwarding to ExternalProject or sub-project cmake invocations.
 # Optional EXCLUDE parameter: regex to skip matching variable names.
+#
+# Since CMake 4.4 these built-ins get their own help string even when set on the
+# command line, so a typed -DVAR:TYPE=value is no longer marked as "No help...".
+# Forward them whenever they are in the cache (as CMake 4.3 and earlier did).
+set(ALWAYS_FORWARD_VARS
+  BUILD_SHARED_LIBS
+  CMAKE_INSTALL_PREFIX
+  CMAKE_NO_SYSTEM_FROM_IMPORTED
+  CMAKE_POSITION_INDEPENDENT_CODE
+  CMAKE_PREFIX_PATH
+  CMAKE_VERBOSE_MAKEFILE
+)
 function(CollectCommandLineArgs out_var)
   cmake_parse_arguments(_cla "" "EXCLUDE" "" ${ARGN})
   set(_args "")
@@ -176,8 +188,11 @@ function(CollectCommandLineArgs out_var)
     get_property(_type CACHE ${_var} PROPERTY TYPE)
     # Untyped -D values are UNINITIALIZED. Check that as well as the help string,
     # because CMake gives some built-in variables (e.g. CMAKE_PREFIX_PATH) their
-    # own help string even when they are set on the command line.
-    if(_help STREQUAL "No help, variable specified on the command line." OR _type STREQUAL "UNINITIALIZED")
+    # own help string even when they are set on the command line. Typed built-ins
+    # fail both checks, so those in ALWAYS_FORWARD_VARS are forwarded by name.
+    if(_help STREQUAL "No help, variable specified on the command line."
+       OR _type STREQUAL "UNINITIALIZED"
+       OR _var IN_LIST ALWAYS_FORWARD_VARS)
       if(_type STREQUAL "UNINITIALIZED")
         set(_type)
       else()
