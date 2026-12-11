@@ -267,9 +267,12 @@ static void pxx1SportSensorPolling(void* param)
   auto ctx = modulePortGetCtx(mod_st->rx);
 
   // Match sensor polling from the module
-  // -> detect <0x7E [Physical ID]> as the last sequence
+  // -> detect <0x7E [Physical ID]> as the last sequence before the line
+  // went idle: a poll nobody answered (0x7E is byte-stuffed inside frames).
+  // The number of buffered bytes is no indication: the telemetry task may
+  // already have read the poll, as getLastByte() ignores the read cursor.
   uint8_t b;
-  if (drv->getBufferedBytes(ctx) != 2 ||
+  if (outputTelemetryBuffer.size < 2 ||
       drv->getLastByte(ctx, 2, &b) <= 0 || b != START_STOP ||
       drv->getLastByte(ctx, 1, &b) <= 0 ||
       b != outputTelemetryBuffer.sport.physicalId)
