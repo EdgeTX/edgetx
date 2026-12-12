@@ -572,4 +572,5 @@ RadioAnalogsDiagsViewPageGroup::RadioAnalogsDiagsViewPageGroup() :
   addTab(new AnaFilteredDevViewPage());
   addTab(new AnaUnfilteredRawViewPage());
   addTab(new AnaMinMaxViewPage());
+  setCurrentTab(0);
 }
