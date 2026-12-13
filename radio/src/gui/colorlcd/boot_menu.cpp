@@ -30,6 +30,9 @@
 #include "bootloader/boot.h"
 #include "bootloader/firmware_files.h"
 
+static const char bootloader_title[VERSION_SUFFIX_SIZED(BOOTLOADER_TITLE)] =
+    BOOTLOADER_TITLE;
+
 #include <lvgl/lvgl.h>
 
 #define BL_GREEN      COLOR2FLAGS(RGB(73, 219, 62))
@@ -165,7 +168,7 @@ void bootloaderDrawScreen(BootloaderState st, int opt, const char* str)
 {
   bootloaderDrawBackground();
 
-  bootloaderDrawTitle(BOOTLOADER_TITLE);
+  bootloaderDrawTitle(bootloader_title);
 
   if (st == ST_START || st == ST_USB) {
 
@@ -272,7 +275,7 @@ void bootloaderDrawScreen(BootloaderState st, int opt, const char* str)
   coord_t y = SYM_Y, boxX2 = 0;
 
   if (st == ST_START) {
-    bootloaderDrawTitle(BOOTLOADER_TITLE);
+    bootloaderDrawTitle(bootloader_title);
 
     bootloaderDrawItem(LV_SYMBOL_CHARGE, TR_BL_WRITE_FW, y, boxX2);
 

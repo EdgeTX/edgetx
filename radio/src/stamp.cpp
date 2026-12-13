@@ -60,7 +60,8 @@
   #elif defined(FACTORY_RELEASE) // mfg build of non-tagged release, show commit hash only
     const char vers_stamp[]   = "VERS" TAB ": Factory firmware (" GIT_STR ")";
   #else // any other build (e.g. self, cloud, PR, nightly) will have prefix/suffix
-    const char vers_stamp[] = "VERS" TAB ": " VERSION_PREFIX VERSION VERSION_SUFFIX " (" GIT_STR ")";
+    #define VERS_STAMP "VERS" TAB ": " VERSION_PREFIX VERSION VERSION_SUFFIX " (" GIT_STR ")"
+    const char vers_stamp[VERSION_SUFFIX_SIZED(VERS_STAMP)] = VERS_STAMP;
   #endif
   const char date_stamp[]   = "DATE" TAB ": " DATE;
   const char time_stamp[]   = "TIME" TAB ": " TIME;
@@ -70,7 +71,8 @@
   #elif defined(FACTORY_RELEASE)
     const char vers_stamp[] = "FW" TAB ": edgetx-" FLAVOUR "\036VERS" TAB ": Factory (" GIT_STR ")" "\036BUILT BY : EdgeTX" "\036DATE" TAB ": " DATE " " TIME;
   #else
-    const char vers_stamp[] = "FW" TAB ": edgetx-" FLAVOUR "\036VERS" TAB ": " VERSION_PREFIX VERSION VERSION_SUFFIX "\036GIT#" TAB ": " GIT_STR "\036DATE" TAB ": " DATE " " TIME;
+    #define VERS_STAMP "FW" TAB ": edgetx-" FLAVOUR "\036VERS" TAB ": " VERSION_PREFIX VERSION VERSION_SUFFIX "\036GIT#" TAB ": " GIT_STR "\036DATE" TAB ": " DATE " " TIME
+    const char vers_stamp[VERSION_SUFFIX_SIZED(VERS_STAMP)] = VERS_STAMP;
   #endif
 #endif
 
@@ -84,8 +86,9 @@
 __SECTION_USED(".fwversiondata")   const char firmware_version[] = "edgetx-" FLAVOUR "-" WITH_FACTORY_RELEASE(VERSION_TAG) " (" GIT_STR ")";
 __SECTION_USED(".bootversiondata") const char boot_version[] =     "edgetx-" FLAVOUR "-" WITH_FACTORY_RELEASE(VERSION_TAG) " (" GIT_STR ")";
     #else
-__SECTION_USED(".fwversiondata")   const char firmware_version[] = "edgetx-" FLAVOUR "-" VERSION_PREFIX WITH_FACTORY_RELEASE(VERSION) VERSION_SUFFIX " (" GIT_STR ")";
-__SECTION_USED(".bootversiondata") const char boot_version[] =     "edgetx-" FLAVOUR "-" VERSION_PREFIX WITH_FACTORY_RELEASE(VERSION) VERSION_SUFFIX " (" GIT_STR ")";
+#define VERSION_STRING "edgetx-" FLAVOUR "-" VERSION_PREFIX WITH_FACTORY_RELEASE(VERSION) VERSION_SUFFIX " (" GIT_STR ")"
+__SECTION_USED(".fwversiondata")   const char firmware_version[VERSION_SUFFIX_SIZED(VERSION_STRING)] = VERSION_STRING;
+__SECTION_USED(".bootversiondata") const char boot_version[VERSION_SUFFIX_SIZED(VERSION_STRING)] =     VERSION_STRING;
     #endif
   #else // B&W / !COLOR_LCD
   /* 128x64 does not have enough real estate to display more than basic VERSION */

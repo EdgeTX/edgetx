@@ -29,6 +29,9 @@
 #include "bootloader/boot.h"
 #include "bootloader/firmware_files.h"
 
+static const char bootloader_title[VERSION_SUFFIX_SIZED(BOOTLOADER_TITLE)] =
+    BOOTLOADER_TITLE;
+
 void bootloaderInitScreen()
 {
   lcdInit();
@@ -68,7 +71,7 @@ bool checkFirmwareFlavor(const char * flavour)
 void bootloaderDrawScreen(BootloaderState st, int opt, const char *str)
 {
   lcdClear();
-  lcdDrawText(LCD_W / 2, 0, BOOTLOADER_TITLE, CENTERED);
+  lcdDrawText(LCD_W / 2, 0, bootloader_title, CENTERED);
   lcdInvertLine(0);
 
   if (st == ST_START) {

@@ -38,7 +38,8 @@ const std::string ver_str = "" VERSION_TAG;
 const std::string nam_str = "" CODENAME;
 #else
 const std::string ver_str = "" VERSION_PREFIX VERSION;
-const std::string nam_str = strip_leading_hyphen("" VERSION_SUFFIX);
+static const char version_suffix[VERSION_SUFFIX_SIZED(VERSION_SUFFIX)] = VERSION_SUFFIX;
+const std::string nam_str = strip_leading_hyphen(version_suffix);
 const std::string git_str = "(" GIT_STR ")";
 #endif
 

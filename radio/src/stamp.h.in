@@ -11,3 +11,22 @@
 #define VERSION_REVISION  @VERSION_REVISION@
 #define GIT_STR           "@GIT_STR@"
 #define BUILD_YEAR        "@BUILD_YEAR@"
+
+/*
+ * Size of a char array holding a string that contains VERSION_SUFFIX.
+ * VERSION_SUFFIX names the branch or pull request ("-main", "-PR8249"),
+ * so its length differs between builds of the same code; reserving
+ * VERSION_SUFFIX_RESERVE characters for it keeps the array, and the memory
+ * layout of everything after it, the same. A longer suffix grows the array.
+ * Usage: const char str[VERSION_SUFFIX_SIZED(STR)] = STR;
+ */
+#define VERSION_SUFFIX_RESERVE 16
+#if defined(VERSION_TAG)
+  #define VERSION_SUFFIX_SIZED(s) sizeof(s)
+#else
+  #define VERSION_SUFFIX_LEN (sizeof(VERSION_SUFFIX) - 1)
+  #define VERSION_SUFFIX_SIZED(s)                     \
+    (sizeof(s) + (VERSION_SUFFIX_LEN < VERSION_SUFFIX_RESERVE \
+                      ? VERSION_SUFFIX_RESERVE - VERSION_SUFFIX_LEN \
+                      : 0))
+#endif
