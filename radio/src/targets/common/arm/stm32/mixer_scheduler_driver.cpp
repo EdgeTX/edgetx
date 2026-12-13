@@ -64,13 +64,31 @@ void mixerSchedulerDisableTrigger()
 }
 
 void mixerSchedulerSoftTrigger() {
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(BOOT) && !defined(SIMU)
+  // ANT service requests must not restart the running channel deadline.
+  // Reuse the usual IRQ handler and priority without TIM_EGR_UG (CNT reset).
+  NVIC_SetPendingIRQ(MIXER_SCHEDULER_TIMER_IRQn);
+#else
   // Generate a timer update event (TIM_EGR_UG) to reload the Prescaler and the repetition 
   // counter value immediately to avoid making FreeRTOS calls within this ISR:
   // - fires MIXER_SCHEDULER_TIMER interrupt after returning from this ISR
   // - MIXER_SCHEDULER_TIMER_IRQHandler(void) takes care of making FreeRTOS calls
   //   to ensure switching to highest priority task.
-  MIXER_SCHEDULER_TIMER->EGR = TIM_EGR_UG; 
+  MIXER_SCHEDULER_TIMER->EGR = TIM_EGR_UG;
+#endif
 }
+
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(BOOT) && !defined(SIMU)
+void mixerSchedulerResetTimer()
+{
+  // Called in AntGuard at the end of channel submission, not at the input
+  // edge. Preserve an already pending timer IRQ/notification: it may cause an
+  // extra iteration but cannot cancel this newly based future deadline.
+  MIXER_SCHEDULER_TIMER->ARR = getMixerSchedulerPeriod() - 1;
+  MIXER_SCHEDULER_TIMER->CNT = 0;
+  MIXER_SCHEDULER_TIMER->DIER |= TIM_DIER_UIE;
+}
+#endif
 
 extern "C" void MIXER_SCHEDULER_TIMER_IRQHandler(void)
 {

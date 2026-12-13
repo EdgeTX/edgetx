@@ -55,6 +55,12 @@ void mixerSchedulerDisableTrigger();
 // Trigger mixer from heartbeat interrupt 
 void mixerSchedulerSoftTrigger();
 
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(BOOT)
+// Rebase the next timer wake after an ANT channel submission. Caller masks the
+// scheduler IRQ; no EGR/software event is generated and no notification erased.
+void mixerSchedulerResetTimer();
+#endif
+
 // Fetch the current scheduling period
 uint16_t getMixerSchedulerPeriod();
 

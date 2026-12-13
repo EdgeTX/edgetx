@@ -78,7 +78,11 @@ void EXTERNAL_MODULE_OFF();           /*gpio_clear(EXTMODULE_PWR_GPIO)*/
 #if defined(RADIO_G11P)
 #define BLUETOOTH_MODULE_ON()
 #define BLUETOOTH_MODULE_OFF()
+#if defined(BOOT)
 #define IS_INTERNAL_MODULE_ON()         (false)
+#else
+#define IS_INTERNAL_MODULE_ON()         (gpio_read(RF_PWR_ON_GPIO) == 0)
+#endif
 #define IS_EXTERNAL_MODULE_ON()         (false)
 #else
 #define BLUETOOTH_MODULE_ON()           gpio_clear(BLUETOOTH_ON_GPIO)
@@ -209,8 +213,6 @@ bool isBacklightEnabled();
 #if defined(RADIO_G11P)
 #define IS_UCHARGER_ACTIVE()              gpio_read(UCHARGER_GPIO) ? 1 : 0
 #define IS_UCHARGER_CHARGE_END_ACTIVE()   gpio_read(UCHARGER_CHARGE_END_GPIO) ? 0 : 1
-#define ENABLE_UCHARGER()                 gpio_set(CHARGE_EN_GPIO);
-#define DISABLE_UCHARGER()                gpio_clear(CHARGE_EN_GPIO)
 #else
 #define IS_UCHARGER_ACTIVE()              gpio_read(UCHARGER_GPIO) ? 1 : 0
 #define IS_UCHARGER_CHARGE_END_ACTIVE()   gpio_read(UCHARGER_CHARGE_END_GPIO) ? 0 : 1

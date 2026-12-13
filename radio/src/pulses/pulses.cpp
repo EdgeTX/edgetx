@@ -284,11 +284,44 @@ uint8_t getModuleType(uint8_t module)
   return MODULE_TYPE_NONE;
 }
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+// Both changes and the mixer's protocol choice are under the mixer mutex.
+// A USB host can change the active model; storageReadAll skips startup checks.
+static bool usbRfLocked = false;
+
+// Called after usbStop and pulsesStop, never on cable insertion. Remember
+// an earlier hold so a second USB session cannot silently clear it.
+bool g11pBeginUsbReload()
+{
+  mixerTaskLock();
+  const bool allowed = !usbRfLocked;
+  usbRfLocked = true;
+  mixerTaskUnlock();
+  return allowed;
+}
+
+bool g11pUsbStorageRelease(bool resume)
+{
+  mixerTaskLock();
+  usbRfLocked = !resume && g_model.moduleData[INTERNAL_MODULE].type != MODULE_TYPE_NONE;
+  const bool ready = !usbRfLocked;
+  mixerTaskUnlock();
+  return ready;
+}
+#endif
+
 // TODO: replace with some mapping between
 //       module type and protocol driver.
 //
 uint8_t getRequiredProtocol(uint8_t module)
 {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  if (usbRfLocked) return PROTOCOL_CHANNELS_NONE;
+#endif
+#if defined(RADIO_G11P)
+  if (module != INTERNAL_MODULE || getModuleType(module) != MODULE_TYPE_FLYSKY_AFHDS3)
+    return PROTOCOL_CHANNELS_NONE;
+#endif
   uint8_t protocol = PROTOCOL_CHANNELS_UNINITIALIZED;
 
   switch (getModuleType(module)) {
@@ -393,8 +426,11 @@ static void _init_module(uint8_t module, const etx_proto_driver_t* drv)
   if (_on_module_init)
     _on_module_init(module, drv);
   
-  // power ON
-  modulePortSetPower(module, true);
+  // The G11P internal ANT driver selects its M0 only after UART startup.
+#if defined(RADIO_G11P) && defined(AFHDS3)
+  if (module != INTERNAL_MODULE || drv != &afhds3::ProtoDriver)
+#endif
+    modulePortSetPower(module, true);
   TRACE("Module #%d init succeeded", module);
 }
 
@@ -552,6 +588,17 @@ void pulsesSendNextFrame(uint8_t module)
       return;
     
     pulsesEnableModule(module, protocol);
+#if defined(RADIO_G11P) && defined(AFHDS3)
+    if (module == INTERNAL_MODULE && protocol == PROTOCOL_CHANNELS_AFHDS3 &&
+        !_module_drivers[module].drv) {
+      // Do not mark a failed UART open as an active protocol. Yield 50
+      // mixer cycles before the next attempt; a mode change is still honored.
+      state.protocol = PROTOCOL_CHANNELS_NONE;
+      state.forced_off = 1;
+      state.counter = 50;
+      return;
+    }
+#endif
     moduleState[module].protocol = protocol;
     return;
   }
@@ -566,9 +613,16 @@ void pulsesSendNextFrame(uint8_t module)
       state.settings_updated = 0;
     }
 
+#if defined(RADIO_G11P)
+    // Stock ANT slots start at CH1. Do not offset the buffer using a
+    // channelsStart value imported from a model for another transmitter.
+    int16_t* channels = channelOutputs;
+    uint8_t nChannels = 11;
+#else
     uint8_t channelStart = g_model.moduleData[module].channelsStart;
     int16_t* channels = &channelOutputs[channelStart];
     uint8_t nChannels = 16;  // TODO: MAX_CHANNELS - channelsStart
+#endif
 
     auto buffer = _module_buffers[module]._buffer;
     drv->sendPulses(ctx, buffer, channels, nChannels);

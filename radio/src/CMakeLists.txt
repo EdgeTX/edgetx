@@ -626,10 +626,14 @@ else()
 endif()
 
 if(FIRMWARE_FORMAT_UF2)
+  if(PCBREV STREQUAL G11P)
+    # The boot partition is smaller than the internal flash erase sector.
+    set(UF2_OPTIONS --app-only 0x90000000 0x90800000)
+  endif()
   add_custom_command(
     TARGET firmware POST_BUILD
     COMMAND ${PYTHON_EXECUTABLE} ${RADIO_DIRECTORY}/util/elf2uf2.py
-        --reboot auto --device "${FLAVOUR}"
+        ${UF2_OPTIONS} --reboot auto --device "${FLAVOUR}"
         --version "edgetx-${VERSION}-${VERSION_SUFFIX} (${GIT_STR})"
         -i firmware.elf firmware.uf2
     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}

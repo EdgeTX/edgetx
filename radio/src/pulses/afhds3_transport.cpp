@@ -134,41 +134,40 @@ bool FrameTransport::processTelemetryData(uint8_t byte, uint8_t* rxBuffer,
                                           uint8_t& rxBufferCount,
                                           uint8_t maxSize)
 {
-  if (rxBufferCount == 0 && byte != START) {
-//     TRACE("AFHDS3 [SKIP] %02X", byte);
-    this->esc_state = 0;
+  if (byte == END) {
+    // Four header bytes and one checksum between the delimiters.
+    bool complete = !esc_state && rxBufferCount >= 6 &&
+                    rxBufferCount < maxSize &&
+                    _checkCRC(rxBuffer, rxBufferCount - 1);
+    esc_state = 0;
+    if (complete) {
+      rxBuffer[rxBufferCount++] = END;
+      return true;
+    }
+    // Repeated delimiters and incomplete frames resynchronise here.
+    rxBufferCount = 0;
+    if (maxSize) rxBuffer[rxBufferCount++] = START;
     return false;
   }
 
-  if (byte == ESC) {
-    this->esc_state = rxBufferCount;
-    return false;
-  }
-
-  if (rxBufferCount > 1 && byte == END) {
-    rxBuffer[rxBufferCount++] = byte;
-
-    if (!_checkCRC(rxBuffer, rxBufferCount - 2)) {
-      TRACE("AFHDS3 [INVALID CRC]");
+  if (!rxBufferCount) return false;
+  if (esc_state) {
+    esc_state = 0;
+    if (byte == ESC_END) byte = END;
+    else if (byte == ESC_ESC) byte = ESC;
+    else {
       rxBufferCount = 0;
       return false;
     }
-
-    return true;
+  } else if (byte == ESC) {
+    esc_state = 1;
+    return false;
   }
 
-  if (this->esc_state && byte == ESC_END) {
-    byte = END;
-  }
-  else if (esc_state && byte == ESC_ESC) {
-    byte = ESC;
-  }
-  //reset esc index
-  this->esc_state = 0;
-
-  if (rxBufferCount >= maxSize) {
-    TRACE("AFHDS3 [BUFFER OVERFLOW]");
+  // Reserve space for END, which callers expect in the decoded frame.
+  if (rxBufferCount + 1 >= maxSize) {
     rxBufferCount = 0;
+    return false;
   }
   rxBuffer[rxBufferCount++] = byte;
   return false;

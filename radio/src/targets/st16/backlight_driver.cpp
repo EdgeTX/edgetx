@@ -29,6 +29,7 @@
 
 #include "globals.h"
 #include "lcd_driver.h"
+#include "g11p_pwm.h"
 
 static const stm32_pulse_timer_t _bl_timer = {
   .GPIO = (gpio_t)BACKLIGHT_GPIO,
@@ -52,16 +53,39 @@ void backlightLowInit()
 
 void backlightInit()
 {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  g11p_pwm::init(&_bl_timer);
+#else
   stm32_pulse_init(&_bl_timer, 10000);
   stm32_pulse_config_output(&_bl_timer, true, LL_TIM_OCMODE_PWM1, 100);
   LL_TIM_SetAutoReload(_bl_timer.TIMx, 100);
   LL_TIM_EnableCounter(_bl_timer.TIMx);
+#endif
 }
 
+#if !defined(RADIO_G11P) || defined(BOOT) || defined(SIMU)
 uint8_t lastDutyCycle = 0;
+#endif
 
 void backlightEnable(uint8_t dutyCycle)
 {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  stm32_pulse_set_cmp_val(&_bl_timer, g11p_pwm::compare(dutyCycle));
+
+  // ST7796S init already sends Display ON even though PWM starts at zero.
+  // Remember an actual OFF command, not the duty or the dimmed UI flag.
+  static bool panelOff = false;
+  if (!dutyCycle) {
+    if (!panelOff && lcdOffFunction) {
+      lcdOffFunction();
+      panelOff = true;
+    }
+  } else if (panelOff || !lcdOnFunction) {
+    if (lcdOnFunction) lcdOnFunction();
+    else lcdInit();
+    panelOff = false;
+  }
+#else
   stm32_pulse_set_cmp_val(&_bl_timer, dutyCycle);
 
   if(!dutyCycle) {
@@ -74,6 +98,7 @@ void backlightEnable(uint8_t dutyCycle)
   }
 
   lastDutyCycle = dutyCycle;
+#endif
 }
 
 void lcdOff() {
@@ -81,8 +106,10 @@ void lcdOff() {
 }
 
 void lcdOn(){
+#if !defined(RADIO_G11P) || defined(BOOT) || defined(SIMU)
   if(lcdOnFunction) lcdOnFunction();
   else lcdInit();
+#endif
   backlightEnable(BACKLIGHT_LEVEL_MAX);
 }
 

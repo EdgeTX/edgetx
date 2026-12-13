@@ -187,6 +187,8 @@ Node convert<GeneralSettings>::encode(const GeneralSettings& rhs)
   node["currModelFilename"] = patchFilenameToYaml(rhs.currModelFilename);
   node["vBatWarn"] = rhs.vBatWarn;
   node["txVoltageCalibration"] = rhs.txVoltageCalibration;
+  if (IS_FLYSKY_G11P(board) && rhs.g11pVoltageCalibrationVersion)
+    node["g11pVoltageCalibrationVersion"] = (int)rhs.g11pVoltageCalibrationVersion;
 
   node["vBatMin"] = rhs.vBatMin + 90;
   node["vBatMax"] = rhs.vBatMax + 120;
@@ -443,6 +445,14 @@ bool convert<GeneralSettings>::decode(const Node& node, GeneralSettings& rhs)
   node["currModelFilename"] >> rhs.currModelFilename;
   node["contrast"] >> rhs.contrast;
   node["vBatWarn"] >> rhs.vBatWarn;
+  if (IS_FLYSKY_G11P(fw->getBoard())) {
+    // Missing marker means legacy trim. Only the radio performs the migration.
+    unsigned int version = 0;
+    node["g11pVoltageCalibrationVersion"] >> version;
+    if (version > 255) return false;
+    rhs.g11pVoltageCalibrationVersion = version;
+    rhs.txVoltageCalibration = 0;
+  }
   node["txVoltageCalibration"] >> rhs.txVoltageCalibration;
 
   node["vBatMin"] >> ioffset_int(rhs.vBatMin, 90);
@@ -603,11 +613,17 @@ bool convert<GeneralSettings>::decode(const Node& node, GeneralSettings& rhs)
     slidersConfig.copy(rhs.inputConfig);
   }
 
-  // the GeneralSettings struct is initialised to hardware definition defaults which is fine for new settings
-  // however when parsing saved settings set all switches to None and override with parsed values
-  // thus any switches not parsed will be None rather than the default
+  // G11P seeds physical switch defaults on load, including TR4 on old cards.
+  // Elsewhere a missing switch configuration still means unavailable.
+  const int physical = IS_FLYSKY_G11P(fw->getBoard()) ?
+      Boards::getCapability(fw->getBoard(), Board::StandardSwitches) : 0;
   for (int i = 0; i < CPN_MAX_SWITCHES; i++) {
-    rhs.switchConfig[i].type = Board::SWITCH_NOT_AVAILABLE;
+    if (i < physical) {
+      rhs.switchConfig[i].type = Boards::getSwitchInfo(i).dflt;
+      rhs.switchConfig[i].name[0] = '\0';
+    } else {
+      rhs.switchConfig[i].type = Board::SWITCH_NOT_AVAILABLE;
+    }
   }
 
   if (node["switchConfig"]) {

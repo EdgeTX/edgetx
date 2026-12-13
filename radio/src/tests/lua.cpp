@@ -188,9 +188,27 @@ TEST(Lua, testModelInputs)
 
 TEST(Lua, Switches)
 {
+#if defined(RADIO_G11P)
+  // Preserve the model source order: TR4 is a separate switch after K7.
+  const char *names[] = {"SW1", "SW2", "SW3", "SW4", "K6", "K7", "TR4"};
+  for (int i = 0; i < int(DIM(names)); ++i) {
+    char test[256];
+    snprintf(test, sizeof(test),
+             "local name, id = '%s', MIXSRC_%s; "
+             "assert(id == %d and getFieldInfo(name).id == id and "
+             "getFieldInfo(string.lower(name)).id == id and "
+             "getFieldInfo(id).name == name and getSwitchIndex(name .. '-') == %d, name)",
+             names[i], names[i], MIXSRC_FIRST_SWITCH + i, SWSRC_FIRST_SWITCH + 3 * i + 1);
+    luaExecStr(test);
+  }
+  luaExecStr("assert(not (MIXSRC_SA or MIXSRC_SB or MIXSRC_SC or MIXSRC_SD or MIXSRC_SE or MIXSRC_SF))");
+#else
   luaExecStr("if MIXSRC_SA == nil then error('failed') end");
   luaExecStr("if MIXSRC_SB == nil then error('failed') end");
-#if defined(SURFACE_RADIO)
+#endif
+#if defined(RADIO_G11P)
+  luaExecStr("assert(getSwitchIndex('ST-') and getSwitchIndex('TH-'))");
+#elif defined(SURFACE_RADIO)
   luaExecStr("if getSwitchIndex('St-') == nil then error('failed') end");
 #else
   luaExecStr("if getSwitchIndex('Rud-') == nil then error('failed') end");

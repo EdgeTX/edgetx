@@ -402,6 +402,27 @@ struct YamlSwitchWarningState {
     uint64_t states = 0;
     enabled = 0;
 
+    // G11P uses full names in the compact format, e.g. SW4dK6uTR4-.
+    // Reject malformed lists as a whole, as the radio does.
+    if (IS_FLYSKY_G11P(getCurrentBoard())) {
+      unsigned int seen = 0;
+      for (size_t offset = 0; offset < src_str.size();) {
+        const size_t len = src_str[offset] == 'K' ? 2 : 3;
+        if (offset + len >= src_str.size()) return 0;
+        const auto tag = src_str.substr(offset, len);
+        const int index = Boards::getSwitchIndex(tag.c_str(), Board::LVT_NAME);
+        if (index < 0 || index >= 32 || (seen & (1u << index))) return 0;
+        seen |= 1u << index;
+        const char pos = src_str[offset + len];
+        if (pos != 'u' && pos != '-' && pos != 'd') return 0;
+        const uint64_t value = pos == 'd' ? 2 : pos == '-' ? 1 : 0;
+        states |= value << (index * MASK_LEN);
+        offset += len + 1;
+      }
+      enabled = seen;
+      return states;
+    }
+
     std::stringstream ss(src_str);
     while (!ss.eof()) {
       auto c = ss.get();

@@ -130,7 +130,18 @@ if(NOT NATIVE_BUILD)
   set(FIRMWARE_SRC ${FIRMWARE_SRC} $<TARGET_OBJECTS:stm32_drivers>)
   set(FIRMWARE_SRC ${FIRMWARE_SRC} $<TARGET_OBJECTS:stm32_drivers_w_dbg_fw>)
 
-  set(BOOTLOADER_SRC ${BOOTLOADER_SRC} $<TARGET_OBJECTS:stm32_drivers>)
+  if(PCBREV STREQUAL G11P)
+    # The application enables EXTI15_10 for the internal module. Compile the
+    # same sources with BOOT so that IRQ and its GPIO handlers stay out of USB boot.
+    add_library(stm32_drivers_bl OBJECT EXCLUDE_FROM_ALL
+      $<TARGET_PROPERTY:stm32_drivers,SOURCES>)
+    target_compile_definitions(stm32_drivers_bl PRIVATE BOOT)
+    target_compile_options(stm32_drivers_bl PRIVATE
+      $<TARGET_PROPERTY:stm32_drivers,COMPILE_OPTIONS>)
+    set(BOOTLOADER_SRC ${BOOTLOADER_SRC} $<TARGET_OBJECTS:stm32_drivers_bl>)
+  else()
+    set(BOOTLOADER_SRC ${BOOTLOADER_SRC} $<TARGET_OBJECTS:stm32_drivers>)
+  endif()
   set(BOOTLOADER_SRC ${BOOTLOADER_SRC} $<TARGET_OBJECTS:stm32_drivers_w_dbg_bl>)
 endif()
 

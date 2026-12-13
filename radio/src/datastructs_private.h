@@ -1057,6 +1057,12 @@ PACK(struct RadioData {
 
   NOBACKUP(uint8_t pwrOffIfInactive);
 
+#if defined(RADIO_G11P)
+  // Appended so every pre-existing field keeps its packed offset.
+  // 0/absent: old voltage base; 1: shared raw-domain voltage calibration.
+  NOBACKUP(uint8_t g11pVoltageCalibrationVersion);
+#endif
+
   NOBACKUP(uint8_t getBrightness() const
   {
 #if defined(OLED_SCREEN)

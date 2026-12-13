@@ -368,6 +368,12 @@ getvalue_t _getValue(mixsrc_t i, bool* valid)
     }
     return calibratedAnalogs[inputMappingConvertMode(i)];
   }
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  else if (i == MIXSRC_G11P_VR1) {
+    extern int16_t g11pVr1Value();
+    return g11pVr1Value();
+  }
+#endif
   else if (i <= MIXSRC_LAST_POT) {
     i -= MIXSRC_FIRST_POT;
     if (i >= adcGetMaxInputs(ADC_INPUT_FLEX)) {

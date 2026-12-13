@@ -43,6 +43,10 @@
 
 #include "telemetry/frsky.h"
 
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(SIMU) && !defined(BOOT)
+#include "pulses/afhds3.h"
+#endif
+
 #if defined(MULTIMODULE)
   #include "telemetry/multi.h"
 #endif
@@ -448,6 +452,21 @@ bool luaFindFieldByName(const char * name, LuaField & field, unsigned int flags)
   if (_searchSingleFieldsByName(name, field, flags, luaSingleFields, DIM(luaSingleFields)))
     return true;
 
+#if defined(RADIO_G11P)
+  // The generated hardware table above handles uppercase names and reverse
+  // lookup. Also accept lowercase Lua field names (sw1..sw4, k6, k7, tr4).
+  if ((len == 3 && name[0] == 's' && name[1] == 'w') ||
+      (len == 3 && name[0] == 't' && name[1] == 'r') ||
+      (len == 2 && name[0] == 'k')) {
+    char key[] = "SW0";
+    if (name[0] == 't') { key[0] = 'T'; key[1] = 'R'; }
+    if (len == 2) key[0] = 'K';
+    key[len - 1] = name[len - 1];
+    key[len] = '\0';
+    if (_searchSingleFieldsByName(key, field, flags, _lua_inputs, DIM(_lua_inputs)))
+      return true;
+  }
+#else
   // check switches from 'sa' to 'sz'
   // TODO: does not work with function switches!
   if (len == 2 && name[0] == 's' && name[1] >= 'a' && name[1] <= 'z') {
@@ -464,7 +483,8 @@ bool luaFindFieldByName(const char * name, LuaField & field, unsigned int flags)
       return true;
     }
   }
-  
+#endif
+
   // search in multiples
   for (unsigned int n=0; n<DIM(luaMultipleFields); ++n) {
     const char * fieldName = luaMultipleFields[n].name;
@@ -2075,6 +2095,31 @@ static int luaFlushAudio(lua_State * L)
   return 0;
 }
 
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(SIMU) && !defined(BOOT)
+// getAntInfo() -> quality percent, RX millivolts, profile C2, RF system.
+// Independent cached observations, as on Internal RF. Missing values are nil;
+// neither the link percentage nor the profile byte measures transmitter power.
+static int luaGetAntInfo(lua_State* L)
+{
+  const uint8_t slot = g_model.header.modelId[INTERNAL_MODULE];
+  const auto rx = afhds3::antReadings(slot);
+  uint8_t fields[4];
+  const bool valid = afhds3::antCachedFields(slot, fields);
+  if (rx.quality >= 0) lua_pushinteger(L, rx.quality);
+  else lua_pushnil(L);
+  if (rx.rxMv) lua_pushinteger(L, rx.rxMv);
+  else lua_pushnil(L);
+  if (valid) {
+    lua_pushinteger(L, fields[1]);
+    lua_pushinteger(L, fields[3]);
+  } else {
+    lua_pushnil(L);
+    lua_pushnil(L);
+  }
+  return 4;
+}
+#endif
+
 /*luadoc
 @function getRSSI()
 
@@ -2933,6 +2978,9 @@ LROT_BEGIN(etxlib, NULL, 0)
   LROT_FUNCENTRY( popupConfirmation, luaPopupConfirmation )
   LROT_FUNCENTRY( defaultStick, luaDefaultStick )
   LROT_FUNCENTRY( defaultChannel, luaDefaultChannel )
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(SIMU) && !defined(BOOT)
+  LROT_FUNCENTRY( getAntInfo, luaGetAntInfo )
+#endif
   LROT_FUNCENTRY( getRSSI, luaGetRSSI )
   LROT_FUNCENTRY( killEvents, luaKillEvents )
   LROT_FUNCENTRY( loadScript, luaLoadScript )

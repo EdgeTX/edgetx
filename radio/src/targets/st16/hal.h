@@ -104,6 +104,12 @@
 // the ADC section below, handled by the generic stm32 switch driver.
 #define SWITCHES_GPIO_REG_A             GPIOH
 #define SWITCHES_GPIO_PIN_A             LL_GPIO_PIN_4  // PH.04 SW1
+#if !defined(BOOT)
+#define SWITCHES_GPIO_REG_E             GPIOC
+#define SWITCHES_GPIO_PIN_E             LL_GPIO_PIN_7  // K6A
+#define SWITCHES_GPIO_REG_F             GPIOA
+#define SWITCHES_GPIO_PIN_F             LL_GPIO_PIN_8  // K7A
+#endif
 #else
 // function switches
 #define FUNCTION_SWITCH_1               I2C
@@ -156,7 +162,7 @@
 //   4  RAW2=K34  PB1       11  RTC_BAT
 //   5  RAW3=TR1  PF8 (ADC3) 12 SWB = SW2   PA6
 //   6  RAW4=TR2  PF9 (ADC3) 13 SWC = SW3   PA7
-//                           14  SWD = SW4   PC3
+//                           14  SWD = SW4   PC3_C
 //
 // RAW7 (TR) is the 5-way mini joystick on the POWER board, decoded by
 // g11p_key_driver.cpp. 2S_ADC (PC0) is intentionally not mapped; see
@@ -184,7 +190,11 @@
 #define ADC_GPIO_PIN_RAW7               LL_GPIO_PIN_5      // PC.05 TR_ADC (mini joystick)
 #define ADC_CHANNEL_RAW1                LL_ADC_CHANNEL_9   // ADC12_INP9
 #define ADC_CHANNEL_RAW2                LL_ADC_CHANNEL_5   // ADC12_INP5
-#define ADC_CHANNEL_RAW3                LL_ADC_CHANNEL_8   // ADC3_INP8
+#if defined(BOOT)
+#define ADC_CHANNEL_RAW3                LL_ADC_CHANNEL_8
+#else
+#define ADC_CHANNEL_RAW3                LL_ADC_CHANNEL_7   // PF8 = ADC3_INP7
+#endif
 #define ADC_CHANNEL_RAW4                LL_ADC_CHANNEL_2   // ADC3_INP2
 #define ADC_CHANNEL_RAW5                LL_ADC_CHANNEL_14  // ADC12_INP14
 #define ADC_CHANNEL_RAW6                LL_ADC_CHANNEL_15  // ADC12_INP15
@@ -195,7 +205,11 @@
 #define ADC_GPIO_PIN_SWD                LL_GPIO_PIN_3      // PC.03 SW4_ADC
 #define ADC_CHANNEL_SWB                 LL_ADC_CHANNEL_3   // ADC12_INP3
 #define ADC_CHANNEL_SWC                 LL_ADC_CHANNEL_7   // ADC12_INP7
-#define ADC_CHANNEL_SWD                 LL_ADC_CHANNEL_13  // ADC123_INP13
+#if defined(BOOT)
+#define ADC_CHANNEL_SWD                 LL_ADC_CHANNEL_13
+#else
+#define ADC_CHANNEL_SWD                 LL_ADC_CHANNEL_1   // PC3_C = ADC3_INP1 (SW4)
+#endif
 
 #define ADC_GPIO_PIN_BATT               LL_GPIO_PIN_1      // PC.01 LIBAT_ADC
 
@@ -341,7 +355,6 @@
 #define UCHARGER_CHARGE_END_GPIO    GPIO_PIN(GPIOD, 4) // PD.04
 #if defined(RADIO_G11P)
 #define UCHARGER_GPIO               GPIO_PIN(GPIOH, 6)  // PH.06 USB_SW
-#define CHARGE_EN_GPIO              GPIO_PIN(GPIOH, 7)  // PH.07 CHARGE_ENB
 #define VBUS_DETECT_GPIO            GPIO_PIN(GPIOI, 3)  // PI.03 VBUS_I
 #else
 #define UCHARGER_GPIO               GPIO_PIN(GPIOC, 0) // PC.00
@@ -406,7 +419,13 @@
 #define CUSTOM_EXTI_IRQ_NAME ETH_WKUP_IRQ
 #define ETH_WKUP_IRQ_Priority 5
 #define CUSTOM_EXTI_IRQ_LINE 86
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+// M0_SYNC wakes the mixer through the FreeRTOS-compatible shared EXTI group.
+#define USE_EXTI15_10_IRQ
+#define EXTI15_10_IRQ_Priority 5
+#else
 //#define USE_EXTI15_10_IRQ
+#endif
 //#define CUSTOM_EXTI_IRQ_Priority 5
 #define TELEMETRY_RX_FRAME_EXTI_LINE    CUSTOM_EXTI_IRQ_LINE
 
@@ -564,12 +583,27 @@
 
 
 // Internal Module
+#if defined(RADIO_G11P)
+// JP stock uses USART3 AF7 without swapping TX/RX.
+#define INTMODULE_TX_GPIO               GPIO_PIN(GPIOB, 10)
+#define INTMODULE_RX_GPIO               GPIO_PIN(GPIOB, 11)
+#else
 #define INTMODULE_TX_GPIO               GPIO_PIN(GPIOB, 11) // PB.11
 #define INTMODULE_RX_GPIO               GPIO_PIN(GPIOB, 10) // PB.10
+#endif
 #define INTMODULE_USART                 USART3
 #define INTMODULE_GPIO_AF               LL_GPIO_AF_7
 #define INTMODULE_USART_IRQn            USART3_IRQn
 #define INTMODULE_USART_IRQHandler      USART3_IRQHandler
+#if defined(RADIO_G11P)
+// M0 uses the streams otherwise allocated to ST16 gimbal and telemetry RX.
+#define INTMODULE_DMA                   DMA1
+#define INTMODULE_DMA_STREAM            LL_DMA_STREAM_3
+#define INTMODULE_DMA_CHANNEL           LL_DMAMUX1_REQ_USART3_TX
+#define INTMODULE_RX_DMA                DMA1
+#define INTMODULE_RX_DMA_STREAM         LL_DMA_STREAM_2
+#define INTMODULE_RX_DMA_CHANNEL        LL_DMAMUX1_REQ_USART3_RX
+#else
 //#define INTMODULE_DMA                   DMA1
 #define INTMODULE_DMA_STREAM            LL_DMA_STREAM_1
 #define INTMODULE_DMA_STREAM_IRQ        DMA1_Stream1_IRQn
@@ -578,6 +612,7 @@
 //#define INTMODULE_RX_DMA                DMA1
 #define INTMODULE_RX_DMA_STREAM         LL_DMA_STREAM_3
 #define INTMODULE_RX_DMA_CHANNEL        LL_DMA_CHANNEL_5
+#endif
 
 // External Module
 #if defined(RADIO_G11P)

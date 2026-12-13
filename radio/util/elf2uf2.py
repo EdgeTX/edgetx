@@ -13,6 +13,7 @@ UF2_MAGIC_START = b"UF2\n\x57\x51\x5d\x9e"
 UF2_MAGIC_END = b"\x30\x6f\xb1\n"
 
 UF2_MAX_BLOCK_SIZE = 512
+UF2_FLAG_NOFLASH = 1
 
 # extensions
 UF2_VERSION_TAG = 0x9FC7BC
@@ -201,8 +202,32 @@ class UF2InsertBlock:
 
 
 def write_uf2(
-    reader: ELFReader, uf2: UF2Writer, insert_block: Optional[UF2InsertBlock] = None
+    reader: ELFReader,
+    uf2: UF2Writer,
+    insert_block: Optional[UF2InsertBlock] = None,
+    *,
+    app_only: Optional[tuple[int, int]] = None,
 ):
+    if app_only is not None:
+        start, end = app_only
+        boot_start, boot_size = reader.get_section(".bootloader")
+        if not boot_size or boot_start % DATA_BLOCK_SIZE or boot_size % DATA_BLOCK_SIZE:
+            raise ValueError("app-only UF2 requires a block-aligned .bootloader section")
+        # Reject unexpected load segments before writing even the first block.
+        # The receiver requires one contiguous application, including tail padding.
+        if (
+            len(reader.segments) != 2
+            or reader.segments[0][:2] != (boot_start, boot_size)
+            or boot_start + boot_size > start
+            or reader.segments[1][0] != start
+            or start % DATA_BLOCK_SIZE
+            or end % DATA_BLOCK_SIZE
+            or start + reader.segments[1][1] > end
+        ):
+            raise ValueError("unexpected load segments for app-only UF2")
+        if insert_block and not (insert_block.flags & UF2_FLAG_NOFLASH):
+            raise ValueError("app-only UF2 requires a non-flash reboot block")
+
     nblocks = reader.get_total_blocks() + (1 if insert_block else 0)
     for addr, _, chunks in reader.segments:
         block_addr = addr
@@ -220,7 +245,10 @@ def write_uf2(
             if len(block) < DATA_BLOCK_SIZE:
                 block = block + b"\xff" * (DATA_BLOCK_SIZE - len(block))
 
-            uf2._write_block(block_addr, block, nblocks)
+            # Keep block numbering and reboot metadata intact. The bootloader
+            # is built separately and must not be erased by an app update.
+            flags = UF2_FLAG_NOFLASH if app_only and addr == boot_start else 0
+            uf2._write_block(block_addr, block, nblocks, flags=flags)
             block_addr += len(block)
 
 
@@ -248,13 +276,14 @@ def elf_to_uf2(args: argparse.Namespace) -> None:
             addr,
             b"BDFU",
             extensions=[UF2Extension(UF2_REBOOT_TAG, start.to_bytes(4, "little"))],
-            flags=1,
+            flags=UF2_FLAG_NOFLASH,
         )
 
     uf2 = UF2Writer(
         args.output, family=args.family, device=args.device, version=args.version
     )
-    write_uf2(reader, uf2, insert_block)
+    app_range = tuple(args.app_only) if args.app_only else None
+    write_uf2(reader, uf2, insert_block, app_only=app_range)
     print(f"Blocks written: {uf2.blockno}")
 
 
@@ -279,6 +308,10 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--family", type=lambda x: int(x, 0), default=0, help="UF2 family ID"
+    )
+    parser.add_argument(
+        "--app-only", nargs=2, type=lambda x: int(x, 0), metavar=("START", "END"),
+        help="mark .bootloader NOFLASH and restrict writes to [START, END)",
     )
     parser.add_argument("--device", default="", help="UF2 device description")
     parser.add_argument("--version", default="", help="UF2 firmware version")

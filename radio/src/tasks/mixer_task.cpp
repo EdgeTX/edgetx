@@ -196,6 +196,15 @@ TASK_FUNCTION(mixerTask)
       DEBUG_TIMER_START(debugTimerMixer);
       mixerTaskLock();
 
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(SIMU) && !defined(BOOT)
+      // Stop may have acquired the mutex since the outer running check.
+      // Do not race a stopped port or a model reload with a final send.
+      if (!_mixer_running) {
+        mixerTaskUnlock();
+        DEBUG_TIMER_STOP(debugTimerMixer);
+        continue;
+      }
+#endif
       doMixerCalculations();
       pulsesSendChannels();
       doMixerPeriodicUpdates();

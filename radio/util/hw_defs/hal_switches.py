@@ -71,7 +71,12 @@ def parse_switches(target, hw_defs, adc_parser):
         return None
 
     for s in AZ_seq():
+        # Keep A..F stable for existing G11P model references. Append TR4
+        # as an assignable spring-centred input, not a second trim event.
         name = f"S{s}"
+        if target == "g11p":
+            name = {"A": "SW1", "B": "SW2", "C": "SW3", "D": "SW4",
+                    "E": "K6", "F": "K7", "G": "TR4"}.get(s, name)
 
         reg = f"SWITCHES_GPIO_REG_{s}"
         reg_high = f"{reg}_H"
@@ -83,7 +88,7 @@ def parse_switches(target, hw_defs, adc_parser):
 
         inverted = f"SWITCHES_{s}_INVERTED"
 
-        adc_input_name = f"SW{s}"
+        adc_input_name = "RAW6" if target == "g11p" and s == "G" else f"SW{s}"
         custom = f"SWITCHES_{s}_"
 
         switch = None

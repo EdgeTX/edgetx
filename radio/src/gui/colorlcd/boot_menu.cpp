@@ -171,6 +171,10 @@ void bootloaderDrawScreen(BootloaderState st, int opt, const char* str)
 
   if (st == ST_START || st == ST_USB) {
 
+#if defined(RADIO_G11P)
+    // Do not mistake this unqualified candidate for the released r2 loader.
+    lcd->drawText(LCD_W / 2, TITLE_Y2 + PAD_SMALL, "G11P UF2 r3c-test", CENTERED | BL_FOREGROUND);
+#endif
     const char* msg = (st == ST_START) ? TR_BL_PLUG_USB : TR_BL_COPY_UF2;
 
     lcd->drawText(LCD_W / 2, LCD_H / 2 - TITLE_Y1, msg, CENTERED | BL_FOREGROUND);
@@ -179,6 +183,11 @@ void bootloaderDrawScreen(BootloaderState st, int opt, const char* str)
 
     bootloaderDrawVerFooter();
 
+  } else if (st == ST_FLASH_ERROR) {
+    lcd->drawText(LCD_W / 2, LCD_H / 2 - TITLE_Y1, TR_BL_WRITING_FAILED,
+                  CENTERED | BL_FOREGROUND);
+    lcd->drawText(LCD_W / 2, LCD_H / 2 + TITLE_Y1, TR_BL_RETRY_OR_DFU,
+                  CENTERED | BL_FOREGROUND);
   } else if (st == ST_FLASHING || st == ST_FLASH_DONE) {
 
     const coord_t pb_y = (LCD_H - PROGRESS_H) / 2;
@@ -189,6 +198,11 @@ void bootloaderDrawScreen(BootloaderState st, int opt, const char* str)
 
     LcdFlags color = (st == ST_FLASH_DONE) ? BL_GREEN : BL_RED;
     lcd->drawSolidFilledRect(PROGRESS_X + PAD_SMALL, pb_y + PAD_SMALL, ((PROGRESS_W - PAD_SMALL * 2) * opt) / 100, PROGRESS_H - PAD_SMALL * 2, color);
+#if defined(RADIO_G11P)
+    if (st == ST_FLASH_DONE)
+      lcd->drawText(LCD_W / 2, pb_y + PROGRESS_H + PAD_SMALL, TR_BL_POWER_KEY,
+                    CENTERED | BL_FOREGROUND);
+#endif
   }
 }
 

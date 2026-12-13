@@ -578,6 +578,9 @@ enum MixSources {
 #define MIXSRC_FIRST_FS_SWITCH      (MIXSRC_LAST_REGULAR_SWITCH + 1)
 #endif
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+constexpr int MIXSRC_G11P_VR1 = MIXSRC_FIRST_POT + 1; // reserved, not an ADC input
+#endif
 constexpr int16_t MIXSRC_MAX_VALUE = 30000;
 
 enum SrcTypes {

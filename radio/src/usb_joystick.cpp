@@ -25,6 +25,9 @@
 
 #include "hal/usb_driver.h"
 #include "edgetx.h"
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+#include "targets/st16/g11p_meter.h"
+#endif
 
 #include <cmath>
 
@@ -491,12 +494,16 @@ extern "C" struct usbReport_t usbReportDesc()
 
 static void setBatteryBits(int hid_pos)
 {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  const uint8_t percent = g11p_meter::runtimePercent();
+#else
   // vBatMin / vBatMax are encoded with offsets 90 / 120
   uint8_t percent = limit<uint8_t>(
       0,
       divRoundClosest((g_vbat100mV - g_eeGeneral.vBatMin - 90) * 100,
                       g_eeGeneral.vBatMax - g_eeGeneral.vBatMin + 30),
       100);
+#endif
 
   _hidReport[hid_pos] = percent;
 }

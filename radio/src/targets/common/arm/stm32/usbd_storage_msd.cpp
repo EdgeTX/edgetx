@@ -62,6 +62,16 @@
 
 #if USE_UF2_DRIVE
 #include "drivers/uf2_ghostfat.h"
+
+static volatile bool uf2WriteFailed;
+
+void uf2_msc_begin_session()
+{
+  uf2_fat_reset_state();
+  uf2WriteFailed = false;
+}
+
+bool uf2_msc_write_failed() { return uf2WriteFailed; }
 #endif
 
 enum MassstorageLuns {
@@ -133,7 +143,6 @@ int8_t STORAGE_Init(uint8_t lun)
 {
 #if USE_UF2_DRIVE
   if (lun == STORAGE_UF2_LUN) {
-    uf2_fat_reset_state();
     return USBD_OK;
   }
 #endif
@@ -261,12 +270,14 @@ int8_t STORAGE_Write(uint8_t lun, uint8_t *buf, uint32_t blk_addr, uint16_t blk_
 
 #if USE_UF2_DRIVE
   if (lun == STORAGE_UF2_LUN) {
-    int wr_ret;
-    while ((blk_len--) && (wr_ret = uf2_fat_write_block(blk_addr, buf)) > 0) {
-      blk_addr += 512;
+    // A single MSC request can contain both metadata and UF2 sectors.
+    while (blk_len--) {
+      if (uf2WriteFailed || uf2_fat_write_block(blk_addr++, buf) < 0) {
+        uf2WriteFailed = true;
+        return -1;
+      }
       buf += 512;
     }
-    // return wr_ret > 0 ? USBD_OK : USBD_FAIL;
     return USBD_OK;
   }
 #endif

@@ -187,6 +187,8 @@ bool LabelsStorageFormat::write(RadioData & radioData)
       GeneralSettings & gsNew = radioData.generalSettings;
       gsNew.txCurrentCalibration = gsCur.txCurrentCalibration;
       gsNew.txVoltageCalibration = gsCur.txVoltageCalibration;
+      if (IS_FLYSKY_G11P(getCurrentBoard()))
+        gsNew.g11pVoltageCalibrationVersion = gsCur.g11pVoltageCalibrationVersion;
 
       for (int i = 0; i < CPN_MAX_INPUTS; i++) {
         gsNew.inputConfig[i].calib = gsCur.inputConfig[i].calib;

@@ -33,6 +33,62 @@
 #include "yaml/yaml_datastructs.h"
 #include "yaml/yaml_bits.h"
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+// Detect edits to the active configuration, not unrelated SD writes (e.g.
+// replacing a dashboard). FNV-1a is a change detector, not authentication.
+struct UsbFileStamp {
+  uint64_t hash = 14695981039346656037ULL;
+  uint32_t size = 0;
+  void add(const char* bytes, UINT n) {
+    size += n;
+    for (UINT i = 0; i < n; ++i)
+      hash = (hash ^ uint8_t(bytes[i])) * 1099511628211ULL;
+  }
+  bool capture(const char* path) {
+    FIL file;
+    if (f_open(&file, path, FA_OPEN_EXISTING | FA_READ) != FR_OK) return false;
+    char buf[128];
+    UINT n;
+    // Bound a bad file; never deny access to USB on a read error.
+    while (size < 256 * 1024 && f_read(&file, buf, sizeof(buf), &n) == FR_OK && n)
+      add(buf, n);
+    const bool complete = size > 0 && f_eof(&file);
+    return f_close(&file) == FR_OK && complete;
+  }
+  bool matches(const UsbFileStamp& other) const {
+    return size && size == other.size && hash == other.hash;
+  }
+};
+
+static struct UsbSettings {
+  UsbFileStamp radio, model, lastRead;
+  char path[sizeof(MODELS_PATH) + LEN_MODEL_FILENAME + 1]{};
+  uint8_t slot = 0;
+  bool watching = false, radioOk = false, modelOk = false;
+} usbSettings;
+
+void g11pUsbRememberSettings()
+{
+  usbSettings = UsbSettings{};
+  if (g_model.moduleData[INTERNAL_MODULE].type != MODULE_TYPE_FLYSKY_AFHDS3 ||
+      !sdMounted() || !g_eeGeneral.currModelFilename[0] ||
+      g_eeGeneral.currModelFilename[LEN_MODEL_FILENAME]) return;
+  usbSettings.slot = g_model.header.modelId[INTERNAL_MODULE];
+  getModelPath(usbSettings.path, g_eeGeneral.currModelFilename);
+  usbSettings.watching = usbSettings.radio.capture(RADIO_SETTINGS_YAML_PATH) &&
+                         usbSettings.model.capture(usbSettings.path);
+}
+
+bool g11pUsbSettingsMatch()
+{
+  const bool same = usbSettings.watching && usbSettings.radioOk && usbSettings.modelOk &&
+      g_model.moduleData[INTERNAL_MODULE].type == MODULE_TYPE_FLYSKY_AFHDS3 &&
+      g_model.header.modelId[INTERNAL_MODULE] == usbSettings.slot && sdMounted();
+  usbSettings.watching = false;
+  return same;
+}
+#endif
+
 const char * readYamlFile(const char* fullpath, const YamlParserCalls* calls, void* parser_ctx, ChecksumResult* checksum_result)
 {
     FIL  file;
@@ -50,12 +106,21 @@ const char * readYamlFile(const char* fullpath, const YamlParserCalls* calls, vo
     uint16_t calculated_checksum = 0xFFFF;
     uint16_t file_checksum = 0;
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    // Check exactly the bytes the normal reload parsed, before stripping
+    // the checksum, and never accept a short read as an unchanged model.
+    UsbFileStamp stamp;
+    if (usbSettings.watching) usbSettings.lastRead = UsbFileStamp{};
+#endif
     bool first_block = true;
     char buffer[32];
     while (f_read(&file, buffer, sizeof(buffer)-1, &bytes_read) == FR_OK) {
       if (bytes_read == 0)  // EOF
         break;
       total_bytes += bytes_read;
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+      if (usbSettings.watching) stamp.add(buffer, bytes_read);
+#endif
 
       uint16_t skip = 0;
       if(first_block) {
@@ -91,10 +156,18 @@ const char * readYamlFile(const char* fullpath, const YamlParserCalls* calls, vo
       }
 
       if (f_eof(&file)) yp.set_eof();
-      if (yp.parse(buffer + skip, bytes_read - skip) != YamlParser::CONTINUE_PARSING)
-        break;
+      const auto parsed = yp.parse(buffer + skip, bytes_read - skip);
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+      if (parsed == YamlParser::STRING_OVERFLOW) stamp.size = 0;
+#endif
+      if (parsed != YamlParser::CONTINUE_PARSING) break;
     }
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    const bool complete = usbSettings.watching && f_eof(&file);
+    if (f_close(&file) == FR_OK && complete) usbSettings.lastRead = stamp;
+#else
     f_close(&file);
+#endif
 
     if (checksum_result != NULL) {
       // Special case to handle "old" files with no checksum field
@@ -119,10 +192,39 @@ const char * readYamlFile(const char* fullpath, const YamlParserCalls* calls, vo
 // SDCARD storage interface
 //
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+static bool g11pMigrateVoltageCalibration()
+{
+  // Only legacy/absent markers migrate. Preserve future versions and any trim
+  // the user sets after this migration; no other radio/calibration fields move.
+  if (g_eeGeneral.g11pVoltageCalibrationVersion != 0) return false;
+  g_eeGeneral.txVoltageCalibration = 0;
+  g_eeGeneral.g11pVoltageCalibrationVersion = 1;
+  return true;
+}
+#endif
+
 static const char * attemptLoad(const char *filename, ChecksumResult* checksum_status)
 {
   YamlTreeWalker tree;
   tree.reset(get_radiodata_nodes(), (uint8_t*)&g_eeGeneral);
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  // Missing YAML fields mean legacy/zero trim. A failed primary file must not
+  // seed either half of the calibration pair for a recovered temporary file.
+  g_eeGeneral.g11pVoltageCalibrationVersion = 0;
+  g_eeGeneral.txVoltageCalibration = 0;
+#endif
+#if defined(RADIO_G11P) && !defined(BOOT)
+  // Old cards have no matching switch keys. Seed only physical switches
+  // before each attempt, so the file being read can override the defaults.
+  const auto defaults = switchGetDefaultConfig();
+  for (uint8_t i = 0; i < switchGetMaxSwitches(); ++i) {
+    if (switchIsFlex(i)) continue;
+    const swconfig_t mask = SWITCH_CONFIG_MASK(i);
+    g_eeGeneral.switchConfig = (g_eeGeneral.switchConfig & ~mask) | (defaults & mask);
+    switchSetCustomName(i, "", LEN_SWITCH_NAME);
+  }
+#endif
   return readYamlFile(filename, YamlTreeWalker::get_parser_calls(), &tree, checksum_status);
 }
 
@@ -133,6 +235,12 @@ const char * loadRadioSettingsYaml(bool checks)
 
     ChecksumResult checksum_status;
     const char* p = attemptLoad(RADIO_SETTINGS_YAML_PATH, &checksum_status);
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    bool acceptedVoltageSettings =
+        p == nullptr && checksum_status == ChecksumResult::Success;
+    if (checks && usbSettings.watching)
+      usbSettings.radioOk = acceptedVoltageSettings && usbSettings.radio.matches(usbSettings.lastRead);
+#endif
 
     if(!checks)
       return p;
@@ -145,6 +253,9 @@ const char * loadRadioSettingsYaml(bool checks)
         // Read sussessfull, checksum failed, manuallyEdited set
         TRACE("File has been manually edited - ignoring checksum mismatch");
         g_eeGeneral.manuallyEdited = 0;
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+        acceptedVoltageSettings = p == nullptr;
+#endif
         storageDirty(EE_GENERAL);   // Trigger a save on sucessfull recovery
       } else {
         TRACE("File is corrupted, attempting alternative file");
@@ -152,6 +263,9 @@ const char * loadRadioSettingsYaml(bool checks)
         result = f_rename(RADIO_SETTINGS_YAML_PATH, RADIO_SETTINGS_ERRORFILE_YAML_PATH); // Save corrupted file for later analysis
         p = attemptLoad(RADIO_SETTINGS_TMPFILE_YAML_PATH, &checksum_status);
         if (p == NULL && (checksum_status == ChecksumResult::Success)) {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+            acceptedVoltageSettings = true;
+#endif
             f_unlink(RADIO_SETTINGS_YAML_PATH);
             result = f_rename(RADIO_SETTINGS_TMPFILE_YAML_PATH, RADIO_SETTINGS_YAML_PATH);  // Rename previously saved file to active file
             if (result != FR_OK) {
@@ -163,6 +277,13 @@ const char * loadRadioSettingsYaml(bool checks)
         ALERT(STR_STORAGE_WARNING, p == NULL ? TR_RADIO_DATA_RECOVERED : TR_RADIO_DATA_UNRECOVERABLE, AU_BAD_RADIODATA);
       }
     }
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    if (acceptedVoltageSettings && g11pMigrateVoltageCalibration()) {
+      // Version and zero trim are serialized together by the ordinary checked
+      // radio-settings write; retain dirty state for its normal retry handling.
+      storageDirty(EE_GENERAL);
+    }
+#endif
     return p;
 }
 
@@ -361,7 +482,13 @@ const char * readModelYaml(const char * filename, uint8_t * buffer, uint32_t siz
       md->rfAlarms.critical = 42;
     }
 
-    return readYamlFile(path, YamlTreeWalker::get_parser_calls(), &tree, NULL);
+    const char* error = readYamlFile(path, YamlTreeWalker::get_parser_calls(), &tree, NULL);
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    if (usbSettings.watching && buffer == reinterpret_cast<uint8_t*>(&g_model))
+      usbSettings.modelOk = !error && init_model && !strcmp(path, usbSettings.path) &&
+                            usbSettings.model.matches(usbSettings.lastRead);
+#endif
+    return error;
 }
 
 static const char _wrongExtentionError[] = "wrong file extension";

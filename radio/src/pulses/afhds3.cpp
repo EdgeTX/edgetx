@@ -21,6 +21,21 @@
 
 #include "afhds3.h"
 #include "afhds3_transport.h"
+#if defined(RADIO_G11P)
+#include "g11p_ant_runtime.h"
+#if !defined(SIMU) && !defined(BOOT)
+#include "g11p_ant_display.h"
+#endif
+#include "g11p_ant_sync.h"
+#include "rtos.h"
+#if !defined(SIMU) && !defined(BOOT)
+#include "hal/gpio.h"
+#include "stm32_gpio.h"
+#include "stm32_exti_driver.h"
+#include "stm32_hal_ll.h"
+#include "tasks/mixer_task.h"
+#endif
+#endif
 #include "afhds3_config.h"
 
 #include "pulses.h"
@@ -373,8 +388,270 @@ static const uint16_t AFHDS3_POWER[] = {56, 68, 80, 96, 108, 120, 132};
 //Static collection of afhds3 object instances by module
 static ProtoState protoState[MAX_MODULES];
 
+#if defined(RADIO_G11P)
+static g11p_ant::Runtime ant;
+static FrameTransport antWire;
+static_assert(MODULE_BUFFER_SIZE >= 2 + 2*(4+77+1), "ANT escaped config exceeds DMA buffer");
+#if defined(SIMU)
+static pthread_mutex_t antMutex = PTHREAD_MUTEX_INITIALIZER;
+#endif
+// Mixer, telemetry timer and menu callbacks run in separate tasks. Keep this
+// guard short: runtime state and nonblocking GPIO/DMA status only. UART encoding,
+// submission and all blocking waits stay outside it.
+struct AntGuard {
+#if defined(SIMU)
+  AntGuard() { RTOS_LOCK_MUTEX(antMutex); }
+  ~AntGuard() { RTOS_UNLOCK_MUTEX(antMutex); }
+#else
+  AntGuard() { taskENTER_CRITICAL(); }
+  ~AntGuard() { taskEXIT_CRITICAL(); }
+#endif
+};
+// Minimal RF startup state; no per-byte/frame counters or hardware snapshots.
+struct AntState {
+  bool open;
+  enum Startup : uint8_t { Closed, SelectWait, Settle, Running } startup;
+  uint16_t startupTick;
+  bool txBlocked;
+  uint16_t blockedSince;
+};
+static AntState antState;
+static etx_module_state_t* antContext;
+static g11p_ant::Sync antSync;
+static g11p_ant::ControlWork antAckWork;
+#if !defined(SIMU) && !defined(BOOT)
+static g11p_ant::Display antDisplay;
+
+// Only called with AntGuard held. The slot, state and individual sensor
+// lifetimes are independent. Never infer a live receiver from State alone.
+static bool antUpdateDisplay(uint32_t now)
+{
+  const uint8_t slot = g_model.header.modelId[INTERNAL_MODULE];
+  if (!antContext || !antState.open || antState.startup != AntState::Running ||
+      slot >= 40 || ant.slot != slot || ant.bindActive()) {
+    antDisplay.clear();
+    return false;
+  }
+  const bool valid = ant.state == 4 && ant.live(now) && ant.count;
+  antDisplay.update(slot, valid, now);
+  return valid;
+}
+
+bool antCachedFields(uint8_t slot, uint8_t (&fields)[4])
+{
+  AntGuard guard;
+  if (!antContext || !antState.open || antState.startup != AntState::Running ||
+      slot >= 40 || slot != ant.slot || !ant.configValid || !ant.live(get_tmr10ms()))
+    return false;
+  for (unsigned i = 0; i < 4; ++i) fields[i] = ant.configCache[i + 1];
+  return true;
+}
+
+bool antLinked()
+{
+  AntGuard guard;
+  const auto slot = g_model.header.modelId[INTERNAL_MODULE];
+  // live() also covers State 3 (waiting). Only a fresh State 4 is Linked.
+  return antContext && antState.open && antState.startup == AntState::Running &&
+         slot < 40 && ant.slot == slot && ant.state == 4 && ant.live(get_tmr10ms());
+}
+
+g11p_ant::Sensors antReadings(uint8_t slot)
+{
+  AntGuard guard;
+  if (!antUpdateDisplay(get_tmr10ms()) || slot != ant.slot) return {};
+  return antDisplay.data;
+}
+
+int antDataNotice()
+{
+  AntGuard guard;
+  const auto now = get_tmr10ms();
+  antUpdateDisplay(now);
+  return antDisplay.notice(now);
+}
+#endif
+
+// All task callers hold AntGuard. Disarm SYNC before changing RF selection,
+// runtime or UART ownership. Pending hardware/software demand never survives
+// close, failed open, bind, failsafe programming or loss of a live state.
+static void antSyncStop()
+{
+#if !defined(SIMU) && !defined(BOOT)
+  stm32_exti_disable(LL_EXTI_LINE_10);
+  LL_EXTI_ClearFlag_0_31(LL_EXTI_LINE_10);
+#endif
+  antSync.stop();
+  antAckWork.stop();
+}
+
+#if !defined(SIMU) && !defined(BOOT)
+static_assert(EXTI15_10_IRQ_Priority >= configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY,
+              "ANT EXTI must permit FreeRTOS FromISR calls");
+static_assert(EXTI15_10_IRQ_Priority <= configLIBRARY_LOWEST_INTERRUPT_PRIORITY,
+              "ANT EXTI priority out of range");
+
+static void antSyncInterrupt()
+{
+  // The common EXTI ISR already acknowledged this edge. Mask just PA10, not
+  // the whole shared vector. Later edges remain latched, even while DMA is busy.
+  LL_EXTI_DisableIT_0_31(LL_EXTI_LINE_10);
+  if (!mixerTaskRunning() || !mixerTaskId.rtos_handle) {
+    antSync.stop();
+    return;
+  }
+  if (antSync.edge()) mixerSchedulerISRTrigger();
+}
+#endif
+
+static void antSyncUpdate(uint16_t now)
+{
+  bool live = antContext && antState.open && antState.startup == AntState::Running &&
+              ant.live(now) && !ant.failsafeActive() && ant.count &&
+              g_model.header.modelId[INTERNAL_MODULE] == ant.slot;
+#if !defined(SIMU) && !defined(BOOT)
+  live = live && mixerTaskRunning() && mixerTaskId.rtos_handle &&
+         xTaskGetSchedulerState() == taskSCHEDULER_RUNNING;
+#endif
+  if (!live) {
+    if (antSync.active) antSyncStop();
+    return;
+  }
+  if (antSync.active) return;
+  antSync.start(timersGetUsTick());
+#if !defined(SIMU) && !defined(BOOT)
+  // Stock 0x5de7c mode 0x110000: bit20 sets RTSR, bit21 clears FTSR;
+  // pull=2. gpio_init_int routes PA10 through EXTICR3 and the common driver.
+  LL_EXTI_ClearFlag_0_31(LL_EXTI_LINE_10);
+  gpio_init_int(M0_SYNC_GPIO, GPIO_IN_PD, GPIO_RISING, antSyncInterrupt);
+#endif
+}
+
+#if !defined(SIMU) && !defined(BOOT)
+static bool antCanWake()
+{
+  return antContext && antState.open && antState.startup == AntState::Running &&
+         ant.slot == g_model.header.modelId[INTERNAL_MODULE] &&
+         ant.bind == g11p_ant::Runtime::Idle && mixerTaskRunning() &&
+         mixerTaskId.rtos_handle && xTaskGetSchedulerState() == taskSCHEDULER_RUNNING;
+}
+
+void antSyncBeforeMixerWait()
+{
+  uint32_t generation, ackGeneration;
+  {
+    AntGuard guard;
+    const bool retry = antSync.active &&
+      (antSync.rearm || (antSync.pending && antSync.retryNeeded && antSync.retries));
+    const bool ackRetry = antAckWork.active && antAckWork.retryNeeded &&
+      antAckWork.retries && ant.fsAck && antCanWake();
+    if ((!retry && !ackRetry) || !mixerTaskRunning() ||
+        xTaskGetSchedulerState() != taskSCHEDULER_RUNNING) return;
+    generation = antSync.generation;
+    ackGeneration = antAckWork.generation;
+  }
+  // Outside the mixer mutex: one blocking tick, not a spin/yield. Independently
+  // bounded ACK work also runs while explicit FS intentionally disables SYNC.
+  RTOS_WAIT_TICKS(1);
+  {
+    AntGuard guard;
+    if (!mixerTaskRunning() || xTaskGetSchedulerState() != taskSCHEDULER_RUNNING) return;
+    bool trigger = false;
+    if (antAckWork.generation == ackGeneration && antAckWork.active &&
+        antAckWork.retryNeeded && antAckWork.retries && ant.fsAck && antCanWake()) {
+      antAckWork.retryNeeded = false;
+      --antAckWork.retries;
+      trigger = true;
+    }
+    if (antSync.active && antSync.generation == generation) {
+      if (antSync.rearm) {
+        antSync.rearm = false;
+        // Shared-vector service may have retained a masked PA10 demand.
+        if (antSync.pending) trigger = true;
+        else {
+          antSync.irqArmed = true;
+          LL_EXTI_EnableIT_0_31(LL_EXTI_LINE_10); // deliberately NOT ClearFlag
+        }
+      } else if (antSync.pending && antSync.retryNeeded && antSync.retries) {
+        antSync.retryNeeded = false;
+        --antSync.retries;
+        trigger = true;
+      }
+    }
+    if (trigger) mixerSchedulerSoftTrigger();
+  }
+}
+#endif
+
+bool antCanSetNeutralFailsafe(uint8_t slot) { AntGuard g; return ant.canSetNeutralFailsafe(get_tmr10ms(),slot); }
+bool antRequestNeutralFailsafe(uint8_t slot) {
+  AntGuard g;
+  bool accepted = ant.requestNeutralFailsafe(get_tmr10ms(),slot);
+  if (accepted) {
+    antSyncStop();
+  }
+  return accepted;
+}
+bool antFailsafeActive() { AntGuard g; return ant.failsafeActive(); }
+const char* antFailsafeStatus(uint8_t slot) { AntGuard g; return slot==ant.slot ? ant.failsafeStatus() : "Not set here"; }
+uint8_t antChannelCount(uint8_t slot) {
+  AntGuard guard;
+  if (!antState.open || slot!=ant.slot || !ant.live(get_tmr10ms())) return 0;
+  return ant.count>11 ? 11 : ant.count;
+}
+bool antNormalBusy() { AntGuard g; return ant.normalBusy(get_tmr10ms()); }
+bool antCanBind(uint8_t slot) { AntGuard g; return ant.canBind(get_tmr10ms(),slot); }
+bool antCanBindLow(uint8_t slot) { AntGuard g; return ant.canBindLow(get_tmr10ms(),slot); }
+static bool startAntBind(uint8_t slot, uint8_t direction, bool lowPower) {
+  AntGuard g;
+  bool accepted = ant.requestBind(get_tmr10ms(),slot,direction,lowPower);
+  if (accepted) {
+#if !defined(SIMU) && !defined(BOOT)
+    antDisplay.clear();
+#endif
+    antSyncStop();
+  }
+  return accepted;
+}
+#if !defined(SIMU) && !defined(BOOT)
+bool antReadBind(uint8_t slot, g11p_ant::BindDraft& draft)
+{
+  AntGuard guard;
+  return antContext && antState.open && antState.startup == AntState::Running &&
+         ant.readBind(get_tmr10ms(), slot, draft);
+}
+bool antStartBind(const g11p_ant::BindDraft& draft)
+{
+  AntGuard guard;
+  if (!antContext || !antState.open || antState.startup != AntState::Running ||
+      draft.slot != g_model.header.modelId[INTERNAL_MODULE] ||
+      !ant.startBind(get_tmr10ms(), draft)) return false;
+  antDisplay.clear();
+  antSyncStop();
+  return true;
+}
+#endif
+bool antRequestBind(uint8_t slot, uint8_t direction) {
+  return startAntBind(slot,direction,false);
+}
+bool antRequestBindLow(uint8_t slot, uint8_t direction) {
+  return startAntBind(slot,direction,true);
+}
+bool antCanFinishBind() { AntGuard g; return ant.canFinishBind(); }
+void antFinishBind() { AntGuard g; ant.finishBind(); }
+void antCancelBind() { AntGuard g; ant.cancelBind(); }
+bool antBindActive() { AntGuard g; return ant.bindActive(); }
+#endif
+
 void getStatusString(uint8_t module, char* buffer)
 {
+#if defined(RADIO_G11P)
+  if (module == INTERNAL_MODULE) {
+    AntGuard guard;
+    strcpy(buffer, antState.open ? ant.linkStatus(get_tmr10ms()) : "ANT off");
+    return;
+  }
+#endif
   return protoState[module].getStatusString(buffer);
 }
 
@@ -1310,12 +1587,234 @@ static void sendPulses(void* ctx, uint8_t* buffer, int16_t* channels,
   p_state->sendFrame();
 }
 
+#if defined(RADIO_G11P)
+// AntGuard held. Only touch the two USART3 lines during ANT ownership.
+// ANT uses AF7, HIGH slew and pull-up. The generic UART init
+// defaults to VERY_HIGH and no pull. Restore that before deselecting PE5.
+static void antSelectedLineBias(bool selected)
+{
+#if !defined(SIMU) && !defined(BOOT)
+  constexpr uint32_t mask = 0xfu << 20; // PB10 and PB11
+  if ((GPIOB->MODER & mask) != (0xau << 20) ||
+      (GPIOB->AFR[1] & (0xffu << 8)) != (0x77u << 8))
+    return;
+
+  const uint32_t speed = selected ? 0xau : 0xfu;
+  const uint32_t pull = selected ? 0x5u : 0u;
+  GPIOB->OSPEEDR = (GPIOB->OSPEEDR & ~mask) | (speed << 20);
+  GPIOB->PUPDR = (GPIOB->PUPDR & ~mask) | (pull << 20);
+#else
+  (void)selected;
+#endif
+}
+
+static void antDeselect()
+{
+  // A DMA stall sets Closed before the mixer tears down the open port.
+  // Only SelectWait still has the untouched serial defaults on an open port.
+  if (antState.open && antState.startup != AntState::SelectWait)
+    antSelectedLineBias(false);
+  antState.startup = AntState::Closed;
+  antState.open = false;
+  modulePortSetPower(INTERNAL_MODULE, false);
+}
+
+// Only the byte codec is shared. Never call AFHDS3 configuration, bind,
+// failsafe, RF-power or telemetry handlers for the internal ANT module.
+static void* initAnt(uint8_t module)
+{
+  if (module != INTERNAL_MODULE) return nullptr;
+  { AntGuard guard;
+    antSyncStop();
+    antContext = nullptr;
+#if !defined(SIMU) && !defined(BOOT)
+    antDisplay.clear();
+#endif
+    antDeselect();
+  }
+  etx_serial_init params(_uartParams);
+  params.baudrate = 1500000;
+  auto st = modulePortInitSerial(module, ETX_MOD_PORT_UART, &params, false);
+  if (!st) return nullptr;
+  { AntGuard guard; ant.clearPort(get_tmr10ms()); antState.open=true; antContext=st;
+    antState.txBlocked=false;
+    antState.startup=AntState::SelectWait; antState.startupTick=get_tmr10ms(); }
+  getTelemetryRxBufferCount(module) = 0;
+  antWire.init(pulsesGetModuleBuffer(module), 0x41);
+  mixerSchedulerSetPeriod(module, g11p_ant::SyncFallbackUs);
+  return st;
+}
+
+static void receiveAnt(void* ctx, uint8_t byte, uint8_t* buf, uint8_t* len)
+{
+  if (!ctx || ctx != antContext || !antState.open) return;
+  bool valid=antWire.processTelemetryData(byte, buf, *len, TELEMETRY_RX_PACKET_SIZE);
+  if (valid) {
+#if !defined(SIMU) && !defined(BOOT)
+    // Parse in the receive task before masking interrupts. Publish only after
+    // rechecking the context under the same lock as the State/slot updates.
+    g11p_ant::Sensors readings;
+    const bool decoded = g11p_ant::decodeSensors(buf, *len, readings);
+#endif
+    AntGuard guard;
+    if (ctx != antContext || !antState.open) return;
+#if !defined(SIMU) && !defined(BOOT)
+    const bool ackWasPending = ant.fsAck;
+#endif
+    const auto now = get_tmr10ms();
+    if (antState.startup==AntState::Running) {
+      ant.observeModel(now, g_model.header.modelId[INTERNAL_MODULE]);
+#if !defined(SIMU) && !defined(BOOT)
+      // A decoded 05/09 sensor packet cannot also be a reply or ACK request.
+      if (decoded) {
+        if (antUpdateDisplay(now)) antDisplay.accept(readings, now);
+      } else {
+        using R = g11p_ant::Runtime;
+        // After RUN, advance only on completion of an outstanding check.
+        // No wake for duplicates, unsolicited data, Bind or periodic polls.
+        const bool checking = ant.pending && ant.activation != R::Active;
+        antUpdateDisplay(now);
+        ant.receive(buf, *len, now);
+        antUpdateDisplay(now);
+        if (checking && !ant.pending && ant.activation >= R::Inspect && antCanWake())
+          mixerSchedulerSoftTrigger();
+      }
+#else
+      ant.receive(buf, *len, now);
+#endif
+    }
+    antSyncUpdate(now);
+#if !defined(SIMU) && !defined(BOOT)
+    if (!ackWasPending && ant.fsAck && antCanWake()) {
+      // Only a newly budget-accepted decoded control ACK, never each byte,
+      // duplicate pending result, unknown frame or budget-denied flood packet.
+      antAckWork.start();
+      mixerSchedulerSoftTrigger();
+    }
+#endif
+    *len = 0;
+  }
+}
+
+static void deinitAnt(void* ctx)
+{
+  etx_module_state_t* closing;
+  { AntGuard guard;
+    antSyncStop(); // IRQ first, before RF deselection or UART teardown
+    closing = antContext;
+    antContext = nullptr;
+#if !defined(SIMU) && !defined(BOOT)
+    antDisplay.clear();
+#endif
+    antDeselect(); ant.clearPort(get_tmr10ms());
+  }
+  getTelemetryRxBufferCount(INTERNAL_MODULE) = 0;
+  // Even an invalid deinit context must disarm safely; never dereference it.
+  (void)ctx;
+  if (closing) deinitModule(closing);
+}
+
+static void sendAnt(void* ctx, uint8_t*, int16_t* values, uint8_t available)
+{
+  auto st = static_cast<etx_module_state_t*>(ctx);
+  auto now = get_tmr10ms();
+  g11p_ant::Request req;
+  bool channelFrame = false;
+  {
+    AntGuard guard;
+    // Only the active mixer callback advances this sequence. Deinit cancels
+    // both waits under the same guard; no delayed callback survives RF Off.
+    if (!ctx || ctx != antContext || !antState.open || antState.startup==AntState::Closed) return;
+    if (antState.startup==AntState::SelectWait) {
+      if (uint16_t(now-antState.startupTick)<110) return;
+      modulePortSetPower(INTERNAL_MODULE, true);
+      antSelectedLineBias(true);
+      antState.startupTick=get_tmr10ms(); // settle from actual selection, not its deadline
+      antState.startup=AntState::Settle;
+      return;
+    }
+    if (antState.startup==AntState::Settle) {
+      if (uint16_t(now-antState.startupTick)<10) return;
+      antState.startup=AntState::Running;
+    }
+    antSyncUpdate(now);
+    // Set only after the demand has had its first fresh-mixer attempt: the
+    // wait hook must not delay the initial interrupt-driven dispatch.
+    antSync.retryNeeded = antSync.pending;
+#if !defined(SIMU)
+    // This driver borrows antWire's DMA buffer. Never encode over it or advance
+    // a control request while TX still owns it. This is DMA/TXE, not wire TC.
+    auto drv = modulePortGetSerialDrv(st->tx);
+    if (!drv || !drv->sendBuffer || !drv->txCompleted ||
+        !drv->txCompleted(modulePortGetCtx(st->tx))) {
+      if (!antState.txBlocked) {
+        antState.txBlocked=true; antState.blockedSince=now;
+      } else if (uint16_t(now-antState.blockedSince)>=40) {
+        // Catch a stalled stream without encoding over its DMA buffer. The
+        // mixer owns moduleState; pulses handles teardown outside AntGuard
+        // and waits for telemetry polling before touching the UART.
+        antSyncStop();
+        if (ant.bind!=g11p_ant::Runtime::Idle) {
+          ant.bind=g11p_ant::Runtime::Hold; ant.pending=0; ant.polled=false;
+        } else {
+          antState.startup=AntState::Closed;
+          moduleState[INTERNAL_MODULE].forced_off=1;
+          moduleState[INTERNAL_MODULE].counter=1;
+        }
+        return;
+      }
+      antSync.defer(timersGetUsTick());
+      if (antAckWork.active && ant.fsAck) antAckWork.retryNeeded = true;
+      return;
+    }
+    antState.txBlocked=false;
+#endif
+    bool control = ant.next(now, g_model.header.modelId[INTERNAL_MODULE], req);
+    antSyncUpdate(now); // next() may invalidate the live state on timeout/slot change
+    if (!ant.fsAck && antAckWork.active) antAckWork.stop();
+    if (control) {
+      if (antAckWork.active && ant.fsAck) antAckWork.retryNeeded = true;
+      // A periodic query must not silently steal a due no-SYNC channel slot.
+      // The next bounded attempt recomputes channels; never retain values here.
+      antSync.defer(timersGetUsTick());
+    } else {
+      if (!antSync.due(timersGetUsTick()) ||
+          !ant.channels(now, values, available, req)) return;
+      antSync.consume();
+      // A fairness-gated ACK may proceed after this fresh channel opportunity.
+      if (antAckWork.active && ant.fsAck) antAckWork.retryNeeded = true;
+      channelFrame = true;
+    }
+  }
+  antWire.putFrame(static_cast<COMMAND>(req.cmd), static_cast<FRAME_TYPE>(req.type),
+                   req.data, req.len, req.seq);
+#if !defined(SIMU)
+  auto drv = modulePortGetSerialDrv(st->tx);
+  drv->sendBuffer(modulePortGetCtx(st->tx), antWire.trsp_buffer, antWire.getFrameSize());
+#endif
+  if (channelFrame) {
+    AntGuard guard;
+    antSync.lastChannelsUs = timersGetUsTick();
+#if !defined(SIMU) && !defined(BOOT)
+    mixerSchedulerResetTimer();
+#endif
+  }
+}
+#endif
+
 etx_proto_driver_t ProtoDriver = {
     .protocol = PROTOCOL_CHANNELS_AFHDS3,
+#if defined(RADIO_G11P)
+    .init = initAnt,
+    .deinit = deinitAnt,
+    .sendPulses = sendAnt,
+    .processData = receiveAnt,
+#else
     .init = initModule,
     .deinit = deinitModule,
     .sendPulses = sendPulses,
     .processData = processTelemetryData,
+#endif
     .processFrame = nullptr,
     .onConfigChange = nullptr,
 };

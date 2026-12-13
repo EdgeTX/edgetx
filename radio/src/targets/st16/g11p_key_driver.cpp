@@ -36,6 +36,10 @@
 
 #include "stm32_keys.inc"
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+#include "g11p_inputs.h"
+#endif
+
 // G11P key/trim decoding.
 //
 // The plain GPIO keys (K6A, K7A, W-KEY) are mapped directly in hal.h and read by
@@ -71,47 +75,9 @@
 #define G11P_TRIM_LOW        1500
 #define G11P_TRIM_HIGH       3500
 
-// G11P 5-way mini joystick ("Five to switch" on the POWER board).
-//
-// The stick is a resistor divider on TR_ADC (PC5, RAW7). With the 10K
-// pull-up (R21) and the per-direction resistors the expected levels are roughly:
-//
-//   none    ~4095  (3.30V)
-//   band A  ~3410  (2.75V, R32 49.9K)
-//   band B  ~2730  (2.20V, R11 20K)
-//   band C  ~2048  (1.65V, R22 10K)
-//   band D  ~1365  (1.10V, R23 4.99K)
-//   band E   ~680  (0.55V, R31 2K)
-//
-// TODO(hardware): the physical direction <-> band order is unconfirmed.
-// Swap the returns in decodeJoystick() once tested on the real stick.
-#define G11P_JOY_NONE        3700
-#define G11P_JOY_LEVEL_A     3070  // ~2.75V
-#define G11P_JOY_LEVEL_B     2380  // ~2.20V
-#define G11P_JOY_LEVEL_C     1700  // ~1.65V
-#define G11P_JOY_LEVEL_D     1000  // ~1.10V (anything below is ~0.55V)
-
-#define G11P_JOY_REPEAT_RATE 12    // *10ms, same as EL18 hats emulation
-
-enum G11PJoyAction {
-  G11P_JOY_ACT_NONE = 0,
-  G11P_JOY_ACT_UP,
-  G11P_JOY_ACT_DOWN,
-  G11P_JOY_ACT_LEFT,
-  G11P_JOY_ACT_RIGHT,
-  G11P_JOY_ACT_CENTER,
-};
-
 #if !defined(BOOT)
-static uint8_t decodeJoystick(uint16_t v)
-{
-  if (v >= G11P_JOY_NONE)      return G11P_JOY_ACT_NONE;
-  if (v >= G11P_JOY_LEVEL_A)   return G11P_JOY_ACT_UP;
-  if (v >= G11P_JOY_LEVEL_B)   return G11P_JOY_ACT_DOWN;
-  if (v >= G11P_JOY_LEVEL_C)   return G11P_JOY_ACT_LEFT;
-  if (v >= G11P_JOY_LEVEL_D)   return G11P_JOY_ACT_RIGHT;
-  return G11P_JOY_ACT_CENTER;
-}
+#include "g11p_joystick.h"
+#define G11P_JOY_REPEAT_RATE 12    // *10ms, same as EL18 hats emulation
 #endif
 
 static uint32_t decodeKeys(uint16_t k12, uint16_t k34)
@@ -129,15 +95,14 @@ static uint32_t decodeKeys(uint16_t k12, uint16_t k34)
     else                                result |= 1 << KEY_DOWN;   // K4
   }
 #else
-  // The four POWER-board buttons are the EL18 "left hat" equivalent: the
-  // colour UI opens its menus from SYS/MODEL/TELE and EXIT goes back.
+  // K1-K3 open the menus; K4 opens the channel monitor from the main screen.
   if (k12 < G11P_KEY_LEVEL_NONE) {
     if (k12 < G11P_KEY_LEVEL_SPLIT)     result |= 1 << KEY_SYS;    // K1
     else                                result |= 1 << KEY_TELE;   // K2
   }
   if (k34 < G11P_KEY_LEVEL_NONE) {
     if (k34 < G11P_KEY_LEVEL_SPLIT)     result |= 1 << KEY_MODEL;  // K3
-    else                                result |= 1 << KEY_EXIT;   // K4
+    else                                result |= 1 << KEY_MENU;   // K4: main-screen channel monitor
   }
 #endif
 
@@ -190,6 +155,8 @@ static void _adcInit()
   LL_ADC_InitTypeDef adcInit;
   LL_ADC_StructInit(&adcInit);
   adcInit.Resolution = LL_ADC_RESOLUTION_12B;
+  // Hold each rank until DR is read, even if a USB interrupt preempts us.
+  adcInit.LowPowerMode = LL_ADC_LP_AUTOWAIT;
   LL_ADC_Init(ADC_MAIN, &adcInit);
 
   LL_ADC_REG_InitTypeDef adcRegInit;
@@ -214,16 +181,30 @@ static void _adcInit()
   }
 }
 
+static bool readKeyRank(uint16_t &value)
+{
+  // Bounded even if the millisecond timer is not running during boot.
+  for (unsigned polls = 0; polls < 100000; ++polls) {
+    if (LL_ADC_IsActiveFlag_EOC(ADC_MAIN)) {
+      value = LL_ADC_REG_ReadConversionData12(ADC_MAIN);
+      return true;
+    }
+  }
+  return false;
+}
+
 static void _adcReadKeys(uint16_t &k12, uint16_t &k34)
 {
-  LL_ADC_ClearFlag_EOC(ADC_MAIN);
-  LL_ADC_REG_StartConversion(ADC_MAIN);
-
-  while (!LL_ADC_IsActiveFlag_EOC(ADC_MAIN));
-  k12 = LL_ADC_REG_ReadConversionData12(ADC_MAIN);
-
-  while (!LL_ADC_IsActiveFlag_EOC(ADC_MAIN));
-  k34 = LL_ADC_REG_ReadConversionData12(ADC_MAIN);
+  // Do not mistake a late result from a failed sequence for a new key.
+  // GPIO keys (including Power) do not depend on these two ladders.
+  static bool faulted = false;
+  if (!faulted) {
+    LL_ADC_ClearFlag_EOC(ADC_MAIN);
+    LL_ADC_REG_StartConversion(ADC_MAIN);
+    if (readKeyRank(k12) && readKeyRank(k34)) return;
+    faulted = true;
+  }
+  k12 = k34 = 4095;  // released until next boot
 }
 #endif
 
@@ -243,13 +224,16 @@ static bool _joy_ready = false;
 
 void pollKeys()
 {
+#if defined(RADIO_G11P) && !defined(SIMU)
+  if (!g11pInputPublication) return;
+#endif
   uint16_t value = getAnalogValue(G11P_ADC_TR);
 
   // The ADC buffer is zeroed until the first conversion has completed. Wait
-  // for one valid "stick released" reading before decoding, so a zeroed
-  // buffer cannot be mistaken for a pressed centre.
+  // for one valid "stick released" reading before decoding, so a stick
+  // held during startup does not generate an event.
   if (!_joy_ready) {
-    if (value >= G11P_JOY_NONE) _joy_ready = true;
+    if (g11pJoystickReleased(value)) _joy_ready = true;
     else return;
   }
 
@@ -279,8 +263,17 @@ uint32_t readKeys()
 #if defined(BOOT)
   _adcReadKeys(k12, k34);
 #else
+#if defined(RADIO_G11P) && !defined(SIMU)
+  // Before the first ADC publication the zero-filled pair looks like K1+K3.
+  // Check before reading either slot. Keep W-KEY but not the K6/K7 switches.
+  if (!g11pInputPublication) return result & ~((1u << KEY_MENU) | (1u << KEY_EXIT));
+#endif
   k12 = getAnalogValue(G11P_ADC_K12);
   k34 = getAnalogValue(G11P_ADC_K34);
+
+  // K6/K7 are now model switches. Strip only the direct GPIO bits,
+  // before merging the independent K4 ladder and joystick events.
+  result &= ~((1u << KEY_MENU) | (1u << KEY_EXIT));
 
   // 5-way mini joystick. Left/right/centre are ordinary key events; up/down
   // also report KEY_UP/KEY_DOWN (so every direction dismisses alerts) while
@@ -311,11 +304,16 @@ uint32_t readTrims()
     result = BOOTLOADER_KEYS;
   }
 #else
+#if defined(RADIO_G11P) && !defined(SIMU)
+  // Unpublished zero words look like three simultaneous trim decrements.
+  // Do not blacklist a low voltage once a real sample is available.
+  if (!g11pInputPublication) return 0;
+#endif
   // TODO(hardware): confirm the trim axes and voltages.
   uint16_t t1 = getAnalogValue(G11P_ADC_TR1);
   uint16_t t2 = getAnalogValue(G11P_ADC_TR2);
   uint16_t t3 = getAnalogValue(G11P_ADC_TR3);
-  uint16_t t4 = getAnalogValue(G11P_ADC_TR4);
+  // TR4 (HAL8) is an assignable, centre-return switch. No duplicate trim.
 
   if (t1 < G11P_TRIM_LOW)       result |= 1 << 0; // T1 dec
   else if (t1 < G11P_TRIM_HIGH) result |= 1 << 1; // T1 inc
@@ -323,8 +321,6 @@ uint32_t readTrims()
   else if (t2 < G11P_TRIM_HIGH) result |= 1 << 3; // T2 inc
   if (t3 < G11P_TRIM_LOW)       result |= 1 << 4; // T3 dec
   else if (t3 < G11P_TRIM_HIGH) result |= 1 << 5; // T3 inc
-  if (t4 < G11P_TRIM_LOW)       result |= 1 << 6; // T4 dec
-  else if (t4 < G11P_TRIM_HIGH) result |= 1 << 7; // T4 inc
 #endif
 
   return result;

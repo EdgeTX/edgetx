@@ -623,6 +623,9 @@ void boardInitModulePorts()
 }
 
 BEGIN_MODULES()
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  &_internal_module, nullptr, // G11P: internal UART only; no external/update port
+#else
 #if defined(HARDWARE_INTERNAL_MODULE)
   &_internal_module,
 #else
@@ -635,5 +638,6 @@ BEGIN_MODULES()
 #endif
 #if defined(SPORT_UPDATE_PWR_GPIO)
   &_sport_module,
+#endif
 #endif
 END_MODULES()

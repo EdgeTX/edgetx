@@ -179,6 +179,9 @@ static bool isSourceStickAvailable(int source) {
 }
 
 static bool isSourcePotAvailable(int source) {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  if (source == MIXSRC_G11P_VR1 - MIXSRC_FIRST_POT) return true;
+#endif
   return IS_POT_SLIDER_AVAILABLE(source);
 }
 

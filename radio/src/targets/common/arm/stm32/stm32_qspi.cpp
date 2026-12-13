@@ -128,7 +128,7 @@ static int qspi_read_status_register(uint8_t reg_num, uint8_t* value)
       return -1;
   }
 
-  return qspi_read(&cmd, value, sizeof(value));
+  return qspi_read(&cmd, value, sizeof(*value));
 }
 
 static int qspi_write_status_register(uint8_t reg_num, uint8_t value)
@@ -155,37 +155,30 @@ static int qspi_write_status_register(uint8_t reg_num, uint8_t value)
   return qspi_write(&cmd, &value, sizeof(value));
 }
 
+// Keep status polling finite even when called from a USB interrupt that can
+// delay the HAL timebase. Allow a full 64 KiB NOR block erase.
+static int qspi_wait_status(uint8_t mask, uint8_t expected, uint32_t timeout)
+{
+  const uint32_t start = HAL_GetTick();
+  for (uint32_t polls = 0; polls < 4000000; ++polls) {
+    uint8_t reg;
+    if (qspi_read_status_register(1U, &reg) != 0) return -1;
+    if ((reg & mask) == expected) return 0;
+    if (HAL_GetTick() - start >= timeout) break;
+  }
+  return -1;
+}
+
 static int qspi_write_enable()
 {
-  int ret = HAL_QSPI_Command(&hqspi, (QSPI_CommandTypeDef*)&cmd_write_en,
-                             HAL_QSPI_TIMEOUT_DEFAULT_VALUE);
-
-  if (ret == HAL_OK) {
-    uint8_t reg;
-    do {
-		  ret = qspi_read_status_register(1U, &reg);
-	  } while (!ret && !(reg & SPI_NOR_WEL_BIT));
-  }
-
-  return ret == HAL_OK ? 0 : -1;
+  if (HAL_QSPI_Command(&hqspi, (QSPI_CommandTypeDef*)&cmd_write_en,
+                       HAL_QSPI_TIMEOUT_DEFAULT_VALUE) != HAL_OK) return -1;
+  return qspi_wait_status(SPI_NOR_WEL_BIT, SPI_NOR_WEL_BIT, 100);
 }
 
 static int qspi_wait_until_ready()
 {
-  uint8_t reg;
-  int ret;
-
-  QSPI_CommandTypeDef cmd = {
-      .Instruction = SPI_NOR_CMD_RDSR,
-      .InstructionMode = QSPI_INSTRUCTION_1_LINE,
-      .DataMode = QSPI_DATA_1_LINE,
-  };
-
-  do {
-    ret = qspi_read(&cmd, &reg, sizeof(reg));
-  } while (!ret && (reg & SPI_NOR_WIP_BIT));
-
-  return ret;
+  return qspi_wait_status(SPI_NOR_WIP_BIT, 0, 5000);
 }
 
 static int qspi_enable_quad_io()
@@ -361,16 +354,11 @@ int stm32_qspi_nor_erase_sector(uint32_t address)
   // verify block alignment
   if (address & 0xFFFF) return -1;
 
-  // backup & diable memory-mapped mode
-  uint32_t qspi_ccr_backup = 0;
-  if (qspi_is_memory_mapped(&hqspi)) {
-    qspi_ccr_backup = READ_REG(hqspi.Instance->CCR);
-    if (qspi_abort(&hqspi) != 0) return -1;
-  }
+  const bool was_mapped = qspi_is_memory_mapped(&hqspi);
+  if (was_mapped && qspi_abort(&hqspi) != 0) return -1;
 
   // write enable
-  int ret = HAL_QSPI_Command(&hqspi, (QSPI_CommandTypeDef*)&cmd_write_en,
-                             HAL_QSPI_TIMEOUT_DEFAULT_VALUE);
+  int ret = qspi_write_enable();
 
   if (ret == HAL_OK) {
     // block erase
@@ -388,24 +376,18 @@ int stm32_qspi_nor_erase_sector(uint32_t address)
     ret = qspi_wait_until_ready();
   }
 
-  if (qspi_ccr_backup) {
-    WRITE_REG(hqspi.Instance->CCR, qspi_ccr_backup);
-  }
+  if (was_mapped && stm32_qspi_nor_memory_mapped() != 0) return -1;
 
-  return ret;
+  return ret == HAL_OK ? 0 : -1;
 }
 
 int stm32_qspi_nor_program(uint32_t address, void* data, uint32_t len)
 {
-  uint32_t qspi_ccr_backup = 0;
-  if (qspi_is_memory_mapped(&hqspi)) {
-    qspi_ccr_backup = READ_REG(hqspi.Instance->CCR);
-    if (qspi_abort(&hqspi) != 0) return -1;
-  }
+  const bool was_mapped = qspi_is_memory_mapped(&hqspi);
+  if (was_mapped && qspi_abort(&hqspi) != 0) return -1;
 
   // write enable
-  int ret = HAL_QSPI_Command(&hqspi, (QSPI_CommandTypeDef*)&cmd_write_en,
-                             HAL_QSPI_TIMEOUT_DEFAULT_VALUE);
+  int ret = qspi_write_enable();
 
   // page program
   if (ret == HAL_OK) {
@@ -431,9 +413,7 @@ int stm32_qspi_nor_program(uint32_t address, void* data, uint32_t len)
     ret = qspi_wait_until_ready();
   }
 
-  if (qspi_ccr_backup) {
-    WRITE_REG(hqspi.Instance->CCR, qspi_ccr_backup);
-  }
+  if (was_mapped && stm32_qspi_nor_memory_mapped() != 0) return -1;
 
-  return ret;
+  return ret == HAL_OK ? 0 : -1;
 }

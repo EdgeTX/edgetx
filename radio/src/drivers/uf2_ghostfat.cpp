@@ -28,6 +28,10 @@
 #include "uf2/uf2.h"
 #include "io/uf2.h"
 
+#if defined(RADIO_G11P)
+#include "uf2_g11p_sha256.h"
+#endif
+
 #include "hal/flash_driver.h"
 #include "fw_desc.h"
 
@@ -208,7 +212,9 @@ static_assert(FLASHSIZE > UF2_MAX_FW_SIZE, "FLASHSIZE is smaller than UF2_MAX_FW
 #define UF2_MAX_BLOCKS (UF2_MAX_FW_SIZE / 256)
 
 #define UF2_ERASE_BLOCK_SIZE (4 * 1024)
-#define UF2_ERASE_BLOCKS (UF2_MAX_FW_SIZE / UF2_ERASE_BLOCK_SIZE)
+#define UF2_FW_ERASE_BLOCKS ((UF2_MAX_FW_SIZE + UF2_ERASE_BLOCK_SIZE - 1) / UF2_ERASE_BLOCK_SIZE)
+#define UF2_BOOT_ERASE_BLOCKS ((BOOTLOADER_SIZE + UF2_ERASE_BLOCK_SIZE - 1) / UF2_ERASE_BLOCK_SIZE)
+#define UF2_ERASE_BLOCKS (UF2_FW_ERASE_BLOCKS + UF2_BOOT_ERASE_BLOCKS)
 
 // all directory entries must fit in a single sector
 // because otherwise current code overflows buffer
@@ -238,16 +244,55 @@ static FAT_BootBlock const BootBlock = {
     .FilesystemIdentifier = {'F','A','T','1','6',' ',' ',' '},
 };
 
-static uf2_fat_write_state_t _uf2_write_state;
+static struct {
+    uint32_t num_blocks;
+    uint32_t num_written;
+    uint32_t written_mask[(UF2_MAX_BLOCKS + 31) / 32];
+    uint32_t erased_mask[(UF2_ERASE_BLOCKS + 31) / 32];
+    bool completion_reported;
+} _uf2_write_state;
+
+#if defined(RADIO_G11P)
+// Keep a fingerprint for every accepted ID, not just the most recent MSC
+// request. A retry can arrive out of order or after the UI consumed 100%.
+// NOLOAD SDRAM on the radio; written_mask is the validity map and is reset
+// before USB starts, so uninitialized or previous-session slots are never read.
+#if !defined(SIMU)
+__SDRAM
+#endif
+static uint8_t accepted_digest[UF2_MAX_BLOCKS][G11P_SHA256_DIGEST_SIZE];
+static_assert(sizeof(accepted_digest) <= 1024 * 1024);
+static_assert(sizeof(UF2_Block) == 512);
+
+static void frame_digest(const uint8_t* data, uint8_t* digest)
+{
+  using namespace g11p_sd_hash;
+  g11p_sha256_ctx ctx;
+  g11p_sha256_init(&ctx);
+  g11p_sha256_update(&ctx, data, sizeof(UF2_Block));
+  g11p_sha256_final(&ctx, digest);
+}
+#endif
 
 void uf2_fat_reset_state()
 {
   memset(&_uf2_write_state, 0, sizeof(_uf2_write_state));
 }
 
-const uf2_fat_write_state_t* uf2_fat_get_state()
+int uf2_fat_take_progress()
 {
-  return &_uf2_write_state;
+  // The USB interrupt can update both counters between UI frames.
+#if !defined(SIMU)
+  const uint32_t prim = __get_PRIMASK();
+  __disable_irq();
+#endif
+  const auto total = _uf2_write_state.completion_reported ? 0u : _uf2_write_state.num_blocks;
+  const auto written = _uf2_write_state.num_written;
+  if (total && written == total) _uf2_write_state.completion_reported = true;
+#if !defined(SIMU)
+  if (!prim) __enable_irq();
+#endif
+  return total ? int(100 * written / total) : -1;
 }
 
 static inline bool is_firmware_length_valid(uint32_t len)
@@ -417,98 +462,109 @@ void uf2_fat_read_block(uint32_t block_no, uint8_t *data)
 /* Write UF2
  *------------------------------------------------------------------*/
 
+static bool write_payload(UF2_Block *bl)
+{
+  const uint32_t addr = bl->targetAddr;
+  const bool boot = addr < FIRMWARE_ADDRESS;
+  const uint32_t base = boot ? BOOTLOADER_ADDRESS : FIRMWARE_ADDRESS;
+  const uint32_t limit = boot ? BOOTLOADER_SIZE : UF2_MAX_FW_SIZE;
+  if (!bl->payloadSize || bl->payloadSize > 256 || (addr & 255) ||
+      addr < base || addr - base > limit - bl->payloadSize) return false;
+
+  auto drv = flashFindDriver(addr);
+  if (!drv || flashFindDriver(addr + bl->payloadSize - 1) != drv) return false;
+  const uint32_t size = drv->get_sector_size(drv->get_sector(addr));
+  if (size < UF2_ERASE_BLOCK_SIZE || (size & (size - 1))) return false;
+  const uint32_t start = addr & ~(size - 1);
+#if defined(RADIO_G11P)
+  // The internal boot partition occupies only half an erase sector. A full
+  // image may include the unchanged bootloader: verify, but never erase it.
+  if (boot && size > limit) {
+    uint8_t current[256];
+    return drv->read(addr, current, bl->payloadSize) == 0 &&
+           memcmp(current, bl->data, bl->payloadSize) == 0;
+  }
+#endif
+  // For the application, the entire sector must belong to this driver.
+  // Some other boards explicitly use a boot partition smaller than the
+  // first physical sector; preserve their existing internal erase policy.
+  if (start < base || size - 1 > UINT32_MAX - start ||
+      flashFindDriver(start) != drv ||
+      (!boot && flashFindDriver(start + size - 1) != drv)) return false;
+
+  // Index only the sector's first 4 KiB unit; boot and application have
+  // independent address spaces. UF2 block numbering need not follow either.
+  const uint32_t key = (start - base) / UF2_ERASE_BLOCK_SIZE +
+                       (boot ? UF2_FW_ERASE_BLOCKS : 0);
+  auto &erased = _uf2_write_state.erased_mask[key >> 5];
+  const uint32_t bit = 1u << (key & 31);
+  if (!(erased & bit)) {
+      TRACE_DEBUG("[UF2] erase 0x%08x\n", start);
+      if (drv->erase_sector(start) != 0) return false;
+      erased |= bit;
+  }
+
+  TRACE_DEBUG("[UF2] write 0x%08x\n", addr);
+  return drv->program(addr, bl->data, bl->payloadSize) == 0;
+}
+
 /** Write an block
  *
  * @return number of bytes processed, only the following values
- *  -1 : if not an uf2 block
- * 512 : write is successful
+ *  -1 : transfer or flash error
+ *   0 : ignored sector (filesystem metadata or another UF2 family)
+ * 512 : UF2 block processed
  */
 int uf2_fat_write_block(uint32_t block_no, uint8_t *data)
 {
-    uf2_fat_write_state_t *wr_st = &_uf2_write_state;
+    auto *wr_st = &_uf2_write_state;
     UF2_Block *bl = (UF2_Block *)data;
     // TRACE("Write magic: %x", bl->magicStart0);
 
     if (!isUF2Block((const uint8_t*)bl, 512)) {
-        return -1;
+        return 0;
     }
 
     // only accept block with same family id
     if (UF2_FAMILY_ID && !((bl->flags & UF2_FLAG_FAMILY_ID) &&
                            (bl->reserved == UF2_FAMILY_ID))) {
+        return 0;
+    }
+
+    if (!bl->numBlocks || bl->numBlocks > UF2_MAX_BLOCKS ||
+        bl->blockNo >= bl->numBlocks ||
+        (wr_st->num_blocks && wr_st->num_blocks != bl->numBlocks)) {
         return -1;
     }
 
-    if ((bl->flags & UF2_FLAG_NOFLASH) || bl->payloadSize > 256 ||
-        (bl->targetAddr & 0xff) || bl->targetAddr < BOOTLOADER_ADDRESS ||
-        bl->targetAddr + bl->payloadSize >
-            (FIRMWARE_ADDRESS + UF2_MAX_FW_SIZE)) {
-        // block doesn't seem valid; we still want to count these blocks
-        // to reset properly
-    } else {
-        uint32_t wr_block = bl->blockNo;
-        if (wr_block >= BOOTLOADER_SIZE / 256) wr_block--;
-
-        uint32_t erase_sector = wr_block / (UF2_ERASE_BLOCK_SIZE / 256);
-        uint32_t mask = 1 << (erase_sector & 0x1F);
-        uint32_t pos = erase_sector >> 5;
-
-        uint32_t addr = bl->targetAddr;
-        if (wr_st && !(wr_st->erased_mask[pos] & mask)) {
-            TRACE_DEBUG("[UF2] erase 0x%08x\n", bl->targetAddr);
-
-            auto drv = flashFindDriver(addr);
-            if (drv) {
-                if (drv->erase_sector(addr) < 0) return -1;
-
-                // mark additional erased sectors
-                uint32_t sector = drv->get_sector(addr);
-                uint32_t sect_len = drv->get_sector_size(sector);
-                uint32_t media_len = flashGetSize(addr);
-                if (media_len < sect_len) sect_len = media_len;
-                uint32_t erased_sectors = sect_len / UF2_ERASE_BLOCK_SIZE;
-
-                while (erased_sectors-- != 0) {
-                    pos = erase_sector >> 5;
-                    mask = 1 << (erase_sector & 0x1F);
-                    wr_st->erased_mask[pos] |= mask;
-                    erase_sector++;
-                }
-            }
-        }
-
-        TRACE_DEBUG("[UF2] write 0x%08x\n", bl->targetAddr);
-
-        auto drv = flashFindDriver(addr);
-        if (drv) {
-          uint32_t len = bl->payloadSize;
-          uint8_t* data = (uint8_t*)bl->data;
-          if (drv->program(addr, data, len) < 0) return -1;
-        }
+    const uint32_t mask = 1u << (bl->blockNo & 31);
+    const uint32_t pos = bl->blockNo >> 5;
+#if defined(RADIO_G11P)
+    uint8_t digest[G11P_SHA256_DIGEST_SIZE];
+    frame_digest(data, digest);
+    uint8_t* accepted = accepted_digest[bl->blockNo];
+    if (wr_st->written_mask[pos] & mask) {
+        // Retry only the original full sector, including the NOFLASH flag,
+        // address, payload and extension area. Never repeat a flash operation.
+        return memcmp(accepted, digest, sizeof(digest)) == 0 ? 512 : -1;
     }
+#else
+    // A host can retry the last sector before the UI observes completion.
+    // As with earlier IDs, acknowledge the retry without writing it twice.
+    if (wr_st->written_mask[pos] & mask) return 512;
+#endif
 
-    if (wr_st && bl->numBlocks) {
-        if (wr_st->num_blocks != bl->numBlocks) {
-            if (bl->numBlocks >= UF2_MAX_BLOCKS || wr_st->num_blocks) {
-                wr_st->num_blocks = UF2_INVALID_NUM_BLOCKS;
-            } else {
-                wr_st->num_blocks = bl->numBlocks;
-            }
-        }
-        if (bl->blockNo < UF2_MAX_BLOCKS) {
-            uint32_t mask = 1 << (bl->blockNo & 0x1F);
-            uint32_t pos = bl->blockNo >> 5;
-            if (!(wr_st->written_mask[pos] & mask)) {
-                wr_st->written_mask[pos] |= mask;
-                wr_st->num_written++;
-                TRACE_DEBUG("[UF2] wr #%d (%d / %d)\n", bl->blockNo,
-                            state->num_written, bl->numBlocks);
-            }
-            if (wr_st->num_written >= wr_st->num_blocks) {
-                TRACE_DEBUG("[UF2] done: reboot\n");
-            }
-        }
-    }
+    // At completion every valid ID was seen: no new ID can get here until
+    // uf2_fat_reset_state(). Publish an ID only after successful processing.
+    if (!(bl->flags & UF2_FLAG_NOFLASH) && !write_payload(bl)) return -1;
 
+#if defined(RADIO_G11P)
+    memcpy(accepted, digest, sizeof(digest));
+#endif
+    wr_st->num_blocks = bl->numBlocks;
+    wr_st->written_mask[pos] |= mask;
+    wr_st->num_written++;
+    TRACE_DEBUG("[UF2] wr #%d (%d / %d)\n", bl->blockNo,
+                wr_st->num_written, bl->numBlocks);
     return 512;
 }

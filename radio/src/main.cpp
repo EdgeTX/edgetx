@@ -28,6 +28,15 @@
 #include "edgetx.h"
 #include "lua/lua_states.h"
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+#include "targets/st16/g11p_idle_sleep.h"
+#include "targets/st16/g11p_meter.h"
+extern "C" void vApplicationIdleHook(void)
+{
+  g11pIdleSleep();
+}
+#endif
+
 #if defined(LIBOPENUI)
 #include "LvglWrapper.h"
 #include "view_main.h"
@@ -140,6 +149,31 @@ void closeUsbMenu()
 static UsbSDConnected* usbConnectedWindow = nullptr;
 #endif
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+extern bool g11pBeginUsbReload();
+extern bool g11pUsbSettingsMatch();
+extern bool g11pUsbStorageRelease(bool resume);
+
+static void g11pFinishStorage(bool failed)
+{
+  // The mixer normally services the watchdog and the ADC during USB. Pause
+  // just for the reload, before storageReadAll clears the radio settings.
+  usbStop();
+  setSelectedUsbMode(USB_UNSELECTED_MODE);
+  watchdogSuspend(2000);
+  pulsesStop();
+  const bool allowed = g11pBeginUsbReload();
+  edgeTxResume(); // postModelLoad restarts the mixer under the RF lock
+  const bool same = g11pUsbSettingsMatch();
+  usbConnectedWindow->deleteLater();
+  usbConnectedWindow = nullptr;
+  if (!g11pUsbStorageRelease(allowed && same))
+    POPUP_BUBBLE("RF off: restart TX", 6000, 300);
+  else if (failed)
+    POPUP_BUBBLE("USB SD start failed", 4000, 300);
+}
+#endif
+
 void handleUsbConnection()
 {
 #if defined(STM32) && !defined(SIMU)
@@ -150,6 +184,10 @@ void handleUsbConnection()
     TRACE("USB unplugged");
     closeUsbMenu();
     _pluggedUsb = false;
+#if defined(RADIO_G11P) && !defined(BOOT)
+    // Cable removed between a menu selection and the next USB start.
+    if (!usbStarted()) setSelectedUsbMode(USB_UNSELECTED_MODE);
+#endif
   } else if (!_pluggedUsb && usbPlugged()) {
     TRACE("USB plugged");
     _pluggedUsb = true;
@@ -181,11 +219,24 @@ void handleUsbConnection()
 #endif
 
       usbStart();
+#if defined(RADIO_G11P) && !defined(BOOT)
+      if (usbConnectedWindow && !usbStarted()) {
+        _usbDisabled = true;
+        g11pFinishStorage(true);
+        return;
+      }
+#endif
       TRACE("USB started");
     }
   }
 
   if (usbStarted() && !usbPlugged()) {
+#if defined(RADIO_G11P) && !defined(BOOT)
+    if (usbConnectedWindow) {
+      g11pFinishStorage(false);
+      return;
+    }
+#endif
     usbStop();
     TRACE("USB stopped");
     if (getSelectedUsbMode() == USB_MASS_STORAGE_MODE) {
@@ -270,8 +321,25 @@ void checkBatteryAlarms()
   }
 }
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+namespace g11p_meter {
+static volatile uint8_t reported = 0;
+uint8_t runtimePercent() { return reported; }
+} // namespace g11p_meter
+#endif
+
 void checkBattery()
 {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  static g11p_meter::Voltage voltage;
+  static g11p_meter::Display meter;
+  const uint16_t cv = getBatteryVoltage();
+  g_vbat100mV = voltage.update(cv, g_vbat100mV);
+  // Use the filtered ADC reading, not the decivolt-rounded alarm value.
+  const int value = meter.update(cv, (90 + g_eeGeneral.vBatMin) * 10,
+                                 (120 + g_eeGeneral.vBatMax) * 10);
+  g11p_meter::reported = value < 0 ? 0 : uint8_t(value);
+#else
   static uint32_t batSum;
   static uint8_t sampleCount;
   // filter battery voltage by averaging it
@@ -289,9 +357,24 @@ void checkBattery()
       // TRACE("checkBattery(): g_vbat100mV = %d", g_vbat100mV);
     }
   }
+#endif
 }
 
-void periodicTick_1s() { checkBattery(); }
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(BOOT) && !defined(SIMU)
+#include "pulses/afhds3.h"
+#endif
+void periodicTick_1s()
+{
+  checkBattery();
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(BOOT) && !defined(SIMU)
+  const int change = afhds3::antDataNotice();
+  if (change && !g_model.disableTelemetryWarning && !usbConnectedWindow &&
+      isModuleAFHDS3(INTERNAL_MODULE)) {
+    POPUP_BUBBLE(change < 0 ? "ANT voltage stale" : "ANT voltage back", 3000, 300);
+    if (change < 0) AUDIO_ERROR_MESSAGE(AU_ERROR);
+  }
+#endif
+}
 
 void periodicTick_10s()
 {
@@ -474,7 +557,11 @@ void perMain()
 
   checkSpeakerVolume();
 
-  if (!usbPlugged() || (getSelectedUsbMode() == USB_UNSELECTED_MODE)) {
+  if (
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+      !usbConnectedWindow &&
+#endif
+      (!usbPlugged() || (getSelectedUsbMode() == USB_UNSELECTED_MODE))) {
     checkStorageUpdate();
 
 #if !defined(SIMU)       // use FreeRTOS software timer if radio firmware
@@ -519,6 +606,16 @@ void perMain()
   }
 #endif
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  // Use actual ownership, not a second GPIO read. A detach edge cannot
+  // remount the SD card while the MSC driver is still running.
+  if (usbConnectedWindow) {
+    LvglWrapper::instance()->run();
+    usbConnectedWindow->checkEvents();
+    return;
+  }
+#endif
+
   if ((!usbPlugged() || (getSelectedUsbMode() == USB_UNSELECTED_MODE)) &&
       SD_CARD_PRESENT() && !sdMounted()) {
     sdMount();
@@ -534,6 +631,7 @@ void perMain()
 #endif
   }
 
+#if !defined(RADIO_G11P) || defined(BOOT) || defined(SIMU)
   if (usbPlugged() && getSelectedUsbMode() == USB_MASS_STORAGE_MODE) {
 #if defined(LIBOPENUI)
     LvglWrapper::instance()->run();
@@ -546,6 +644,7 @@ void perMain()
 #endif
     return;
   }
+#endif
 
 #if defined(MULTIMODULE)
   checkFailsafeMulti();

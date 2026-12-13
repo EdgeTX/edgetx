@@ -25,6 +25,7 @@
 #include "stm32_pulse_driver.h"
 
 #include "board.h"
+#include "g11p_pwm.h"
 
 #define HAPTIC_TIMER_FREQ 200000000
 
@@ -44,16 +45,24 @@ static const stm32_pulse_timer_t _haptic_timer = {
 
 void hapticInit(void)
 {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  g11p_pwm::init(&_haptic_timer);
+#else
   stm32_pulse_init(&_haptic_timer, 10000);
   stm32_pulse_config_output(&_haptic_timer, true, LL_TIM_OCMODE_PWM1, 0);
   LL_TIM_SetAutoReload(_haptic_timer.TIMx, 100);
   LL_TIM_EnableCounter(_haptic_timer.TIMx);
+#endif
 }
 
 void hapticOn(uint32_t pwmPercent)
 {
   if (pwmPercent > 100) pwmPercent = 100;
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  stm32_pulse_set_cmp_val(&_haptic_timer, g11p_pwm::compare(pwmPercent));
+#else
   stm32_pulse_set_cmp_val(&_haptic_timer, pwmPercent);
+#endif
 }
 
 void hapticOff(void) { hapticOn(0); }

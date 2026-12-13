@@ -27,6 +27,10 @@
 #include "etx_lv_theme.h"
 #include "view_main.h"
 #include "hal/watchdog_driver.h"
+#if defined(RADIO_G11P) && !defined(SIMU)
+#include "hal/adc_driver.h"
+#include "tasks/mixer_task.h"
+#endif
 
 FullScreenDialog::FullScreenDialog(
     uint8_t type, std::string title, std::string message, std::string action,
@@ -167,6 +171,10 @@ void FullScreenDialog::setMessage(std::string text)
 
 static void run_ui_manually()
 {
+#if defined(RADIO_G11P) && !defined(SIMU)
+  // Before task creation no mixer iteration is refreshing the ADC ladders.
+  if (!mixerTaskId.rtos_handle) getADC();
+#endif
   checkBacklight();
   WDG_RESET();
 

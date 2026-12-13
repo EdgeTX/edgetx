@@ -23,12 +23,20 @@
 #include "battery_driver.h"
 #include "boards/generic_stm32/rgb_leds.h"
 #include "bsp_io.h"
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+#include "g11p_charge_screen.h"
+#endif
 
 #define  __BATTERY_DRIVER_C__
 
 #define BATTERY_W 140
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+#define BATTERY_H 120
+#define BATTERY_TOP 32
+#else
 #define BATTERY_H (LCD_H - 120)
 #define BATTERY_TOP ((LCD_H - BATTERY_H)/2)
+#endif
 #define BATTERY_CONNECTOR_W 32
 #define BATTERY_CONNECTOR_H 10
 #define BATTERY_BORDER 4
@@ -154,8 +162,13 @@ uint16_t get_battery_charge_state()
   {
     if (uCharger.hasCharger)  // USB charger can be detected properly no matter it is enabled or not
     {
+#if !defined(RADIO_G11P)
       ENABLE_UCHARGER();
+#endif
       chargeEndDetection(&uCharger, IS_UCHARGER_CHARGE_END_ACTIVE(), UCHARGER_CHARGING_SAMPLING_CNT);
+#if !defined(RADIO_G11P) || defined(SIMU) || defined(BOOT)
+      // G11P PH6/PD4 and stock feedback events do not prove battery current
+      // or termination. Keep the existing sampling and enable path above.
       if (uCharger.isChargingDetectionReady)
       {
         if (uCharger.isChargeEnd)
@@ -167,6 +180,7 @@ uint16_t get_battery_charge_state()
           state = CHARGE_STARTED;
         }
       }
+#endif
     }
     else
     {
@@ -197,14 +211,28 @@ void battery_charge_init()
   gpio_init(UCHARGER_CHARGE_END_GPIO, GPIO_IN_PD, GPIO_PIN_SPEED_LOW);
 
   // USB charger state init
+#if !defined(RADIO_G11P)
   ENABLE_UCHARGER();
+#endif
   uCharger.hasCharger = !IS_UCHARGER_ACTIVE();  // Init for sampling count works
   uCharger.isChargerDetectionReady = false;
   resetChargeEndDetection(&uCharger);
 }
 
 void ledChargingInfo(uint16_t chargeState) {
-#if defined(LED_STRIP_GPIO)
+#if defined(LED_STRIP_GPIO) && defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  // The generic charge state is deliberately unknown on this board. Indicate
+  // controller activity, never infer completion from the meter or USB voltage.
+  (void)chargeState;
+  static_assert(LED_STRIP_LENGTH == 2, "G11P uses two logical LED groups");
+  static uint8_t next = 0;
+  const auto state = g11pGetChargeScreenState();
+  const bool running = state.active && !state.stopped;
+  for (uint8_t i = 0; i < LED_STRIP_LENGTH; ++i)
+    rgbSetLedColor(i, state.stopped ? 20 : 0, running && i == next ? 20 : 0, 0);
+  rgbLedColorApply();
+  next = running ? 1 - next : 0;
+#elif defined(LED_STRIP_GPIO)
   static int ledIdx = LED_CHARGING_END;
   if (ledIdx == LED_CHARGING_END)
     ledIdx = LED_CHARGING_START;
@@ -232,15 +260,81 @@ void ledChargingInfo(uint16_t chargeState) {
 
 static Window* chargeWindow = nullptr;
 
-void drawChargingInfo(uint16_t chargeState) {
-  static int progress = -1;
-  static StaticText* stateText = nullptr;
-  static lv_obj_t* battBox = nullptr;
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+static lv_obj_t* stockRect(lv_obj_t* parent, int x, int y, int w, int h,
+                           int radius, uint32_t rgb)
+{
+  auto obj = lv_obj_create(parent);
+  lv_obj_remove_style_all(obj);
+  lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_pos(obj, x, y);
+  lv_obj_set_size(obj, w, h);
+  lv_obj_set_style_radius(obj, radius, 0);
+  lv_obj_set_style_bg_color(obj, lv_color_hex(rgb), 0);
+  lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, 0);
+  return obj;
+}
+static void drawStockGauge()
+{
+  constexpr int w = 124, h = 164, rim = 6;
+  constexpr int x = (LCD_W - w) / 2, y = (LCD_H - h) / 2;
+  static lv_obj_t *outline, *fill, *label, *shadow;
+  if (!chargeWindow) {
+    chargeWindow = new Window(MainWindow::instance(), {0, 0, LCD_W, LCD_H});
+    auto root = chargeWindow->getLvObj();
+    lv_obj_set_style_pad_all(root, 0, 0);
+    lv_obj_set_style_border_width(root, 0, 0);
+    lv_obj_set_style_bg_color(root, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
+    lv_obj_clear_flag(root, LV_OBJ_FLAG_SCROLLABLE);
+    stockRect(root, x + (w - 36) / 2, y - 7, 36, 12, 5, 0xc4cbd0);
+    outline = stockRect(root, x, y, w, h, 12, 0xc6cdd2);
+    stockRect(root, x + 2, y + 2, w - 4, h - 4, 10, 0x87969f);
+    stockRect(root, x + 4, y + 4, w - 8, h - 8, 8, 0x101715);
+    fill = stockRect(root, x + rim, y + rim, w - rim * 2, 1, 5, 0x00853b);
+    shadow = lv_label_create(root);
+    label = lv_label_create(root);
+    for (auto item : {shadow, label}) {
+      lv_obj_remove_style_all(item);
+      lv_obj_set_style_text_font(item, getFont(FONT(XL)), 0);
+      lv_obj_set_style_text_color(item, item == label ? lv_color_white() : lv_color_hex(0x062711), 0);
+      lv_obj_set_style_text_align(item, LV_TEXT_ALIGN_CENTER, 0);
+      lv_obj_set_width(item, LCD_W);
+      lv_obj_align(item, LV_ALIGN_CENTER, 0, item == label ? 0 : 2);
+    }
+  }
+  const int pct = g11pStandbyPercent();
+  const auto state = g11pGetChargeScreenState();
+  const bool valid = pct >= 0 && pct <= 100;
+  lv_obj_set_style_bg_color(outline, lv_color_hex(state.stopped ? 0xff514a :
+                                                valid ? 0xc6cdd2 : 0xffbd54), 0);
+  lv_obj_set_style_bg_color(fill, lv_color_hex(state.stopped ? 0x912427 : 0x00853b), 0);
+  const int height = valid ? ((h - rim * 2) * pct + 50) / 100 : 0;
+  if (height) {
+    lv_obj_set_y(fill, y + h - rim - height);
+    lv_obj_set_height(fill, height);
+    lv_obj_clear_flag(fill, LV_OBJ_FLAG_HIDDEN);
+  } else {
+    lv_obj_add_flag(fill, LV_OBJ_FLAG_HIDDEN);
+  }
+  char value[8] = "--%";
+  if (valid) snprintf(value, sizeof(value), "%d%%", pct);
+  lv_label_set_text(shadow, value);
+  lv_label_set_text(label, value);
+}
+#endif
 
-  const char* text;
+void drawChargingInfo(uint16_t chargeState) {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  (void)chargeState;
+  drawStockGauge();
+#else
+  static lv_obj_t* battBox = nullptr;
   int h;
   LcdColorIndex color = COLOR_THEME_EDIT_INDEX;
-
+  static int progress = -1;
+  static StaticText* stateText = nullptr;
+  const char* text;
   switch (chargeState) {
     case CHARGE_STARTED:
       progress += 1;
@@ -264,7 +358,7 @@ void drawChargingInfo(uint16_t chargeState) {
     etx_solid_bg(chargeWindow->getLvObj(), COLOR_THEME_PRIMARY1_INDEX);
 
     stateText = new StaticText(chargeWindow, {0, LCD_H - 50, LCD_W, 50}, "", COLOR_THEME_PRIMARY2_INDEX, CENTERED);
-    
+
     lv_obj_t* box = lv_obj_create(chargeWindow->getLvObj());
     lv_obj_set_pos(box, (LCD_W - BATTERY_W) / 2, BATTERY_TOP);
     lv_obj_set_size(box, BATTERY_W, BATTERY_H);
@@ -286,20 +380,31 @@ void drawChargingInfo(uint16_t chargeState) {
   lv_obj_set_size(battBox, BATTERY_W_INNER, h);
   etx_solid_bg(battBox, color);
 
+#endif
   LvglWrapper::instance()->run();
   lv_refr_now(nullptr);
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  boardBacklightOn = true;
+  backlightEnable(50);
+#else
   BACKLIGHT_ENABLE();
+#endif
 }
 
 void battery_charge_end()
 {
+  if (!chargeWindow) return;
   chargeWindow->clear();
   delete chargeWindow;
   chargeWindow = nullptr;
 }
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
 #define CHARGE_INFO_DURATION 5000 // ms
+#else
+#define CHARGE_INFO_DURATION 5000 // ms
+#endif
 
 //this method should be called by timer interrupt or by GPIO interrupt
 void handle_battery_charge(uint32_t last_press_time)
@@ -312,6 +417,14 @@ void handle_battery_charge(uint32_t last_press_time)
 
   uint32_t now = timersGetMsTick();
   uint16_t chargeState = get_battery_charge_state();
+#if defined(RADIO_G11P) && !defined(BOOT)
+  // The status sampler may still be debouncing a falling PH6. Never show a
+  // positive charging/full indication solely because standby saw VBUS.
+  if (!IS_UCHARGER_ACTIVE()) chargeState = CHARGE_UNKNOWN;
+  if (!lcdInited || last_press_time != 0 || lastState != chargeState)
+    info_until = now + CHARGE_INFO_DURATION;
+  lastState = chargeState;
+#else
   if (chargeState != CHARGE_UNKNOWN) {
 
     if (lastState != chargeState) {
@@ -327,11 +440,17 @@ void handle_battery_charge(uint32_t last_press_time)
     }
     lastState = chargeState;
   }
+#endif
 
   if (!lcdInited) {
     lcdInited = true;
     backlightInit();
+#if defined(RADIO_G11P) && !defined(BOOT)
+    // Initialise the display and activate MainWindow before adding the overlay.
+    LvglWrapper::instance();
+#else
     lcdInitDisplayDriver();
+#endif
   }
 
   if (updateTime == 0 || ((timersGetMsTick() - updateTime) >= 500))
@@ -341,14 +460,21 @@ void handle_battery_charge(uint32_t last_press_time)
 
     if(now > info_until) {
       info_until = 0;
+#if defined(RADIO_G11P) && !defined(BOOT)
+      boardBacklightOn = false;
+      lcdOff();
+#else
       BACKLIGHT_DISABLE();
       if(lcdInited) {
         lcdOff();
       }
+#endif
     } else {
+#if !defined(RADIO_G11P) || defined(BOOT)
       if (lcdInited) {
         lcdOn();
       }
+#endif
       drawChargingInfo(chargeState);
 
       // DEBUG INFO - TODO delete or replace with LVGL objects

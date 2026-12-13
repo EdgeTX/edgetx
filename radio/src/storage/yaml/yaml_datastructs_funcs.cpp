@@ -161,7 +161,14 @@ uint8_t find_sep(const char* val, uint8_t val_len)
 //
 static uint32_t r_mixSrcRaw(const YamlNode* node, const char* val, uint8_t val_len)
 {
-    // TODO: parse switch name as well
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    if (val_len == 3 && !strncmp(val, "VR1", 3)) return MIXSRC_G11P_VR1;
+#endif
+#if defined(RADIO_G11P)
+    // Truncated SW/TR names must not match the ST/TH analog prefixes.
+    if (!val_len || (val_len == 1 && (val[0] == 'S' || val[0] == 'T')))
+      return MIXSRC_NONE;
+#endif
     if (val_len > 0 && val[0] == 'I') {
         return yaml_str2uint(val+1, val_len-1) + MIXSRC_FIRST_INPUT;
     } else if (val_len > 4 &&
@@ -313,6 +320,9 @@ bool output_source_1_param(const char* src_prefix, size_t src_len, uint32_t n,
 static bool w_mixSrcRaw(const YamlNode* node, uint32_t val, yaml_writer_func wf, void* opaque)
 {
     const char* str = nullptr;
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    if (val == MIXSRC_G11P_VR1) return wf(opaque, "VR1", 3);
+#endif
 
     if (val == MIXSRC_NONE) {
 
@@ -434,6 +444,9 @@ static bool w_mixSrcRaw(const YamlNode* node, uint32_t val, yaml_writer_func wf,
 
 static uint32_t r_mixSrcRawEx(const YamlNode* node, const char* val, uint8_t val_len)
 {
+#if defined(RADIO_G11P)
+  if (!val_len) return MIXSRC_NONE;
+#endif
   bool invert = false;
   if (val[0] == '!') {
     invert = true;
@@ -1015,6 +1028,22 @@ static uint32_t r_swtchSrc(const YamlNode* node, const char* val, uint8_t val_le
         val_len--;
     }
 
+#if defined(RADIO_G11P)
+    // TR40..TR42 are physical switch positions. Only TRn+/- belongs to
+    // the legacy trim decoder below; never reinterpret an invalid position.
+    const bool tr = val_len >= 2 && val[0] == 'T' && val[1] == 'R' &&
+                    (val_len == 2 || (val[2] >= '0' && val[2] <= '9'));
+    const bool trim = tr && val_len == 4 && val[2] >= '1' &&
+                      val[2] <= '0' + MAX_TRIMS && (val[3] == '+' || val[3] == '-');
+    if (val_len && (val[0] == 'S' || val[0] == 'K' || (tr && !trim))) {
+      const char pos = val[val_len - 1];
+      if (pos < '0' || pos > '2') return SWSRC_NONE;
+      const int idx = switchLookupIdx(val, val_len - 1);
+      if (idx < 0) return SWSRC_NONE;
+      ival = SWSRC_FIRST_SWITCH + 3 * idx + (pos - '0');
+      return neg ? -ival : ival;
+    }
+#endif
     if (val_len > 3
 	&& ((val[0] == 'S' && val[1] >= 'W')
 	    || (val[0] == 'F' && val[1] >= 'L'))
@@ -1206,6 +1235,25 @@ static void r_swtchWarn(void* user, uint8_t* data, uint32_t bitoffs,
 {
   data += (bitoffs >> 3UL);
 
+#if defined(RADIO_G11P)
+  // Read-only compact field: require whole names (SW1dK6u). Reject a bad
+  // list atomically so a stale one-letter ID cannot clear existing warnings.
+  swarnstate_t swtchWarn = 0;
+  while (val_len) {
+    const unsigned len = val[0] == 'K' ? 2 : 3;
+    if (val_len <= len) return;
+    const int idx = switchLookupIdx(val, len);
+    if (idx < 0 || 3 * (idx + 1) > int(sizeof(swtchWarn) * 8)) return;
+    const int shift = 3 * idx;
+    if ((swtchWarn >> shift) & 7) return;
+    const char pos = val[len];
+    const swarnstate_t state = pos == 'u' ? 1 : pos == '-' ? 2 : pos == 'd' ? 3 : 0;
+    if (!state) return;
+    swtchWarn |= state << shift;
+    val += len + 1;
+    val_len -= len + 1;
+  }
+#else
   // Read from string like 'AdBuC-':
   //
   // -> reads:
@@ -1240,6 +1288,7 @@ static void r_swtchWarn(void* user, uint8_t* data, uint32_t bitoffs,
     // 3 bits per switch
     swtchWarn |= (state << (3 * swtch));
   }
+#endif
   memcpy(data, &swtchWarn, sizeof(swtchWarn));
 
 }

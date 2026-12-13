@@ -59,7 +59,11 @@ class RadioKeyDiagsWindow : public Window
   {
     padAll(PAD_ZERO);
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    coord_t colWidth = (width() - PAD_MEDIUM * 3) / 2;
+#else
     coord_t colWidth = (width() - PAD_LARGE * 3) / 3;
+#endif
     coord_t colHeight = height() - PAD_LARGE - PAD_SMALL;
 
     Window* form;
@@ -77,11 +81,13 @@ class RadioKeyDiagsWindow : public Window
     form = new Window(parent, rect_t{x, PAD_MEDIUM, colWidth, colHeight});
     etx_txt_color(form->getLvObj(), COLOR_THEME_PRIMARY1_INDEX);
     addSwitches(form);
+#if !defined(RADIO_G11P) || defined(BOOT) || defined(SIMU)
     x += colWidth + PAD_MEDIUM;
 
     form = new Window(parent, rect_t{x, PAD_MEDIUM, colWidth, colHeight});
     etx_txt_color(form->getLvObj(), COLOR_THEME_PRIMARY1_INDEX);
     addTrims(form);
+#endif
   }
 
   ~RadioKeyDiagsWindow()
@@ -113,7 +119,11 @@ class RadioKeyDiagsWindow : public Window
 
 #if defined(ROTARY_ENCODER_NAVIGATION) && !defined(USE_HATS_AS_KEYS)
     auto lbl = lv_label_create(obj);
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    lv_label_set_text(lbl, "VR1");
+#else
     lv_label_set_text(lbl, STR_ROTARY_ENCODER);
+#endif
     lv_obj_set_pos(lbl, 0, (i + 1) * EdgeTxStyles::STD_FONT_HEIGHT);
 
     reValue = lv_label_create(obj);
@@ -187,7 +197,11 @@ class RadioKeyDiagsWindow : public Window
     }
 
 #if defined(ROTARY_ENCODER_NAVIGATION) && !defined(USE_HATS_AS_KEYS)
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    formatNumberAsString(s, 10, getValue(MIXSRC_G11P_VR1));
+#else
     formatNumberAsString(s, 10, rotaryEncoderGetValue());
+#endif
     lv_label_set_text(reValue, s);
 #endif
   }
@@ -220,7 +234,9 @@ class RadioKeyDiagsWindow : public Window
   {
     setKeyState();
     setSwitchState();
+#if !defined(RADIO_G11P) || defined(BOOT) || defined(SIMU)
     setTrimState();
+#endif
   }
 
  protected:

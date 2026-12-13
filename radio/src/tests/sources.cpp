@@ -117,7 +117,7 @@ TEST(Sources, getSourceString)
   EXPECT_STREQ(getSourceString(MIXSRC_FIRST_HELI + 1), "[C2]");
   EXPECT_STREQ(getSourceString(MIXSRC_FIRST_HELI + 2), "[C3]");
 #endif
-#if defined(SURFACE_RADIO)
+#if defined(SURFACE_RADIO) || defined(RADIO_G11P)
   EXPECT_STREQ(getSourceString(MIXSRC_FIRST_TRIM), STR_CHAR_TRIM "ST");
   EXPECT_STREQ(getSourceString(MIXSRC_FIRST_TRIM + 1), STR_CHAR_TRIM "TH");
 #else

@@ -25,6 +25,9 @@
 #include "hal/watchdog_driver.h"
 
 #include "tasks.h"
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+#include "targets/st16/g11p_power_back.h"
+#endif
 #include "tasks/mixer_task.h"
 
 
@@ -59,8 +62,17 @@ TASK_FUNCTION(menusTask)
   mixerTaskInit();
 
 #if defined(PWR_BUTTON_PRESS)
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  PowerBack back;
+  unsigned epoch = g11pShutdownEpoch;
+#endif
   while (true) {
     uint32_t pwr_check = pwrCheck();
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    bool allowed = epoch == g11pShutdownEpoch && pwr_check != e_power_off;
+    epoch = g11pShutdownEpoch;
+    if (back.sample(get_tmr10ms(), pwrPressed(), allowed)) pushEvent(EVT_KEY_BREAK(KEY_EXIT));
+#endif
     if (pwr_check == e_power_off) {
       break;
     }

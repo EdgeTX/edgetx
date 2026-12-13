@@ -71,7 +71,12 @@ endif()
 set(BITMAPS_TARGET bm480_bitmaps)
 set(FONTS_TARGET x12_fonts)
 set(LCD_DRIVER lcd_driver.cpp)
-set(HARDWARE_TOUCH YES)
+if(PCBREV STREQUAL G11P)
+  set(HARDWARE_TOUCH OFF)
+else()
+  set(HARDWARE_TOUCH YES)
+  add_definitions(-DHARDWARE_TOUCH)
+endif()
 set(RADIO_DEPENDENCIES ${RADIO_DEPENDENCIES} ${BITMAPS_TARGET})
 set(FIRMWARE_DEPENDENCIES datacopy)
 set(SOFTWARE_KEYBOARD ON)
@@ -86,7 +91,7 @@ add_definitions(
   -DSTM32H750IBTx -DSTM32H750xx
   -DSDRAM -DCCMRAM
   -DCOLORLCD -DLIBOPENUI
-  -DHARDWARE_TOUCH -DHARDWARE_KEYS -DSOFTWARE_KEYBOARD
+  -DHARDWARE_KEYS -DSOFTWARE_KEYBOARD
   -DWS2812_MAX_LEDS=24
 )
 
@@ -127,10 +132,9 @@ set(CLI ON CACHE BOOL "Enable CLI")
 
 set(TARGET_SRC_DIR targets/${TARGET_DIR})
 
-# G11P reuses the PL18 standard FlySky touch driver and a direct-GPIO BSP
-# (no PCA95xx expander).
+# G11P uses physical buttons and joystick, with no touch controller or expander.
 if(PCBREV STREQUAL G11P)
-  set(TOUCH_DRIVER_SRC ${RADIO_SRC_DIR}/targets/pl18/touch_driver.cpp)
+  set(TOUCH_DRIVER_SRC "")
   set(BSP_IO_SRC "")
   set(KEY_DRIVER_SRC ${TARGET_SRC_DIR}/g11p_key_driver.cpp)
 else()
@@ -190,10 +194,7 @@ add_library(board OBJECT EXCLUDE_FROM_ALL
 )
 add_dependencies(board board_lib)
 
-if(PCBREV STREQUAL G11P)
-  # G11P switches are mapped directly in hal.h (SW1 GPIO + SW2/3/4 ADC switches)
-  # and handled by the generic stm32 switch driver; no extra board sources.
-else()
+if(NOT PCBREV STREQUAL G11P)
   target_sources(board PRIVATE targets/common/arm/stm32/lsm6ds_driver.cpp)
 endif()
 

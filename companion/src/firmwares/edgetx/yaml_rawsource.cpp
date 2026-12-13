@@ -160,7 +160,9 @@ RawSource YamlRawSourceDecode(const std::string& src_str)
       rhs = RawSource(SOURCE_TYPE_VIRTUAL_INPUT, idx + 1);
     }
 
-  } else if ((val_len == 2 &&
+  } else if ((IS_FLYSKY_G11P(board) &&
+              (src_str_tmp == "K6" || src_str_tmp == "K7" || src_str_tmp == "TR4")) ||
+             (val_len == 2 &&
               val[0] == 'S' &&
               val[1] >= 'A' && val[1] <= 'S') ||  // ST used for surface steering
              (val_len == 3 && (
@@ -206,8 +208,8 @@ RawSource YamlRawSourceDecode(const std::string& src_str)
     if (ls > 0 && ls <= CPN_MAX_LOGICAL_SWITCHES)
       rhs = RawSource(SOURCE_TYPE_CUSTOM_SWITCH, ls);
 
-    // appears depreciated - maybe early support for T20 as SWn the current std and no match in encode
-  } else if (val_len > 3 &&
+    // G11P SW1-SW4 are physical controls, not legacy function switches.
+  } else if (!IS_FLYSKY_G11P(board) && val_len > 3 &&
              val[0] == 'f' &&
              val[1] == 's' &&
              val[2] == '(') {
@@ -315,8 +317,9 @@ RawSource YamlRawSourceDecode(const std::string& src_str)
         ana_str = Boards::getInputName(idx).toStdString();
     }
 
+    // G11P SWB/C/D and RAW6 are internal ADC channels, not model sources.
     int ana_idx = Boards::getInputYamlIndex(ana_str.c_str(), BoardJson::YLT_REF);
-    if (ana_idx >= 0) {
+    if (ana_idx >= 0 && (!IS_FLYSKY_G11P(board) || Boards::isInputAvailable(ana_idx))) {
       rhs.type = SOURCE_TYPE_INPUT;
       rhs.index = ana_idx + 1;
     }

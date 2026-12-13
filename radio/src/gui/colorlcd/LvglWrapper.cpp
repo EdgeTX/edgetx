@@ -26,6 +26,9 @@
 #include "etx_lv_theme.h"
 
 #include "view_main.h"
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+#include "view_channels.h"
+#endif
 #include "keyboard_base.h"
 
 LvglWrapper* LvglWrapper::_instance = nullptr;
@@ -122,6 +125,16 @@ static void keyboardDriverRead(lv_indev_drv_t *drv, lv_indev_data_t *data)
 
   if (isEvent()) { // event waiting
     event_t evt = getEvent();
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    static_assert(KEY_MENU != KEY_SYS, "K4 needs a dedicated key");
+    if ((evt & _MSK_KEY_FLAGS) && EVT_KEY_MASK(evt) == KEY_MENU) {
+      if (evt == EVT_KEY_FIRST(KEY_MENU) && ViewMain::getInstance() &&
+          Layer::back() == ViewMain::getInstance()) new ChannelsViewMenu();
+      data->state = LV_INDEV_STATE_RELEASED;
+      backup_kb_data(data);
+      return;
+    }
+#endif
 
     if ((evt & _MSK_KEY_FLAGS) == _MSK_KEY_LONG_BRK) {
       data->state = LV_INDEV_STATE_RELEASED;

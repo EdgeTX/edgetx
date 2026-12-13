@@ -24,26 +24,12 @@
 #include <stdint.h>
 
 #define UF2_NUM_BLOCKS 65535
-#define UF2_INVALID_NUM_BLOCKS 0xFFFFFFFF
-
-#if !defined(UF2_MAX_FW_SIZE)
-#define UF2_MAX_FW_SIZE (2 * 1024 * 1024)
-#endif
-
-#define UF2_MAX_BLOCKS (UF2_MAX_FW_SIZE / 256)
-
-#define UF2_ERASE_BLOCK_SIZE (4 * 1024)
-#define UF2_ERASE_BLOCKS (UF2_MAX_FW_SIZE / UF2_ERASE_BLOCK_SIZE)
-
-typedef struct {
-    uint32_t num_blocks;
-    uint32_t num_written;
-    uint32_t written_mask[UF2_MAX_BLOCKS / 32];
-    uint32_t erased_mask[UF2_ERASE_BLOCKS / 32];
-} uf2_fat_write_state_t;
-
+// MSC session hooks: call begin while USB is stopped, before enumeration.
+void uf2_msc_begin_session();
+bool uf2_msc_write_failed();
 void uf2_fat_reset_state();
-const uf2_fat_write_state_t* uf2_fat_get_state();
+// -1 while idle, otherwise 0..100. Consumes the completed transfer.
+int uf2_fat_take_progress();
 
 void uf2_fat_read_block(uint32_t block_no, uint8_t *data);
 int uf2_fat_write_block(uint32_t block_no, uint8_t *data);

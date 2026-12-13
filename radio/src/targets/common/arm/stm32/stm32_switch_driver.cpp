@@ -21,6 +21,9 @@
 
 #include "stm32_switch_driver.h"
 #include "hal/adc_driver.h"
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+#include "targets/st16/g11p_switch_sample.h"
+#endif
 
 SwitchHwPos stm32_switch_get_position(const stm32_switch_t* sw)
 {
@@ -44,6 +47,19 @@ SwitchHwPos stm32_switch_get_position(const stm32_switch_t* sw)
     } break;
 
     case SWITCH_HW_ADC: {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+      if (sw->Pin_high == g11p_switch::tr4 ||
+          (sw->Pin_high >= g11p_switch::sw2 && sw->Pin_high <= g11p_switch::sw4)) {
+        static SwitchHwPos last[] = {SWITCH_HW_MID, SWITCH_HW_MID,
+                                     SWITCH_HW_MID, SWITCH_HW_MID};
+        const uint8_t input = sw->Pin_high;
+        auto& pos = last[input == g11p_switch::tr4 ? 3 : input - g11p_switch::sw2];
+        g11p_switch::decode(input, getAnalogValue(input), SWITCH_HW_UP,
+                            SWITCH_HW_MID, SWITCH_HW_DOWN, pos);
+        ret = pos;
+        break;
+      }
+#endif
       uint16_t value = getAnalogValue(sw->Pin_high);
       if (value > ADC_MAX_VALUE*2/3)
         ret = SWITCH_HW_DOWN;

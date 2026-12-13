@@ -49,6 +49,12 @@
 
 #define TR_MODULE_R9M_LITE             "R9MLite"
 
+#if defined(RADIO_G11P)
+  #define TR_MODULE_FLYSKY_AFHDS3 "ANT"
+#else
+  #define TR_MODULE_FLYSKY_AFHDS3 "AFHDS3"
+#endif
+
 #define TR_MODULE_PROTOCOLS          \
     TR_OFF,                          \
     "PPM",                           \
@@ -66,7 +72,7 @@
     "SBUS",                          \
     "XJT Lite",                      \
     "AFHDS2A",                       \
-    "AFHDS3",                        \
+    TR_MODULE_FLYSKY_AFHDS3,         \
     TR("Lemon DSMP","LemonRx DSMP")
 
 #define TR_XJT_ACCST_RF_PROTOCOLS      "D16","D8","LR12"
