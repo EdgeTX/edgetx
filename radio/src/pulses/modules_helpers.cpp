@@ -45,6 +45,9 @@ bool isExternalAntennaEnabled()
 
 int8_t maxModuleChannels_M8(uint8_t moduleIdx)
 {
+#if defined(RADIO_G11P)
+  if (isModuleAFHDS3(moduleIdx)) return 11 - 8;
+#endif
   if (isExtraModule(moduleIdx)) {
     return MAX_EXTRA_MODULE_CHANNELS_M8;
   } else if (isModuleXJT(moduleIdx)) {
@@ -76,6 +79,9 @@ int8_t maxModuleChannels_M8(uint8_t moduleIdx)
 
 int8_t sentModuleChannels(uint8_t idx)
 {
+#if defined(RADIO_G11P)
+  if (isModuleAFHDS3(idx)) return 11;
+#endif
   if (isModuleCrossfire(idx))
     return CROSSFIRE_CHANNELS_COUNT;
   else if (isModuleGhost(idx))
@@ -90,6 +96,9 @@ int8_t sentModuleChannels(uint8_t idx)
 
 uint8_t getMaxRxNum(uint8_t idx)
 {
+#if defined(RADIO_G11P)
+  if (isModuleAFHDS3(idx)) return 39;
+#endif
   if (isModuleDSM2(idx))
     return 20;
 
@@ -127,7 +136,9 @@ void setModuleType(uint8_t moduleIdx, uint8_t moduleType)
     resetAfhds2AOptions(moduleIdx);
   }
   else if (moduleData.type == MODULE_TYPE_FLYSKY_AFHDS3) {
+#if !defined(RADIO_G11P)
     resetAfhds3Options(moduleIdx);
+#endif
   } 
   else if (moduleData.type == MODULE_TYPE_LEMON_DSMP) {
     restartModule(moduleIdx);  // Restart DSMP when switching to it (example PPM->DSMP)

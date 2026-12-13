@@ -34,13 +34,16 @@
 
 #define FRAME_INTERVAL_MS 20
 
-extern uf2_fat_write_state_t _uf2_write_state;
-
 bool suspendI2CTasks = false;
 
 void bootloaderUF2()
 {
   BootloaderState state = ST_START;
+  int lastState = -1, lastProgress = -1;
+#if defined(RADIO_G11P)
+  enum class DonePower { WaitRelease, WaitPress, Pressed };
+  DonePower donePower = DonePower::WaitRelease;
+#endif
 
   // register SD storage
   storageInit();
@@ -56,12 +59,96 @@ void bootloaderUF2()
       keysPollingCycle();
       event_t event = getEvent();
 
-      if (state != ST_FLASHING && event == EVT_KEY_LONG(KEY_EXIT)) {
-        // Start the main application
-        state = ST_REBOOT;
+      if (state == ST_START && usbPlugged()) {
+        state = ST_USB;
+#if !defined(SIMU)
+        // MSC initializes LUN 0 (SD), not the virtual UF2 LUN. Reset before
+        // enabling USB interrupts, including after an interrupted transfer.
+        uf2_msc_begin_session();
+        suspendI2CTasks = true;
+        usbStart();
+#endif
+      } else if (state == ST_START && pwrOffPressed()) {
+        storageDeInit();
+        boardOff();
       }
 
-      if (state == ST_REBOOT) {
+      int progress = 0;
+#if defined(RADIO_G11P) && !defined(SIMU)
+      // A conflicting retry can invalidate the displayed success on G11P.
+      if (state == ST_FLASH_DONE && uf2_msc_write_failed()) state = ST_FLASH_ERROR;
+#endif
+      if (state == ST_USB || state == ST_FLASHING) {
+        const int pct = uf2_fat_take_progress();
+#if !defined(SIMU)
+        if (uf2_msc_write_failed()) {
+          state = ST_FLASH_ERROR;
+        } else
+#endif
+        if (pct == 100) {
+          state = ST_FLASH_DONE;
+#if defined(RADIO_G11P)
+          donePower = pwrPressed() ? DonePower::WaitRelease : DonePower::WaitPress;
+#endif
+        } else if (pct >= 0) {
+          state = ST_FLASHING;
+          progress = pct;
+        }
+      }
+
+      bool restart = false;
+      if (state == ST_FLASH_DONE) {
+        progress = 100;
+#if defined(RADIO_G11P)
+        if (pwrPressed()) {
+          if (donePower == DonePower::WaitPress) donePower = DonePower::Pressed;
+        } else {
+          restart = donePower == DonePower::Pressed;
+          donePower = DonePower::WaitPress;
+        }
+#endif
+      }
+
+      const bool exitKey = event == EVT_KEY_LONG(KEY_EXIT);
+      if (state != ST_START) {
+        const bool finished = state == ST_FLASH_DONE;
+        restart |= finished && exitKey;
+#if !defined(RADIO_G11P)
+        restart |= state == ST_USB && exitKey;
+#endif
+        const bool plugged = usbPlugged();
+        if (restart || !plugged) {
+#if !defined(SIMU)
+          if (suspendI2CTasks) {
+            usbStop();
+            suspendI2CTasks = false;
+          }
+          // USB callbacks can run between the last progress check and stop.
+          // Make the final decision only once the writer can no longer run.
+          const int finalProgress = uf2_fat_take_progress();
+#if defined(RADIO_G11P)
+          const bool failed = uf2_msc_write_failed();
+#else
+          // Once all IDs are recorded, no other page can be programmed.
+          // A malformed late frame cannot change the completed image.
+          const bool failed = !finished && uf2_msc_write_failed();
+#endif
+          // On boards that allow EXIT while idle, the first sector may have
+          // arrived immediately before stop. Do not boot a partial image.
+          const bool idleExit = restart && state == ST_USB && finalProgress < 0;
+          restart = !failed && (finished || finalProgress == 100 || idleExit);
+          state = plugged && !restart ? ST_FLASH_ERROR : ST_START;
+#else
+          restart |= finished;
+          state = ST_START;
+#endif
+          progress = 0;
+        }
+      } else if (exitKey) {
+        restart = true;
+      }
+
+      if (restart) {
         storageDeInit();
 #if !defined(SIMU)
         blExit();
@@ -71,55 +158,12 @@ void bootloaderUF2()
 #endif
       }
 
-      if (state != ST_USB && state != ST_FLASHING && state != ST_FLASH_DONE) {
-        if (usbPlugged()) {
-          state = ST_USB;
-#if !defined(SIMU)
-          suspendI2CTasks = true;
-          usbStart();
-#endif
-        } else if (pwrOffPressed()) {
-          storageDeInit();
-          boardOff();
-        }
+      if (state != lastState || progress != lastProgress) {
+        bootloaderDrawScreen(state, progress);
+        lcdRefresh();
+        lastState = state;
+        lastProgress = progress;
       }
-
-      if (state == ST_USB || state == ST_FLASH_DONE) {
-        if (usbPlugged() == 0) {
-#if !defined(SIMU)
-          usbStop();
-          suspendI2CTasks = false;
-
-#endif
-          state = (state == ST_FLASH_DONE) ? ST_REBOOT : ST_START;
-        } else {
-          auto wr_st = uf2_fat_get_state();
-          if (wr_st->num_blocks != 0 && wr_st->num_blocks <= UF2_MAX_BLOCKS) {
-            state = ST_FLASHING;
-          }
-        }
-        bootloaderDrawScreen(state, 0);
-      }
-
-      if (state == ST_START) {
-        bootloaderDrawScreen(state, 0);
-      } else if (state == ST_FLASHING) {
-        auto wr_st = uf2_fat_get_state();
-        if (wr_st->num_blocks == 0 || wr_st->num_blocks > UF2_MAX_BLOCKS) {
-          state = ST_USB;
-        } else {
-          uint32_t progress = (wr_st->num_written * 100) / wr_st->num_blocks;
-          if (wr_st->num_written == wr_st->num_blocks) {
-            state = ST_FLASH_DONE;
-            uf2_fat_reset_state();
-          }
-          bootloaderDrawScreen(state, progress);
-        }
-      } else if (state == ST_FLASH_DONE) {
-        bootloaderDrawScreen(state, 100);
-      }
-
-      lcdRefresh();
     }
   }  
 }

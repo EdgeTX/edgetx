@@ -769,6 +769,9 @@ static SetupLineDef setupLines[] = {
     // Pwr Off Delay
     STR_PWR_OFF_DELAY,
     [](Window* parent, coord_t x, coord_t y) {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+      new StaticText(parent, {x, y, 0, 0}, "2 s"); // fixed manual delay, no YAML setter
+#else
       new Choice(
           parent, {x, y, 0, 0}, STR_PWR_OFF_DELAYS, 0, 4,
           [=]() -> int32_t { return pwrDelayFromYaml(g_eeGeneral.pwrOffSpeed); },
@@ -776,6 +779,7 @@ static SetupLineDef setupLines[] = {
             g_eeGeneral.pwrOffSpeed = pwrDelayToYaml(newValue);
             SET_DIRTY();
           });
+#endif
     }
   },
 

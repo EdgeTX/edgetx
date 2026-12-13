@@ -26,7 +26,11 @@
 extern uint32_t SystemCoreClock;
 
 #define configUSE_PREEMPTION            1
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+#define configUSE_IDLE_HOOK             1
+#else
 #define configUSE_IDLE_HOOK             0
+#endif
 #if defined(COLORLCD)
   #define configUSE_TICK_HOOK           1
 #else
@@ -81,7 +85,7 @@ to exclude the API function. */
 #define INCLUDE_xTimerPendFunctionCall      1
 #define INCLUDE_uxTaskGetStackHighWaterMark 1
 
-#if defined(THREADSAFE_MALLOC)
+#if defined(THREADSAFE_MALLOC) || (defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU))
 #define INCLUDE_xTaskGetSchedulerState  1
 #endif
 

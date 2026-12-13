@@ -178,7 +178,12 @@ RawSwitch YamlRawSwitchDecode(const std::string& sw_str)
               (val[0] == 'S' && val[1] == 'W')) &&
               val[2] >= '1' && val[2] <= '9' &&
               val[val_len - 1] >= '0' && val[val_len - 1] <= '2') ||
-             (val_len >= 3 && val[0] == 'S' &&
+             (IS_FLYSKY_G11P(board) &&
+              ((val_len == 3 && val[0] == 'K') ||
+               (val_len == 4 && val[0] == 'T' && val[1] == 'R')) &&
+              val[val_len - 1] >= '0' && val[val_len - 1] <= '2') ||
+             // SW13 must not be interpreted as SW1 with position 3.
+             (val_len >= 3 && !IS_FLYSKY_G11P(board) && val[0] == 'S' &&
               val[1] >= 'A' && val[1] <= 'Z' &&
               val[2] >= '0' && val[2] <= '2')) {
 

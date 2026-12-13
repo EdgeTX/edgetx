@@ -43,13 +43,21 @@ void SystemClock_Config(void)
   /* Set FLASH latency */
   LL_FLASH_SetLatency(LL_FLASH_LATENCY_5);
 
+#if defined(BOOT) && defined(RADIO_G11P)
+  // All three PLL references are HSE / DIVM = 8 MHz on the G11P.
+  static_assert(HSE_VALUE == 8000000, "Review the G11P boot PLL input range");
+  constexpr auto pllInputRange = LL_RCC_PLLINPUTRANGE_8_16;
+#else
+  constexpr auto pllInputRange = LL_RCC_PLLINPUTRANGE_2_4;
+#endif
+
   /* Main PLL configuration and activation */
   LL_RCC_PLL_SetSource(LL_RCC_PLLSOURCE_HSE);
   LL_RCC_PLL1P_Enable();
   LL_RCC_PLL1Q_Enable();
   LL_RCC_PLL1R_Enable();
   LL_RCC_PLL1FRACN_Disable();
-  LL_RCC_PLL1_SetVCOInputRange(LL_RCC_PLLINPUTRANGE_2_4);
+  LL_RCC_PLL1_SetVCOInputRange(pllInputRange);
   LL_RCC_PLL1_SetVCOOutputRange(LL_RCC_PLLVCORANGE_WIDE);
   LL_RCC_PLL1_SetM(1);
   LL_RCC_PLL1_SetN(100);
@@ -77,7 +85,7 @@ void SystemClock_Config(void)
   LL_RCC_PLL2Q_Enable();
   LL_RCC_PLL2R_Enable();
   LL_RCC_PLL2FRACN_Disable();
-  LL_RCC_PLL2_SetVCOInputRange(LL_RCC_PLLINPUTRANGE_2_4);
+  LL_RCC_PLL2_SetVCOInputRange(pllInputRange);
   LL_RCC_PLL2_SetVCOOutputRange(LL_RCC_PLLVCORANGE_WIDE);
   LL_RCC_PLL2_SetM(1);
   LL_RCC_PLL2_SetN(120);
@@ -93,7 +101,7 @@ void SystemClock_Config(void)
   LL_RCC_PLL3Q_Enable();
   LL_RCC_PLL3R_Enable();
   LL_RCC_PLL3FRACN_Disable();
-  LL_RCC_PLL3_SetVCOInputRange(LL_RCC_PLLINPUTRANGE_2_4);
+  LL_RCC_PLL3_SetVCOInputRange(pllInputRange);
   LL_RCC_PLL3_SetVCOOutputRange(LL_RCC_PLLVCORANGE_WIDE);
   LL_RCC_PLL3_SetM(1);
   LL_RCC_PLL3_SetN(120);

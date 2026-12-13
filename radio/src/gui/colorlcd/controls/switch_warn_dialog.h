@@ -25,18 +25,40 @@
 #include "mainwindow.h"
 #include "edgetx.h"
 
+#if defined(RADIO_G11P) && !defined(SIMU)
+#include "g11p_control_guard.h"
+#include "targets/st16/g11p_inputs.h"
+#endif
+
 class SwitchWarnDialog : public FullScreenDialog
 {
  public:
   SwitchWarnDialog();
+
+#if defined(RADIO_G11P) && !defined(SIMU)
+  static bool required();
+  // Only a stable match may dismiss this warning, never a UI event.
+  void onEvent(event_t) override {}
+  void onCancel() override {}
+  void onClicked() override {}
+  bool onLongPress() override { return false; }
+#endif
 
 #if defined(DEBUG_WINDOWS)
   std::string getName() const override { return "SwitchWarnDialog"; }
 #endif
 
  protected:
+#if defined(RADIO_G11P) && !defined(SIMU)
+  g11p_control::Stable matched;
+  uint32_t publication = g11pInputPublication;
+  swarnstate_t invalid = 0;
+  bool fresh = false;
+  bool throttleAlert = false;
+#else
   swarnstate_t last_bad_switches;
   uint16_t     last_bad_pots;
+#endif
 
   bool warningInactive();
   

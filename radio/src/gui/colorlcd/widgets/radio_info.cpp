@@ -24,6 +24,9 @@
 #include "theme_manager.h"
 #include "widget.h"
 #include "widgets_container_impl.h"
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+#include "targets/st16/g11p_meter.h"
+#endif
 
 class TopBarWidget : public Widget
 {
@@ -86,7 +89,12 @@ class RadioInfoWidget : public TopBarWidget
 
     batteryFill = lv_obj_create(lvobj);
     lv_obj_set_pos(batteryFill, W_AUDIO_X + 1, W_BATT_Y + 1);
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    // Match the initial lastBatt cache even if no valid ADC sample exists.
+    lv_obj_set_size(batteryFill, 0, W_BATT_FILL_H);
+#else
     lv_obj_set_size(batteryFill, W_BATT_FILL_W, W_BATT_FILL_H);
+#endif
     lv_obj_set_style_bg_opa(batteryFill, LV_OPA_COVER, LV_PART_MAIN);
     update();
 
@@ -160,7 +168,11 @@ class RadioInfoWidget : public TopBarWidget
 #endif
 
     // Battery level
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    const uint8_t bars = (g11p_meter::runtimePercent() * W_BATT_FILL_W + 50) / 100;
+#else
     uint8_t bars = GET_TXBATT_BARS(W_BATT_FILL_W);
+#endif
     if (bars != lastBatt) {
       lastBatt = bars;
       lv_obj_set_size(batteryFill, bars, W_BATT_FILL_H);

@@ -278,6 +278,13 @@ div_t switchInfo(int switchPosition)
 
 int switchLookupIdx(char c)
 {
+#if defined(RADIO_G11P)
+  // The single-character API uses 'T' for TR4, '4' for SW4.
+  for (int i = 0; i < switchGetMaxSwitches(); ++i) {
+    if (!switchIsFlex(i) && switchGetLetter(i) == c) return i;
+  }
+  return -1;
+#else
   uint8_t idx = 1; // Sx
   if (c >= '1' && c <= '9') {
       idx = 2; // SWx
@@ -290,15 +297,24 @@ int switchLookupIdx(char c)
   }
 
   return -1;
+#endif
 }
 
 int switchLookupIdx(const char* name, size_t len)
 {
+#if defined(RADIO_G11P)
+  if (!name || len < 2 || len > LEN_SWITCH_NAME) return -1;
+#else
   if (len < 2 || (name[0] != 'S' && name[0] != 'F')) return -1;
+#endif
 
   auto max_switches = switchGetMaxSwitches() + switchGetMaxFctSwitches();
   for (int i = 0; i < max_switches; i++) {
     const char *sw_name = switchGetCanonicalName(i);
+#if defined(RADIO_G11P)
+    // YAML keys are spans, not C strings. A bare SW must not select SW1.
+    if (!sw_name || strlen(sw_name) != len) continue;
+#endif
     if (strncmp(sw_name, name, len) == 0) return i;
   }
 
@@ -310,13 +326,16 @@ char switchGetLetter(uint8_t idx)
   if (idx >= switchGetMaxSwitches() + switchGetMaxFctSwitches())
     return -1;
 
+  const char* name = switchGetName(idx);
+  if (!name || !*name) return -1;
+#if defined(RADIO_G11P)
+  if (!strcmp(name, "TR4")) return 'T';
+  return name[strlen(name) - 1];
+#else
   uint8_t c = 1;
   if (idx >= switchGetMaxSwitches() || switchIsFlex(idx)) c = 2;
-  
-  const char* name = switchGetName(idx);
-  if (!name) return -1;
-  
   return name[c];
+#endif
 }
 
 static char _switchNames[MAX_SWITCHES][LEN_SWITCH_NAME + 1] = { 0 };
@@ -928,9 +947,13 @@ bool isSwitchWarningRequired(uint16_t &bad_pots)
 #include "switch_warn_dialog.h"
 void checkSwitches()
 {
+#if defined(RADIO_G11P) && !defined(SIMU)
+  if (!SwitchWarnDialog::required()) return;
+#else
   uint16_t bad_pots = 0;
   if (!isSwitchWarningRequired(bad_pots))
     return;
+#endif
 
   LED_ERROR_BEGIN();
   auto dialog = new SwitchWarnDialog();

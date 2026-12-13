@@ -43,6 +43,10 @@
 #error "Unknown ROTARY_ENCODER_GRANULARITY"
 #endif
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+static volatile int16_t vr1 = -1024; // 0% rear gain on power-up
+int16_t g11pVr1Value() { return vr1; }
+#endif
 volatile rotenc_t rotencValue = 0;
 volatile uint32_t rotencDt = 0;
 
@@ -122,7 +126,7 @@ void rotaryEncoderCheck()
   // Get increment value for pin state transition
   int inc = reInc[lastPins][pins];
 
-#if !defined(BOOT)
+#if !defined(BOOT) && !defined(RADIO_G11P)
   if (g_eeGeneral.rotEncMode == ROTARY_ENCODER_MODE_INVERT_BOTH)
     inc = -inc;
 #endif
@@ -132,22 +136,30 @@ void rotaryEncoderCheck()
 
   // Update reported value on full detent change
   if (reChgPos >= ROTARY_ENCODER_GRANULARITY) {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    if (vr1 < 1024) vr1 += 32;
+#else
     // If ENTER pressed - ignore scrolling
     if ((readKeys() & (1 << KEY_ENTER)) == 0) {
       rotencValue += 1;
     }
+#endif
     reChgPos -= ROTARY_ENCODER_GRANULARITY;
   } else if (reChgPos <= -ROTARY_ENCODER_GRANULARITY) {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    if (vr1 > -1024) vr1 -= 32;
+#else
     // If ENTER pressed - ignore scrolling
     if ((readKeys() & (1 << KEY_ENTER)) == 0) {
       rotencValue -= 1;
     }
+#endif
     reChgPos += ROTARY_ENCODER_GRANULARITY;
   }
 
   lastPins = pins;
 
-#if !defined(BOOT) && defined(COLORLCD)
+#if !defined(BOOT) && defined(COLORLCD) && !defined(RADIO_G11P)
   static uint32_t last_tick = 0;
   static rotenc_t last_value = 0;
 

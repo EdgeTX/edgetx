@@ -51,7 +51,14 @@
 #endif
 
 #if defined(AFHDS3)
+#if defined(RADIO_G11P)
+#include "pulses/afhds3.h"
+#include "pulses/g11p_ant_runtime.h"
+#include "numberedit.h"
+#include "tasks/mixer_task.h"
+#else
 #include "afhds3_settings.h"
+#endif
 #endif
 
 #if defined(AFHDS2)
@@ -108,6 +115,114 @@ struct FailsafeChoice : public Window {
   TextButton* optsBtn;
 };
 
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(BOOT) && !defined(SIMU)
+static std::string antVolts(unsigned cv)
+{
+  return std::to_string(cv / 100) + (cv % 100 < 10 ? ".0" : ".") +
+         std::to_string(cv % 100) + " V";
+}
+
+class AntBindPage : public SubPage
+{
+  using Options = g11p_ant::BindOptions;
+  g11p_ant::BindDraft draft;
+  int preset, customHz;
+  Choice *receiver, *output, *frequency;
+  Window* customLine;
+  TextButton* start;
+
+  void refresh()
+  {
+    const auto& opt = draft.options;
+    receiver->enable(opt.way != 0);
+    output->enable(opt.receiver == Options::Standard);
+    frequency->enable(opt.receiver == Options::Standard);
+    customLine->show(preset == 2 && opt.receiver == Options::Standard);
+    start->enable(opt.valid() && afhds3::antCanBind(draft.slot));
+  }
+
+  void confirm()
+  {
+    const auto& opt = draft.options;
+    if (!opt.valid()) return;
+    auto msg = "Replace pairing in RF slot " + std::to_string(draft.slot) + "?\n";
+    msg += opt.receiver == Options::Esc ? "ESC: 8 channels" :
+           "Standard: " + std::to_string(draft.original[1]) + " channels";
+    msg += "\n" + std::to_string(opt.hz) + " Hz. Check servo rating.\nDisconnect motor.";
+    if (draft.normalBind()) msg += "\nSwitch to Normal profile";
+    new ConfirmDialog(STR_MODULE_BIND, msg.c_str(), [=]() {
+      mixerTaskLock();
+      const bool accepted = afhds3::antStartBind(draft);
+      mixerTaskUnlock();
+      if (accepted) deleteLater();  // Return to the live status, Finish and Cancel.
+      else new MessageDialog(STR_WARNING, "Check RF slot. Retry when\nstatus is Waiting for RX.");
+    });
+  }
+
+ public:
+  explicit AntBindPage(const g11p_ant::BindDraft& initial) :
+      SubPage(ICON_MODEL_SETUP, STR_INTERNALRF, "Bind setup"), draft(initial)
+  {
+    static const lv_coord_t columns[] = {LV_GRID_FR(9), LV_GRID_FR(11), LV_GRID_TEMPLATE_LAST};
+    static const char* const systems[] = {"Routine", "Fast"};
+    static const char* const ways[] = {"ANT 1W", "ANT 2W"};
+    static const char* const types[] = {"Standard", "ESC", "Select type"};
+    static const char* const modes[] = {"PWM/I-BUS", "PWM/S-BUS", "PPM/I-BUS", "PPM/S-BUS"};
+    static const char* const rates[] = {"Digital 380 Hz", "Analog 60 Hz", "Other"};
+    customHz = draft.options.hz;
+    preset = customHz == 380 ? 0 : customHz == 60 ? 1 : 2;
+    body->setFlexLayout();
+    FlexGridLayout grid(columns, row_dsc, PAD_TINY);
+    auto row = [&](const char* title) {
+      auto line = body->newLine(grid);
+      new StaticText(line, rect_t{}, title);
+      return line;
+    };
+    new Choice(row("RF system"), rect_t{}, systems, 0, 1,
+               [=]() { return draft.options.system; },
+               [=](int v) { draft.options.system = v; });
+    auto way = new Choice(row("RF standard"), rect_t{}, ways, 0, 1,
+        [=]() { return draft.options.way; }, [=](int v) {
+          draft.options.way = v;
+          if (!v) draft.options.receiver = Options::Standard;
+          refresh();
+        });
+    // Do not convert an ambiguous two-way 8ch slot to one-way.
+    if (draft.original[1] == 8 && draft.original[3]) way->disable();
+    receiver = new Choice(row("RX type"), rect_t{}, types, 0, 2,
+        [=]() { return draft.options.receiver; }, [=](int v) {
+          draft.options.receiver = v;
+          if (v == Options::Esc) {
+            draft.options.output = 0;
+            preset = 1;
+            draft.options.hz = 60;
+          }
+          refresh();
+        });
+    receiver->setAvailableHandler([](int v) { return v != Options::Unknown; });
+    output = new Choice(row("Output mode"), rect_t{}, modes, 0, 3,
+                        [=]() { return draft.options.output; },
+                        [=](int v) { draft.options.output = v; });
+    frequency = new Choice(row("Frequency"), rect_t{}, rates, 0, 2,
+        [=]() { return preset; }, [=](int v) {
+          preset = v;
+          draft.options.hz = v == 0 ? 380 : v == 1 ? 60 : customHz;
+          refresh();
+        });
+    customLine = row("Other");
+    auto hz = new NumberEdit(customLine, rect_t{}, 50, 400,
+        [=]() { return customHz; }, [=](int v) { customHz = draft.options.hz = v; });
+    hz->setSuffix(" Hz");
+    start = new TextButton(row(STR_MODULE_BIND), rect_t{}, "Start", [=]() {
+      confirm();
+      return 0;
+    });
+    start->setCheckHandler([=]() { start->enable(draft.options.valid() && afhds3::antCanBind(draft.slot)); });
+    refresh();
+  }
+};
+#endif
+
 class ModuleWindow : public Window
 {
  public:
@@ -152,7 +267,95 @@ class ModuleWindow : public Window
   #endif
   #if defined(AFHDS3)
     else if (isModuleAFHDS3(moduleIdx)) {
+#if defined(RADIO_G11P)
+      // The persisted AFHDS3 slot selects the G11P ANT module. Do not
+      // instantiate AFHDS3 PHY/config, bind, range or failsafe controls.
+      auto line = newLine(grid);
+      new StaticText(line, rect_t{}, "Status");
+      new DynamicText(line, rect_t{}, [=]() {
+        char msg[64] = {};
+        getModuleStatusString(moduleIdx, msg);
+        return std::string(msg);
+      });
+      line = newLine(grid);
+      new StaticText(line, rect_t{}, "Channels");
+      new DynamicText(line, rect_t{}, [=]() {
+        auto n = afhds3::antChannelCount(g_model.header.modelId[moduleIdx]);
+        if (!n) return std::string("--");
+        return n == 1 ? std::string("CH1") : "CH1-CH" + std::to_string(n);
+      });
+      line = newLine(grid);
+      new StaticText(line, rect_t{}, "RF slot");
+      auto slot = &g_model.header.modelId[moduleIdx];
+      auto slotChoice = new Choice(line, rect_t{}, 0, getMaxRxNum(moduleIdx), GET_DEFAULT(*slot), [=](int value) {
+        // The mixer owns this lock through frame encoding and UART submission.
+        // Never retarget an already computed channel frame in that interval.
+        mixerTaskLock();
+        const bool changed = !afhds3::antNormalBusy() && !afhds3::antBindActive() && !afhds3::antFailsafeActive() &&
+                             value >= 0 && value < 40 && *slot != value;
+        if (changed) *slot = value;
+        mixerTaskUnlock();
+        if (changed) {
+          modelslist.updateCurrentModelCell();
+          SET_DIRTY();
+        }
+      });
+      line = newLine(grid);
+      new StaticText(line, rect_t{}, STR_RECEIVER);
+      auto actions = new Window(line, rect_t{});
+      actions->setFlexLayout(LV_FLEX_FLOW_ROW_WRAP, PAD_SMALL);
+      auto bind = new TextButton(actions, rect_t{}, STR_MODULE_BIND, [=]() {
+#if !defined(BOOT) && !defined(SIMU)
+        g11p_ant::BindDraft draft{};
+        if (afhds3::antReadBind(*slot, draft)) new AntBindPage(draft);
+        else new MessageDialog(STR_WARNING, "Wait for a valid ANT slot (1-11ch).");
+#endif
+        return 0;
+      });
+      auto finish = new TextButton(actions, rect_t{}, "Finish", []() {
+        mixerTaskLock();
+        afhds3::antFinishBind();
+        mixerTaskUnlock();
+        return 0;
+      });
+      auto cancel = new TextButton(actions, rect_t{}, STR_CANCEL, []() {
+        mixerTaskLock();
+        afhds3::antCancelBind();
+        mixerTaskUnlock();
+        return 0;
+      });
+      line = newLine(grid);
+      new StaticText(line, rect_t{}, "Failsafe");
+      new StaticText(line, rect_t{}, "RX not verified");
+#if !defined(BOOT) && !defined(SIMU)
+      // All formatting and allocation happen outside the ANT critical section.
+      line = newLine(grid);
+      new StaticText(line, rect_t{}, "Quality");
+      new DynamicText(line, rect_t{}, [=]() {
+        const auto q = afhds3::antReadings(*slot).quality;
+        return q < 0 ? std::string("--") : std::to_string(q) + "%";
+      });
+      line = newLine(grid);
+      new StaticText(line, rect_t{}, "RX supply");
+      new DynamicText(line, rect_t{}, [=]() {
+        const auto mv = afhds3::antReadings(*slot).rxMv;
+        return mv ? antVolts((mv + 5) / 10) : std::string("--");
+      });
+#endif
+      auto refresh = [=]() {
+        bool active = afhds3::antBindActive();
+        bool busy = active || afhds3::antFailsafeActive() || afhds3::antNormalBusy();
+        slotChoice->enable(!busy);
+        bind->enable(!busy && afhds3::antChannelCount(*slot));
+        finish->show(afhds3::antCanFinishBind());
+        cancel->show(active);
+      };
+      refresh();
+      bind->setCheckHandler(refresh);
+      return;
+#else
       modOpts = new AFHDS3Settings(this, grid, moduleIdx);
+#endif
     }
   #endif
   #if defined(MULTIMODULE)
@@ -771,7 +974,15 @@ ModulePage::ModulePage(uint8_t moduleIdx) : Page(ICON_MODEL_SETUP)
 
   // This needs to be after moduleWindow has been created
   moduleChoice->setSetValueHandler([=](int32_t newValue) {
+#if defined(RADIO_G11P) && defined(AFHDS3)
+    if (moduleIdx != INTERNAL_MODULE ||
+        (newValue != MODULE_TYPE_NONE && newValue != MODULE_TYPE_FLYSKY_AFHDS3)) return;
+    mixerTaskLock();
     setModuleType(moduleIdx, newValue);
+    mixerTaskUnlock();
+#else
+    setModuleType(moduleIdx, newValue);
+#endif
 
     moduleWindow->updateModule();
     subTypeChoice->updateLayout();

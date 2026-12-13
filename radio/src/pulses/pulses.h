@@ -142,7 +142,11 @@ union TrainerPulsesData {
 
 extern TrainerPulsesData trainerPulsesData;
 
-#if !defined(AFHDS3)
+#if defined(RADIO_G11P) && defined(AFHDS3)
+  // ANT bind config: 77 bytes, 4 header bytes, checksum, SLIP escapes
+  // and two delimiters (166 bytes worst case). Keep DMA buffer aligned.
+  #define MODULE_BUFFER_SIZE 192
+#elif !defined(AFHDS3)
   #define MODULE_BUFFER_SIZE 64
 #else
   #define MODULE_BUFFER_SIZE 128

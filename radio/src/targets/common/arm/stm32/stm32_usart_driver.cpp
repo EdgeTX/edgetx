@@ -594,6 +594,13 @@ void stm32_usart_send_buffer(const stm32_usart_t* usart, const uint8_t * data, u
     // same controller (e.g. SDIO) cannot starve a byte and corrupt the frame.
     dmaInit.FIFOMode = LL_DMA_FIFOMODE_ENABLE;
     dmaInit.FIFOThreshold = LL_DMA_FIFOTHRESHOLD_FULL;
+#if defined(RADIO_G11P) && defined(STM32H7) && !defined(BOOT) && !defined(SIMU)
+    // Use direct DMA only for the internal G11P module port.
+    if (usart->USARTx == USART3 && usart->txDMA == DMA1 &&
+        usart->txDMA_Stream == LL_DMA_STREAM_3) {
+      dmaInit.FIFOMode = LL_DMA_FIFOMODE_DISABLE;
+    }
+#endif
 
     LL_DMA_Init(usart->txDMA, usart->txDMA_Stream, &dmaInit);
 

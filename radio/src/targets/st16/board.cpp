@@ -21,6 +21,7 @@
  
 #include "stm32_adc.h"
 #include "stm32_gpio.h"
+#include "stm32_gpio_driver.h"
 #include "stm32_i2c_driver.h"
 #include "stm32_hal.h"
 #include "stm32_ws2812.h"
@@ -59,7 +60,9 @@
 #include "colors.h"
 
 
+#if defined(HARDWARE_TOUCH)
 #include "touch_driver.h"
+#endif
 
 #include <string.h>
 
@@ -82,12 +85,20 @@ extern "C" void flushFTL();
 // external module bay and no expander.
 void INTERNAL_MODULE_ON()
 {
+#if defined(BOOT)
   gpio_set(RF_PWR_ON_GPIO);
+#else
+  gpio_clear(RF_PWR_ON_GPIO); // JP stock: mode 1 enters operation with PE5 low
+#endif
 }
 
 void INTERNAL_MODULE_OFF()
 {
+#if defined(BOOT)
   gpio_clear(RF_PWR_ON_GPIO);
+#else
+  gpio_set(RF_PWR_ON_GPIO);
+#endif
 }
 
 void EXTERNAL_MODULE_ON()
@@ -217,8 +228,210 @@ void boardBLInit()
   flashRegisterDriver(QSPI_BASE, 8 * 1024 * 1024, &extflash_driver);
 }
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+#include "g11p_inputs.h"
+#include "g11p_stock_diag.h"
+#include "g11p_charge_control.h"
+#include "g11p_charge_screen.h"
+#include "g11p_charge_pin.h"
+#include "g11p_standby_wake.h"
+#include "g11p_standby_gauge.h"
+#include "g11p_standby_voltage.h"
+#include "g11p_standby_meter.h"
+static g11p_meter::StandbyMeter standbyMeter;
+static g11p_charge::Control<g11p_charge_pin::Pin> charge;
+static const g11p_passive::Trace& passive = charge.trace;
+static void g11pPassiveLeave(uint32_t now, g11p_passive::Reason why)
+{
+  charge.leave(now, why);
+}
+
+// Board strap inputs (pull-down): B7=bit0, E6=bit1, I9=bit2.
+// Touch boards can share E6/I9. Never take over AF/output, pull-up or locked pins.
+static int standbyStrapId()
+{
+#if defined(HARDWARE_TOUCH)
+  return -1;
+#else
+  GPIO_TypeDef* const ports[] = {GPIOB, GPIOE, GPIOI};
+  const unsigned pins[] = {7, 6, 9};
+  unsigned modes[3], pulls[3];
+  constexpr uint32_t clocks = RCC_AHB4ENR_GPIOBEN | RCC_AHB4ENR_GPIOEEN | RCC_AHB4ENR_GPIOIEN;
+  if ((RCC->AHB4ENR & clocks) != clocks) return -1;
+  for (unsigned i = 0; i < 3; ++i) {
+    unsigned s = pins[i] * 2;
+    modes[i] = (ports[i]->MODER >> s) & 3;
+    pulls[i] = (ports[i]->PUPDR >> s) & 3;
+    if ((modes[i] != 3 && modes[i] != 0) || (pulls[i] != 0 && pulls[i] != 2) ||
+        (ports[i]->LCKR & (1u << pins[i]))) return -1;
+  }
+  for (unsigned i = 0; i < 3; ++i) {
+    unsigned s = pins[i] * 2, mask = 3u << s;
+    MODIFY_REG(ports[i]->PUPDR, mask, 2u << s);
+    CLEAR_BIT(ports[i]->MODER, mask); // input; never touch ODR/BSRR
+  }
+  unsigned first = 0, changed = 0;
+  for (unsigned k = 0; k < 8; ++k) {
+    delay_ms(1);
+    unsigned bits = 0;
+    for (unsigned i = 0; i < 3; ++i) bits |= ((ports[i]->IDR >> pins[i]) & 1u) << i;
+    if (!k) first = bits;
+    changed |= first ^ bits;
+  }
+  for (unsigned i = 0; i < 3; ++i) {
+    unsigned s = pins[i] * 2, mask = 3u << s;
+    MODIFY_REG(ports[i]->MODER, mask, modes[i] << s);
+    MODIFY_REG(ports[i]->PUPDR, mask, pulls[i] << s);
+  }
+  return g11pStrapId(first, changed, true);
+#endif
+}
+static int chargeStrapId = -1;
+// The sole ADC owner before the mixer starts; reuse its initialized driver if
+// the user leaves standby. Ordinary boot keeps the existing init location.
+static bool standbyAdcReady;
+static bool finishStockDiag();
+static bool readStandbyInputs()
+{
+  const uint32_t previous = g11pInputPublication;
+  return standbyAdcReady && finishStockDiag() && adcRead() && g11pInputPublication != previous;
+}
+
+static unsigned standbyCV(bool fresh)
+{
+  if (!fresh || adcGetMaxInputs(ADC_INPUT_VBAT) != 1) return 0;
+  const uint16_t raw = adcGetInputValue(ADC_INPUT_VBAT, 0);
+  const auto gauge = g11pStandbyGauge(raw, fresh, ANALOG_SCALE, BATTERY_DIVIDER,
+                                      BATTERY_MIN * 10, BATTERY_MAX * 10);
+  return g11p_standby_voltage::calibrate(raw, gauge.centivolts);
+}
+
+int g11pStandbyPercent()
+{
+  return passive.stop == g11p_passive::Reason::none ? standbyMeter.value() : -1;
+}
+// Sample PC1/PC0 in one injected group, without borrowing normal DMA ranks.
+// This runs synchronously in standby, after the regular DMA read returns.
+static struct {
+  bool pending;
+  uint32_t pcsel, smpr2, cfgr;
+} injectedSave;
+static bool finishStockDiag()
+{
+  if (!injectedSave.pending) return true;
+  if (ADC3->CR & (ADC_CR_ADSTART | ADC_CR_JADSTART)) return false;
+  ADC3->JSQR = 0;
+  ADC3->ISR = ADC_ISR_JEOS | ADC_ISR_JEOC | ADC_ISR_JQOVF;
+  MODIFY_REG(ADC3->SMPR2, ADC_SMPR2_SMP10 | ADC_SMPR2_SMP11, injectedSave.smpr2);
+  MODIFY_REG(ADC3->PCSEL, 3u << 10, injectedSave.pcsel);
+  MODIFY_REG(ADC3->CFGR, ADC_CFGR_JQDIS, injectedSave.cfgr);
+  injectedSave.pending = false;
+  return true;
+}
+G11pStockDiag g11pReadStockDiag()
+{
+  G11pStockDiag d;
+  d.id = chargeStrapId;
+  if (!standbyAdcReady || !finishStockDiag()) return d;
+  // Refuse rather than changing PC0/PC1 pinmux or sharing an injected user.
+  if ((GPIOC->MODER & 15u) != 15u || (GPIOC->PUPDR & 15u) != 0 ||
+      (ADC3->CR & (ADC_CR_ADEN | ADC_CR_ADSTART | ADC_CR_JADSTART)) != ADC_CR_ADEN ||
+      ADC3->JSQR || (ADC3->IER & (ADC_IER_JEOCIE | ADC_IER_JEOSIE | ADC_IER_JQOVFIE)) ||
+      (ADC3->CFGR & (ADC_CFGR_JAUTO | ADC_CFGR_JDISCEN)) || (ADC3->CFGR2 & ADC_CFGR2_JOVSE) ||
+      (ADC3->DIFSEL & (3u << 10))) return d;
+  auto& save = injectedSave;
+  save.pcsel = ADC3->PCSEL & (3u << 10);
+  save.smpr2 = ADC3->SMPR2 & (ADC_SMPR2_SMP10 | ADC_SMPR2_SMP11);
+  save.cfgr = ADC3->CFGR & ADC_CFGR_JQDIS;
+  save.pending = true;
+  SET_BIT(ADC3->CFGR, ADC_CFGR_JQDIS);
+  SET_BIT(ADC3->PCSEL, 3u << 10);
+  SET_BIT(ADC3->SMPR2, ADC_SMPR2_SMP10 | ADC_SMPR2_SMP11); // long sampling for divider inputs
+  constexpr uint32_t seq = 1u | (11u << ADC_JSQR_JSQ1_Pos) | (10u << ADC_JSQR_JSQ2_Pos);
+  ADC3->JSQR = seq;
+  for (unsigned i = 0; i < 10 && ADC3->JSQR == seq && (ADC3->PCSEL & (3u << 10)) == (3u << 10); ++i) {
+    ADC3->ISR = ADC_ISR_JEOS | ADC_ISR_JEOC | ADC_ISR_JQOVF; // discard stale completion
+    SET_BIT(ADC3->CR, ADC_CR_JADSTART);
+    uint32_t start = timersGetUsTick();
+    while (!(ADC3->ISR & ADC_ISR_JEOS) && uint32_t(timersGetUsTick() - start) < 1500) {}
+    if (!(ADC3->ISR & ADC_ISR_JEOS) || (ADC3->ISR & ADC_ISR_JQOVF)) break;
+    unsigned a = ADC3->JDR1, c = ADC3->JDR2;
+    if (a > 4095 || c > 4095) break;
+    d.pc1 += a; d.pc0 += c; ++d.n;
+  }
+  if (ADC3->CR & ADC_CR_JADSTART) {
+    SET_BIT(ADC3->CR, ADC_CR_JADSTP);
+    uint32_t start = timersGetUsTick();
+    while ((ADC3->CR & ADC_CR_JADSTART) && uint32_t(timersGetUsTick() - start) < 1500) {}
+  }
+  if (!finishStockDiag() || d.n != 10) d.n = 0;
+  if (d.n) { d.pc1 /= d.n; d.pc0 /= d.n; }
+  return d;
+}
+static G11pStockDiag observerDiag;
+static uint32_t observerSampleTime;
+
+// Snapshot is frozen at the first modeled inhibition. Latest readings must not
+// overwrite the evidence that explains why standby stopped.
+G11pChargeScreenState g11pGetChargeScreenState()
+{
+  // UI only: entering standby or awaiting identification is not activity.
+  return {passive.active && passive.qualified && passive.sawHigh,
+          passive.stop != g11p_passive::Reason::none};
+}
+
+static void g11pPollObserver(bool entering)
+{
+  const uint32_t now = timersGetMsTick();
+  if (entering || uint32_t(now - observerSampleTime) >= 250) {
+    chargeStrapId = standbyStrapId();
+    observerDiag = g11pReadStockDiag(); // errors invalidate the previous estimate
+    observerSampleTime = now;
+  }
+  const int rawPd4 = ((GPIOD->MODER >> 8) & 3u) == 0 ? int(!!gpio_read(UCHARGER_CHARGE_END_GPIO)) : -1;
+  // timers_driver.cpp: PSC produces 1 MHz; ARR=999; each update IRQ adds one ms.
+  const bool msClock = MS_TIMER->PSC == (PERI1_FREQUENCY * TIMER_MULT_APB1) / 1000000 - 1 &&
+      MS_TIMER->ARR == 999 && (MS_TIMER->CR1 & TIM_CR1_CEN) && (MS_TIMER->DIER & TIM_DIER_UIE);
+  const uint32_t stamp = timersGetMsTick();
+  const int kind = uint32_t(stamp - observerSampleTime) <= 250 ? g11pEstimate(observerDiag) : -1;
+  // Caller already tested debounced VBUS. Recheck the raw level after ADC reads:
+  // an edge while sampling invalidates eligibility until debounced again.
+  const bool stillPowered = !!gpio_read(USB_GPIO_VBUS);
+  using namespace g11p_passive;
+  const bool pd4Input = rawPd4 >= 0 && ((GPIOD->PUPDR >> 8) & 3u) == 2;
+  const Adc adc = !standbyAdcReady ? Adc::notReady :
+      uint32_t(stamp-observerSampleTime)>250 ? Adc::stale :
+      !observerDiag.n ? Adc::noPairs :
+      observerDiag.pc1>=4095 || observerDiag.pc0>=4095 ? Adc::rail : Adc::ok;
+  if (entering) { charge.enter(stamp); }
+  charge.poll(stamp,{msClock,stillPowered,observerDiag.id,kind,pd4Input ? rawPd4 : -1,adc});
+}
+// PI3 indicates VBUS. It selects standby vs normal boot, not charge status.
+static bool g11pVbusPresent()
+{
+  unsigned high = !!gpio_read(USB_GPIO_VBUS);
+  delay_ms(2);
+  high += !!gpio_read(USB_GPIO_VBUS);
+  delay_ms(2);
+  high += !!gpio_read(USB_GPIO_VBUS);
+  return high >= 2;
+}
+#define STANDBY_POWER_PRESENT() g11pVbusPresent()
+#else
+#define STANDBY_POWER_PRESENT() isChargerActive()
+#endif
+
 void boardInit()
 {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  stm32_gpio_enable_clock(GPIOE);
+  gpio_set(RF_PWR_ON_GPIO); // preload inactive level before switching to output
+  gpio_init(RF_PWR_ON_GPIO, GPIO_OUT, GPIO_PIN_SPEED_LOW);
+  // Hold the normal-mode strap low while the RF module is still deselected.
+  stm32_gpio_enable_clock(GPIOB);
+  gpio_clear(RF_DFU_C_GPIO); // preload ODR before enabling the output driver
+  gpio_init(RF_DFU_C_GPIO, GPIO_OUT, GPIO_PIN_SPEED_LOW);
+#endif
   // enable interrupts
   __enable_irq();
 
@@ -239,7 +452,10 @@ void boardInit()
   gpio_set(LCD_NRST_GPIO);
   gpio_init(GPIO_PIN(GPIOH, 8), GPIO_OUT, GPIO_PIN_SPEED_LOW);
   gpio_set(GPIO_PIN(GPIOH, 8));
-  gpio_init(CHARGE_EN_GPIO, GPIO_OUT, GPIO_PIN_SPEED_LOW);
+#if !defined(BOOT) && !defined(SIMU)
+  // Single PH7 owner: command LOW before any UI/standby work.
+  g11p_charge_pin::configure();
+#endif
   gpio_init(AUDIO_RST_GPIO, GPIO_OUT, GPIO_PIN_SPEED_MEDIUM);
   gpio_init(AUDIO_MUTE_GPIO, GPIO_OUT, GPIO_PIN_SPEED_MEDIUM);
 #else
@@ -269,28 +485,75 @@ void boardInit()
 
   rotaryEncoderInit();
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  // Preserve reset-cause capture/flag clearing at the original startup point.
+  (void)abnormalRebootGetCause();
+#endif
 #if !defined(DEBUG_SEGGER_RTT)
 
   uint32_t press_start = 0;
   uint32_t press_end = 0;
+#if !defined(RADIO_G11P) || defined(BOOT) || defined(SIMU)
   rotenc_t lastEncoderValue = 0;
+#endif
 
   if (UNEXPECTED_SHUTDOWN()) {
     pwrOn();
-  } else if (isChargerActive()) {
+  } else if (STANDBY_POWER_PRESENT()) {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+    chargeStrapId = standbyStrapId();
+    standbyAdcReady = adcInit(&_adc_driver);
+    bool observerStarted = false;
+    G11pStandbyWake centreWake;
+#endif
     while (true) {
       pwrOn();
       uint32_t now = timersGetMsTick();
       if (pwrPressed()) {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+        g11pPassiveLeave(now, g11p_passive::Reason::power);
+#endif
         press_end = now;
         if (press_start == 0) press_start = now;
         if ((now - press_start) > POWER_ON_DELAY) {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+          // Do not hand an unrestored injected-group config to the normal mixer.
+          if (!finishStockDiag()) continue;
+#endif
           break;
         }
-      } else if (!isChargerActive()) {
+      } else if (!STANDBY_POWER_PRESENT()) {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+        g11pPassiveLeave(timersGetMsTick(), g11p_passive::Reason::vbus);
+#endif
         boardOff();
       } else {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+        if (!observerStarted) {
+          // Finish lazy LCD/UI setup AND first render while PH7 is LOW.
+          // LCD/UI setup can take over 500 ms, longer than the 250 ms
+          // maximum poll gap during the monitored control interval.
+          standbyMeter.preview(standbyCV(readStandbyInputs()));
+          handle_battery_charge(0);
+          // POWER or USB may have changed during that blocking preparation.
+          // Let the normal loop handle them before taking the first sample.
+          if (pwrPressed() || !STANDBY_POWER_PRESENT()) continue;
+        }
+        const bool wasHigh = charge.outputHigh;
+        g11pPollObserver(!observerStarted);
+        observerStarted = true; // never restart stopped control in this session
+#endif
         uint32_t press_end_touch = press_end;
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+        // Pre-mixer standby: poll the published PC5 ladder even with LCD off.
+        {
+        const bool fresh = readStandbyInputs();
+        if (centreWake.sample(fresh, fresh ? getAnalogValue(9) : 0)) press_end_touch = 1;
+        // Observe the existing publication only. Do not sample HIGH for the UI.
+        standbyMeter.observe(passive, !wasHigh && charge.outputHigh,
+                             charge.outputHigh ? 0 : standbyCV(fresh));
+        }
+#else
         extern void rotaryEncoderCheck();
         rotaryEncoderCheck();
         rotenc_t value = rotaryEncoderGetValue();
@@ -298,9 +561,12 @@ void boardInit()
           lastEncoderValue = value;     
           press_end_touch = timersGetMsTick();
         }
+#endif
         press_start = 0;
         handle_battery_charge(press_end_touch);
-        delay_ms(10);
+        {
+          delay_ms(10);
+        }
         press_end = 0;
       }
     }
@@ -312,9 +578,15 @@ void boardInit()
   rgbLedClearAll();
   keysInit();
   switchInit();
+#if defined(HARDWARE_TOUCH)
   touchPanelInit();
+#endif
   audioInit();
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  if (!standbyAdcReady) adcInit(&_adc_driver);
+#else
   adcInit(&_adc_driver);
+#endif
   hapticInit();
 
 #if defined(RTCLOCK)
@@ -326,12 +598,19 @@ extern void rtcDisableBackupReg();
 
 void boardOff()
 {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  g11pPassiveLeave(timersGetMsTick(), g11p_passive::Reason::shutdown);
+#endif
   lcdOff();
 
   while (pwrPressed()) {
     WDG_RESET();
   }
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  // Fresh, debounced level after POWER release, while delay timers still run.
+  const bool restartOnUsb = g11pVbusPresent();
+#endif
   SysTick->CTRL = 0; // turn off systick
 
   // Shutdown the Haptic
@@ -343,7 +622,11 @@ void boardOff()
 #if defined(LED_STRIP_GPIO)
   rgbLedClearAll();
 #endif
+#if defined(RADIO_G11P) && !defined(SIMU)
+  if (restartOnUsb)
+#else
   if (isChargerActive())
+#endif
   {
 //    RTC->BKP0R = SOFTRESET_REQUEST;
     NVIC_SystemReset();

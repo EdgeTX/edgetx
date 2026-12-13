@@ -319,7 +319,7 @@ void RadioSdManagerPage::fileAction(const char* path, const char* name,
         audioQueue.playFile(fullpath, 0, ID_PLAY_FROM_SD_MANAGER);
       });
     }
-#if defined(HARDWARE_INTERNAL_MODULE) || defined(HARDWARE_EXTERNAL_MODULE)
+#if !(defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)) && (defined(HARDWARE_INTERNAL_MODULE) || defined(HARDWARE_EXTERNAL_MODULE))
 #if defined(MULTIMODULE) && !defined(DISABLE_MULTI_UPDATE)
     if (!strcasecmp(ext, MULTI_FIRMWARE_EXT)) {
       MultiFirmwareInformation information;
@@ -341,8 +341,9 @@ void RadioSdManagerPage::fileAction(const char* path, const char* name,
       menu->addLine(STR_FLASH_EXTERNAL_ELRS, [=]() {
         MultiFirmwareUpdate(fullpath, EXTERNAL_MODULE, MULTI_TYPE_ELRS);
       });
+    }
 #endif
-    } else if (!strcasecmp(BITMAPS_PATH, path) &&
+    if (!strcasecmp(BITMAPS_PATH, path) &&
                isExtensionMatching(ext, BITMAPS_EXT) &&
                strlen(name) <= LEN_BITMAP_NAME) {
       menu->addLine(STR_ASSIGN_BITMAP, [=]() {
@@ -369,6 +370,7 @@ void RadioSdManagerPage::fileAction(const char* path, const char* name,
         }
       });
     }
+#if !(defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU))
     if (!strcasecmp(ext, FIRMWARE_EXT)) {
 #if defined(FIRMWARE_FORMAT_UF2)
       if (isUF2FirmwareFile(fullpath)) {
@@ -469,8 +471,9 @@ void RadioSdManagerPage::fileAction(const char* path, const char* name,
       }
     }
 #endif
+#endif // G11P uses application-only UF2 updates
 #if defined(LUA)
-    else if (isExtensionMatching(ext, SCRIPTS_EXT)) {
+    if (isExtensionMatching(ext, SCRIPTS_EXT)) {
       menu->addLine(STR_EXECUTE_FILE, [=]() {
         luaExecStandalone(fullpath);
       });

@@ -23,10 +23,16 @@
 #include "mixer_scheduler.h"
 #include "tasks/mixer_task.h"
 #include "hal/usb_driver.h"
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(BOOT)
+#include "pulses/g11p_ant_sync.h"
+#endif
 
 bool mixerSchedulerWaitForTrigger(uint8_t timeoutMs)
 {
 #if !defined(SIMU)
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(BOOT)
+  afhds3::antSyncBeforeMixerWait();
+#endif
   uint32_t ulNotificationValue;
   const TickType_t xMaxBlockTime = pdMS_TO_TICKS( timeoutMs );
 
@@ -36,7 +42,13 @@ bool mixerSchedulerWaitForTrigger(uint8_t timeoutMs)
      value act like a binary (rather than a counting) semaphore.  */
   ulNotificationValue = ulTaskNotifyTake( pdTRUE, xMaxBlockTime );
 
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(BOOT)
+  // Timer and PA10 can both notify before this take. pdTRUE coalesces them;
+  // every nonzero count means wake, not only an isolated notification.
+  if( ulNotificationValue != 0 ) {
+#else
   if( ulNotificationValue == 1 ) {
+#endif
     /* The transmission ended as expected. */
     return false;
 

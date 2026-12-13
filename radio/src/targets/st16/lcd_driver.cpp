@@ -33,6 +33,10 @@
 #include "stm32_gpio.h"
 #include "hal/gpio.h"
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+#include "rtos.h"
+#endif
+
 uint8_t TouchControllerType = 0;  // 0: other; 1: CST836U
 static volatile uint16_t lcd_phys_w = LCD_PHYS_W;
 static volatile uint16_t lcd_phys_h = LCD_PHYS_H;
@@ -54,6 +58,25 @@ static void startLcdRefresh(lv_disp_drv_t *disp_drv, uint16_t *buffer,
 
   LTDC_Layer1->CFBAR = (uint32_t)buffer;
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  // VBR is cleared by hardware after the shadow registers are reloaded.
+  // The line IRQ at 480 precedes active-end 490 and cannot acknowledge this.
+  LTDC->SRCR = LTDC_SRCR_VBR;
+  while (LTDC->SRCR & LTDC_SRCR_VBR) {
+    // Blocking is only legal in ordinary task context with interrupts enabled.
+    if (__get_IPSR() == 0 && __get_PRIMASK() == 0 &&
+        __get_BASEPRI() == 0 && __get_FAULTMASK() == 0 &&
+        xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) {
+      vTaskDelay(1);
+    } else {
+      // Cold LCD/charging startup runs before RTOS_START(). DWT delays are
+      // already available there; also avoid blocking APIs while suspended.
+      delay_ms(1);
+    }
+  }
+  // Never time out as success: the old framebuffer is unsafe to reuse until
+  // the reload actually completes. No LTDC interrupt is required by this wait.
+#else
   // reload shadow registers on vertical blank
   _frame_addr_reloaded = 0;
   LTDC->SRCR = LTDC_SRCR_VBR;
@@ -63,6 +86,7 @@ static void startLcdRefresh(lv_disp_drv_t *disp_drv, uint16_t *buffer,
   // wait for reload
   // TODO: replace through some smarter mechanism without busy wait
   while(_frame_addr_reloaded == 0);
+#endif
 }
 
 lcdSpiInitFucPtr lcdInitFunction;

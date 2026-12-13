@@ -480,6 +480,9 @@ inline int8_t maxModuleChannels(uint8_t moduleIdx)
 
 inline int8_t minModuleChannels(uint8_t idx)
 {
+#if defined(RADIO_G11P)
+  if (isModuleAFHDS3(idx)) return 11;
+#endif
   if (isModuleCrossfire(idx))
     return CROSSFIRE_CHANNELS_COUNT;
   else if (isModuleGhost(idx))
@@ -569,6 +572,9 @@ inline bool isModuleModelIndexAvailable(uint8_t idx)
 
 inline bool isModuleFailsafeAvailable(uint8_t moduleIdx)
 {
+#if defined(RADIO_G11P)
+  if (isModuleAFHDS3(moduleIdx)) return false;
+#endif
 #if defined(PXX2)
   if (isModuleISRM(moduleIdx))
     return true;
@@ -622,6 +628,9 @@ inline bool isMultiProtocolDSMCloneAvailable(uint8_t moduleIdx)
 
 inline bool isModuleBindRangeAvailable(uint8_t moduleIdx)
 {
+#if defined(RADIO_G11P)
+  if (isModuleAFHDS3(moduleIdx)) return false;
+#endif
   return isModulePXX2(moduleIdx) || isModulePXX1(moduleIdx) ||
          isModuleDSM2(moduleIdx) || isModuleMultimodule(moduleIdx) ||
          isModuleFlySky(moduleIdx) || isModuleDSMP(moduleIdx) ||

@@ -88,7 +88,7 @@ static inline void check_struct()
 #if defined(PCBXLITES)
   CHKSIZE(RadioData, 872);
 #elif defined(RADIO_G11P)
-  CHKSIZE(RadioData, 964);
+  CHKSIZE(RadioData, 965);
 #elif defined(COLORLCD)
   CHKSIZE(RadioData, 966);
 #else

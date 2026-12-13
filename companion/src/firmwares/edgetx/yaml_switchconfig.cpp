@@ -124,7 +124,8 @@ YamlSwitchConfig::YamlSwitchConfig(const GeneralSettings::SwitchConfig* rhs)
 void YamlSwitchConfig::copy(GeneralSettings::SwitchConfig* rhs) const
 {
   for (int i = 0; i < Boards::getCapability(getCurrentBoard(), Board::Switches); i++) {
-    if (config[i].type != (unsigned int)Board::SWITCH_NOT_AVAILABLE) {
+    if (config[i].type != (unsigned int)Board::SWITCH_NOT_AVAILABLE ||
+        (IS_FLYSKY_G11P(getCurrentBoard()) && !config[i].tag.empty())) {
       memcpy(rhs[i].name, config[i].name, sizeof(HARDWARE_NAME_LEN));
       rhs[i].type = (Board::SwitchType)config[i].type;
       // rhs[i].inverted = config[i].inverted;
@@ -349,7 +350,9 @@ Node convert<YamlSwitchConfig>::encode(const YamlSwitchConfig& rhs)
   const int maxcnt = Boards::getCapability(getCurrentBoard(), Board::Switches);
 
   for (int i = 0; i < maxcnt; i++) {
-    if (rhs.config[i].type != Board::SWITCH_NOT_AVAILABLE) {
+    // G11P restores hardware defaults for missing switches, so save explicit none.
+    if (rhs.config[i].type != Board::SWITCH_NOT_AVAILABLE ||
+        (IS_FLYSKY_G11P(getCurrentBoard()) && !Boards::isSwitchFlex(i))) {
       std::string tag = Boards::getSwitchYamlName(i, BoardJson::YLT_CONFIG).toStdString();
       node[tag] = rhs.config[i];
     }
@@ -373,6 +376,8 @@ bool convert<YamlSwitchConfig>::decode(const Node& node, YamlSwitchConfig& rhs)
 
     if (idx >= 0 && idx < maxcnt) {
       kv.second >> rhs.config[idx];
+      if (IS_FLYSKY_G11P(board) && !Boards::isSwitchFlex(idx) && !kv.second["type"])
+        rhs.config[idx].type = Boards::getSwitchInfo(idx).dflt;
       rhs.config[idx].tag = tag;
     }
   }

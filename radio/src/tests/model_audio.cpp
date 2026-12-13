@@ -60,7 +60,19 @@ TEST(ModelAudio, flightModes)
 
 TEST(ModelAudio, switches)
 {
-  int sw_pos;
+  int sw_pos = -1;
+#if defined(RADIO_G11P)
+  EXPECT_TRUE(matchSwitchAudioFile("sw1-up.wav", sw_pos));
+  EXPECT_EQ(0, sw_pos);
+  EXPECT_TRUE(matchSwitchAudioFile("Sw2-mid.wav", sw_pos));
+  EXPECT_EQ(4, sw_pos);
+  EXPECT_TRUE(matchSwitchAudioFile("K7-down.wav", sw_pos));
+  EXPECT_EQ(17, sw_pos);
+  EXPECT_TRUE(matchSwitchAudioFile("TR4-mid.wav", sw_pos));
+  EXPECT_EQ(19, sw_pos);
+  EXPECT_FALSE(matchSwitchAudioFile("SW1-dow.wav", sw_pos));
+  EXPECT_FALSE(matchSwitchAudioFile("SA-down.wav", sw_pos));
+#else
   EXPECT_TRUE(matchSwitchAudioFile("sa-up.wav", sw_pos));
   EXPECT_EQ(0, sw_pos);
 
@@ -71,6 +83,7 @@ TEST(ModelAudio, switches)
   EXPECT_EQ(2, sw_pos);
 
   EXPECT_FALSE(matchSwitchAudioFile("SA-dow.wav", sw_pos));
+#endif
   EXPECT_FALSE(matchSwitchAudioFile("SX-mid.wav", sw_pos));
   EXPECT_FALSE(matchSwitchAudioFile("AS-mid.wav", sw_pos));
 

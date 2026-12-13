@@ -367,6 +367,7 @@ class GeneralSettings {
     SwitchConfig switchConfig[CPN_MAX_SWITCHES];
 
     bool oneLogPerDay;
+    uint8_t g11pVoltageCalibrationVersion;  // 0: radio still needs to migrate the trim
 
     void switchConfigClear();
 

@@ -45,6 +45,12 @@
 
 #include "tasks.h"
 #include "tasks/mixer_task.h"
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+#include "targets/st16/g11p_meter.h"
+#endif
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(BOOT) && !defined(SIMU)
+#include "pulses/afhds3.h"
+#endif
 
 #if defined(BLUETOOTH)
   #include "bluetooth_driver.h"
@@ -294,6 +300,10 @@ void setDefaultOwnerId()
 void generalDefault()
 {
   memclear(&g_eeGeneral, sizeof(g_eeGeneral));
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  // New hardware settings already use the shared calibrated voltage base.
+  g_eeGeneral.g11pVoltageCalibrationVersion = 1;
+#endif
 
 #if defined(COLORLCD)
   g_eeGeneral.blOffBright = 20;
@@ -338,9 +348,17 @@ void generalDefault()
   g_eeGeneral.templateSetup = DEFAULT_TEMPLATE_SETUP;
 #endif
 
-
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  // New settings only. Match the standby display, not a charge or alarm limit.
+  g_eeGeneral.vBatMax = g11p_meter::highCV / 10 - 120;
+  g_eeGeneral.backlightBright = BACKLIGHT_LEVEL_MAX - 50;
+  g_eeGeneral.blOffBright = BACKLIGHT_LEVEL_MIN; // zero PWM after timeout
+  g_eeGeneral.backlightMode = e_backlight_mode_keys;
+  g_eeGeneral.lightAutoOff = 6; // 30 s, in 5 s units
+#else
   g_eeGeneral.backlightMode = e_backlight_mode_all;
   g_eeGeneral.lightAutoOff = 2;
+#endif
   g_eeGeneral.inactivityTimer = 10;
 
   g_eeGeneral.ttsLanguage[0] = 'e';
@@ -619,6 +637,7 @@ void checkMultiLowPower()
 }
 #endif
 
+#if !defined(RADIO_G11P)
 static void checkRTCBattery()
 {
   if (!mixerTaskRunning()) getADC();
@@ -626,6 +645,8 @@ static void checkRTCBattery()
     ALERT(STR_BATTERY, STR_WARN_RTC_BATTERY_LOW, AU_ERROR);
   }
 }
+
+#endif
 
 void checkSDfreeStorage() {
   if(sdIsFull()) {
@@ -659,20 +680,24 @@ void checkAll(bool isBootCheck)
 {
   checkSDfreeStorage();
   
+#if !defined(RADIO_G11P) || defined(SIMU) || defined(BOOT)
   // we don't check the throttle stick if the radio is not calibrated
   if (g_eeGeneral.chkSum == evalChkSum()) {
     checkThrottleStick();
   }
 
   checkSwitches();
+#endif
   checkFailsafe();
 
+#if !defined(RADIO_G11P)
   if (isBootCheck && !g_eeGeneral.disableRtcWarning) {
     // only done once at board start
     enableVBatBridge();
     checkRTCBattery();
   }
   disableVBatBridge();
+#endif
 
   if (g_model.displayChecklist && modelHasNotes()) {
     cancelSplash();
@@ -729,6 +754,10 @@ void checkAll(bool isBootCheck)
   checkExternalAntenna();
 #endif
 
+#if defined(RADIO_G11P) && !defined(SIMU) && !defined(BOOT)
+  // Qualify all enabled controls together, after any other blocking screen.
+  checkSwitches();
+#endif
   START_SILENCE_PERIOD();
 }
 #endif // GUI
@@ -739,6 +768,31 @@ bool isThrottleWarningAlertNeeded()
     return false;
   }
 
+#if defined(RADIO_G11P) && !defined(SIMU) && !defined(BOOT)
+  // Called inside the same ADC observation as the switches. No second scan.
+  // The generic four-axis mapping returns THR=2 (nonexistent here). Read
+  // calibrated physical TH directly; never remap stored mixes/outputs.
+  const int src = throttleSource2Source(g_model.thrTraceSrc);
+  const bool trigger = !g_model.thrTraceSrc || src >= MIXSRC_FIRST_CH;
+  int v;
+  if (trigger) {
+    if (adcGetMaxInputs(ADC_INPUT_MAIN) <= ADC_MAIN_TH) return true;
+    v = int(anaIn(ADC_MAIN_TH)) - RESX;
+  } else if (src == MIXSRC_FIRST_POT) {
+    if (!adcGetMaxInputs(ADC_INPUT_FLEX)) return true;
+    v = int(anaIn(adcGetInputOffset(ADC_INPUT_FLEX))) - RESX;
+  } else if (src == MIXSRC_G11P_VR1) {
+    v = getValue(src);
+  } else {
+    return true; // an unavailable control must not look neutral
+  }
+  if (g_model.throttleReversed) v = -v;
+  if (g_model.enableCustomThrottleWarning) {
+    const int idle = RESX * int(g_model.customThrottleWarningPosition) / 100;
+    return abs(v - idle) > THRCHK_DEADBAND;
+  }
+  return trigger ? abs(v) > THRCHK_DEADBAND : v > THRCHK_DEADBAND - RESX;
+#else
   uint8_t thr_src = throttleSource2Source(g_model.thrTraceSrc);
 
   // in case an output channel is choosen as throttle source
@@ -769,6 +823,7 @@ bool isThrottleWarningAlertNeeded()
     return v > THRCHK_DEADBAND - RESX;
 #endif
   }
+#endif
 }
 
 #if defined(COLORLCD)
@@ -1112,6 +1167,14 @@ void edgeTxClose(uint8_t shutdown)
   luaClose();
 #endif
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  // After the normal save, before the host owns the card. Do not stop RF
+  // just because mass storage was selected (possibly by USB preferences).
+  if (!shutdown) {
+    extern void g11pUsbRememberSettings();
+    g11pUsbRememberSettings();
+  }
+#endif
   sdDone();
 }
 
@@ -1583,7 +1646,6 @@ int main()
   initialise_monitor_handles();
 #endif
 
-
 #if !defined(SIMU)
   /* Ensure all priority bits are assigned as preemption priority bits. */
   NVIC_SetPriorityGrouping( NVIC_PRIORITYGROUP_4 );
@@ -1641,6 +1703,10 @@ inline uint32_t PWR_PRESS_SHUTDOWN_DELAY()
   return pwrDelayTime(g_eeGeneral.pwrOffSpeed);
 }
 
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+#include "targets/st16/g11p_power_back.h"
+unsigned g11pShutdownEpoch;
+#endif
 uint32_t pwr_press_time = 0;
 
 uint32_t pwrPressedDuration()
@@ -1662,6 +1728,14 @@ bool pwrOffDueToInactivity()
 
   tmr10ms_t currentTime = get_tmr10ms();
 
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(BOOT)
+  // One-way ANT has no RX heartbeat. No data never proves the RX is off.
+  // Refresh the grace period too, so selecting OFF cannot expire it at once.
+  if (isModuleAFHDS3(INTERNAL_MODULE)) {
+    lastConnectedTime = currentTime;
+    return false;
+  }
+#endif
   if (TELEMETRY_STREAMING() ||
       (usbPlugged() && getSelectedUsbMode() != USB_UNSELECTED_MODE) ||
       isTrainerValid())
@@ -1695,7 +1769,11 @@ uint32_t pwrCheck()
     if (!inactivityShutdown)
       inactivityTimerReset(ActivitySource::Keys);
 
-    if (TELEMETRY_STREAMING()) {
+    if (TELEMETRY_STREAMING()
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(BOOT) && !defined(SIMU)
+        && !isModuleAFHDS3(INTERNAL_MODULE)
+#endif
+        ) {
       message = STR_MODEL_STILL_POWERED;
     }
     if (pwr_check_state == PWR_CHECK_PAUSED) {
@@ -1711,10 +1789,38 @@ uint32_t pwrCheck()
       if (g_eeGeneral.backlightMode != e_backlight_mode_off) {
         BACKLIGHT_ENABLE();
       }
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+      // Preserve the original inactivity and forced-power policies.
+      const bool manual = !inactivityShutdown && !pwrForcePressed();
+      const uint32_t elapsed = get_tmr10ms() - pwr_press_time;
+      if (manual && elapsed < G11P_PROGRESS_TICKS) return e_power_press; // never create an overlay here
+      const uint32_t total = manual ? G11P_OFF_TICKS : PWR_PRESS_SHUTDOWN_DELAY();
+      if (manual ? elapsed >= total : elapsed > total) {
+#else
       if (get_tmr10ms() - pwr_press_time > PWR_PRESS_SHUTDOWN_DELAY()) {
+#endif
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+        ++g11pShutdownEpoch; // invalidate any pending navigation gesture
+#endif
 #if defined(COLORLCD)
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(BOOT) && !defined(SIMU)
+        // Sample the ANT link at the end of the hold, not at button press.
+        if (manual && mixerTaskRunning() && isModuleAFHDS3(INTERNAL_MODULE) &&
+            !g_eeGeneral.disableRssiPoweroffAlarm && afhds3::antLinked()) {
+          cancelShutdownAnimation();
+          if (!confirmationDialog(STR_MODEL_SHUTDOWN, "ANT: check RX power", false, nullptr)) {
+            pwr_check_state = PWR_CHECK_PAUSED;
+            LED_ERROR_END();
+            return e_power_on;
+          }
+        }
+#endif
         bool usbConfirmed = !usbPlugged() || getSelectedUsbMode() == USB_UNSELECTED_MODE;
         bool modelConnectedConfirmed = !TELEMETRY_STREAMING() || g_eeGeneral.disableRssiPoweroffAlarm;
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(BOOT) && !defined(SIMU)
+        // ANT confirmation above is never credited by a lost telemetry flag.
+        if (isModuleAFHDS3(INTERNAL_MODULE)) modelConnectedConfirmed = true;
+#endif
         bool trainerConfirmed = !isTrainerConnected();
 #endif
 #if defined(SHUTDOWN_CONFIRMATION)
@@ -1722,7 +1828,11 @@ uint32_t pwrCheck()
 #else
         while (
             (usbPlugged() && getSelectedUsbMode() != USB_UNSELECTED_MODE) ||
+#if defined(RADIO_G11P) && defined(AFHDS3) && !defined(BOOT) && !defined(SIMU) && defined(COLORLCD)
+            !modelConnectedConfirmed ||
+#else
             (TELEMETRY_STREAMING() && !g_eeGeneral.disableRssiPoweroffAlarm) ||
+#endif
             (isTrainerConnected() && !g_eeGeneral.disableTrainerPoweroffAlarm))
 #endif
         {
@@ -1822,7 +1932,12 @@ uint32_t pwrCheck()
         return e_power_off;
       }
       else {
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+        ++g11pShutdownEpoch; // no release event once progress was visible
+        drawShutdownAnimation(elapsed, total, message);
+#else
         drawShutdownAnimation(pwrPressedDuration(), PWR_PRESS_SHUTDOWN_DELAY(), message);
+#endif
         return e_power_press;
       }
     }

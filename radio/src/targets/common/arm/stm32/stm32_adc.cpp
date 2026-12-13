@@ -20,6 +20,12 @@
  */
 
 #include "stm32_adc.h"
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+#include "targets/st16/g11p_inputs.h"
+#endif
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+volatile uint32_t g11pInputPublication;
+#endif
 #include "memory_sections.h"
 #include "stm32_dma.h"
 #include "stm32_gpio_driver.h"
@@ -40,7 +46,13 @@
 #define OVERSAMPLING 4
 #endif
 
+#if defined(RADIO_G11P)
+// Nine ADC1 ranks with HW oversampling: measured TC at 270-272 us.
+// ADC1/3 run in parallel, one software scan on H7; allow IRQ headroom.
+#define SAMPLING_TIMEOUT_US 600
+#else
 #define SAMPLING_TIMEOUT_US 200
+#endif
 
 // Please note that we use the same prio for DMA TC and ADC IRQs
 // to avoid issues with preemption between these 2
@@ -818,6 +830,9 @@ static void _adc_chain_conversions(const stm32_adc_t* adc)
   }
 
   // we're done!
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  ++g11pInputPublication;
+#endif
   _adc_completed = 1;
 }
 

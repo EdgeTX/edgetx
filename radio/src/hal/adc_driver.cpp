@@ -26,6 +26,9 @@
 #endif
 
 #include "edgetx.h"
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+#include "g11p_battery_voltage.h"
+#endif
 
 const etx_hal_adc_driver_t* _hal_adc_driver = nullptr;
 const etx_hal_adc_inputs_t* _hal_adc_inputs = nullptr;
@@ -323,6 +326,13 @@ uint16_t getBatteryVoltage()
 #else
   // using filtered ADC value on purpose
   if (adcGetMaxInputs(ADC_INPUT_VBAT) < 1) return 0;
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  // Same raw-count conversion as standby; retain the normal ADC filter.
+  // Legacy saved voltage trim is migrated once after settings load.
+  return g11p_battery_voltage::fromRaw(
+      anaIn_diag(adcGetInputOffset(ADC_INPUT_VBAT)),
+      g_eeGeneral.txVoltageCalibration);
+#else
   int32_t instant_vbat = anaIn(adcGetInputOffset(ADC_INPUT_VBAT));
 
   // TODO: remove BATT_SCALE / BATTERY_DIVIDER defines
@@ -347,6 +357,7 @@ uint16_t getBatteryVoltage()
 #else
   return (uint16_t)((instant_vbat * (1000 + g_eeGeneral.txVoltageCalibration)) /
                     BATTERY_DIVIDER);
+#endif
 #endif
 #endif
 }

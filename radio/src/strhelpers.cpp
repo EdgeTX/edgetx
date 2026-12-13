@@ -694,6 +694,9 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
 #endif
   }
 #endif
+#if defined(RADIO_G11P) && !defined(BOOT) && !defined(SIMU)
+  else if (idx == MIXSRC_G11P_VR1) { strAppend(dest, "VR1", dest_len - 1); }
+#endif
   else if (idx <= MIXSRC_LAST_POT) {
     char *pos = dest;
     idx -= MIXSRC_FIRST_STICK;

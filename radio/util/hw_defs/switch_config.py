@@ -78,10 +78,13 @@ SWITCH_CONFIG = {
         "SB" : { "default": "TOGGLE" }
     },
     "g11p": {
-        "SA": { "default": "TOGGLE" },
-        "SB": { "default": "3POS"   },
-        "SC": { "default": "3POS"   },
-        "SD": { "default": "3POS"   }
+        "SW1": { "default": "TOGGLE" },
+        "SW2": { "default": "3POS"   },
+        "SW3": { "default": "3POS"   },
+        "SW4": { "default": "3POS"   },
+        "K6":  { "default": "TOGGLE" },
+        "K7":  { "default": "TOGGLE" },
+        "TR4": { "default": "3POS"   }
     },
     "st16": {
         "SA": { "default": "2POS"   },

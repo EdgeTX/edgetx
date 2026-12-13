@@ -13,6 +13,48 @@ the ST16 platform: **`PCB=ST16`, `PCBREV=G11P`, flavour `g11p`** (exactly how NB
 
 ---
 
+## Current integration status — G11P (r3c bootloader and RC5 application)
+
+The earlier bring-up notes below are historical. The following supersedes their
+provisional touch, button, switch and update assumptions.
+
+- [x] Build both images from `PCB=ST16`, `PCBREV=G11P`. Compile STM32 drivers
+  with `BOOT` for the bootloader; the application alone owns the module sync IRQ.
+- [x] Correct boot PLL input ranges and handle interrupted key scans. The boot
+  configuration has only been checked on STM32H750 revision V (`REV_ID=0x2003`).
+  Do not assume compatibility with revision Y or unknown silicon.
+- [x] Make G11P UF2 updates application-only. The 64 KiB boot partition is
+  smaller than its erase sector. The boot prefix and reboot record are NOFLASH;
+  only the contiguous external NOR payload is writable. An application update
+  is **not** a bootloader installation or a migration from vendor firmware.
+- [x] Use keys and the joystick without a touch driver. K1–K4 select system,
+  telemetry, model and channel monitor. A short power press goes back. Expose
+  SW1–SW4, K6, K7 and TR4 in order; TR4 is not a second trim or a copy of SW4.
+- [x] Handle internal ANT slot selection, binding, telemetry and link freshness.
+  Normal is a request on a qualified module, not a measured RF power level.
+- [x] Share the calibrated battery conversion and migrate the voltage trim once.
+  The 7.00–8.40 V display is an estimate. During charging it uses the preceding
+  qualified low window; missing or stale data is shown as `--%`.
+- [x] Preserve switch names, compact warnings, disabled controls and the voltage
+  migration marker in Companion. Older SA–SF names are not aliases on G11P.
+- [ ] Verify the integrated build on hardware, including SW4 direction, RF and
+  shutdown behavior, voltage across units, temperature and electrical charge
+  termination. Software feedback is not proof of independent current cutoff.
+- [ ] Resolve the inherited surface-input test failures (Lua, mixer and trims),
+  support VR1 round trips in Companion and add G11P to CI.
+
+### Regression checks
+
+Use `hardware_defs`, `yaml_inputs` and native `yaml_data` to verify generation.
+With submodules initialized, run the three `radio/src/tests/g11p_*.sh` host tests
+and compile `radio/src/tests/g11p_ant/timed.cpp` as a standalone C++17 test.
+Run `python3 radio/src/tests/g11p_uf2_package.py <arm-build-directory>` against
+both generated firmware files. Native coverage includes `G11P.*`, `Lua.Switches`,
+`ModelAudio.switches`, `Sources.*` and `Yaml.*`; also compare the full radio
+suite with the unmodified G11P base.
+
+---
+
 ## 1. Reference model (PL18 / NB4P revision pattern)
 
 `radio/src/targets/pl18/CMakeLists.txt` branches on `PCBREV` (PL18U / EL18 / NV14 / NB4P /

@@ -31,6 +31,10 @@
 #include "mixes.h"
 
 #include "lua_states.h"
+#if defined(RADIO_G11P) && defined(AFHDS3)
+#include "tasks/mixer_task.h"
+#include "pulses/afhds3.h"
+#endif
 
 #include <storage/sdcard_yaml.h>
 
@@ -232,6 +236,45 @@ that parameter remains unchanged.
 */
 static int luaModelSetModule(lua_State *L)
 {
+#if defined(RADIO_G11P) && defined(AFHDS3)
+  // The G11P only has its internal ANT. Validate the entire update before
+  // narrowing values; a rejected table must not turn on the previous slot.
+  auto reject = [L](const char* reason) {
+    lua_pushnil(L);
+    lua_pushstring(L, reason);
+    return 2;
+  };
+  if (luaL_checkinteger(L, 1) != INTERNAL_MODULE)
+    return reject("No such G11P module");
+  int type = -1, slot = -1;
+  luaL_checktype(L, -1, LUA_TTABLE);
+  for (lua_pushnil(L); lua_next(L, -2); lua_pop(L, 1)) {
+    luaL_checktype(L, -2, LUA_TSTRING);
+    const char* key = luaL_checkstring(L, -2);
+    if (!strcmp(key, "Type")) {
+      auto value = luaL_checkinteger(L, -1);
+      if (value != MODULE_TYPE_NONE && value != MODULE_TYPE_FLYSKY_AFHDS3)
+        return reject("Unsupported G11P module");
+      type = value;
+    } else if (!strcmp(key, "modelId")) {
+      auto value = luaL_checkinteger(L, -1);
+      if (value < 0 || value >= 40) return reject("ANT slot must be 0..39");
+      slot = value;
+    }
+  }
+  // No Lua calls under the mixer lock; callers can retry on contention.
+  if (!mixerTaskTryLock()) return reject("Mixer busy");
+  const bool busy = afhds3::antBindActive() || afhds3::antFailsafeActive();
+  if (!busy) {
+    if (type >= 0 && type != g_model.moduleData[INTERNAL_MODULE].type)
+      setModuleType(INTERNAL_MODULE, type);
+    if (slot >= 0) g_model.header.modelId[INTERNAL_MODULE] = slot;
+  }
+  mixerTaskUnlock();
+  if (busy) return reject("ANT busy");
+  if (type >= 0 || slot >= 0) storageDirty(EE_MODEL);
+  return 0;
+#else
   unsigned int idx = luaL_checkinteger(L, 1);
 
   if (idx < NUM_MODULES) {
@@ -279,6 +322,7 @@ static int luaModelSetModule(lua_State *L)
     storageDirty(EE_MODEL);
   }
   return 0;
+#endif
 }
 
 /*luadoc
