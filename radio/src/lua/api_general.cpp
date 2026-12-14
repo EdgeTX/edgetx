@@ -2343,6 +2343,26 @@ static int luaGetRSSI(lua_State * L)
 }
 
 /*luadoc
+@function isCharging()
+
+Get the state of the radio's internal USB charger.
+
+@retval value `true` while the internal battery is being charged, `false`
+otherwise. `nil` on radios that do not report charger status.
+
+@status current Introduced in 3.1.0
+*/
+static int luaIsCharging(lua_State * L)
+{
+#if defined(USB_CHARGER)
+  lua_pushboolean(L, usbChargerLed());
+#else
+  lua_pushnil(L);
+#endif
+  return 1;
+}
+
+/*luadoc
 @function loadScript(file [, mode], [,env])
 
 Load a Lua script file. This is similar to Lua's own [loadfile()](https://www.lua.org/manual/5.2/manual.html#pdf-loadfile)
@@ -3517,6 +3537,7 @@ LROT_BEGIN(etxlib, NULL, 0)
   LROT_FUNCENTRY( defaultStick, luaDefaultStick )
   LROT_FUNCENTRY( defaultChannel, luaDefaultChannel )
   LROT_FUNCENTRY( getRSSI, luaGetRSSI )
+  LROT_FUNCENTRY( isCharging, luaIsCharging )
   LROT_FUNCENTRY( killEvents, luaKillEvents )
   LROT_FUNCENTRY( loadScript, luaLoadScript )
   LROT_FUNCENTRY( getUsage, luaGetUsage )
