@@ -350,8 +350,7 @@ class USBChannelEditWindow : public Page
     line->padBottom(PAD_ZERO);
     collisionText =
         new StaticText(line, rect_t{}, "",
-                       COLOR_THEME_PRIMARY2_INDEX, FONT(BOLD) | CENTERED);
-    etx_bg_color(collisionText->getLvObj(), COLOR_THEME_WARNING_INDEX);
+                       COLOR_THEME_WARNING_INDEX, FONT(BOLD) | CENTERED);
     lv_obj_set_grid_cell(collisionText->getLvObj(), LV_GRID_ALIGN_STRETCH, 0,
                          USBCH_COLS, LV_GRID_ALIGN_CENTER, 0, 1);
 
@@ -405,6 +404,8 @@ class USBChannelLineButton : public ListLineButton
                          LV_GRID_ALIGN_CENTER, USBCH_BTN_MODE_ROW, 1);
 
     m_btns = etx_label_create(lvobj);
+    etx_txt_color(m_btns, COLOR_THEME_WARNING_INDEX, ETX_STATE_COLLISION_WARN);
+    etx_font(m_btns, FONT_BOLD_INDEX, ETX_STATE_COLLISION_WARN);
     lv_obj_set_grid_cell(m_btns, LV_GRID_ALIGN_START, USBCH_BTN_MODE_COL + 1, 1,
                          LV_GRID_ALIGN_CENTER, USBCH_BTN_MODE_ROW, 1);
 
@@ -463,9 +464,9 @@ class USBChannelLineButton : public ListLineButton
         snprintf(str, 20, "%u", cch->btn_num);
       lv_label_set_text(m_btns, str);
       if (isUSBBtnNumCollision(index))
-        lv_obj_add_state(m_param, ETX_STATE_COLLISION_WARN);
+        lv_obj_add_state(m_btns, ETX_STATE_COLLISION_WARN);
       else
-        lv_obj_clear_state(m_param, ETX_STATE_COLLISION_WARN);
+        lv_obj_clear_state(m_btns, ETX_STATE_COLLISION_WARN);
     } else {
       lv_label_set_text(m_btn_mode, "");
       lv_label_set_text(m_btns, "");
@@ -540,14 +541,15 @@ ModelUSBJoystickPage::ModelUSBJoystickPage() : Page(ICON_MODEL_USB, PAD_BORDER)
   for (uint8_t ch = 0; ch < USBJ_MAX_JOYSTICK_CHANNELS; ch++) {
     // Channel settings
     auto btn = new USBChannelLineButton(btngrp, ch);
+    _ChannelLines.push_back(btn);
 
     USBJoystickChData* cch = usbJChAddress(ch);
     btn->setPressHandler([=]() -> uint8_t {
       if (cch->mode == USBJOYS_CH_NONE) {
-        editChannel(ch, btn);
+        editChannel(ch);
       } else {
         Menu* menu = new Menu();
-        menu->addLine(STR_EDIT, [=]() { editChannel(ch, btn); });
+        menu->addLine(STR_EDIT, [=]() { editChannel(ch); });
         menu->addLine(STR_CLEAR, [=]() {
           memset(cch, 0, sizeof(USBJoystickChData));
           SET_DIRTY();
@@ -573,9 +575,12 @@ void ModelUSBJoystickPage::update()
   _ApplyBtn->enable(usbJoystickSettingsChanged());
 }
 
-void ModelUSBJoystickPage::editChannel(uint8_t channel,
-                                       USBChannelLineButton* btn)
+void ModelUSBJoystickPage::editChannel(uint8_t channel)
 {
   auto chedit = new USBChannelEditWindow(channel);
-  chedit->setCloseHandler([=]() { this->update(); btn->refresh(); });
+  chedit->setCloseHandler([=]() {
+    update();
+    // refresh all lines so the collision warnings are updated
+    for (auto line : _ChannelLines) line->refresh();
+  });
 }
