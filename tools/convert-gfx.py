@@ -12,6 +12,7 @@ import subprocess
 import time
 import argparse
 import importlib.util
+import re
 from pathlib import Path
 from datetime import datetime
 from typing import Tuple, Optional, List, Dict
@@ -66,6 +67,12 @@ RESOLUTIONS = {
     "800x480": 1.375,
 }
 
+# The committed PNGs are rendered with this exact rsvg-convert version (the
+# librsvg2-bin package in the Ubuntu 22.04 "jammy" based edgetx-dev image).
+# Other librsvg versions anti-alias edges slightly differently, which would
+# change PNGs whose SVG source did not change.
+RSVG_CONVERT_VERSION = "2.52.5"
+
 
 def get_png_dimensions(png_path: Path) -> Optional[Tuple[int, int]]:
     """Extract PNG dimensions using PIL."""
@@ -104,6 +111,49 @@ def check_command(cmd: str, instructions: Dict[str, str]) -> bool:
             print(f"{key}: {val}")
         return False
     return True
+
+
+def get_engine_version(engine: str) -> Optional[str]:
+    """Return the version reported by the conversion engine, or None."""
+    try:
+        result = subprocess.run(
+            [engine, "--version"], check=True, capture_output=True, text=True
+        )
+    except (subprocess.CalledProcessError, OSError):
+        return None
+    match = re.search(r"(\d+(?:\.\d+)+)", result.stdout + result.stderr)
+    return match.group(1) if match else None
+
+
+def check_engine_version(engine: str, force: bool, dry_run: bool) -> bool:
+    """Make sure the engine renders the same output as the committed PNGs.
+
+    Returns False if conversion should not go ahead.
+    """
+    if engine == "resvg":
+        console.print(
+            "[yellow]Warning: the committed PNGs are rendered with rsvg-convert; "
+            "resvg output will differ. Use --resvg for testing only.[/yellow]"
+        )
+        return True
+
+    found = get_engine_version(engine)
+    if found == RSVG_CONVERT_VERSION:
+        return True
+
+    msg = (
+        f"rsvg-convert {found or '(unknown version)'} found, but the committed "
+        f"PNGs are rendered with rsvg-convert {RSVG_CONVERT_VERSION}.\n"
+        "Other versions anti-alias edges differently and change PNGs whose SVG "
+        "did not change.\n"
+        "Run this tool in the edgetx-dev container (ghcr.io/edgetx/edgetx-dev), "
+        "or pass --force to convert anyway (do not commit unrelated PNG changes)."
+    )
+    if force or dry_run:
+        console.print(f"[yellow]Warning: {msg}[/yellow]")
+        return True
+    console.print(f"[red]Error: {msg}[/red]")
+    return False
 
 
 def scale_dimension(value: int, scale: float, even_size: bool) -> int:
@@ -1012,6 +1062,11 @@ def create_parser() -> argparse.ArgumentParser:
         help='Use resvg engine instead of rsvg-convert (default)'
     )
     make_parser.add_argument(
+        '--force',
+        action='store_true',
+        help=f'Convert even if rsvg-convert is not version {RSVG_CONVERT_VERSION}'
+    )
+    make_parser.add_argument(
         '--dry-run',
         action='store_true',
         help='Show what would be done without actually creating/modifying files'
@@ -1125,7 +1180,10 @@ def main() -> int:
         
         if not check_command(engine, engine_cmds[engine]):
             return 1
-        
+
+        if not check_engine_version(engine, args.force, args.dry_run):
+            return 1
+
         # Process each resolution
         for resolution in resolutions:
             if process_resolution(resolution, engine, args.update, args.verbose, args.dry_run) != 0:
