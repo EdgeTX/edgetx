@@ -26,6 +26,7 @@
 
 Functions cfn_sorted[] = {
 #if defined(TRANSLATIONS_AR)
+  /* Shortcut */ FUNC_SHORTCUT,
   /* Trainer */ FUNC_TRAINER,
   /* Trim فوري */ FUNC_INSTANT_TRIM,
   /* Vario */ FUNC_VARIO,
@@ -116,6 +117,7 @@ Functions cfn_sorted[] = {
   /* Push CS */ FUNC_PUSH_CUST_SWITCH,
 #endif
   /* RGB LED 灯 */ FUNC_RGB_LED,
+  /* Shortcut */ FUNC_SHORTCUT,
   /* Vario传感器 */ FUNC_VARIO,
 #elif defined(TRANSLATIONS_CZ)
 #if defined(COLORLCD)
@@ -151,6 +153,7 @@ Functions cfn_sorted[] = {
 #endif
   /* Reset */ FUNC_RESET,
   /* RGB světlo */ FUNC_RGB_LED,
+  /* Shortcut */ FUNC_SHORTCUT,
   /* Snímek LCD */ FUNC_SCREENSHOT,
 #if defined(DEBUG)
   /* Test */ FUNC_TEST,
@@ -190,6 +193,7 @@ Functions cfn_sorted[] = {
   /* RGB lys */ FUNC_RGB_LED,
   /* Ræs tilstand */ FUNC_RACING_MODE,
   /* SD Log */ FUNC_LOGS,
+  /* Shortcut */ FUNC_SHORTCUT,
 #if OLED_SCREEN
   /* Skarphed */ FUNC_BACKLIGHT,
 #endif
@@ -246,6 +250,7 @@ Functions cfn_sorted[] = {
   /* SD-Aufz. */ FUNC_LOGS,
   /* Set Failsafe */ FUNC_SET_FAILSAFE,
   /* Setze */ FUNC_SET_TIMER,
+  /* Shortcut */ FUNC_SHORTCUT,
   /* Spiel Töne */ FUNC_PLAY_SOUND,
   /* StartMusik */ FUNC_BACKGND_MUSIC,
   /* StopMusik */ FUNC_BACKGND_MUSIC_PAUSE,
@@ -296,6 +301,7 @@ Functions cfn_sorted[] = {
   /* SD Logs */ FUNC_LOGS,
   /* Seguro */ FUNC_OVERRIDE_CHANNEL,
   /* Set Main Screen */ FUNC_SET_SCREEN,
+  /* Shortcut */ FUNC_SHORTCUT,
 #if defined(DEBUG)
   /* Test */ FUNC_TEST,
 #endif
@@ -341,6 +347,7 @@ Functions cfn_sorted[] = {
   /* Set */ FUNC_SET_TIMER,
   /* Set Failsafe */ FUNC_SET_FAILSAFE,
   /* Set Main Screen */ FUNC_SET_SCREEN,
+  /* Shortcut */ FUNC_SHORTCUT,
 #if defined(DEBUG)
   /* Test */ FUNC_TEST,
 #endif
@@ -386,6 +393,7 @@ Functions cfn_sorted[] = {
 #endif
   /* RGB leds */ FUNC_RGB_LED,
   /* Script Lua */ FUNC_PLAY_SCRIPT,
+  /* Shortcut */ FUNC_SHORTCUT,
 #if defined(DEBUG)
   /* Test */ FUNC_TEST,
 #endif
@@ -394,6 +402,7 @@ Functions cfn_sorted[] = {
   /* Vibreur */ FUNC_HAPTIC,
   /* Volume */ FUNC_VOLUME,
 #elif defined(TRANSLATIONS_HE)
+  /* Shortcut */ FUNC_SHORTCUT,
 #if !OLED_SCREEN
   /* אור אחורי */ FUNC_BACKLIGHT,
 #endif
@@ -477,6 +486,7 @@ Functions cfn_sorted[] = {
   /* Set */ FUNC_SET_TIMER,
   /* Set Failsafe */ FUNC_SET_FAILSAFE,
   /* Setta Schermo Princ. */ FUNC_SET_SCREEN,
+  /* Shortcut */ FUNC_SHORTCUT,
   /* Suona */ FUNC_PLAY_SOUND,
   /* Suona Traccia */ FUNC_PLAY_TRACK,
 #if defined(DEBUG)
@@ -503,6 +513,7 @@ Functions cfn_sorted[] = {
 #endif
   /* RGB LED */ FUNC_RGB_LED,
   /* SDログ出力 */ FUNC_LOGS,
+  /* Shortcut */ FUNC_SHORTCUT,
   /* オーディオアンプ OFF */ FUNC_DISABLE_AUDIO_AMP,
   /* サウンド再生 */ FUNC_PLAY_SOUND,
   /* ダイヤル */ FUNC_VOLUME,
@@ -541,6 +552,7 @@ Functions cfn_sorted[] = {
 #endif
   /* RGB LED */ FUNC_RGB_LED,
   /* SD 로그 저장 */ FUNC_LOGS,
+  /* Shortcut */ FUNC_SHORTCUT,
   /* 값 재생 */ FUNC_PLAY_VALUE,
   /* 거리체크 */ FUNC_RANGECHECK,
   /* 레이싱 모드 */ FUNC_RACING_MODE,
@@ -616,6 +628,7 @@ Functions cfn_sorted[] = {
   /* Set */ FUNC_SET_TIMER,
   /* Set Failsafe */ FUNC_SET_FAILSAFE,
   /* Set Main Screen */ FUNC_SET_SCREEN,
+  /* Shortcut */ FUNC_SHORTCUT,
 #if defined(DEBUG)
   /* Test */ FUNC_TEST,
 #endif
@@ -658,6 +671,7 @@ Functions cfn_sorted[] = {
   /* RGB ledy */ FUNC_RGB_LED,
   /* Set Failsafe */ FUNC_SET_FAILSAFE,
   /* Set Main Screen */ FUNC_SET_SCREEN,
+  /* Shortcut */ FUNC_SHORTCUT,
   /* SkryptyLua */ FUNC_PLAY_SCRIPT,
 #if defined(DEBUG)
   /* Test */ FUNC_TEST,
@@ -704,6 +718,7 @@ Functions cfn_sorted[] = {
   /* Rep Valor */ FUNC_PLAY_VALUE,
   /* Reset */ FUNC_RESET,
   /* Script Lua */ FUNC_PLAY_SCRIPT,
+  /* Shortcut */ FUNC_SHORTCUT,
   /* Sobrescrv */ FUNC_OVERRIDE_CHANNEL,
 #if defined(DEBUG)
   /* Test */ FUNC_TEST,
@@ -727,6 +742,7 @@ Functions cfn_sorted[] = {
   /* Play Value */ FUNC_PLAY_VALUE,
   /* RGB подсветка */ FUNC_RGB_LED,
   /* SD логи */ FUNC_LOGS,
+  /* Shortcut */ FUNC_SHORTCUT,
   /* Авар управ */ FUNC_SET_FAILSAFE,
   /* Варио */ FUNC_VARIO,
   /* Вибро */ FUNC_HAPTIC,
@@ -743,10 +759,10 @@ Functions cfn_sorted[] = {
 #endif
   /* Настройка */ FUNC_ADJUST_GVAR,
   /* Оменить */ FUNC_OVERRIDE_CHANNEL,
-#if OLED_SCREEN
+#if !OLED_SCREEN
   /* Подсветка */ FUNC_BACKLIGHT,
 #endif
-#if !OLED_SCREEN
+#if OLED_SCREEN
   /* Подсветка */ FUNC_BACKLIGHT,
 #endif
   /* Пров диапаз */ FUNC_RANGECHECK,
@@ -789,6 +805,7 @@ Functions cfn_sorted[] = {
   /* Pausa musik */ FUNC_BACKGND_MUSIC_PAUSE,
   /* Range check */ FUNC_RANGECHECK,
   /* RGB ledljus */ FUNC_RGB_LED,
+  /* Shortcut */ FUNC_SHORTCUT,
   /* Skärmbild */ FUNC_SCREENSHOT,
   /* Spara trimmar */ FUNC_INSTANT_TRIM,
   /* Spela ljud */ FUNC_PLAY_SOUND,
@@ -839,6 +856,7 @@ Functions cfn_sorted[] = {
   /* Pretekársky režim */ FUNC_RACING_MODE,
   /* Reset */ FUNC_RESET,
   /* RGB svetlo */ FUNC_RGB_LED,
+  /* Shortcut */ FUNC_SHORTCUT,
   /* Snímka LCD */ FUNC_SCREENSHOT,
 #if defined(FUNCTION_SWITCHES)
   /* Stlač CS */ FUNC_PUSH_CUST_SWITCH,
@@ -862,6 +880,7 @@ Functions cfn_sorted[] = {
   /* Push CS */ FUNC_PUSH_CUST_SWITCH,
 #endif
   /* RGB LED 燈 */ FUNC_RGB_LED,
+  /* Shortcut */ FUNC_SHORTCUT,
   /* Vario傳感器 */ FUNC_VARIO,
 #if OLED_SCREEN
   /* 亮度 */ FUNC_BACKLIGHT,
@@ -945,6 +964,7 @@ Functions cfn_sorted[] = {
 #endif
   /* RGB leds */ FUNC_RGB_LED,
   /* SD лог */ FUNC_LOGS,
+  /* Shortcut */ FUNC_SHORTCUT,
 #else
   /* Adjust */ FUNC_ADJUST_GVAR,
   /* Audio Amp Off */ FUNC_DISABLE_AUDIO_AMP,
@@ -985,6 +1005,7 @@ Functions cfn_sorted[] = {
   /* Set */ FUNC_SET_TIMER,
   /* Set Failsafe */ FUNC_SET_FAILSAFE,
   /* Set Main Screen */ FUNC_SET_SCREEN,
+  /* Shortcut */ FUNC_SHORTCUT,
 #if defined(DEBUG)
   /* Test */ FUNC_TEST,
 #endif

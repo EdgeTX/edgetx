@@ -22,6 +22,52 @@
 #include "edgetx.h"
 #include "switches.h"
 #include "tasks/mixer_task.h"
+#include "function_shortcuts.h"
+
+#if defined(COLORLCD)
+#include <map>
+
+static std::map<const CustomFunctionData*, std::string> functionToolNames;
+
+const std::string& getFunctionToolName(const CustomFunctionData* function)
+{
+  static const std::string empty;
+  auto entry = functionToolNames.find(function);
+  return entry == functionToolNames.end() ? empty : entry->second;
+}
+
+void setFunctionToolName(const CustomFunctionData* function, const std::string& name)
+{
+  if (name.empty() || name.size() > MAX_FUNCTION_TOOL_NAME)
+    functionToolNames.erase(function);
+  else
+    functionToolNames[function] = name;
+}
+
+void clearFunctionToolNames(const CustomFunctionData* functions)
+{
+  for (int i = 0; i < MAX_SPECIAL_FUNCTIONS; ++i)
+    functionToolNames.erase(functions + i);
+}
+
+void copyFunctionToolName(const CustomFunctionData* destination,
+                         const CustomFunctionData* source)
+{
+  // Copy before erasing: destination may be source.
+  auto name = getFunctionToolName(source);
+  setFunctionToolName(destination, name);
+}
+
+void resetFunctionShortcutTriggers()
+{
+  for (int i = 0; i < MAX_SPECIAL_FUNCTIONS; ++i) {
+    if (g_model.customFn[i].func == FUNC_SHORTCUT)
+      modelFunctionsContext.lastFunctionTime[i] = 0;
+    if (g_eeGeneral.customFn[i].func == FUNC_SHORTCUT)
+      globalFunctionsContext.lastFunctionTime[i] = 0;
+  }
+}
+#endif
 
 #if defined(VOICE_CONTROL_SENSOR)
 #include "drivers/CI1302_voice_integration.h"
@@ -172,6 +218,9 @@ bool isRepeatDelayElapsed(const CustomFunctionData * functions, CustomFunctionsC
 static bool isUIFunction(uint16_t f, int16_t p)
 {
   return f == FUNC_LOGS || f == FUNC_SET_SCREEN || f == FUNC_SCREENSHOT || f == FUNC_BACKLIGHT
+#if defined(COLORLCD)
+          || f == FUNC_SHORTCUT
+#endif
 #if defined(AUDIO)
           || f == FUNC_VOLUME
 #endif
@@ -509,6 +558,25 @@ void evalUIFunctions(CustomFunctionData * functions, CustomFunctionsContext & fu
       if (CFN_ACTIVE(cfn) == 0)
         active = false;
 
+#if defined(COLORLCD)
+      if (CFN_FUNC(cfn) == FUNC_SHORTCUT) {
+        // A fresh inactive state is required after startup or a model change.
+        auto& armed = functionsContext.lastFunctionTime[i];
+        if (!CFN_ACTIVE(cfn) || !IS_SILENCE_PERIOD_ELAPSED() ||
+            !s_mixer_first_run_done || !functionShortcutsAllowed()) {
+          armed = 0;
+        } else if (!active) {
+          armed = 1;
+        } else if (armed) {
+          armed = 0;
+          runFunctionShortcut(cfn);
+        }
+        if (active)
+          newActiveSwitches |= ((MASK_CFN_TYPE)1 << i);
+        continue;
+      }
+#endif
+
 #if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
       // 'No Keys' function checks both switch states
       if (CFN_FUNC(cfn) == FUNC_DISABLE_KEYS) {
@@ -700,6 +768,8 @@ const char* funcGetLabel(uint8_t func)
 #endif
   case FUNC_SET_SCREEN:
     return STR_SF_SET_SCREEN;
+  case FUNC_SHORTCUT:
+    return STR_SF_SHORTCUT;
 #if defined(AUDIO_MUTE_GPIO)
   case FUNC_DISABLE_AUDIO_AMP:
     return STR_SF_DISABLE_AUDIO_AMP;

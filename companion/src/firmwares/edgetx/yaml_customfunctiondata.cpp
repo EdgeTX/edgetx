@@ -20,6 +20,7 @@
  */
 
 #include "yaml_customfunctiondata.h"
+#include "yaml_generalsettings.h"
 #include "yaml_rawswitch.h"
 #include "yaml_rawsource.h"
 #include "eeprominterface.h"
@@ -65,6 +66,7 @@ static const YamlLookupTable customFnLut = {
   {  FuncLCDtoVideo, "LCD_TO_VIDEO"  },
   {  FuncPushCustomSwitch1, "PUSH_CUST_SWITCH"  },
   {  FuncDisableKeys, "DISABLE_KEYS"  },
+  {  FuncShortcut, "SHORTCUT" },
 };
 
 static const YamlLookupTable trainerLut = {
@@ -224,6 +226,11 @@ Node convert<CustomFunctionData>::encode(const CustomFunctionData& rhs)
   case FuncSetScreen:
     def += std::to_string(rhs.param);
     break;
+  case FuncShortcut:
+    def += LookupValue(QMPageLut, rhs.param);
+    if (rhs.param == GeneralSettings::QM_APP)
+      def += "," + std::string(rhs.shortcutTool);
+    break;
   case FuncPushCustomSwitch1: {
     int idx = Boards::getCFSIndexForSwitch(Boards::getSwitchIndexForCFSOffset(p1));
     def += std::to_string(idx);
@@ -273,6 +280,28 @@ bool convert<CustomFunctionData>::decode(const Node& node,
 
   std::string def_str;
   node["def"] >> def_str;
+  if (rhs.func == FuncShortcut) {
+    rhs.param = GeneralSettings::QM_NONE;
+    rhs.enabled = false;
+    rhs.shortcutTool[0] = 0;
+    auto separator = def_str.rfind(',');
+    if (separator == std::string::npos || separator + 2 != def_str.size() ||
+        (def_str.back() != '0' && def_str.back() != '1')) return false;
+    bool enabled = def_str.back() == '1';
+    def_str.resize(separator);
+    if (def_str.compare(0, 4, "APP,") == 0) {
+      auto name = def_str.substr(4);
+      if (name.size() >= sizeof(rhs.shortcutTool)) return false;
+      rhs.param = GeneralSettings::QM_APP;
+      memcpy(rhs.shortcutTool, name.c_str(), name.size() + 1);
+    } else {
+      Node(def_str) >> QMPageLut >> rhs.param;
+      if (LookupValue(QMPageLut, rhs.param) != def_str || rhs.param == GeneralSettings::QM_APP)
+        return false;
+    }
+    rhs.enabled = enabled;
+    return true;
+  }
   std::stringstream def(def_str);
 
   switch(rhs.func) {

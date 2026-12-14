@@ -27,6 +27,7 @@
 #include "sdcard_common.h"
 #include "sdcard_yaml.h"
 #include "modelslist.h"
+#include "function_shortcuts.h"
 
 #include "yaml/yaml_tree_walker.h"
 #include "yaml/yaml_parser.h"
@@ -190,6 +191,7 @@ const char * loadRadioSettings()
     adcCalibDefaults();
     generalDefaultSwitches();
 #if defined(COLORLCD)
+    clearFunctionToolNames(g_eeGeneral.customFn);
     g_eeGeneral.defaultKeyShortcuts();
 #endif
 
@@ -356,6 +358,7 @@ const char * readModelYaml(const char * filename, uint8_t * buffer, uint32_t siz
       initCustomSwitches();
 #endif
 #if defined(COLORLCD)
+      clearFunctionToolNames(g_model.customFn);
       g_model.resetScreenData();
 #endif
       g_model.clearUserData();

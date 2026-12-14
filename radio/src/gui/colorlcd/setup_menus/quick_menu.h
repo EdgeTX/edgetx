@@ -84,6 +84,7 @@ class QuickMenu : public NavWindow
 
   static void shutdownQuickMenu();
   static void openPage(QMPage page);
+  static bool isShortcutAvailable(int destination);
   static EdgeTxIcon subMenuIcon(QMPage page);
   static int pageIndex(QMPage page);
   static std::vector<std::string>& menuPageNames(bool forFavorites);

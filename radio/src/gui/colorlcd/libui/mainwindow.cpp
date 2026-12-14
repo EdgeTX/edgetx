@@ -17,6 +17,7 @@
  */
 
 #include "mainwindow.h"
+#include "function_shortcuts.h"
 
 #include "board.h"
 #include "debug.h"
@@ -71,6 +72,8 @@ void MainWindow::emptyTrash()
 
 void MainWindow::run(bool trash)
 {
+  // Blocking dialogs pump this loop without evaluating Special Functions.
+  if (!functionShortcutsAllowed()) resetFunctionShortcutTriggers();
   LvglWrapper::instance()->run();
 
 #if defined(DEBUG_WINDOWS)

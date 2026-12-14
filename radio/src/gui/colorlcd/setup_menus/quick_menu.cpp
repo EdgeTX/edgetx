@@ -31,6 +31,8 @@
 #include "theme_manager.h"
 #include "view_channels.h"
 #include "view_main.h"
+#include "function_shortcuts.h"
+#include "standalone_lua.h"
 
 //-----------------------------------------------------------------------------
 
@@ -390,6 +392,74 @@ void QuickMenu::openPage(QMPage page)
       }
     }
   }
+}
+
+bool QuickMenu::isShortcutAvailable(int destination)
+{
+  if (destination == QM_NONE || destination == QM_OPEN_QUICK_MENU)
+    return true;
+  if (destination >= QM_APP) {
+#if defined(LUA)
+    auto tool = getLuaTool(destination - QM_APP);
+    return tool && tool->label.size() <= MAX_FUNCTION_TOOL_NAME;
+#else
+    return false;
+#endif
+  }
+  // These entries change configuration rather than navigate to a page.
+  if (destination == QM_TOOLS_RESET || destination == QM_UI_ADD_PG)
+    return false;
+  for (int i = FIRST_SEARCH_IDX; qmTopItems[i].icon != EDGETX_ICONS_COUNT; ++i) {
+    const auto& group = qmTopItems[i];
+    if (group.enabled && !group.enabled()) continue;
+    if (group.pageAction == QM_ACTION) {
+      if (group.qmPage == destination) return true;
+    } else {
+      for (auto page = group.subMenuItems; page->icon != EDGETX_ICONS_COUNT; ++page)
+        if (page->qmPage == destination)
+          return !page->enabled || page->enabled();
+    }
+  }
+  return false;
+}
+
+bool functionShortcutsAllowed()
+{
+  if (areKeysLocked() || !ViewMain::canRunShortcut()) return false;
+  auto main = ViewMain::instance();
+  auto top = Window::topWindow();
+  if (top != main && top != (Window*)main->getTopbar())
+    return false;
+#if defined(LUA)
+  if (StandaloneLuaWindow::instance() || luaState != INTERPRETER_RUNNING)
+    return false;
+#endif
+  return true;
+}
+
+void runFunctionShortcut(const CustomFunctionData* function)
+{
+  if (!functionShortcutsAllowed()) return;
+#if defined(LUA)
+  if (CFN_PARAM(function) == QM_APP) {
+    loadLuaTools();
+    auto& name = getFunctionToolName(function);
+    auto id = getLuaToolId(name);
+    auto tool = getLuaTool(id);
+    if (!tool || f_stat(tool->path.c_str(), nullptr) != FR_OK) {
+      POPUP_BUBBLE(STR_NO_SCRIPTS_ON_SD, 1500, DEFAULT_BUBBLE_WIDTH, DEFAULT_BUBBLE_Y);
+      return;
+    }
+    runLuaTool(name);
+    return;
+  }
+#endif
+  auto page = (QMPage)CFN_PARAM(function);
+  if (!QuickMenu::isShortcutAvailable(page)) return;
+  if (page == QM_OPEN_QUICK_MENU)
+    QuickMenu::openQuickMenu();
+  else if (page != QM_NONE)
+    QuickMenu::openPage(page);
 }
 
 EdgeTxIcon QuickMenu::subMenuIcon(QMPage page)

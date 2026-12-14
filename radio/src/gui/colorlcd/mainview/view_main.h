@@ -43,6 +43,10 @@ class ViewMain : public NavWindow
 
   void updateTopbarVisibility();
   void enableWidgetSelect(bool enable);
+  static bool canRunShortcut()
+  {
+    return _instance && _instance->isVisible && !_instance->widget_select;
+  }
 
   unsigned getMainViewsCount() const;
   unsigned getCurrentMainView() const;
