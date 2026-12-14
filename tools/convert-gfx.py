@@ -106,9 +106,12 @@ def check_command(cmd: str, instructions: Dict[str, str]) -> bool:
     return True
 
 
-def scale_dimension(value: int, scale: float) -> int:
-    """Scale a dimension and round to nearest integer."""
-    return round(value * scale)
+def scale_dimension(value: int, scale: float, even_size: bool) -> int:
+    n = round(value * scale)
+    """Ensure icons for buttons have even size"""
+    if even_size:
+        n += n % 2
+    return n
 
 
 def format_duration(seconds: float) -> str:
@@ -822,10 +825,14 @@ def process_resolution(
             height = row["height"]
             csv_date = row["csv_date"]
 
+            even_size = False
+            if file_name[:11] == "mask_ui_btn" and scale < 1.0:
+                even_size = True
+
             svg_path = SRC_DIR / f"{file_name}.svg"
             png_path = out_dir / f"{file_name}.png"
-            scaled_width = scale_dimension(width, scale)
-            scaled_height = scale_dimension(height, scale)
+            scaled_width = scale_dimension(width, scale, even_size)
+            scaled_height = scale_dimension(height, scale, even_size)
 
             should_process = True
             status_msg = ""
