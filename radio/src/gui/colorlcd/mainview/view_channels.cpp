@@ -158,5 +158,7 @@ ChannelsViewMenu::ChannelsViewMenu() :
     i = end;
   }
 
+  setCurrentTab(0);
+
   if (pages < 2) hidePageButtons();
 }
