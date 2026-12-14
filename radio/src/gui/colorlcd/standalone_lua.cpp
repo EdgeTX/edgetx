@@ -106,7 +106,7 @@ void luaExecStandalone(const char * filename)
           }
         }
 
-        StandaloneLuaWindow::setup(lvglLayout, initFunction, runFunction);
+        StandaloneLuaWindow::setup(lvglLayout, initFunction, runFunction, filename);
       }
       else {
         TRACE("luaLoadFile(%s): Error parsing script: %s", filename, lua_tostring(lsStandalone, -1));
@@ -205,10 +205,12 @@ StandaloneLuaWindow::StandaloneLuaWindow(bool useLvgl, int initFn, int runFn) :
   });
 }
 
-void StandaloneLuaWindow::setup(bool useLvgl, int initFn, int runFn)
+void StandaloneLuaWindow::setup(bool useLvgl, int initFn, int runFn, const char* path)
 {
-  if (_instance == nullptr)
+  if (_instance == nullptr) {
     _instance = new StandaloneLuaWindow(useLvgl, initFn, runFn);
+    _instance->scriptPath = path;
+  }
 }
 
 StandaloneLuaWindow* StandaloneLuaWindow::instance()
@@ -242,6 +244,7 @@ void StandaloneLuaWindow::checkEvents()
     closeWindow();
   } else {
     if (runFunction != LUA_REFNIL) {
+      popupActive = false;
       lua_rawgeti(lsStandalone, LUA_REGISTRYINDEX, runFunction);
 
       lua_pushunsigned(lsStandalone, evt.event);
@@ -328,6 +331,7 @@ bool StandaloneLuaWindow::displayPopup(event_t event, uint8_t type,
 {
   if (useLvgl) return true;
 
+  popupActive = true;
   // transparent background
   lcdBuffer->drawFilledRect(0, 0, LCD_W, LCD_H, SOLID, COLOR_THEME_PRIMARY1,
                             OPACITY(5));

@@ -122,6 +122,7 @@ class ChannelsViewPage : public PageGroupItem
 ChannelsViewMenu::ChannelsViewMenu() :
     TabsGroup(ICON_MONITOR, STR_MAIN_MENU_CHANNEL_MONITOR)
 {
+  setWindowFlag(IS_CHANNEL_MONITOR);
 #if PORTRAIT
     int cols = 1;
     int rows = 8;

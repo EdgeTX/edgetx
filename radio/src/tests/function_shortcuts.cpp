@@ -7,6 +7,8 @@
 #include "lib_file.h"
 #include "mainwindow.h"
 #include "page.h"
+#include "pagegroup.h"
+#include "storage/modelslist.h"
 #include "quick_menu.h"
 #include "radio_tools.h"
 #include "standalone_lua.h"
@@ -181,6 +183,43 @@ TEST_F(FunctionShortcutsTest, LockedEdgeIsConsumed)
 }
 #endif
 
+TEST_F(FunctionShortcutsTest, NavigatesAcrossPagesAndConsumesEditedEdges)
+{
+  modelCellManager.setCurrentModel(modelCellManager.addModel("Shortcut", false));
+  storageDirtyMsk = 0;
+  auto trigger = [&](QMPage page) {
+    g_model.customFn[0].all.val = page;
+    evaluate(false);
+    evaluate(true);
+  };
+  trigger(QM_RADIO_SETUP);
+  auto radio = Window::pageGroup();
+  ASSERT_NE(nullptr, radio);
+  trigger(QM_RADIO_VERSION);
+  ASSERT_EQ(radio, Window::pageGroup());
+  EXPECT_EQ(QM_RADIO_VERSION, radio->getCurrentTab()->pageId());
+  lv_group_set_editing(lv_group_get_default(), true);
+  trigger(QM_MODEL_SETUP);
+  lv_group_set_editing(lv_group_get_default(), false);
+  evaluate(true);
+  ASSERT_EQ(radio, Window::pageGroup());
+  trigger(QM_MODEL_SETUP);
+  ASSERT_NE(nullptr, Window::pageGroup());
+  EXPECT_EQ(QM_MODEL_SETUP, Window::pageGroup()->getCurrentTab()->pageId());
+  trigger(QM_OPEN_QUICK_MENU);
+  ASSERT_NE(nullptr, QuickMenu::activeMenu());
+  trigger(QM_TOOLS_CHAN_MON);
+  EXPECT_TRUE(Window::topWindow()->hasWindowFlag(IS_CHANNEL_MONITOR));
+  trigger(QM_TOOLS_APPS);
+  ASSERT_NE(nullptr, Window::pageGroup());
+  EXPECT_EQ(QM_TOOLS_APPS, Window::pageGroup()->getCurrentTab()->pageId());
+  trigger(QM_TOOLS_CHAN_MON);
+  EXPECT_TRUE(Window::topWindow()->hasWindowFlag(IS_CHANNEL_MONITOR));
+  closeOverlay();
+  EXPECT_TRUE(onMain());
+  modelCellManager.clear();
+}
+
 TEST_F(FunctionShortcutsTest, RejectsConfigurationActionsAndUnknownPages)
 {
   EXPECT_FALSE(QuickMenu::isShortcutAvailable(QM_TOOLS_RESET));
@@ -248,6 +287,7 @@ TEST_F(FunctionShortcutsTest, CustomSwitchToolDirections)
     g_model.cfsSetGroup(switches[i], 1);
     g_model.customFn[i].swtch = SWSRC_FIRST_SWITCH + switches[i] * 3;
   }
+  resetFunctionShortcutTriggers();
   g_model.cfsSetGroupAlwaysOn(1, true);
   g_model.cfsSetState(switches[0], true);
   poll();
@@ -274,7 +314,7 @@ TEST_F(FunctionShortcutsTest, MissingToolDoesNotRetryWhileHeld)
   EXPECT_TRUE(onMain());
 }
 
-TEST_F(FunctionShortcutsTest, LaunchesNativeToolAndIgnoresAnotherRequest)
+TEST_F(FunctionShortcutsTest, SwitchesNativeToolsOnlyOnFreshValidRequests)
 {
   unloadLuaTools();
   auto& function = g_model.customFn[0];
@@ -288,6 +328,18 @@ TEST_F(FunctionShortcutsTest, LaunchesNativeToolAndIgnoresAnotherRequest)
   evaluate(false);
   evaluate(true);
   EXPECT_EQ(tool, StandaloneLuaWindow::instance());
+  function.all.val = QM_TOOLS_CHAN_MON;
+  evaluate(false);
+  evaluate(true);
+  EXPECT_EQ(tool, StandaloneLuaWindow::instance());
+  function.all.val = QM_APP;
+  setFunctionToolName(&function, "Second Shortcut");
+  evaluate(false);
+  evaluate(true);
+  auto next = StandaloneLuaWindow::instance();
+  ASSERT_NE(nullptr, next);
+  EXPECT_TRUE(next->running("/SCRIPTS/TOOLS/shortcut_second.lua"));
+  EXPECT_EQ(INTERPRETER_PAUSED, luaState);
   closeOverlay();
   EXPECT_EQ(INTERPRETER_RUNNING, luaState);
   evaluate(true);

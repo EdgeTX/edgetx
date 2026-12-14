@@ -82,6 +82,7 @@ class QuickMenu : public NavWindow
 
   static void openQuickMenu();
 
+  static QuickMenu* activeMenu() { return instance && instance->isVisible() ? instance : nullptr; }
   static void shutdownQuickMenu();
   static void openPage(QMPage page);
   static bool isShortcutAvailable(int destination);

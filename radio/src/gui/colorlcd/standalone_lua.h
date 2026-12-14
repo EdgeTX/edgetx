@@ -37,7 +37,9 @@ class StandaloneLuaWindow : public Window, public LuaScriptManager
 
 public:
   static StandaloneLuaWindow* instance();
-  static void setup(bool useLvgl, int initFn, int runFn);
+  static void setup(bool useLvgl, int initFn, int runFn, const char* path);
+  bool running(const std::string& path) const { return scriptPath == path; }
+  bool canSwitchTool() const { return !errorModal && !popupActive; }
 
 #if defined(DEBUG_WINDOWS)
   std::string getName() const override { return "StandaloneLuaWindow"; }
@@ -72,6 +74,8 @@ protected:
   lv_obj_t* errorModal = nullptr;
   lv_obj_t* errorTitle = nullptr;
   lv_obj_t* errorMsg = nullptr;
+  std::string scriptPath;
+  bool popupActive = false;
   bool useLvgl = false;
   int initFunction = LUA_REFNIL;
   int runFunction = LUA_REFNIL;

@@ -10,7 +10,7 @@ radios. Existing SYS, MDL and TELE shortcuts are unchanged.
 3. Select a menu destination or an **Apps** entry and enable the function.
 
 For independent push buttons such as SW1–SW6 on the V12, set **Group** to
-**None** first, then select **Toggle** in the active model's customizable
+**`---`** first, then select **Toggle** in the active model's customizable
 switch settings. Select **SW1↓** to trigger on press. **SW1↑** triggers on
 release. Model settings override radio settings unless the type is Global.
 
@@ -31,17 +31,16 @@ Model / Telemetry opens telemetry configuration.
 
 - A trigger must first be observed inactive after startup, a model change or
   enabling the function. It runs once when it subsequently becomes active.
-- Shortcuts operate only on the main screen. Activations during settings pages,
-  dialogs, widget selection, fullscreen widgets, key lock or an active standalone
-  tool are consumed. They do not execute later when that UI closes.
+- Shortcuts work on the main screen, top-level settings tabs, Quick Menu and
+  Channel Monitor. A switch activation during a native dialog, field edit,
+  widget selection, fullscreen widget or key lock is discarded.
 - Held triggers do not repeat. Standard logical switches can provide timing or
   more complex conditions.
 - Triggers are sampled by the UI task, like Set Main Screen. Very short pulses
   can be missed while the UI is busy; shortcuts do not add a mixer-side
   event queue.
 - Global Functions are evaluated before model functions, then in slot order.
-  Once an action opens a menu/tool, further actions in that pass are blocked by
-  the changed UI state.
+  Opening a destination consumes simultaneous shortcut activations.
 - Flight Reset and Add Screen are excluded from this navigation selector.
 
 ## Lua tools
@@ -53,7 +52,12 @@ labels; renaming a tool's label requires selecting it again. Labels are limited
 to 249 UTF-8 bytes by the existing YAML custom-reader interface.
 
 A missing tool produces a brief notification, without repeated retries while
-the trigger remains active. An already-running tool is not replaced.
+the trigger remains active. A different tool shortcut closes the current tool
+and launches the requested one. The same tool and menu shortcuts are ignored
+while a tool runs. A missing file leaves the current tool open. A script that
+fails to load after the switch cannot restore the previous session. Avoid
+switching during writes. The firmware cannot detect a tool's internal edits
+or pending transactions.
 
 The native runner pauses Lua mixer/function scripts and widget refresh while a
 tool is open. The C++ mixer continues. This behavior is inherited from manually
@@ -96,11 +100,13 @@ feature or rolling back.
   configurations, long holds, rapid presses and grouped switches.
 - Boot with a trigger active and change models with it active: no action until
   it becomes inactive and is activated again.
-- Activate from a settings page, confirmation dialog, key lock and fullscreen
+- Activate during a field edit, confirmation dialog, key lock and fullscreen
   widget; close that UI while still holding it: no deferred action.
 - Launch ExpressLRS, Finder and Betaflight tools individually; verify input,
   module communication, long-RTN exit and restoration of the main view.
-- Try another shortcut while a tool runs. Verify the current tool stays active.
+- Switch tools directly, then retry the same shortcut and a missing tool.
+  Verify neither retry dismisses the active tool. Navigate between settings
+  tabs, Quick Menu and Channel Monitor and check the return path.
 - Remove/rename a configured tool and check the notification and lack of retries.
 - Save/reboot and exercise SF/GF copy/paste, insert, delete, clear and disable.
 - Round-trip through the matching Companion and verify destinations remain
