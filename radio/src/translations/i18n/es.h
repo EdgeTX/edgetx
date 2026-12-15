@@ -516,8 +516,8 @@
 #define TR_MODE                        "Modo"
 #define TR_LEFT_STICK                  "Izquierdo"
 #define TR_SUBTYPE                     "Subtipo"
-#define TR_NOFREEEXPO                  "¡No expo libre!"
-#define TR_NOFREEMIXER                 "¡No mezcla lib!"
+#define TR_NOFREEEXPO                  "No expo libre!"
+#define TR_NOFREEMIXER                 "No mezcla lib!"
 #define TR_SOURCE                      "Fuente"
 #define TR_WEIGHT                      "Peso"
 #define TR_SIDE                        "Lado"
@@ -560,7 +560,7 @@
 #define TR_CHARGE_NOT_CHARGING         "No se está cargando"
 #define TR_PRESS_RTN_TO_CLOSE          "Pulse RTN para cerrar"
 #define TR_PRESS_RTN_TO_POWER_OFF      "Pulse RTN para apagar"
-#define TR_BATTERYNONE                 "¡Ninguno!"
+#define TR_BATTERYNONE                 "Ninguno!"
 #define TR_BATTERYWARNING              "Batería baja"
 #define TR_INACTIVITYALARM             "Inactividad"
 #define TR_MEMORYWARNING               "Memoria baja"
@@ -573,7 +573,7 @@
 #define TR_TRAINER_JACK_MODES_1        "Cruzado"
 #define TR_TRAINER_JACK_MODES_2        "Estándar"
 #define TR_USB_STILL_CONNECTED         "USB todavía conectado"
-#define TR_MODEL_SHUTDOWN              "¿Apagar?"
+#define TR_MODEL_SHUTDOWN              "Apagar?"
 #define TR_PRESS_ENTER_TO_CONFIRM      "Pulse Enter para confirmar"
 #define TR_THROTTLE_LABEL              "Motor"
 #define TR_THROTTLE_START              "Activación Motor"
@@ -608,7 +608,7 @@
 #define TR_PWR_AUTO_OFF                TR("Encend. Auto Off","Encendido Auto Off")
 #define TR_PWR_ON_OFF_HAPTIC           TR("Vibrar encendido ON/OFF","Vibrar Power ON/OFF")
 #define TR_THROTTLE_WARNING            TR("Aviso-M", "Estado motor")
-#define TR_CUSTOM_THROTTLE_WARNING     TR("Pos-Pers", "¿Posición personalizada?")
+#define TR_CUSTOM_THROTTLE_WARNING     TR("Pos-Pers", "Posición personalizada?")
 #define TR_CUSTOM_THROTTLE_WARNING_VAL TR("Pos. %", "Posición %")
 #define TR_SWITCHWARNING               TR("Aviso-I", "Posición interruptor")
 #define TR_POTWARNINGSTATE             "Pots & sliders"
@@ -767,7 +767,7 @@
 #define TR_DELETE_MIX_LINE             "Borrar línea de mezcla"
 #define TR_SDCARD_ERROR                TR("Error SDCARD", "Error tarjeta SD"
 #define TR_SDCARD                      "Tarjeta SD"
-#define TR_NO_FILES_ON_SD              "¡No hay archivos en la SD!"
+#define TR_NO_FILES_ON_SD              "No hay archivos en la SD!"
 #define TR_NO_SDCARD                   "No hay tarjeta SD"
 #define TR_WAITING_FOR_RX              "Esperando al RX..."
 #define TR_WAITING_FOR_MODULE          TR("Esperando módulo", "Esperando al módulo...")
@@ -821,7 +821,7 @@
 #define TR_BRIGHTNESS                  "Brillo"
 #define TR_CONTROL                     "Control"
 #define TR_SF_OVERRIDDEN               "Anulado por SF/GF"
-#define TR_TTL_WARNING                 "PRECAUCIÓN: ¡no exceder 3.3V en los pines del TX/RX!"
+#define TR_TTL_WARNING                 "PRECAUCIÓN: no exceder 3.3V en los pines del TX/RX!"
 #define TR_FUNC                        "Función"
 #define TR_V1                          "V1"
 #define TR_V2                          "V2"
@@ -851,8 +851,8 @@
 #define TR_SAMPLE_MODES_1              "Normal"
 #define TR_SAMPLE_MODES_2              "UnBit"
 #define TR_LOADING                     "Cargando..."
-#define TR_DELETE_THEME                "¿Borrar Tema?"
-#define TR_SAVE_THEME                  "¿Guardar Tema?"
+#define TR_DELETE_THEME                "Borrar Tema?"
+#define TR_SAVE_THEME                  "Guardar Tema?"
 #define TR_EDIT_COLOR                  "Editar Color"
 #define TR_NO_THEME_IMAGE              "No hay imagen de tema"
 #define TR_BACKLIGHT_TIMER             "Tiempo de inactividad"
@@ -873,7 +873,7 @@
 #define TR_BLANK_MODEL                 "Modelo en blanco"
 #define TR_BLANK_MODEL_INFO            "Crear un modelo en blanco"
 #define TR_FILE_EXISTS                 "EL ARCHIVO YA EXISTE"
-#define TR_ASK_OVERWRITE               "¿Quiere sobrescribirlo?"
+#define TR_ASK_OVERWRITE               "Quiere sobrescribirlo?"
 
 #define TR_BLUETOOTH                   "Bluetooth"
 #define TR_BLUETOOTH_INIT              "Inic."
@@ -1003,7 +1003,7 @@
 #define TR_ANADIAGS_FILTRAWDEV         "Analógicos brutos filtrados con desviación"
 #define TR_ANADIAGS_UNFILTRAW          "Analógicos brutos sin filtrar"
 #define TR_ANADIAGS_MINMAX             "Min., máx. y rango"
-#define TR_ANADIAGS_MOVE               "¡Mover analógicos a sus extremos!"
+#define TR_ANADIAGS_MOVE               "Mover analógicos a sus extremos!"
 #define TR_BYTES                       "bytes"
 #define TR_MODULE_BIND                 BUTTON(TR("Vinc.", "Vinculado"))
 #define TR_MODULE_UNBIND               BUTTON("Desvincular")
@@ -1029,7 +1029,7 @@
 #define TR_SET                         BUTTON("Ajustar")
 #define TR_TRAINER                     "Entrenador"
 #define TR_CHANS                       "Canales"
-#define TR_ANTENNAPROBLEM              "¡Problema antena TX!"
+#define TR_ANTENNAPROBLEM              "Problema antena TX!"
 #define TR_MODELIDUSED                 TR("ID en uso", "ID modelo en uso")
 #define TR_MODELIDUNIQUE               "ID es única"
 #define TR_MODULE                      "Módulo"
@@ -1095,14 +1095,14 @@
 #define TR_SCRIPT                      "Script"
 #define TR_INPUTS                      "Entradas"
 #define TR_OUTPUTS                     "Salidas"
-#define TR_TOO_MANY_LUA_SCRIPTS        "¡Demasiados scripts LUA!"
+#define TR_TOO_MANY_LUA_SCRIPTS        "Demasiados scripts LUA!"
 #define TR_SPORT_UPDATE_POWER_MODE     "Alim. altavoz"
 #define TR_SPORT_UPDATE_POWER_MODES_1  "AUTO"
 #define TR_SPORT_UPDATE_POWER_MODES_2  "ON"
 #define TR_NO_TELEMETRY_SCREENS        TR("No hay pant. telemetría", "No hay pantallas de telemetría")
 #define TR_TOUCH_PANEL                 "Pantalla táctil:"
 #define TR_FILE_SIZE                   "Tamaño archivo"
-#define TR_FILE_OPEN                   "¿Abrirlo igualmente?"
+#define TR_FILE_OPEN                   "Abrirlo igualmente?"
 
 // Horus and Taranis column headers
 #define TR_PHASES_HEADERS_NAME         "Nombre"
@@ -1192,7 +1192,7 @@
 #define TR_AUTOOFFSET                "Auto desplazamiento"
 #define TR_ONLYPOSITIVE              "Positivo"
 #define TR_FILTER                    "Filtro"
-#define TR_TELEMETRYFULL             TR("¡Telem. llena!", "¡Todas las entradas de telemetría llenas!")
+#define TR_TELEMETRYFULL             TR("Telem. llena!", "Todas las entradas de telemetría llenas!")
 #define TR_IGNORE_INSTANCE           TR("No inst.", "Ignorar instancias")
 #define TR_SHOW_INSTANCE_ID          "Mostrar ID de instancias"
 #define TR_DISCOVER_SENSORS          "Descubrir sensores"
@@ -1351,9 +1351,9 @@
 #define TR_VUSBJOYSTICK_CH_SIM_7       "Volante"
 #define TR_VUSBJOYSTICK_CH_SIM_8       "Dpad"
 #define TR_USBJOYSTICK_CH_INVERSION    "Inversión"
-#define TR_USBJOYSTICK_CH_BTNNUM       "Nº. boton"
-#define TR_USBJOYSTICK_BTN_COLLISION   "¡Colisión nº Botón!"
-#define TR_USBJOYSTICK_AXIS_COLLISION  "¡Colisión ejes!"
+#define TR_USBJOYSTICK_CH_BTNNUM       "N. botón"
+#define TR_USBJOYSTICK_BTN_COLLISION   "Colisión n. botón!"
+#define TR_USBJOYSTICK_AXIS_COLLISION  "Colisión ejes!"
 #define TR_USBJOYSTICK_CIRC_COUTOUT    TR("Circ. cut", "Circular cutout")
 #define TR_VUSBJOYSTICK_CIRC_COUTOUT_1 "Ninguno"
 #define TR_VUSBJOYSTICK_CIRC_COUTOUT_2 "X-Y, Z-rX"
