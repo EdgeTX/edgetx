@@ -56,6 +56,8 @@ char * main_thread_error = nullptr;
 
 bool simu_shutdown = false;
 bool simu_running = false;
+// Create default radio settings without the storage alert (used by tests)
+bool simuCreateDefaultSettings = false;
 
 
 volatile rotenc_t rotencValue = 0;

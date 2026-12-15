@@ -50,7 +50,11 @@ static const stm32_usart_t fsUSART = {
   .txDMA = FLYSKY_HALL_SERIAL_DMA,
 #if defined(FLYSKY_HALL_DMA_Stream_TX)
   .txDMA_Stream = FLYSKY_HALL_DMA_Stream_TX,
+#if defined(FLYSKY_HALL_DMA_Channel_TX)
+  .txDMA_Channel = FLYSKY_HALL_DMA_Channel_TX,
+#else
   .txDMA_Channel = FLYSKY_HALL_DMA_Channel,
+#endif
 #endif
   .rxDMA = FLYSKY_HALL_SERIAL_DMA,
   .rxDMA_Stream = FLYSKY_HALL_DMA_Stream_RX,

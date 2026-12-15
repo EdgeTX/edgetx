@@ -46,7 +46,9 @@ case "$RUNNER_OS" in
 
         echo "Downloading SDL2 ${SDL2_VERSION} (Windows/MSVC)..."
         curl -fsSL -o "${RUNNER_TEMP}/${ARCHIVE}" "${URL}"
-        unzip -q "${RUNNER_TEMP}/${ARCHIVE}" -d "${DEST}"
+        # Windows' bsdtar reads .zip (Git Bash's GNU tar doesn't, and Git for Windows dropped unzip)
+        mkdir -p "${DEST}"
+        /c/Windows/System32/tar.exe -xf "${RUNNER_TEMP}/${ARCHIVE}" -C "${DEST}"
 
         SDL2_ROOT="${DEST}/SDL2-${SDL2_VERSION}"
         echo "SDL2_ROOT=${SDL2_ROOT}" >> "${GITHUB_ENV}"
