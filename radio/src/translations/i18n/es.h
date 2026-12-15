@@ -1075,7 +1075,7 @@
 #define TR_COUNT                       "Contador"
 #define TR_PT                          "pt"
 #define TR_PTS                         "pts"
-#define TR_SMOOTH                      TR("Suaviz.", "Suaviz.", "Suavizado")
+#define TR_SMOOTH                      TR3("Suaviz.", "Suaviz.", "Suavizado")
 #define TR_COPY_STICKS_TO_OFS          TR("Copia palanca->subtr", "Copia palancas al subtrim")
 #define TR_COPY_MIN_MAX_TO_OUTPUTS     TR("Copia min/máx a todas",  "Copia min/máx/ctr a todas las salidas")
 #define TR_COPY_TRIMS_TO_OFS           TR("Copia trim->subtr", "Copia trims a subtrim")
@@ -1217,7 +1217,7 @@
 #define TR_MENU_HELI                 CHAR_CYC "Cíclico"
 #define TR_MENU_TRIMS                CHAR_TRIM "Trims"
 #define TR_MENU_SWITCHES             CHAR_SWITCH "Interruptores"
-#define TR_MENU_LOGICAL_SWITCHES     TR( CHAR_SWITCH "Interr. lógicos", "Interruptores lógicos")
+#define TR_MENU_LOGICAL_SWITCHES     TR( CHAR_SWITCH "Interr. lógicos", CHAR_SWITCH "Interruptores lógicos")
 #define TR_MENU_TRAINER              CHAR_TRAINER "Entrenador"
 #define TR_MENU_CHANNELS             CHAR_CHANNEL "Canales"
 #define TR_MENU_GVARS                CHAR_SLIDER "GVars"
