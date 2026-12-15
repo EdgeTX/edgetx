@@ -136,7 +136,7 @@
 #define TR_AUX_SERIAL_MODES_1  "OFF"
 #define TR_AUX_SERIAL_MODES_2  "Reflejo de Telem"
 #define TR_AUX_SERIAL_MODES_3  "Telemetría"
-#define TR_AUX_SERIAL_MODES_4  TR("SBUS Entre Inv.","SBUS Entrenador Inv.","SBUS Entrenador Inv."))
+#define TR_AUX_SERIAL_MODES_4  TR("SBUS Entre Inv.","SBUS Entrenador Inv.")
 #define TR_AUX_SERIAL_MODES_5  "Entrenador SBUS"
 #define TR_AUX_SERIAL_MODES_6  "LUA"
 #define TR_AUX_SERIAL_MODES_7  "CLI"
@@ -259,9 +259,9 @@
 #define TR_FSW_RESET_TIMERS_2           "Cro2"
 #define TR_FSW_RESET_TIMERS_3           "Cro3"
 
-#define TR_VFSWRESET_1                  TR_FSW_RESET_CRONO_1
-#define TR_VFSWRESET_2                  TR_FSW_RESET_CRONO_2
-#define TR_VFSWRESET_3                  TR_FSW_RESET_CRONO_3
+#define TR_VFSWRESET_1                  TR_FSW_RESET_TIMERS_1
+#define TR_VFSWRESET_2                  TR_FSW_RESET_TIMERS_2
+#define TR_VFSWRESET_3                  TR_FSW_RESET_TIMERS_3
 #define TR_VFSWRESET_4                  TR("Todo","Vuelo")
 #define TR_VFSWRESET_5                  TR_FSW_RESET_TELEM
 #define TR_VFSWRESET_6                  TR_FSW_RESET_TRIMS
@@ -624,14 +624,14 @@
 #define TR_SLAVE                       "Esclavo"
 #define TR_MULTIPLIER                  "Multiplidor"
 #define TR_CAL                         "Cal"
-#define TR_CALIBRATION                 BOTÓN("Calibración")
+#define TR_CALIBRATION                 BUTTON("Calibración")
 #define TR_VTRIM                       "Trim - +"
 #define TR_CALIB_DONE                  "Calibración completada"
 #define TR_MENUTOSTART                 TR_ENTER " PARA EMPEZAR"
 #define TR_MENUWHENDONE                TR_ENTER " CUANDO ACABE"
 #define TR_AXISDIR                     "DIR. Palancas"
 #define TR_MENUAXISDIR                 "[MANT. ENTER] "  TR_AXISDIR
-#define TR_SETMIDPOINT                 TR_BW_COL(TR_SFC_AIR("CENTRAR POTS", TR("CENTRAR PALANCAS", "CENTRAR EJES", "CENTRAR PALANCAS/POTS/SLIDERS")
+#define TR_SETMIDPOINT                 TR_BW_COL(TR_SFC_AIR("CENTRAR POTS", TR("CENTRAR PALANCAS", "CENTRAR EJES")), "CENTRAR PALANCAS/POTS/SLIDERS")
 #define TR_MOVESTICKSPOTS              TR_BW_COL(TR_SFC_AIR("MOVER PAL/MOT/POTS/EJES", "MOVER PALANCAS/POTS"), "MOVER PALANCAS, POTS Y SLIDERS")
 #define TR_NODATA                      "SIN DATOS"
 #define TR_US                          "us"
@@ -765,7 +765,7 @@
 #define TR_RESTORE_MODEL               "Restaurar modelo"
 #define TR_DELETE_INPUT_LINE           "Borrar línea de entrada"
 #define TR_DELETE_MIX_LINE             "Borrar línea de mezcla"
-#define TR_SDCARD_ERROR                TR("Error SDCARD", "Error tarjeta SD"
+#define TR_SDCARD_ERROR                TR("Error SDCARD", "Error tarjeta SD")
 #define TR_SDCARD                      "Tarjeta SD"
 #define TR_NO_FILES_ON_SD              "No hay archivos en la SD!"
 #define TR_NO_SDCARD                   "No hay tarjeta SD"
@@ -847,7 +847,7 @@
 #define TR_BAUDRATE                    "Baudrate"
 #define TR_CRSF_ARMING_MODE            TR("Arm. usando", "Modo Armado")
 #define TR_CRSF_ARMING_MODES           TR_CH"5", TR_SWITCH
-#define TR_SAMPLE_MODE                 TR("Modo de muestra", "Tomando muestras"
+#define TR_SAMPLE_MODE                 TR("Modo de muestra", "Tomando muestras")
 #define TR_SAMPLE_MODES_1              "Normal"
 #define TR_SAMPLE_MODES_2              "UnBit"
 #define TR_LOADING                     "Cargando..."
@@ -915,7 +915,7 @@
 #define TR_VIEW_TEXT                   "Ver texto"
 #define TR_FLASH_BOOTLOADER            "Flash bootloader"
 #define TR_FLASH_DEVICE                TR("Flash dispositivo","Flash dispositivo")
-#define TR_FLASH_EXTERNAL_DEVICE       TR("Flash S.Port", Flash dispos. S.Port)
+#define TR_FLASH_EXTERNAL_DEVICE       TR("Flash S.Port", "Flash dispos. S.Port")
 #define TR_FLASH_RECEIVER_BY_EXTERNAL_MODULE_OTA "Flash RX por ext. OTA"
 #define TR_FLASH_RECEIVER_BY_INTERNAL_MODULE_OTA "Flash RX por int. OTA"
 #define TR_FLASH_FLIGHT_CONTROLLER_BY_EXTERNAL_MODULE_OTA "Flash FC by ext. OTA"
@@ -1210,7 +1210,7 @@
 #define TR_TEXT_COLOR                "Color texto"
 #define TR_MENU_INPUTS               CHAR_INPUT "Entradas"
 #define TR_MENU_LUA                  CHAR_LUA "Lua scripts"
-#define TR_MENU_STICKS               CHAR_STICK "Palancas
+#define TR_MENU_STICKS               CHAR_STICK "Palancas"
 #define TR_MENU_POTS                 CHAR_POT "Pots"
 #define TR_MENU_MIN                  CHAR_FUNCTION "MIN"
 #define TR_MENU_MAX                  CHAR_FUNCTION "MÁX"
