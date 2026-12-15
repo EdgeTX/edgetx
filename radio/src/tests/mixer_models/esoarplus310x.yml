@@ -1,0 +1,2313 @@
+semver: 2.12.5
+header: 
+   name: "ESOARP_310X_tst"
+   modelId: 
+      0:
+         val: 5
+   bitmap: ""
+   labels: ""
+timers: 
+   0:
+      start: 0
+      swtch: "L24"
+      value: 0
+      mode: ON
+      countdownBeep: 0
+      minuteBeep: 1
+      persistent: 0
+      countdownStart: -1
+      showElapsed: 0
+      extraHaptic: 0
+      name: "Flight"
+telemetryProtocol: 0
+thrTrim: 0
+noGlobalFunctions: 0
+displayTrims: 0
+ignoreSensorIds: 0
+trimInc: 1
+disableThrottleWarning: 1
+displayChecklist: 0
+extendedLimits: 1
+extendedTrims: 0
+throttleReversed: 0
+enableCustomThrottleWarning: 0
+disableTelemetryWarning: 0
+showInstanceIds: 0
+checklistInteractive: 0
+customThrottleWarningPosition: 0
+beepANACenter: 0
+mixData: 
+ -
+   destCh: 0
+   srcRaw: "I2"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 0
+      value: "gv(7)"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Ail"
+ -
+   destCh: 0
+   srcRaw: "ch(20)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "AilTrm"
+ -
+   destCh: 0
+   srcRaw: "ch(9)"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "AilCm"
+ -
+   destCh: 0
+   srcRaw: "ch(18)"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: "gv(5)"
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 2
+      value: 2
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "RevDif"
+ -
+   destCh: 0
+   srcRaw: "Ail"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: REPL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 101111111
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Cal"
+ -
+   destCh: 0
+   srcRaw: "Ail"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: REPL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 101111111
+   weight: 50
+   offset: 0
+   swtch: "L12"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Cal50"
+ -
+   destCh: 1
+   srcRaw: "I2"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: -100
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 0
+      value: "gv(7)"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Ail"
+ -
+   destCh: 1
+   srcRaw: "ch(20)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: -100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "AilTrm"
+ -
+   destCh: 1
+   srcRaw: "ch(9)"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "AilCm"
+ -
+   destCh: 1
+   srcRaw: "ch(18)"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: "!gv(5)"
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 2
+      value: 1
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "RevDif"
+ -
+   destCh: 1
+   srcRaw: "Ail"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: REPL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 101111111
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Cal"
+ -
+   destCh: 1
+   srcRaw: "Ail"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: REPL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 101111111
+   weight: 50
+   offset: 0
+   swtch: "L12"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Cal50"
+ -
+   destCh: 2
+   srcRaw: "I2"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: "gv(4)"
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 0
+      value: "gv(8)"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Ail"
+ -
+   destCh: 2
+   srcRaw: "ch(20)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: "gv(4)"
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "AilTrm"
+ -
+   destCh: 2
+   srcRaw: "ch(10)"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "FlapCm"
+ -
+   destCh: 2
+   srcRaw: "Thr"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: REPL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 101111111
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 3
+      value: 9
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Cal"
+ -
+   destCh: 2
+   srcRaw: "ch(23)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: REPL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 101111111
+   weight: 100
+   offset: 0
+   swtch: "!L11"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "CALOff"
+ -
+   destCh: 3
+   srcRaw: "I2"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: "!gv(4)"
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 0
+      value: "gv(8)"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Ail"
+ -
+   destCh: 3
+   srcRaw: "ch(20)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: "!gv(4)"
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "AilTrm"
+ -
+   destCh: 3
+   srcRaw: "ch(10)"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "FlapCm"
+ -
+   destCh: 3
+   srcRaw: "Thr"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: REPL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 101111111
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 3
+      value: 9
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Cal"
+ -
+   destCh: 3
+   srcRaw: "ch(23)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: REPL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 101111111
+   weight: 100
+   offset: 0
+   swtch: "!L11"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "CALOff"
+ -
+   destCh: 4
+   srcRaw: "I1"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: -100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Ele"
+ -
+   destCh: 4
+   srcRaw: "ch(21)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 111011111
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 50
+   speedDown: 50
+   name: "CrComp"
+ -
+   destCh: 4
+   srcRaw: "ch(22)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 110111111
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "MoComp"
+ -
+   destCh: 4
+   srcRaw: "Ele"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: REPL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 101111111
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Cal"
+ -
+   destCh: 5
+   srcRaw: "I0"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Rudder"
+ -
+   destCh: 5
+   srcRaw: "I2"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: "gv(6)"
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Ail"
+ -
+   destCh: 5
+   srcRaw: "Rud"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: REPL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 101111111
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Cal"
+ -
+   destCh: 6
+   srcRaw: "MAX"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: -100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Idle"
+ -
+   destCh: 6
+   srcRaw: "ch(17)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: REPL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 110111111
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "RawMot"
+ -
+   destCh: 9
+   srcRaw: "ch(19)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 011111111
+   weight: "gv(0)"
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Camber"
+ -
+   destCh: 9
+   srcRaw: "MAX"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 111110111
+   weight: "gv(0)"
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Reflex"
+ -
+   destCh: 9
+   srcRaw: "ch(15)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 111011111
+   weight: "!gv(0)"
+   offset: "gv(0)"
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Crow"
+ -
+   destCh: 10
+   srcRaw: "ch(19)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 011111111
+   weight: "gv(1)"
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Camber"
+ -
+   destCh: 10
+   srcRaw: "MAX"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 111110111
+   weight: "gv(1)"
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Reflex"
+ -
+   destCh: 10
+   srcRaw: "ch(15)"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: "gv(1)"
+   offset: "!gv(1)"
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Crow"
+ -
+   destCh: 10
+   srcRaw: "ch(23)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "FlpOff"
+ -
+   destCh: 13
+   srcRaw: "ch(14)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "FlpDif"
+ -
+   destCh: 13
+   srcRaw: "ch(15)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: MUL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 50
+   offset: 50
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Crow"
+ -
+   destCh: 14
+   srcRaw: "T1"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 3
+      value: 3
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "DifAdj"
+ -
+   destCh: 15
+   srcRaw: "MAX"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Fixed"
+ -
+   destCh: 15
+   srcRaw: "ch(16)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: REPL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 111011111
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "RawCro"
+ -
+   destCh: 16
+   srcRaw: "I11"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 3
+      value: 4
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "CrowCt"
+ -
+   destCh: 17
+   srcRaw: "I10"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 3
+      value: 7
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "MotCtl"
+ -
+   destCh: 18
+   srcRaw: "I2"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 111011111
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Ail"
+ -
+   destCh: 18
+   srcRaw: "ch(15)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: MUL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: -50
+   offset: 50
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Crow"
+ -
+   destCh: 19
+   srcRaw: "I9"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 011111111
+   weight: 25
+   offset: -50
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "CmbCtl"
+ -
+   destCh: 20
+   srcRaw: "T4"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 25
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "AilTrm"
+ -
+   destCh: 21
+   srcRaw: "ch(15)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 111011111
+   weight: "gv(2)"
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 3
+      value: 2
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Crow"
+ -
+   destCh: 21
+   srcRaw: "T3"
+   carryTrim: 1
+   mixWarn: 0
+   mltpx: MUL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 50
+   offset: 50
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "CrCAdj"
+ -
+   destCh: 22
+   srcRaw: "ch(17)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: -50
+   offset: -50
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "RawMot"
+ -
+   destCh: 22
+   srcRaw: "T3"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: MUL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: "gv(2)"
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "MoCAdj"
+ -
+   destCh: 23
+   srcRaw: "MAX"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: "gv(3)"
+   offset: 0
+   swtch: "NONE"
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "FlapOf"
+limitData: 
+   0:
+      min: -500
+      max: 500
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 11
+      name: "RtAil"
+   1:
+      min: -500
+      max: 500
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 12
+      name: "LtAil"
+   2:
+      min: -500
+      max: 500
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 13
+      name: "RtFlap"
+   3:
+      min: -500
+      max: 500
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 14
+      name: "LtFlap"
+   4:
+      min: -500
+      max: 500
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 15
+      name: "Elev"
+   5:
+      min: -500
+      max: 500
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 16
+      name: "Rudder"
+   6:
+      min: 0
+      max: 0
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 0
+      name: "Motor"
+   9:
+      min: 0
+      max: 0
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 0
+      name: "AilCm"
+   10:
+      min: 0
+      max: 0
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 0
+      name: "FlapCm"
+   13:
+      min: 0
+      max: 0
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 0
+      name: "AilDif"
+   14:
+      min: 0
+      max: 0
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 0
+      name: "FlpDif"
+   15:
+      min: 0
+      max: 0
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 0
+      name: "Crow"
+   16:
+      min: 0
+      max: 0
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 0
+      name: "RawCro"
+   17:
+      min: 0
+      max: 0
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 0
+      name: "RawMot"
+   18:
+      min: 0
+      max: 0
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 0
+      name: "RevDif"
+   19:
+      min: 0
+      max: 0
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 0
+      name: "Camber"
+   20:
+      min: 0
+      max: 0
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 0
+      name: "AilTrm"
+   21:
+      min: 0
+      max: 0
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 0
+      name: "CrComp"
+   22:
+      min: 0
+      max: 0
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 0
+      name: "MoComp"
+   23:
+      min: 0
+      max: 0
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 0
+      name: "FlpOff"
+   31:
+      min: 0
+      max: 0
+      ppmCenter: 0
+      offset: 0
+      symetrical: 0
+      revert: 0
+      curve: 0
+      name: "ESP310"
+expoData: 
+ -
+   mode: 3
+   scale: 0
+   trimSource: 0
+   srcRaw: "Rud"
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   chn: 0
+   flightModes: 000000000
+   name: "CATCHA"
+ -
+   mode: 3
+   scale: 0
+   trimSource: 0
+   srcRaw: "Ele"
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   chn: 1
+   flightModes: 000000000
+   name: "CATCHA"
+ -
+   mode: 3
+   scale: 0
+   trimSource: 0
+   srcRaw: "Ail"
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   chn: 2
+   flightModes: 000000000
+   name: "CATCHA"
+ -
+   mode: 3
+   scale: 0
+   trimSource: 0
+   srcRaw: "NONE"
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   chn: 9
+   flightModes: 000000000
+   name: ""
+ -
+   mode: 3
+   scale: 0
+   trimSource: 0
+   srcRaw: "SL2"
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   chn: 10
+   flightModes: 000000000
+   name: ""
+ -
+   mode: 3
+   scale: 0
+   trimSource: 1
+   srcRaw: "Thr"
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   chn: 11
+   flightModes: 000000000
+   name: ""
+ -
+   mode: 3
+   scale: 0
+   trimSource: 0
+   srcRaw: "SA"
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   chn: 12
+   flightModes: 000000000
+   name: ""
+ -
+   mode: 3
+   scale: 0
+   trimSource: 0
+   srcRaw: "SH"
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   chn: 13
+   flightModes: 000000000
+   name: ""
+ -
+   mode: 3
+   scale: 0
+   trimSource: 0
+   srcRaw: "SH"
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   chn: 14
+   flightModes: 000000000
+   name: ""
+ -
+   mode: 3
+   scale: 0
+   trimSource: 0
+   srcRaw: "SF"
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   chn: 15
+   flightModes: 000000000
+   name: ""
+curves: 
+   1:
+      type: 0
+      smooth: 0
+      points: 0
+      name: "CrC"
+   2:
+      type: 0
+      smooth: 0
+      points: -3
+      name: "Dif"
+   3:
+      type: 1
+      smooth: 0
+      points: -2
+      name: "CCt"
+   6:
+      type: 1
+      smooth: 0
+      points: -2
+      name: "MCt"
+   8:
+      type: 1
+      smooth: 0
+      points: 5
+      name: "Cal"
+   10:
+      type: 0
+      smooth: 0
+      points: -2
+      name: "RtA"
+   11:
+      type: 0
+      smooth: 0
+      points: -2
+      name: "LtA"
+   12:
+      type: 0
+      smooth: 0
+      points: 0
+      name: "RtF"
+   13:
+      type: 0
+      smooth: 0
+      points: -2
+      name: "LtF"
+   14:
+      type: 0
+      smooth: 0
+      points: -2
+      name: "ERv"
+   15:
+      type: 0
+      smooth: 0
+      points: -2
+      name: "RLv"
+points: 
+   5:
+      val: -100
+   6:
+      val: -80
+   7:
+      val: -59
+   8:
+      val: -34
+   10:
+      val: 70
+   12:
+      val: -100
+   13:
+      val: 100
+   14:
+      val: 100
+   15:
+      val: 90
+   26:
+      val: -100
+   27:
+      val: -100
+   28:
+      val: 100
+   29:
+      val: -75
+   35:
+      val: -100
+   36:
+      val: -100
+   37:
+      val: -50
+   38:
+      val: -50
+   41:
+      val: 50
+   42:
+      val: 50
+   43:
+      val: 100
+   44:
+      val: 100
+   45:
+      val: -68
+   46:
+      val: -58
+   47:
+      val: -26
+   48:
+      val: -16
+   49:
+      val: 16
+   50:
+      val: 26
+   51:
+      val: 58
+   52:
+      val: 68
+   58:
+      val: -20
+   60:
+      val: 20
+   61:
+      val: -20
+   63:
+      val: 20
+   64:
+      val: -20
+   65:
+      val: -10
+   67:
+      val: 10
+   68:
+      val: 20
+   69:
+      val: -20
+   71:
+      val: 20
+   72:
+      val: -20
+   74:
+      val: 20
+   75:
+      val: -20
+   77:
+      val: 20
+logicalSw: 
+   0:
+      func: FUNC_VEQUAL
+      def: "I13,100"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   1:
+      func: FUNC_VEQUAL
+      def: "I14,100"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   2:
+      func: FUNC_VEQUAL
+      def: "I15,100"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   3:
+      func: FUNC_AND
+      def: "L30,NONE"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   4:
+      func: FUNC_AND
+      def: "L31,NONE"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   5:
+      func: FUNC_VNEG
+      def: "Ail,-90"
+      andsw: "L1"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   6:
+      func: FUNC_VNEG
+      def: "Ele,-90"
+      andsw: "L6"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   7:
+      func: FUNC_STICKY
+      def: "L7,L9"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   8:
+      func: FUNC_AND
+      def: "L1,L8"
+      andsw: "!L7"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   9:
+      func: FUNC_AND
+      def: "FM1,L42"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   10:
+      func: FUNC_AND
+      def: "FM1,L41"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   11:
+      func: FUNC_AND
+      def: "FM1,L40"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   12:
+      func: FUNC_VPOS
+      def: "ch(17),-100"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   13:
+      func: FUNC_AND
+      def: "!L17,!L8"
+      andsw: "!L7"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   14:
+      func: FUNC_AND
+      def: "L4,!L13"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   15:
+      func: FUNC_EDGE
+      def: "L15,0,<"
+      andsw: "L14"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   16:
+      func: FUNC_STICKY
+      def: "L16,L18"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   17:
+      func: FUNC_OR
+      def: "L5,FM1"
+      andsw: "L17"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   18:
+      func: FUNC_AND
+      def: "L17,L13"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   19:
+      func: FUNC_AND
+      def: "L14,L13"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   20:
+      func: FUNC_EDGE
+      def: "L4,0,<"
+      andsw: "L20"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   21:
+      func: FUNC_EDGE
+      def: "L13,0,<"
+      andsw: "!L17"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   22:
+      func: FUNC_VPOS
+      def: "ch(6),-100"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 1
+      duration: 0
+   23:
+      func: FUNC_STICKY
+      def: "L23,!L17"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   24:
+      func: FUNC_EDGE
+      def: "L17,0,<"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   25:
+      func: FUNC_VPOS
+      def: "Tmr1,5"
+      andsw: "!L24"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   26:
+      func: FUNC_VNEG
+      def: "ch(16),100"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   27:
+      func: FUNC_VNEG
+      def: "Ele,-90"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   28:
+      func: FUNC_VPOS
+      def: "Ail,90"
+      andsw: "L28"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   29:
+      func: FUNC_EDGE
+      def: "L2,12,<"
+      andsw: "L29"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   30:
+      func: FUNC_EDGE
+      def: "L2,11,<"
+      andsw: "!L29"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   31:
+      func: FUNC_EDGE
+      def: "!L17,0,<"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 10
+   32:
+      func: FUNC_EDGE
+      def: "!L8,0,<"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 10
+   33:
+      func: FUNC_OR
+      def: "L32,L33"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   34:
+      func: FUNC_EDGE
+      def: "L2,15,<"
+      andsw: "!L34"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   35:
+      func: FUNC_EDGE
+      def: "L2,5,<"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   36:
+      func: FUNC_EDGE
+      def: "!L3,0,-"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   37:
+      func: FUNC_STICKY
+      def: "L37,L39"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   38:
+      func: FUNC_EDGE
+      def: "!L3,0,<"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   39:
+      func: FUNC_VEQUAL
+      def: "I12,-100"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   40:
+      func: FUNC_VEQUAL
+      def: "I12,0"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   41:
+      func: FUNC_VEQUAL
+      def: "I12,100"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+customFn: 
+   0:
+      swtch: "FM1"
+      func: PLAY_SOUND
+      def: "Chee,1,3"
+   1:
+      swtch: "ON"
+      func: ADJUST_GVAR
+      def: "7,Src,ch(13),1"
+   2:
+      swtch: "ON"
+      func: ADJUST_GVAR
+      def: "8,Src,ch(14),1"
+   3:
+      swtch: "L25"
+      func: RESET
+      def: "Tmr1,1"
+   4:
+      swtch: "FM0"
+      func: PLAY_TRACK
+      def: "es3thm,1,1x"
+   5:
+      swtch: "FM5"
+      func: PLAY_TRACK
+      def: "es3spd,1,1x"
+   6:
+      swtch: "L10"
+      func: PLAY_TRACK
+      def: "es3caf,1,9"
+   7:
+      swtch: "L11"
+      func: PLAY_TRACK
+      def: "es3cal,1,9"
+   8:
+      swtch: "L12"
+      func: PLAY_TRACK
+      def: "es3cai,1,9"
+   9:
+      swtch: "FM2"
+      func: PLAY_TRACK
+      def: "es3pwr,1,1x"
+   10:
+      swtch: "FM3"
+      func: PLAY_TRACK
+      def: "es3lnd,1,1x"
+   11:
+      swtch: "FM4"
+      func: PLAY_TRACK
+      def: "es3cru,1,1x"
+   12:
+      swtch: "L26"
+      func: PLAY_VALUE
+      def: "Tmr1,1,1x"
+   13:
+      swtch: "L17"
+      func: PLAY_SOUND
+      def: "Sirn,1,1x"
+   14:
+      swtch: "L17"
+      func: PLAY_TRACK
+      def: "es3ar2,1,1x"
+   15:
+      swtch: "!L17"
+      func: PLAY_TRACK
+      def: "es3drm,1,!1x"
+   16:
+      swtch: "L22"
+      func: PLAY_TRACK
+      def: "es3mcd,1,1x"
+   17:
+      swtch: "L21"
+      func: PLAY_TRACK
+      def: "es3noa,1,!1x"
+   18:
+      swtch: "L17"
+      func: PLAY_SOUND
+      def: "Bp1,1,12"
+flightModeData: 
+   0:
+      trim: 
+         2:
+            value: 128
+            mode: 0
+      name: "Thermal"
+      swtch: "NONE"
+      fadeIn: 20
+      fadeOut: 30
+      gvars: 
+         0:
+            val: 40
+         1:
+            val: 50
+         2:
+            val: 0
+         3:
+            val: 0
+         4:
+            val: 0
+         5:
+            val: 0
+         6:
+            val: 0
+         7:
+            val: 33
+         8:
+            val: 35
+   1:
+      trim: 
+         0:
+            value: 0
+            mode: 2
+         1:
+            value: 0
+            mode: 2
+         2:
+            value: 0
+            mode: 2
+      name: "CAL"
+      swtch: "L8"
+      fadeIn: 0
+      fadeOut: 0
+      gvars: 
+         0:
+            val: 0
+         1:
+            val: 0
+         2:
+            val: 0
+         4:
+            val: 0
+         5:
+            val: 0
+         6:
+            val: 0
+         7:
+            val: 35
+         8:
+            val: 35
+   2:
+      trim: 
+         0:
+            value: 0
+            mode: 4
+         1:
+            value: 0
+            mode: 4
+         2:
+            value: 0
+            mode: 4
+      name: "Power"
+      swtch: "L19"
+      fadeIn: 3
+      fadeOut: 3
+      gvars: 
+         0:
+            val: 0
+         1:
+            val: 0
+         2:
+            val: 0
+         4:
+            val: 0
+         5:
+            val: 0
+         6:
+            val: 0
+         7:
+            val: 35
+         8:
+            val: 35
+   3:
+      trim: 
+         0:
+            value: 0
+            mode: 6
+         1:
+            value: 0
+            mode: 6
+         2:
+            value: 128
+            mode: 6
+      name: "Landing"
+      swtch: "L27"
+      fadeIn: 0
+      fadeOut: 0
+      gvars: 
+         0:
+            val: 15
+         1:
+            val: 40
+         2:
+            val: 80
+         4:
+            val: 0
+         5:
+            val: 0
+         6:
+            val: 0
+         7:
+            val: 0
+         8:
+            val: 35
+   4:
+      trim: 
+         0:
+            value: 0
+            mode: 8
+         1:
+            value: 0
+            mode: 8
+         2:
+            value: 0
+            mode: 8
+      name: "Cruise"
+      swtch: "L41"
+      fadeIn: 0
+      fadeOut: 0
+      gvars: 
+         0:
+            val: 0
+         1:
+            val: 0
+         2:
+            val: 0
+         4:
+            val: 0
+         5:
+            val: 0
+         6:
+            val: 0
+         7:
+            val: 35
+         8:
+            val: 35
+   5:
+      trim: 
+         0:
+            value: 0
+            mode: 10
+         1:
+            value: 0
+            mode: 10
+         2:
+            value: 0
+            mode: 10
+      name: "Speed"
+      swtch: "L40"
+      fadeIn: 0
+      fadeOut: 0
+      gvars: 
+         0:
+            val: 0
+         1:
+            val: 0
+         2:
+            val: 0
+         4:
+            val: 0
+         5:
+            val: 0
+         6:
+            val: 0
+         7:
+            val: 35
+         8:
+            val: 35
+   6:
+      name: ""
+      swtch: "NONE"
+      fadeIn: 0
+      fadeOut: 0
+      gvars: 
+         0:
+            val: 0
+         1:
+            val: 0
+         2:
+            val: 0
+         4:
+            val: 0
+         5:
+            val: 0
+         6:
+            val: 0
+         7:
+            val: 0
+         8:
+            val: 0
+   7:
+      name: ""
+      swtch: "NONE"
+      fadeIn: 0
+      fadeOut: 0
+      gvars: 
+         0:
+            val: 0
+         1:
+            val: 0
+         2:
+            val: 0
+         4:
+            val: 0
+         5:
+            val: 0
+         6:
+            val: 0
+         7:
+            val: 0
+         8:
+            val: 0
+   8:
+      name: ""
+      swtch: "NONE"
+      fadeIn: 0
+      fadeOut: 0
+      gvars: 
+         0:
+            val: 0
+         1:
+            val: 0
+         2:
+            val: 0
+         4:
+            val: 0
+         5:
+            val: 0
+         6:
+            val: 0
+         7:
+            val: 0
+         8:
+            val: 0
+thrTraceSrc: Thr
+switchWarning: 
+   SH:
+      pos: up
+gvars: 
+   0:
+      name: "CmA"
+      min: 0
+      max: 0
+      popup: 0
+      prec: 0
+      unit: 0
+   1:
+      name: "CmF"
+      min: 0
+      max: 0
+      popup: 0
+      prec: 0
+      unit: 0
+   2:
+      name: "Cmp"
+      min: 0
+      max: 0
+      popup: 0
+      prec: 0
+      unit: 0
+   3:
+      name: "FOf"
+      min: 0
+      max: 0
+      popup: 0
+      prec: 0
+      unit: 0
+   4:
+      name: "A2F"
+      min: 0
+      max: 0
+      popup: 0
+      prec: 0
+      unit: 0
+   5:
+      name: "RvD"
+      min: 0
+      max: 0
+      popup: 0
+      prec: 0
+      unit: 0
+   6:
+      name: "A2R"
+      min: 0
+      max: 0
+      popup: 0
+      prec: 0
+      unit: 0
+   7:
+      name: "RO_"
+      min: 0
+      max: 0
+      popup: 0
+      prec: 0
+      unit: 0
+   8:
+      name: "RO_"
+      min: 0
+      max: 0
+      popup: 0
+      prec: 0
+      unit: 0
+varioData: 
+   source: 1
+   centerSilent: 0
+   centerMax: 0
+   centerMin: 0
+   min: 0
+   max: 0
+rssiSource: none
+rfAlarms: 
+   warning: 45
+   critical: 42
+thrTrimSw: 0
+potsWarnMode: WARN_OFF
+jitterFilter: GLOBAL
+moduleData: 
+   0:
+      type: TYPE_XJT_PXX1
+      antennaMode: MODE_PER_MODEL
+      subType: D16
+      channelsStart: 0
+      channelsCount: 8
+      failsafeMode: CUSTOM
+      mod: 
+         pxx: 
+            power: 0
+            receiverTelemetryOff: 0
+            receiverHigherChannels: 0
+trainerData: 
+   mode: MASTER_TRAINER_JACK
+   channelsStart: 0
+   channelsCount: -7
+   frameLength: 0
+   delay: 0
+   pulsePol: 0
+inputNames: 
+   0:
+      val: "Rud"
+   1:
+      val: "Ele"
+   2:
+      val: "Ail"
+   9:
+      val: "Cmb"
+   10:
+      val: "Mot"
+   11:
+      val: "Cro"
+   12:
+      val: "S3p"
+   13:
+      val: "Cal"
+   14:
+      val: "ArM"
+   15:
+      val: "Ar2"
+potsWarnEnabled: 0
+screenData: 
+   0:
+      LayoutId: Layout1x1
+      layoutData: 
+         options: 
+            0:
+               type: Bool
+               value: 
+                  boolValue: 1
+            1:
+               type: Bool
+               value: 
+                  boolValue: 1
+            2:
+               type: Bool
+               value: 
+                  boolValue: 1
+            3:
+               type: Bool
+               value: 
+                  boolValue: 1
+            4:
+               type: Bool
+               value: 
+                  boolValue: 0
+topbarData: 
+   zones: 
+      3:
+         widgetName: "Internal GPS"
+         widgetData: 
+      4:
+         widgetName: "Radio Info"
+         widgetData: 
+            options: 
+               0:
+                  type: Color
+                  value: 
+                     color: 0xF04030
+               1:
+                  type: Color
+                  value: 
+                     color: 0xF8C000
+               2:
+                  type: Color
+                  value: 
+                     color: 0x48AC50
+      5:
+         widgetName: "Date Time"
+         widgetData: 
+            options: 
+               0:
+                  type: Color
+                  value: 
+                     color: COLIDX1
+topbarWidgetWidth: 
+   0:
+      val: 1
+   1:
+      val: 1
+   2:
+      val: 1
+   3:
+      val: 1
+   4:
+      val: 1
+   5:
+      val: 1
+view: 0
+modelRegistrationID: ""
+usbJoystickExtMode: 0
+usbJoystickIfMode: JOYSTICK
+usbJoystickCircularCut: 0
+radioThemesDisabled: GLOBAL
+radioGFDisabled: OFF
+radioTrainerDisabled: GLOBAL
+modelHeliDisabled: GLOBAL
+modelFMDisabled: GLOBAL
+modelCurvesDisabled: GLOBAL
+modelGVDisabled: GLOBAL
+modelLSDisabled: GLOBAL
+modelSFDisabled: GLOBAL
+modelCustomScriptsDisabled: GLOBAL
+modelTelemetryDisabled: GLOBAL
