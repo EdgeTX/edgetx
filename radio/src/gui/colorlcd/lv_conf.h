@@ -537,6 +537,11 @@
  *https://www.w3.org/International/articles/inline-bidi-markup/uba-basics*/
 #if defined(SIMU)
 #define LV_USE_BIDI 1
+#elif defined(BOOT)
+/* Bootloader strings and font (lv_font_bl) are ASCII only, so the text is
+ * always left-to-right. Enable this together with RTL glyphs in lv_font_bl
+ * if that ever changes. */
+#define LV_USE_BIDI 0
 #else
 #define LV_USE_BIDI TRANSLATION_IS_RTL
 #endif
