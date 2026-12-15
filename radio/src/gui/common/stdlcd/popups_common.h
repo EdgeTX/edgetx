@@ -82,11 +82,14 @@ typedef void (* ProgressHandler)(const char *, const char *, int, int);
 
 #if !defined(GUI)
   #define DISPLAY_WARNING(...)
+  inline void CLEAR_POPUP() { }
   inline void POPUP_WAIT(const char * s, const char * = nullptr) { }
+  inline void POPUP_INFORMATION(const char * s) { }
   inline void POPUP_WARNING(const char *, const char * = nullptr) { }
   inline void POPUP_CONFIRMATION(const char * s, PopupMenuHandler handler) { }
   inline void POPUP_INPUT(const char * s, PopupFunc func) { }
   inline void SET_WARNING_INFO(const char * info, uint8_t length, LcdFlags flags) { }
+  inline bool isEventCaughtByPopup() { return false; }
 #else
   #define DISPLAY_WARNING(evt)              (*popupFunc)(evt)
   extern void CLEAR_POPUP();
