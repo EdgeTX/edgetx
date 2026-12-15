@@ -684,7 +684,7 @@
 
 #define TR_MENULOGICALSWITCH           "INTERRUP.LÓGICO"
 #define TR_MENUSTAT                    TR("ESTAD.", "ESTADÍSTICAS")
-#define TR_MENUDEBUG                   TR("DEPURACIÓN", "DEBUG")
+#define TR_MENUDEBUG                   TR("DEBUG", "DEPURACIÓN")
 #define TR_MONITOR_CHANNELS            "MONITOR CANALES %d/%d"
 #define TR_MONITOR_OUTPUT_DESC         "Salidas"
 #define TR_MONITOR_MIXER_DESC          "Mezclas"
