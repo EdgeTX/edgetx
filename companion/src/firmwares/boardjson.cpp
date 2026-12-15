@@ -133,7 +133,7 @@ void BoardJson::afterLoadFixups(Board::Type board, InputsTable * inputs, Switche
       InputDefn defn;
       defn.type = AIT_FLEX;
       defn.tag = "G_FORCE";
-      defn.name = "Accl";
+      defn.name = "Acceleration";
       defn.shortName = "Accl";
       defn.flexType = FLEX_NONE;
       defn.inverted = false;
@@ -862,6 +862,7 @@ const bool BoardJson::isInputAvailable(int index) const
 bool BoardJson::isInputAvailable(const InputDefn & defn)
 {
   return (defn.type == Board::AIT_STICK ||
+          defn.type == Board::AIT_LUX ||
           (defn.type == Board::AIT_FLEX && (defn.flexType != Board::FLEX_NONE || isInputFlexGyroAxis(defn)) &&
            !isInputFlexJoystickAxis(defn)));
 }
