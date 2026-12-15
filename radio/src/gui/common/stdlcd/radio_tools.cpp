@@ -57,12 +57,14 @@ static void displayRadioTool(uint8_t index)
       g_moduleIdx = reusableBuffer.radioTools.script[index - menuVerticalOffset].module;
       pushMenu(reusableBuffer.radioTools.script[index - menuVerticalOffset].tool);
     }
+#if defined(LUA)
     else if (reusableBuffer.radioTools.script[index - menuVerticalOffset].filename[0]) {
       etxChdir(SCRIPTS_TOOLS_PATH);
       char path[FF_MAX_LFN + 1] = SCRIPTS_TOOLS_PATH "/";
       strcat(path, reusableBuffer.radioTools.script[index - menuVerticalOffset].filename);
       luaExec(path);
     }
+#endif
   }
 }
 

@@ -250,6 +250,7 @@ void l_pushtablebool(lua_State* ls, const char * key, bool value);
 #else  // defined(LUA)
 
 #define luaInit()
+#define luaInitMainState()
 #define LUA_LOAD_MODEL_SCRIPTS()
 
 #endif // defined(LUA)

@@ -59,7 +59,9 @@ const char* modelSelectLoad(ModelCell* model, bool alarms);
 #include <stdarg.h>
 #include <string.h>
 
+#if defined(LUA)
 #include "lua/lua_states.h"
+#endif
 #include "pdm_wav_recorder.h"
 
 #define CLI_COMMAND_MAX_ARGS           8

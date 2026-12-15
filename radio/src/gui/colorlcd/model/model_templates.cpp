@@ -21,6 +21,8 @@
 
 #include "model_templates.h"
 
+#include "button.h"
+#include "mainwindow.h"
 #include "standalone_lua.h"
 #include "etx_lv_theme.h"
 #include "lib_file.h"
