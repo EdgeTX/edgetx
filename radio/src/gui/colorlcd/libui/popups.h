@@ -45,7 +45,7 @@ LAYOUT_VAL_SCALED(BUBBLE_HEIGHT, 50)
 
 void POPUP_INFORMATION(const char *message);
 void POPUP_WARNING(const char *message, const char *info = nullptr);
-bool POPUP_WARNING_ON_UI_TASK(const char *message, const char *info = nullptr);
 void POPUP_BUBBLE(const char *message, uint32_t timeout, coord_t width = DEFAULT_BUBBLE_WIDTH, coord_t y = DEFAULT_BUBBLE_Y);
 
-void show_ui_popup();
+// Show the next notice posted by another task (see notices.h)
+void presentNotices();

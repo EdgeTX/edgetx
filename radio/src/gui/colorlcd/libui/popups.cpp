@@ -24,6 +24,7 @@
 #include "dialog.h"
 #include "edgetx.h"
 #include "etx_lv_theme.h"
+#include "notices.h"
 #include "hal/watchdog_driver.h"
 #include "lvgl/src/hal/lv_hal_tick.h"
 #include "mainwindow.h"
@@ -50,31 +51,14 @@ void POPUP_WARNING(const char* message, const char* info)
   _run_popup_dialog("Warning", message, info);
 }
 
-static const char* ui_popup_title = nullptr;
-static const char* ui_popup_msg = nullptr;
-static const char* ui_popup_info = nullptr;
-static bool ui_popup_active = false;
-
-// Allow UI task to show a popup deferred from another task.
-void show_ui_popup()
+// Show the next notice posted by another task (see notices.h), one per call.
+void presentNotices()
 {
-  if (ui_popup_active) {
-    _run_popup_dialog(ui_popup_title, ui_popup_msg, ui_popup_info);
-    ui_popup_active = false;
+  Notice notice;
+  if (noticeTake(notice)) {
+    _run_popup_dialog(notice.level == NOTICE_ADVISORY ? "Message" : "Warning",
+                      notice.text, notice.info);
   }
-}
-
-bool POPUP_WARNING_ON_UI_TASK(const char* message, const char* info)
-{
-  // if already in a popup, ignore call
-  if (ui_popup_active) return false;
-
-  ui_popup_title = "Warning";
-  ui_popup_msg = message;
-  ui_popup_info = info;
-  ui_popup_active = true;
-
-  return true;
 }
 
 // Bubble popup style

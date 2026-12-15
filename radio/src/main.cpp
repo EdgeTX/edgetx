@@ -451,8 +451,8 @@ void guiMain(event_t evt)
   }
 #endif
 
-  // For color screens show a popup deferred from another task
-  show_ui_popup();
+  // Show a notice posted by another task
+  presentNotices();
   // Show GVAR popup
   if (gvarDisplayTimer > 0) {
     char s[30], *p;
@@ -495,6 +495,9 @@ bool handleGui(event_t event)
 
 void guiMain(event_t evt)
 {
+  // Show a notice posted by another task
+  presentNotices();
+
   bool refreshNeeded = menuEvent || warningText || (popupMenuItemsCount > 0);
 #if defined(LUA)
   // TODO better lua stopwatch

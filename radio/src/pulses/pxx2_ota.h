@@ -22,6 +22,9 @@
 #pragma once
 
 #include "pxx2.h"
+// For the ProgressHandler type only, which lives in the GUI's popup headers
+// (io/*_update.h and bluetooth.h get it from here too). Nothing under
+// pulses/ calls a POPUP_* function any more: results go out as notices.
 #include "popups.h"
 #include "ffconf.h"
 

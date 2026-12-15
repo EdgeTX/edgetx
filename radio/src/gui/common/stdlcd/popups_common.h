@@ -108,5 +108,5 @@ extern void POPUP_MENU_TITLE(const char * s);
 extern void POPUP_MENU_START(PopupMenuHandler handler);
 extern void POPUP_MENU_START(PopupMenuHandler handler, int count, ...);
 
-// For compatability with color LCD code base, not (currently) required for B&W
-bool POPUP_WARNING_ON_UI_TASK(const char *, const char * = nullptr);
+// Show the next notice posted by another task (see notices.h)
+void presentNotices();
