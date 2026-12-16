@@ -785,6 +785,7 @@ class AppData: public CompStoreObj
     PROPERTY4(int, historySize,           "history_size",             10)
     PROPERTY (int, generalEditTab,                                    0)
     PROPERTY (int, theme,                                             1)
+    PROPERTY(int, colorScheme, 0)
     PROPERTY (int, warningId,                                         0)
 
     PROPERTY4(bool, jsSupport,            "js_support",               false)

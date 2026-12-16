@@ -70,6 +70,11 @@ MainWindow::MainWindow():
 
   setCentralWidget(mdiArea);
 
+  // QMdiArea paints a fixed gray background that ignores the palette, so
+  // swap it for a palette-based one while a dark palette is active
+  defaultMdiBackground = mdiArea->background();
+  updateMdiBackground();
+
   createActions();
   createMenus();
   createToolBars();
@@ -222,6 +227,9 @@ void MainWindow::changeEvent(QEvent * e)
     case QEvent::LanguageChange:
       retranslateUi(true);
       break;
+    case QEvent::PaletteChange:
+      updateMdiBackground();
+      break;
     default:
       break;
   }
@@ -319,6 +327,28 @@ void MainWindow::onIconSizeChanged(QAction * act)
   int id = act->property("sizeId").toInt(&ok);
   if (ok && id >= 0 && id < 4)
     setIconThemeSize(id);
+}
+
+void MainWindow::updateMdiBackground()
+{
+  // Called on PaletteChange: the color scheme switch is asynchronous, so
+  // judge by the palette actually in effect rather than the requested scheme
+  if (!mdiArea) return;
+  const QColor window = palette().color(QPalette::Window);
+  if (window.lightness() < 128)
+    mdiArea->setBackground(window.darker(140));
+  else
+    mdiArea->setBackground(defaultMdiBackground);
+}
+
+void MainWindow::onColorSchemeChanged(QAction* act)
+{
+  bool ok;
+  int id = act->property("colorSchemeId").toInt(&ok);
+  if (ok && id >= 0 && id < Helpers::COLOR_SCHEME_COUNT) {
+    g.colorScheme(id);
+    Helpers::applyColorScheme(id);
+  }
 }
 
 void MainWindow::setTabbedWindows(bool on)
@@ -857,6 +887,7 @@ void MainWindow::retranslateUi(bool showMsg)
   modelsMenu->setTitle(tr("Models"));
   settingsMenu->setTitle(tr("Settings"));
   themeMenu->setTitle(tr("Set Icon Theme"));
+  colorSchemeMenu->setTitle(tr("Set Color Scheme"));
   iconThemeSizeMenu->setTitle(tr("Set Icon Size"));
   radioMenu->setTitle(tr("Radio"));
   toolsMenu->setTitle(tr("Tools"));
@@ -976,6 +1007,20 @@ void MainWindow::createMenus()
   addActToGroup(themeGroup, tr("MonoWhite"),  tr("A monochrome white icon theme"),       "themeId", 2, g.theme());
   connect(themeGroup, &QActionGroup::triggered, this, &MainWindow::onThemeChanged);
   themeMenu->addActions(themeGroup->actions());
+
+  colorSchemeMenu = viewMenu->addMenu("");
+  QActionGroup* schemeGroup = new QActionGroup(colorSchemeMenu);
+  addActToGroup(schemeGroup, tr("System"),
+                tr("Follow the system light or dark appearance"),
+                "colorSchemeId", Helpers::COLOR_SCHEME_SYSTEM, g.colorScheme());
+  addActToGroup(schemeGroup, tr("Light"),
+                tr("Always use the light color scheme"), "colorSchemeId",
+                Helpers::COLOR_SCHEME_LIGHT, g.colorScheme());
+  addActToGroup(schemeGroup, tr("Dark"), tr("Always use the dark color scheme"),
+                "colorSchemeId", Helpers::COLOR_SCHEME_DARK, g.colorScheme());
+  connect(schemeGroup, &QActionGroup::triggered, this,
+          &MainWindow::onColorSchemeChanged);
+  colorSchemeMenu->addActions(schemeGroup->actions());
 
   iconThemeSizeMenu = viewMenu->addMenu("");
   QActionGroup * szGroup = new QActionGroup(iconThemeSizeMenu);
