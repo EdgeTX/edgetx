@@ -179,16 +179,6 @@ void menuRadioSetup(event_t event)
   struct gtm ct;
   gettime(&ct);
 
-#if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
-  static char keyLockLbl[45] = "";
-  if (keyLockLbl[0] == 0) {
-    const char* k1 = keysGetLabel((EnumKeys)KEYS_LOCK_KEY1);
-    const char* k2 = keysGetLabel((EnumKeys)KEYS_LOCK_KEY2);
-    snprintf(keyLockLbl, sizeof(keyLockLbl), STR_KEY_LOCK_FMT,
-              k1 ? k1 : "?", k2 ? k2 : "?");
-  }
-#endif
-
   if (event == EVT_ENTRY)
     t = ct;
 
@@ -197,6 +187,16 @@ void menuRadioSetup(event_t event)
       (event==EVT_KEY_BREAK(KEY_ENTER) || event==EVT_KEY_BREAK(KEY_EXIT))) {
     // set the date and time into RTC chip
     rtcSetTime(&t);
+  }
+#endif
+
+#if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
+  static char keyLockLbl[45] = "";
+  if (keyLockLbl[0] == 0) {
+    const char* k1 = keysGetLabel((EnumKeys)KEYS_LOCK_KEY1);
+    const char* k2 = keysGetLabel((EnumKeys)KEYS_LOCK_KEY2);
+    snprintf(keyLockLbl, sizeof(keyLockLbl), STR_KEY_LOCK_FMT,
+              k1 ? k1 : "?", k2 ? k2 : "?");
   }
 #endif
 
