@@ -18,6 +18,8 @@
 #include <QStyle>
 #include <QStyleFactory>
 #include <QStyleHints>
+#include <QTimer>
+#include <QWidget>
 #include <memory>
 
 #include "helpers.h"
@@ -61,9 +63,51 @@ static void updatePaletteForScheme()
 }
 #endif
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+// A widget with a style sheet gets its palette fixed when the sheet is
+// applied, so after a palette change it keeps the old colors (e.g. a light
+// model list or a light palette(midlight) border in a dark window). Apply
+// the sheets again once the new palette has reached every widget.
+class StyleSheetRefresher : public QObject
+{
+ public:
+  using QObject::QObject;
+
+ protected:
+  bool eventFilter(QObject* obj, QEvent* event) override
+  {
+    if (event->type() == QEvent::ApplicationPaletteChange && obj == qApp &&
+        !pending) {
+      pending = true;
+      QTimer::singleShot(0, this, [this] {
+        pending = false;
+        const auto widgets = QApplication::allWidgets();
+        for (QWidget* widget : widgets) {
+          const QString sheet = widget->styleSheet();
+          if (!sheet.isEmpty()) {
+            widget->setStyleSheet(QString());
+            widget->setStyleSheet(sheet);
+          }
+        }
+      });
+    }
+    return false;
+  }
+
+ private:
+  bool pending = false;
+};
+#endif
+
 void Helpers::applyColorScheme(int scheme)
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+  static bool refresherInstalled = false;
+  if (!refresherInstalled) {
+    qApp->installEventFilter(new StyleSheetRefresher(qApp));
+    refresherInstalled = true;
+  }
+
   Qt::ColorScheme cs = Qt::ColorScheme::Unknown;  // follow the system
   if (scheme == COLOR_SCHEME_LIGHT)
     cs = Qt::ColorScheme::Light;
