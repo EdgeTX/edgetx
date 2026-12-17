@@ -299,19 +299,22 @@
         <location filename="../firmwares/boardjson.cpp" line="1115"/>
         <source>Board: %1
 Error: Unable to load file %2</source>
-        <translation>Error: No se puede cargar el archivo %2</translation>
+        <translation>Placa: %1
+Error: No se puede cargar el archivo %2</translation>
     </message>
     <message>
         <location filename="../firmwares/boardjson.cpp" line="1121"/>
         <source>Board: %1
 Error: Unable to open file %2</source>
-        <translation>Error: No se puede abrir el archivo %2</translation>
+        <translation>Placa: %1
+Error: No se puede abrir el archivo %2</translation>
     </message>
     <message>
         <location filename="../firmwares/boardjson.cpp" line="1130"/>
         <source>Board: %1
 Error: Unable to read file %2</source>
-        <translation>Error: No se puede leer el archivo %2</translation>
+        <translation>Placa: %1
+Error: No se puede leer el archivo %2</translation>
     </message>
     <message>
         <location filename="../firmwares/boardjson.cpp" line="1140"/>
@@ -1387,7 +1390,7 @@ Do you want to import settings from a file?</source>
     <message>
         <location filename="../modeledit/curves.cpp" line="246"/>
         <source>Clear all curves. Are you sure?</source>
-        <translation>Limpia todas las curvas %1:%2. ¿Está seguro?</translation>
+        <translation>Limpia todas las curvas. ¿Está seguro?</translation>
     </message>
     <message>
         <location filename="../modeledit/curves.cpp" line="270"/>
@@ -1525,7 +1528,7 @@ Do you want to import settings from a file?</source>
     <message>
         <location filename="../firmwares/customfunctiondata.cpp" line="137"/>
         <source>Push Custom Switch %1</source>
-        <translation>Presione interruptor personalizado</translation>
+        <translation>Presione interruptor personalizado %1</translation>
     </message>
     <message>
         <location filename="../firmwares/customfunctiondata.cpp" line="226"/>
@@ -2309,7 +2312,8 @@ Para &lt;b&gt;eliminar una entrada recordada&lt;/b&gt; desde la lista de filtros
         <location filename="../storage/etx.cpp" line="84"/>
         <source>Error creating EdgeTX file %1:
 %2.</source>
-        <translation>Error creando el archivo EdgeTX %1</translation>
+        <translation>Error creando el archivo EdgeTX %1:
+%2.</translation>
     </message>
     <message>
         <location filename="../storage/etx.cpp" line="89"/>
@@ -3338,7 +3342,7 @@ Vacío significa incluir todos. Comodines aceptados ?, *, y [...].</translation>
     <message>
         <location filename="../flash/radiointerface.cpp" line="169"/>
         <source>UF2 failed: %1</source>
-        <translation>Fallo en UF2</translation>
+        <translation>Fallo en UF2: %1</translation>
     </message>
 </context>
 <context>
@@ -3403,7 +3407,7 @@ Vacío significa incluir todos. Comodines aceptados ?, *, y [...].</translation>
     <message>
         <location filename="../flash/radiointerface.cpp" line="263"/>
         <source>UF2 failed: %1</source>
-        <translation>Ha fallado UF2</translation>
+        <translation>Ha fallado UF2: %1</translation>
     </message>
     <message>
         <location filename="../flash/radiointerface.cpp" line="274"/>
@@ -9372,7 +9376,7 @@ p, li { white-space: pre-wrap; }
         <location filename="../print/modelprinter.cpp" line="362"/>
         <location filename="../print/modelprinter.cpp" line="410"/>
         <source>Weight(%1)</source>
-        <translation>Peso</translation>
+        <translation>Peso(%1)</translation>
     </message>
     <message>
         <location filename="../print/modelprinter.cpp" line="371"/>
@@ -9734,7 +9738,7 @@ p, li { white-space: pre-wrap; }
         <location filename="../print/modelprinter.cpp" line="382"/>
         <location filename="../print/modelprinter.cpp" line="425"/>
         <source>Offset(%1)</source>
-        <translation>Desplazamiento</translation>
+        <translation>Desplazamiento(%1)</translation>
     </message>
     <message>
         <location filename="../print/modelprinter.cpp" line="432"/>
@@ -15177,7 +15181,8 @@ Demasiados errores, abortando.</translation>
         <location filename="../simulation/telemetryprovidercrossfire.cpp" line="398"/>
         <source>Unable to open file for writing.
 %1</source>
-        <translation>Incapaz de abrir el archivo para escritura</translation>
+        <translation>Incapaz de abrir el archivo para escritura.
+%1</translation>
     </message>
     <message>
         <location filename="../simulation/telemetryprovidercrossfire.cpp" line="479"/>
@@ -15188,7 +15193,8 @@ Demasiados errores, abortando.</translation>
         <location filename="../simulation/telemetryprovidercrossfire.cpp" line="486"/>
         <source>Unable to open file for reading.
 %1</source>
-        <translation>Incapaz de abrir el archivo para lectura</translation>
+        <translation>Incapaz de abrir el archivo para lectura.
+%1</translation>
     </message>
     <message>
         <location filename="../simulation/telemetryprovidercrossfire.cpp" line="498"/>
@@ -15484,7 +15490,8 @@ hh:mm:ss</source>
         <location filename="../simulation/telemetryproviderfrsky.cpp" line="630"/>
         <source>Unable to open file for writing.
 %1</source>
-        <translation>Incapaz de abrir archivo para escritura</translation>
+        <translation>Incapaz de abrir archivo para escritura.
+%1</translation>
     </message>
     <message>
         <location filename="../simulation/telemetryproviderfrsky.cpp" line="716"/>
@@ -15495,7 +15502,8 @@ hh:mm:ss</source>
         <location filename="../simulation/telemetryproviderfrsky.cpp" line="723"/>
         <source>Unable to open file for reading.
 %1</source>
-        <translation>Incapaz de abrir el archivo para lectura</translation>
+        <translation>Incapaz de abrir el archivo para lectura.
+%1</translation>
     </message>
     <message>
         <location filename="../simulation/telemetryproviderfrsky.cpp" line="741"/>
@@ -15763,7 +15771,8 @@ hh:mm:ss</source>
         <location filename="../simulation/telemetryproviderfrskyhub.cpp" line="345"/>
         <source>Unable to open file for writing.
 %1</source>
-        <translation>Incapaz de abrir archivo para escritura</translation>
+        <translation>Incapaz de abrir archivo para escritura.
+%1</translation>
     </message>
     <message>
         <location filename="../simulation/telemetryproviderfrskyhub.cpp" line="393"/>
@@ -15774,7 +15783,8 @@ hh:mm:ss</source>
         <location filename="../simulation/telemetryproviderfrskyhub.cpp" line="400"/>
         <source>Unable to open file for reading.
 %1</source>
-        <translation>Incapaz de abrir archivo para lectura</translation>
+        <translation>Incapaz de abrir archivo para lectura.
+%1</translation>
     </message>
     <message>
         <location filename="../simulation/telemetryproviderfrskyhub.cpp" line="413"/>
@@ -16417,7 +16427,8 @@ Marca de tiempo</translation>
         <location filename="../storage/tree.cpp" line="422"/>
         <source>Cannot convert to yaml %1:
 %2</source>
-        <translation>No se puede convertir a yaml %1</translation>
+        <translation>No se puede convertir a yaml %1:
+%2</translation>
     </message>
     <message>
         <location filename="../storage/tree.cpp" line="189"/>
@@ -16562,7 +16573,7 @@ Marca de tiempo</translation>
     <message>
         <location filename="../updates/updatecloudbuild.cpp" line="118"/>
         <source>Radio profile language &apos;%1&apos; not supported</source>
-        <translation>Idioma del perfil de radio</translation>
+        <translation>Idioma del perfil de radio &apos;%1&apos; no soportado</translation>
     </message>
     <message>
         <location filename="../updates/updatecloudbuild.cpp" line="133"/>
