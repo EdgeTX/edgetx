@@ -1247,9 +1247,10 @@ const bool Board::isInputAvailable(int index) const
 {
   try {
     return (m_inputs.at(index).type == AIT_STICK ||
-           (m_inputs.at(index).type == AIT_FLEX &&
-            (m_inputs.at(index).flexType != FLEX_NONE || isInputFlexIMUSensor(index)) &&
-            !isInputFlexJoystickAxis(index)));
+            m_inputs.at(index).type == Board::AIT_LUX ||
+            (m_inputs.at(index).type == AIT_FLEX &&
+             (m_inputs.at(index).flexType != FLEX_NONE || isInputFlexIMUSensor(index)) &&
+             !isInputFlexJoystickAxis(index)));
   } catch (...) {
     return false;
   }

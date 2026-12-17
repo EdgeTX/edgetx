@@ -84,7 +84,9 @@ bool GeneralSettings::switchSourceAllowed(int index) const
 
 bool GeneralSettings::isInputAvailable(int index) const
 {
-  if (index < 0 || index >= getCurrentBoard()->getCapability(Capability::Inputs))
+  auto board = getCurrentBoard();
+
+  if (index < 0 || index >= board->getCapability(Capability::Inputs))
     return false;
 
   const InputConfig &config = inputConfig[index];
@@ -92,8 +94,8 @@ bool GeneralSettings::isInputAvailable(int index) const
   return (config.type == Board::AIT_STICK ||
           config.type == Board::AIT_LUX ||
           (config.type == Board::AIT_FLEX &&
-           (config.flexType != Board::FLEX_NONE || Boards::isInputGyroAxis(index)) &&
-          !Boards::isInputJoystickAxis(index)));
+           (config.flexType != Board::FLEX_NONE || board->isInputFlexIMUSensor(index)) &&
+           !board->isInputFlexJoystickAxis(index)));
 }
 
 bool GeneralSettings::isInputFlexSwitchAvailable(int index) const
@@ -125,9 +127,9 @@ bool GeneralSettings::isInputPot(int index) const
 
     return (config.type == Board::AIT_LUX ||
             (config.type == Board::AIT_FLEX &&
-           (config.flexType == Board::FLEX_POT ||
-            config.flexType == Board::FLEX_POT_CENTER ||
-            config.flexType == Board::FLEX_MULTIPOS)));
+             (config.flexType == Board::FLEX_POT ||
+              config.flexType == Board::FLEX_POT_CENTER ||
+              config.flexType == Board::FLEX_MULTIPOS)));
   }
 
   return false;
