@@ -219,10 +219,10 @@ void Window::eventHandler(lv_event_t *e)
     } break;
     case LV_EVENT_CLICKED:
       TRACE("CLICKED[%p] %d", this, _longPressed);
+      // Close keyboard when clicking outside edit / keyboard windows
+      if (!isEditWindow())
+        Keyboard::hideKeyboard();
       if (!_longPressed) {
-        // Close keyboard when clicking outside edit / keyboard windows
-        if (!isEditWindow())
-          Keyboard::hideKeyboard();
         onClicked();
       }
       _longPressed = false;
