@@ -1259,21 +1259,21 @@ PACK(struct RadioData {
 
   NOBACKUP(int16_t backlightSrc:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx));
 
-  NOBACKUP(int16_t radioGFDisabled:1);
-  NOBACKUP(int16_t radioTrainerDisabled:1);
-  NOBACKUP(int16_t modelHeliDisabled:1);
-  NOBACKUP(int16_t modelFMDisabled:1);
-  NOBACKUP(int16_t modelCurvesDisabled:1);
-  NOBACKUP(int16_t modelGVDisabled:1);
+  NOBACKUP(uint16_t radioGFDisabled:1);
+  NOBACKUP(uint16_t radioTrainerDisabled:1);
+  NOBACKUP(uint16_t modelHeliDisabled:1);
+  NOBACKUP(uint16_t modelFMDisabled:1);
+  NOBACKUP(uint16_t modelCurvesDisabled:1);
+  NOBACKUP(uint16_t modelGVDisabled:1);
 
   NOBACKUP(int16_t volumeSrc:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx));
 
-  NOBACKUP(int16_t modelLSDisabled:1);
-  NOBACKUP(int16_t modelSFDisabled:1);
-  NOBACKUP(int16_t modelCustomScriptsDisabled:1);
-  NOBACKUP(int16_t modelTelemetryDisabled:1);
-  NOBACKUP(int16_t disableTrainerPoweroffAlarm:1);
-  NOBACKUP(int16_t disablePwrOnOffHaptic:1);
+  NOBACKUP(uint16_t modelLSDisabled:1);
+  NOBACKUP(uint16_t modelSFDisabled:1);
+  NOBACKUP(uint16_t modelCustomScriptsDisabled:1);
+  NOBACKUP(uint16_t modelTelemetryDisabled:1);
+  NOBACKUP(uint16_t disableTrainerPoweroffAlarm:1);
+  NOBACKUP(uint16_t disablePwrOnOffHaptic:1);
 
   NOBACKUP(uint8_t modelQuickSelect:1);
   NOBACKUP(uint8_t oneLogPerDay:1);
