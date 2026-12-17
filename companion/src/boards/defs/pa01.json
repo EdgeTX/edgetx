@@ -36,12 +36,19 @@
         }
     ],
     "name": "FlySky PA01",
-    "rotEncNav": true,
+    "rotenc": true,
+    "stickDeadZone": {
+        "enabled": true,
+        "default": 2
+    },
     "trainerModuleSBUS": false,
     "txBattery": {
         "vmax": 86,
         "vmin": 70,
         "vwarn": 80
     },
-    "vcpSerialMode": true
+    "vcpSerialMode": true,
+    "backlight": {
+        "min": 1
+    }
 }

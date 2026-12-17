@@ -40,7 +40,7 @@
         }
     ],
     "name": "Radiomaster TX12 Mark II",
-    "rotEncNav": true,
+    "rotenc": true,
     "txBattery": {
         "vmax": 80,
         "vmin": 60,

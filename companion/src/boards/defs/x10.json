@@ -42,5 +42,10 @@
         "vmin": 67,
         "vwarn": 66
     },
-    "vcpSerialMode": true
+    "vcpSerialMode": true,
+    "imu": true,
+    "sportPower": true,
+    "backlight": {
+        "min": 46
+    }
 }

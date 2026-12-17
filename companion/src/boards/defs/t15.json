@@ -39,11 +39,12 @@
         }
     ],
     "name": "Jumper T15",
-    "rotEncNav": true,
+    "rotenc": true,
     "txBattery": {
         "vmax": 80,
         "vmin": 60,
         "vwarn": 65
     },
-    "vcpSerialMode": true
+    "vcpSerialMode": true,
+    "imu": true
 }

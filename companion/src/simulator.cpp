@@ -368,11 +368,6 @@ int main(int argc, char *argv[])
   g.sessionId(profileId);
   g.simuLastProfId(profileId);
 
-  // TODO: fix this in Firmware and Boards refactor
-  // Append a dummy variant to firmware name to force the Board Type to be registered
-  Firmware * simfw = Firmware::getFirmware(simOptions.firmwareId + "-simulator");
-  delete simfw;
-
   // Set global firmware environment
   Firmware::setCurrent(Firmware::getFirmware(simOptions.firmwareId));
   //qDebug() << "current firmware:" << getCurrentFirmware()->getId();

@@ -39,7 +39,11 @@
         }
     ],
     "name": "FlySky ST16",
-    "rotEncNav": true,
+    "rotenc": true,
+    "stickDeadZone": {
+        "enabled": true,
+        "default": 2
+    },
     "trainerModuleSBUS": false,
     "txBattery": {
         "vmax": 86,

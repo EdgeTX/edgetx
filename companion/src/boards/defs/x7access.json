@@ -37,10 +37,11 @@
         }
     ],
     "name": "Taranis X7/X7S Access",
-    "rotEncNav": true,
+    "rotenc": true,
     "txBattery": {
         "vmax": 80,
         "vmin": 60,
         "vwarn": 65
-    }
+    },
+    "sportPower": true
 }

@@ -369,6 +369,13 @@ class Board
       ModulesDefn() = default;
     };
 
+    struct StkDeadZnDefn {
+      bool enabled        {false};
+      Json::range_t range {0, 128, 2};
+
+      StkDeadZnDefn() = default;
+    };
+
     struct SwitchDisplay {
       unsigned int x {0};
       unsigned int y {0};
@@ -423,6 +430,7 @@ class Board
       bool          has_int_module_support  {false};
       bool          has_internal_gps        {false};
       bool          hasKeyLockCombo         {false};
+      bool          rotEncNav               {false};
       int           status_led_colors       {0};   // bit 0 red, 1 green, 2 blue
       int           status_led_pwm          {0};
       int           sport_max_baudrate      {false};
@@ -443,9 +451,9 @@ class Board
       bool          hats                    {false};
       ModulesDefn   internalModules;
       bool          pwrButtonPress          {true};
-      bool          rotEncNav               {false};
       bool          sdCard                  {true};
-      Json::range_t stickDeadZone           {0, 128, 0};
+      StkDeadZnDefn stickDeadZone;
+      bool          sportPower              {false};
       bool          switchableJack          {false};
       bool          topLCD                  {false};
       bool          trainerModuleCPPM       {true};
@@ -630,6 +638,7 @@ class Board
     void loadModules(QJsonObject::const_iterator & it, ModulesDefn & modules);
     void loadKeys(QJsonObject::const_iterator & it);
     void loadLEDS(QJsonObject::const_iterator & it);
+    void loadStickDeadZone(QJsonObject::const_iterator & it);
     void loadSwitches(QJsonObject::const_iterator & it);
     void loadTrainer(QJsonObject::const_iterator & it);
     void loadTrims(QJsonObject::const_iterator & it);

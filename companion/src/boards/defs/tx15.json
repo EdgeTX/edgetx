@@ -38,7 +38,7 @@
         }
     ],
     "name": "Radiomaster TX15",
-    "rotEncNav": true,
+    "rotenc": true,
     "txBattery": {
         "vmax": 83,
         "vmin": 67,

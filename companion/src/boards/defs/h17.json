@@ -33,12 +33,15 @@
         }
     ],
     "name": "Senduwing H17",
-    "rotEncNav": true,
+    "rotenc": true,
     "trainerModuleSBUS": false,
     "txBattery": {
         "vmax": 86,
         "vmin": 70,
         "vwarn": 74
     },
-    "vcpSerialMode": true
+    "vcpSerialMode": true,
+    "backlight": {
+        "min": 35
+    }
 }

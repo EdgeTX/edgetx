@@ -36,7 +36,7 @@
         }
     ],
     "name": "Jumper T18 H7",
-    "rotEncNav": true,
+    "rotenc": true,
     "txBattery": {
         "vmax": 80,
         "vmin": 60,

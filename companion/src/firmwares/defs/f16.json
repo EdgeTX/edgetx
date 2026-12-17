@@ -39,5 +39,6 @@
     "timers": {
         "name": 8
     },
-    "topBarZones": 6
+    "topBarZones": 6,
+    "lcdToVideo": true
 }

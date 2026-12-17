@@ -39,5 +39,10 @@
         "vmax": 80,
         "vmin": 60,
         "vwarn": 65
-    }
+    },
+    "imu": true,
+    "backlight": {
+        "min": 1
+    },
+    "vcpSerialMode": true
 }

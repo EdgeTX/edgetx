@@ -39,7 +39,7 @@
         }
     ],
     "name": "Jumper T-Pro V2",
-    "rotEncNav": true,
+    "rotenc": true,
     "trainerModuleCPPM": false,
     "trainerModuleSBUS": false,
     "txBattery": {

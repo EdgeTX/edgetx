@@ -513,6 +513,7 @@ void PrefsProfilePanel::sectionSplash()
 // slot not used due to risk of Qt events not being processed in required sequence
 void PrefsProfilePanel::onRadioChanged(Firmware * firmware, bool deferUpdate)
 {
+  fwTypeData->setText(firmware->getId());
   const Board *prevBoard = board;
   PrefsPanel::onRadioChanged(firmware, true);
   populateFirmwareOptions();

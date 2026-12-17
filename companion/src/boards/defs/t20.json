@@ -39,10 +39,11 @@
         }
     ],
     "name": "Jumper T20",
-    "rotEncNav": true,
+    "rotenc": true,
     "txBattery": {
         "vmax": 83,
         "vmin": 67,
         "vwarn": 66
-    }
+    },
+    "vcpSerialMode": true
 }

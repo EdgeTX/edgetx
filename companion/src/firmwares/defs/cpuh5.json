@@ -1,3 +1,6 @@
 {
-  "hidden": true
+  "hidden": true,
+  "globalVars": {
+    "cnt": 15
+  }
 }

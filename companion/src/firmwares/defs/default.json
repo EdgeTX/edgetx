@@ -47,11 +47,11 @@
   "flightModes": {
     "comments": "Flight Drive etc TODO rename operatingModes",
     "cnt": 9,
-    "name": 4
+    "name": 10
   },
   "globalFuncs": {
     "comments": "",
-    "cnt": 32,
+    "cnt": 64,
     "name": 0
   },
   "globalVars": {
@@ -63,7 +63,7 @@
   "lcdToVideo": false,
   "logicalSw": {
     "comments": "",
-    "cnt": 40,
+    "cnt": 64,
     "name": 0
   },
   "mixes": {
@@ -98,7 +98,7 @@
   },
   "specialFuncs": {
     "comments": "",
-    "cnt": 32
+    "cnt": 64
   },
   "teleCstmScrns": {
     "comments": "only used for b&w radios fieldsPerLine 2 or 3",

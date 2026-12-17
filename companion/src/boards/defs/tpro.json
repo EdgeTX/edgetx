@@ -38,7 +38,7 @@
         }
     ],
     "name": "Jumper T-Pro",
-    "rotEncNav": true,
+    "rotenc": true,
     "supported": false,
     "trainerModuleCPPM": false,
     "trainerModuleSBUS": false,

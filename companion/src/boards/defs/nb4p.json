@@ -1,6 +1,6 @@
 {
     "basedOn": [
-        "bw"
+        "color"
     ],
     "flashSize": 2097152,
     "modules": [
@@ -23,5 +23,12 @@
         "vmin": 35,
         "vwarn": 37
     },
-    "vcpSerialMode": true
+    "stickDeadZone": {
+        "enabled": true,
+        "default": 2
+    },
+    "vcpSerialMode": true,
+    "backlight": {
+        "min": 1
+    }
 }

@@ -1,6 +1,7 @@
 {
     "basedOn": [
-        "bw"
+        "bw",
+        "cpuh5"
     ],
     "buildOpts": [
         [
