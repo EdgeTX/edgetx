@@ -256,50 +256,50 @@ Functions cfn_sorted[] = {
   /* Vario */ FUNC_VARIO,
   /* Wert ansagen */ FUNC_PLAY_VALUE,
 #elif defined(TRANSLATIONS_ES)
+  /* Ajustar */ FUNC_ADJUST_GVAR,
+  /* Ajustar Failsafe */ FUNC_SET_FAILSAFE,
+  /* Ajustar pantalla principal */ FUNC_SET_SCREEN,
   /* Ajuste */ FUNC_SET_TIMER,
-  /* Ajuste */ FUNC_ADJUST_GVAR,
+  /* Anular */ FUNC_OVERRIDE_CHANNEL,
   /* Audio Amp Off */ FUNC_DISABLE_AUDIO_AMP,
   /* BgMúsica */ FUNC_BACKGND_MUSIC,
-  /* BgMúsica|| */ FUNC_BACKGND_MUSIC_PAUSE,
+  /* BgMúsica || */ FUNC_BACKGND_MUSIC_PAUSE,
 #if OLED_SCREEN
   /* Brillo */ FUNC_BACKLIGHT,
 #endif
   /* Captura */ FUNC_SCREENSHOT,
   /* CheckRango */ FUNC_RANGECHECK,
+  /* Comp. Instantáneo */ FUNC_INSTANT_TRIM,
   /* Enl.módulo */ FUNC_BIND,
   /* Entrenador */ FUNC_TRAINER,
-  /* Failsafe */ FUNC_SET_FAILSAFE,
-  /* Haptic */ FUNC_HAPTIC,
-  /* Instant Trim */ FUNC_INSTANT_TRIM,
 #if defined(VIDEO_SWITCH)
-  /* LCD to Video */ FUNC_LCD_TO_VIDEO,
+  /* LCD a Video */ FUNC_LCD_TO_VIDEO,
 #endif
   /* Lua Script */ FUNC_PLAY_SCRIPT,
 #if !OLED_SCREEN
   /* Luz Fondo */ FUNC_BACKLIGHT,
 #endif
-#if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
-  /* No Keys */ FUNC_DISABLE_KEYS,
+  /* Modo Carrera */ FUNC_RACING_MODE,
+#if defined(FUNCTION_SWITCHES)
+  /* Mover CS */ FUNC_PUSH_CUST_SWITCH,
 #endif
 #if defined(COLORLCD)
-  /* No Touch */ FUNC_DISABLE_TOUCH,
+  /* No Táctil */ FUNC_DISABLE_TOUCH,
+#endif
+#if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
+  /* No Teclas */ FUNC_DISABLE_KEYS,
 #endif
   /* Oir pista */ FUNC_PLAY_TRACK,
   /* Oir sonido */ FUNC_PLAY_SOUND,
   /* Oir valor */ FUNC_PLAY_VALUE,
-#if defined(FUNCTION_SWITCHES)
-  /* Push CS */ FUNC_PUSH_CUST_SWITCH,
-#endif
-  /* Racing Mode */ FUNC_RACING_MODE,
+  /* Registros SD */ FUNC_LOGS,
   /* Reset */ FUNC_RESET,
   /* RGB leds */ FUNC_RGB_LED,
-  /* SD Logs */ FUNC_LOGS,
-  /* Seguro */ FUNC_OVERRIDE_CHANNEL,
-  /* Set Main Screen */ FUNC_SET_SCREEN,
 #if defined(DEBUG)
   /* Test */ FUNC_TEST,
 #endif
   /* Vario */ FUNC_VARIO,
+  /* Vibrar */ FUNC_HAPTIC,
   /* Volumen */ FUNC_VOLUME,
 #elif defined(TRANSLATIONS_FI)
   /* Adjust */ FUNC_ADJUST_GVAR,
