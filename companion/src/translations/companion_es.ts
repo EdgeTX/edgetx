@@ -2205,7 +2205,7 @@ Para &lt;b&gt;eliminar una entrada recordada&lt;/b&gt; desde la lista de filtros
     <message>
         <location filename="../simulation/debugoutput.ui" line="274"/>
         <source>Filter &amp;Help</source>
-        <translation>Ayuda filtros &Amp</translation>
+        <translation>&amp;Ayuda filtros</translation>
     </message>
     <message>
         <location filename="../simulation/debugoutput.ui" line="277"/>
@@ -2798,7 +2798,7 @@ Vacío significa incluir todos. Comodines aceptados ?, *, y [...].</translation>
     <message>
         <location filename="../firmwares/opentx/opentxinterface.cpp" line="301"/>
         <source>No OverrideCH functions available</source>
-        <translation>No hay funciones OverrideCH< disponibles/translation>
+        <translation>No hay funciones OverrideCH disponibles</translation>
     </message>
     <message>
         <location filename="../firmwares/opentx/opentxinterface.cpp" line="297"/>
@@ -3058,7 +3058,7 @@ Vacío significa incluir todos. Comodines aceptados ?, *, y [...].</translation>
     <message>
         <location filename="../firmwares/opentx/opentxinterface.cpp" line="597"/>
         <source>T-Pro V2</source>
-        <translation</translation>
+        <translation>T-Pro V2</translation>
     </message>
     <message>
         <location filename="../firmwares/opentx/opentxinterface.cpp" line="608"/>
@@ -4203,7 +4203,7 @@ Incompatabilidad - Archivo: &apos;%2&apos; Perfil: &apos;%3&apos;</translation>
     <message>
         <location filename="../generaledit/generaledit.ui" line="160"/>
         <source>Delete settings backup from current radio profile</source>
-        <translation">Elimina la copia de seguridad de configuraciones del perfil de radio actual</translation>
+        <translation>Elimina la copia de seguridad de configuraciones del perfil de radio actual</translation>
     </message>
     <message>
         <location filename="../generaledit/generaledit.ui" line="163"/>
@@ -11605,7 +11605,7 @@ Then close and restart Companion to avoid unexpected behaviour!</source>
     <message>
         <location filename="../print/printdialog.cpp" line="71"/>
         <source>PDF files(*.pdf);;HTML files (*.htm *.html);;All files (*)</source>
-        <translatio>Archivos PDF (*.pdf);;Archivos HTML (*.htm *.html);;Todos los Archivos (*)</translation>
+        <translation>Archivos PDF (*.pdf);;Archivos HTML (*.htm *.html);;Todos los Archivos (*)</translation>
     </message>
 </context>
 <context>
@@ -11653,7 +11653,7 @@ Then close and restart Companion to avoid unexpected behaviour!</source>
     <message>
         <location filename="../storage/firmwareinterface.cpp" line="380"/>
         <source>Compressed image size exceeds reserved space.</source>
-        <translatio>El tamaño de la imagen comprimida excede el espacio reservado</translation>
+        <translation>El tamaño de la imagen comprimida excede el espacio reservado</translation>
     </message>
     <message>
         <location filename="../warnings.h" line="96"/>
@@ -12293,7 +12293,7 @@ s</translation>
     <message>
         <location filename="../firmwares/rawswitch.cpp" line="53"/>
         <source>Trim TH-</source>
-        <translationTrim Mot-></translation>
+        <translation>Trim Mot-</translation>
     </message>
     <message>
         <location filename="../firmwares/rawswitch.cpp" line="53"/>
@@ -13417,7 +13417,7 @@ Si está marcado, el acelerador estará invertido.  El ralentí será hacia dela
     <message>
         <location filename="../simulation/simulator_strings.h" line="76"/>
         <source>&lt;pre&gt;[ UP ]&lt;/pre&gt;</source>
-        <translation</translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="../simulation/simulator_strings.h" line="77"/>
@@ -14838,8 +14838,7 @@ Demasiados errores, abortando.</translation>
     <message>
         <location filename="../modeledit/telemetry.cpp" line="579"/>
         <source>Winged Shadow How High</source>
-        <translation>"¿Qué altura"?</translation>
-        <translation>"¿Qué tan alto?"<translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="../modeledit/telemetry.cpp" line="705"/>
@@ -15308,7 +15307,7 @@ Demasiados errores, abortando.</translation>
     <message>
         <location filename="../simulation/telemetryproviderfrsky.ui" line="1015"/>
         <source>%</source>
-        <translation>fuente %</</translation>
+        <translation>%</translation>
     </message>
     <message>
         <location filename="../simulation/telemetryproviderfrsky.ui" line="1053"/>
