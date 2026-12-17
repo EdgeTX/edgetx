@@ -79,8 +79,15 @@ static void yaml_set_attr(void* user, uint8_t* ptr, uint32_t bit_ofs,
             : (uint32_t)yaml_str2int(val, val_len);
         break;
     case YDT_UNSIGNED:
-        i = node->u._cust.cust_to_uint ? node->u._cust.cust_to_uint(node, val, val_len)
-            : yaml_str2uint(val, val_len);
+        if (node->u._cust.cust_to_uint) {
+          i = node->u._cust.cust_to_uint(node, val, val_len);
+        } else if (val_len > 0 && *val == '-') {
+          // Field was previously signed: keep its two's complement bit
+          // pattern (e.g. a 1-bit flag stored as -1 reads back as 1).
+          i = (uint32_t)yaml_str2int(val, val_len);
+        } else {
+          i = yaml_str2uint(val, val_len);
+        }
         break;
     case YDT_ENUM:
         i = yaml_parse_enum(node->u._enum.choices, val, val_len);

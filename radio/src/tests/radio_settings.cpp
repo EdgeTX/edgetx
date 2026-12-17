@@ -26,6 +26,7 @@
 #include "storage/sdcard_common.h"
 #include "storage/sdcard_yaml.h"
 #include "storage/yaml/yaml_datastructs.h"
+#include "storage/yaml/yaml_parser.h"
 #include "storage/yaml/yaml_tree_walker.h"
 
 namespace fs = std::filesystem;
@@ -110,6 +111,78 @@ TEST_F(RadioSettingsFsTest, ValidChecksumWithManuallyEditedSurvivesSave)
   ASSERT_EQ(writeGeneralSettings(), nullptr);
   EXPECT_EQ(validateRadioYaml(), ChecksumResult::Success)
       << "radio.yml would be renamed to radio_error.yml on next boot";
+}
+
+// Before #8277 the RadioData *Disabled flags were signed 1-bit fields, so
+// radio.yml files from older firmware store a set flag as -1.
+
+#define LEGACY_SIGNED_FLAGS(X)       \
+  X(radioGFDisabled)                 \
+  X(radioTrainerDisabled)            \
+  X(modelHeliDisabled)               \
+  X(modelFMDisabled)                 \
+  X(modelCurvesDisabled)             \
+  X(modelGVDisabled)                 \
+  X(modelLSDisabled)                 \
+  X(modelSFDisabled)                 \
+  X(modelCustomScriptsDisabled)      \
+  X(modelTelemetryDisabled)          \
+  X(disableTrainerPoweroffAlarm)     \
+  X(disablePwrOnOffHaptic)
+
+static void parseRadioYaml(RadioData& data, const std::string& yaml)
+{
+  memclear(&data, sizeof(RadioData));
+
+  YamlTreeWalker tree;
+  tree.reset(get_radiodata_nodes(), (uint8_t*)&data);
+
+  YamlParser yp;
+  yp.init(YamlTreeWalker::get_parser_calls(), &tree);
+  yp.set_eof();
+  EXPECT_EQ(YamlParser::CONTINUE_PARSING, yp.parse(yaml.c_str(), yaml.size()));
+}
+
+TEST(RadioSettingsYaml, LegacySignedFlagsLoadAsSet)
+{
+  std::string yaml;
+#define LEGACY_FLAG_LINE(f) yaml += #f ": -1\n";
+  LEGACY_SIGNED_FLAGS(LEGACY_FLAG_LINE)
+
+  auto data = std::make_unique<RadioData>();
+  parseRadioYaml(*data, yaml);
+
+#define LEGACY_FLAG_CHECK(f) EXPECT_EQ(1, data->f) << #f;
+  LEGACY_SIGNED_FLAGS(LEGACY_FLAG_CHECK)
+}
+
+static bool radio_yaml_writer(void* opaque, const char* str, size_t len)
+{
+  static_cast<std::string*>(opaque)->append(str, len);
+  return true;
+}
+
+// Set flags must be written as 1 (not -1) and read back as set.
+TEST(RadioSettingsYaml, FlagsRoundTrip)
+{
+  auto data = std::make_unique<RadioData>();
+  memclear(data.get(), sizeof(RadioData));
+#define FLAG_SET(f) data->f = 1;
+  LEGACY_SIGNED_FLAGS(FLAG_SET)
+
+  std::string yaml;
+  YamlTreeWalker tree;
+  tree.reset(get_radiodata_nodes(), (uint8_t*)data.get());
+  ASSERT_TRUE(tree.generate(radio_yaml_writer, &yaml));
+
+#define FLAG_WRITTEN(f) \
+  EXPECT_NE(std::string::npos, yaml.find("\n" #f ": 1\r\n")) << #f;
+  LEGACY_SIGNED_FLAGS(FLAG_WRITTEN)
+
+  auto readBack = std::make_unique<RadioData>();
+  parseRadioYaml(*readBack, yaml);
+#define FLAG_READ(f) EXPECT_EQ(1, readBack->f) << #f;
+  LEGACY_SIGNED_FLAGS(FLAG_READ)
 }
 
 // Radio settings that cannot be read are replaced by defaults: the models on
