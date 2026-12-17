@@ -10,6 +10,13 @@ Install the optional EdgeTX GPS Lua tool from the companion
 exposes `getTxGPSSatellites()`, `getTxGPSConfig()`, and `setTxGPSConfig()` when
 receiver diagnostics are compiled. Setting requests use UBX receiver RAM.
 EdgeTX saves confirmed values in its SD profile and reapplies them at startup.
+Fresh UBX NAV-PVT timestamps provide the measured update rate even before a
+position fix. The settings API exposes the requested range of whole rates
+from 1 to 10 Hz. UBX uses integer milliseconds, so the requested interval is
+rounded to the nearest millisecond and verified against receiver readback
+and observed cadence. The receiver model, enabled constellations, and UART
+load determine which rates it can sustain.
+
 A failed saved 230400-baud handshake falls back to 115200 and retains the saved
 preference. Readback and restore status are exposed through Lua and
 `gps config` on builds with CLI.

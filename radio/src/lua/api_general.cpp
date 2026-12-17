@@ -1713,13 +1713,16 @@ static int luaGetTxGPSConfig(lua_State* L)
   }
   const int port = serialGetModePort(UART_MODE_GPS);
   if (port >= 0) lua_pushtableinteger(L, "hostBaud", serialGetBaudrate(port));
-  if (connected && gpsData.ubxPvtIntervalMs && gpsData.lastUbxPvtTick &&
-      get_tmr10ms() - gpsData.lastUbxPvtTick <= 200)
-    lua_pushtableinteger(L, "observedIntervalMs", gpsData.ubxPvtIntervalMs);
+  const auto measured = gpsMeasuredPvtIntervalMs();
+  if (measured) lua_pushtableinteger(L, "observedIntervalMs", measured);
+  lua_pushtableinteger(L, "minRate", GPS_UBX_MIN_RATE_HZ);
+  lua_pushtableinteger(L, "maxRate", GPS_UBX_MAX_RATE_HZ);
 
   if (config.fresh) {
     lua_pushtableinteger(L, "baud", config.baud);
-    lua_pushtablenumber(L, "rate", 1000.0 / (uint32_t(config.measurementMs) * config.navRatio));
+    const auto configuredInterval = uint32_t(config.measurementMs) * config.navRatio;
+    lua_pushtableinteger(L, "configuredIntervalMs", configuredInterval);
+    lua_pushtablenumber(L, "rate", 1000.0 / configuredInterval);
     lua_createtable(L, 0, 6);
     for (unsigned i = 0; i < 6; ++i)
       lua_pushtableboolean(L, gpsUbxConstellationNames[i], config.constellations & (1u << i));
@@ -1732,7 +1735,7 @@ static int luaGetTxGPSConfig(lua_State* L)
 @function setTxGPSConfig(setting, value)
 
 Queue a UBX settings request for receiver verification. Constellation names accept
-0 or 1. Rate accepts 1, 2, 5 or 10 Hz. Baud accepts 115200 or 230400.
+0 or 1. Rate accepts whole Hz from 1 through 10. Baud accepts 115200 or 230400.
 Returns true when queued. Check getTxGPSConfig() for receiver confirmation.
 */
 static int luaSetTxGPSConfig(lua_State* L)

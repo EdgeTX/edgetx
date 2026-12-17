@@ -61,10 +61,20 @@ static bool gpsRecent(uint32_t tick)
   return tick != 0 && uint32_t(get_tmr10ms() - tick) <= 200; // 2 seconds
 }
 
+bool gpsUbxPvtFresh()
+{
+  return gpsProtocol == GPS_PROTOCOL_UBX && gpsRecent(gpsData.lastUbxPvtTick);
+}
+
+uint16_t gpsMeasuredPvtIntervalMs()
+{
+  return gpsUbxPvtFresh() && gpsData.ubxPvtIntervalMs <= 2000
+      ? uint16_t(gpsData.ubxPvtIntervalMs) : 0;
+}
+
 bool gpsUbxQualityFresh()
 {
-  return gpsProtocol == GPS_PROTOCOL_UBX && gpsRecent(gpsData.lastUbxPvtTick) &&
-         gpsData.fix != 0;
+  return gpsUbxPvtFresh() && gpsData.fix != 0;
 }
 
 bool gpsHdopFresh()
@@ -77,7 +87,7 @@ bool gpsHdopFresh()
 bool gpsNavigationFresh()
 {
   return gpsData.fix && (
-    (gpsProtocol == GPS_PROTOCOL_UBX && gpsRecent(gpsData.lastUbxPvtTick)) ||
+    gpsUbxPvtFresh() ||
     (gpsProtocol == GPS_PROTOCOL_NMEA && gpsRecent(gpsData.lastGgaTick)));
 }
 
@@ -168,6 +178,8 @@ static void gpsBeginScan(uint32_t now)
   gpsProtocol = GPS_PROTOCOL_AUTO;
   gpsScanTick = now;
   gpsSawNmea = false;
+  gpsData.lastUbxPvtTick = 0;
+  gpsData.ubxPvtIntervalMs = 0;
 #if defined(GPS_RECEIVER_DIAGNOSTICS)
   hasNavSat = false;
 #endif

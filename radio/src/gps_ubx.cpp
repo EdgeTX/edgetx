@@ -183,13 +183,13 @@ static uint32_t ubxReadU4(const uint8_t* bytes)
 
 bool gpsUbxSetRate(uint8_t hz)
 {
-  if (hz != 1 && hz != 2 && hz != 5 && hz != 10) return false;
+  const uint16_t interval = gpsUbxRateIntervalMs(hz);
+  if (!interval) return false;
   // CFG-RATE-MEAS (U2) = measurement interval, milliseconds.
   if (!gpsSerialDrv || !gpsSerialDrv->sendByte || !gpsSerialDrv->sendBuffer)
     return false;
   if (gpsSerialDrv->txCompleted && !gpsSerialDrv->txCompleted(gpsSerialCtx))
     return false;
-  uint16_t interval = 1000 / hz;
   uint32_t key = 0x30210001;
   uint8_t payload[16] = {0, 1, 0, 0, uint8_t(key), uint8_t(key >> 8),
                          uint8_t(key >> 16), uint8_t(key >> 24),
@@ -461,7 +461,7 @@ bool gpsUbxRequestSetting(const char* name, uint32_t value)
   if (baud) {
     if (!gpsRequestBaud(value)) return false;
   } else if (rate) {
-    if (value != 1 && value != 2 && value != 5 && value != 10) return false;
+    if (!gpsUbxRateIntervalMs(value)) return false;
   } else if (constellation == NUM_CONSTELLATIONS || value > 1) {
     return false;
   }
@@ -585,10 +585,10 @@ static void gpsUbxSettingsWakeup(uint32_t now)
       applied = ((display.constellations >> settings.constellation) & 1u) ==
                  display.requestedValue;
     } else {
-      const auto interval = 1000 / display.requestedValue;
+      const auto interval = gpsUbxRateIntervalMs(display.requestedValue);
       applied = uint32_t(display.measurementMs) * display.navRatio == interval &&
                 gpsData.ubxPvtCount - settings.requestPvtCount >= 3 &&
-                gpsData.ubxPvtIntervalMs == interval;
+                gpsMeasuredPvtIntervalMs() == interval;
     }
     if (applied) {
       display.status = gpsSaveAppliedSetting(now) ? "Applied and saved" : "Applied, SD save failed";
@@ -736,13 +736,15 @@ static void gpsProcessMessage(uint16_t msg_type, uint16_t msg_len,
 {
   if (msg_type == 0x0107 && msg_len >= 92) {
     auto pvt = (ubxNavPvt_t*)payload;
-    gpsData.lastUbxPvtTick = get_tmr10ms();
+    const auto now = get_tmr10ms();
     constexpr uint32_t GPS_WEEK_MS = 604800000;
-    if (gpsData.ubxPvtCount && pvt->time < GPS_WEEK_MS &&
-        gpsData.ubxPvtTowMs < GPS_WEEK_MS) {
+    gpsData.ubxPvtIntervalMs = 0;
+    if (gpsData.lastUbxPvtTick && uint32_t(now - gpsData.lastUbxPvtTick) <= 200 &&
+        pvt->time < GPS_WEEK_MS && gpsData.ubxPvtTowMs < GPS_WEEK_MS) {
       gpsData.ubxPvtIntervalMs =
           (pvt->time + GPS_WEEK_MS - gpsData.ubxPvtTowMs) % GPS_WEEK_MS;
     }
+    gpsData.lastUbxPvtTick = now;
     gpsData.ubxPvtTowMs = pvt->time;
     gpsData.ubxPvtCount++;
     gpsData.ubxFixType = pvt->fixType;

@@ -2266,7 +2266,7 @@ int cliGps(const char ** argv)
     if (gpsGetProtocol() != GPS_PROTOCOL_UBX ||
         !argv[2] || toInt(argv, 2, &hz) <= 0 || hz < 1 || hz > 10 ||
         !gpsUbxSetRate((uint8_t)hz)) {
-      cliSerialPrint("gps rate: use 1, 2, 5, or 10 Hz with UBX GPS");
+      cliSerialPrint("gps rate: use a whole rate from 1 through 10 Hz with UBX GPS");
     } else {
       cliSerialPrint("GPS rate request sent (%d Hz, volatile); NOT VERIFIED; check actual PVT timestamps", hz);
     }
@@ -2505,7 +2505,7 @@ const CliCommand cliCommands[] = {
   { "jitter", cliShowJitter, "" },
 #endif
 #if defined(INTERNAL_GPS)
-  { "gps", cliGps, "status|rate <1|2|5|10>|constellation <name> <on|off>|$<command>|trace"
+  { "gps", cliGps, "status|rate <1-10>|constellation <name> <on|off>|$<command>|trace"
 #if defined(GPS_RECEIVER_DIAGNOSTICS)
                    "|config|baud <115200|230400>"
 #endif

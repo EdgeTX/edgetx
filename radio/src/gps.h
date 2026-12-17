@@ -68,6 +68,8 @@ struct gpsdata_t
 extern gpsdata_t gpsData;
 uint8_t gpsGetProtocol();
 // A metric is available only for the current protocol and a fresh source frame.
+bool gpsUbxPvtFresh();
+uint16_t gpsMeasuredPvtIntervalMs();
 bool gpsUbxQualityFresh();
 bool gpsHdopFresh();
 bool gpsNavigationFresh();

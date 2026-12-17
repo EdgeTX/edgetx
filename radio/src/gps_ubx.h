@@ -47,5 +47,14 @@ void gpsUbxWakeup(bool detecting);
 
 // Optional u-blox configuration. Changes affect receiver RAM only.
 // Return false if the UBX protocol/serial driver is not active.
+constexpr uint8_t GPS_UBX_MIN_RATE_HZ = 1;
+constexpr uint8_t GPS_UBX_MAX_RATE_HZ = 10;
+
+constexpr uint16_t gpsUbxRateIntervalMs(uint32_t hz)
+{
+  return hz >= GPS_UBX_MIN_RATE_HZ && hz <= GPS_UBX_MAX_RATE_HZ
+      ? (1000u + hz / 2) / hz : 0;
+}
+
 bool gpsUbxSetRate(uint8_t hz);
 bool gpsUbxSetConstellation(uint32_t key, bool enabled);
