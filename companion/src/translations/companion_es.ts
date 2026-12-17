@@ -890,7 +890,7 @@ Descripción error: %4</translation>
     <message>
         <location filename="../helpers.cpp" line="272"/>
         <source>Select or create a file for exported Preferences:</source>
-        <translation>Seleccione o cree un archivo para las preferencias exportadas</translation>
+        <translation>Seleccione o cree un archivo para las preferencias exportadas:</translation>
     </message>
     <message>
         <location filename="../helpers.cpp" line="282"/>
@@ -1310,17 +1310,17 @@ Do you want to import settings from a file?</source>
     <message>
         <location filename="../modeledit/curves.cpp" line="76"/>
         <source>Name:</source>
-        <translation>Nombre</translation>
+        <translation>Nombre:</translation>
     </message>
     <message>
         <location filename="../modeledit/curves.cpp" line="80"/>
         <source>Type:</source>
-        <translation>Tipo</translation>
+        <translation>Tipo:</translation>
     </message>
     <message>
         <location filename="../modeledit/curves.cpp" line="84"/>
         <source>Points:</source>
-        <translation>Puntos</translation>
+        <translation>Puntos:</translation>
     </message>
     <message>
         <location filename="../modeledit/curves.cpp" line="97"/>
@@ -1920,7 +1920,7 @@ Do you want to import settings from a file?</source>
     <message>
         <location filename="../modeledit/colorcustomscreens.cpp" line="244"/>
         <source>Layout:</source>
-        <translation>Diseño</translation>
+        <translation>Diseño:</translation>
     </message>
     <message>
         <location filename="../modeledit/colorcustomscreens.cpp" line="248"/>
@@ -1930,7 +1930,7 @@ Do you want to import settings from a file?</source>
     <message>
         <location filename="../modeledit/colorcustomscreens.cpp" line="276"/>
         <source>Widgets:</source>
-        <translation>Asistentes</translation>
+        <translation>Asistentes:</translation>
     </message>
     <message>
         <location filename="../modeledit/colorcustomscreens.cpp" line="338"/>
@@ -2218,7 +2218,7 @@ Para &lt;b&gt;eliminar una entrada recordada&lt;/b&gt; desde la lista de filtros
     <message>
         <location filename="../simulation/debugoutput.ui" line="289"/>
         <source>Word &amp;Wrap</source>
-        <translation>Ajuste de línea de texto</translation>
+        <translation>Ajuste de &amp;línea de texto</translation>
     </message>
     <message>
         <location filename="../simulation/debugoutput.ui" line="292"/>
@@ -2794,7 +2794,7 @@ Vacío significa incluir todos. Comodines aceptados ?, *, y [...].</translation>
         <location filename="../dialogs/filesyncdialog.cpp" line="514"/>
         <location filename="../dialogs/filesyncdialog.cpp" line="515"/>
         <source> %1  Only from %2 to %3</source>
-        <translation>%1  sólo desde %2 hasta %3</translation>
+        <translation> %1  sólo desde %2 hasta %3</translation>
     </message>
 </context>
 <context>
@@ -3981,7 +3981,7 @@ Incompatabilidad - Archivo: &apos;%2&apos; Perfil: &apos;%3&apos;</translation>
     <message>
         <location filename="../modeledit/flightmodes.cpp" line="702"/>
         <source> (%1)</source>
-        <translation>(%1)</translation>
+        <translation> (%1)</translation>
     </message>
     <message>
         <location filename="../modeledit/flightmodes.cpp" line="705"/>
@@ -4004,7 +4004,7 @@ Incompatabilidad - Archivo: &apos;%2&apos; Perfil: &apos;%3&apos;</translation>
     <message>
         <location filename="../wizard/wizarddialog.cpp" line="383"/>
         <source>Flybar:</source>
-        <translation>Flybar</translation>
+        <translation>Flybar:</translation>
     </message>
 </context>
 <context>
@@ -4094,7 +4094,7 @@ Incompatabilidad - Archivo: &apos;%2&apos; Perfil: &apos;%3&apos;</translation>
         <location filename="../modeledit/setup_function_switches.cpp" line="82"/>
         <location filename="../modeledit/setup_function_switches.cpp" line="88"/>
         <source>  Allow Lua override</source>
-        <translation>Permitir anulación por Lua</translation>
+        <translation>  Permitir anulación por Lua</translation>
     </message>
     <message>
         <location filename="../modeledit/setup_function_switches.cpp" line="85"/>
@@ -5438,7 +5438,7 @@ Los valores aceptables son 3v..12v</translation>
         <location filename="../generaledit/generalsetup.ui" line="121"/>
         <location filename="../generaledit/generalsetup.ui" line="172"/>
         <source> min</source>
-        <translation>min</translation>
+        <translation> min</translation>
     </message>
     <message>
         <location filename="../generaledit/generalsetup.ui" line="267"/>
@@ -6092,7 +6092,7 @@ Esta función no puede ser deshabilitada en la radio.
     <message>
         <location filename="../generaledit/hardware.cpp" line="284"/>
         <source>Antenna:</source>
-        <translation>Antena</translation>
+        <translation>Antena:</translation>
     </message>
     <message>
         <location filename="../generaledit/hardware.cpp" line="301"/>
@@ -6853,7 +6853,7 @@ Las columnas para altitud &quot;GAlt&quot; y para velocidad &quot;GSpd&quot; son
     <message>
         <location filename="../logsdialog.cpp" line="851"/>
         <source>time span </source>
-        <translation>Periodo de tiempo</translation>
+        <translation>Periodo de tiempo </translation>
     </message>
     <message>
         <location filename="../logsdialog.cpp" line="859"/>
@@ -7461,7 +7461,7 @@ Do you wish to continue?</source>
     <message>
         <location filename="../mainwindow.cpp" line="1405"/>
         <source>Select %1:</source>
-        <translation>Seleccione %1</translation>
+        <translation>Seleccione %1:</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1410"/>
@@ -8962,7 +8962,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../firmwares/modeldata.cpp" line="2007"/>
         <source>Group </source>
-        <translation>Grupo</translation>
+        <translation>Grupo </translation>
     </message>
     <message>
         <location filename="../firmwares/modeldata.cpp" line="2130"/>
@@ -11089,7 +11089,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../prefsedit/prefs_app.cpp" line="269"/>
         <source>Splash Screens (B&amp;&amp;W radios)</source>
-        <translation>Pantalla de inicio</translation>
+        <translation>Pantallas de inicio (radios B&amp;&amp;W)</translation>
     </message>
     <message>
         <location filename="../prefsedit/prefs_app.cpp" line="272"/>
@@ -11443,7 +11443,8 @@ Do you want to save your changes?</source>
         <location filename="../prefsedit/prefs_update.cpp" line="54"/>
         <source>Please save changed preferences.
 Then close and restart Companion to avoid unexpected behaviour!</source>
-        <translation>Por favor, guarde los cambios en las preferencias. Luego cierre y reinicie Companion para evitar comportamientos inesperados.</translation>
+        <translation>Por favor, guarde los cambios en las preferencias.
+Luego cierre y reinicie Companion para evitar comportamientos inesperados.</translation>
     </message>
     <message>
         <location filename="../prefsedit/prefs_update.cpp" line="90"/>
@@ -13988,7 +13989,7 @@ Por defecto se usa el tipo de radio especificado en el perfil seleccionado.</tra
     <message>
         <location filename="../simulation/simulatorstartupdialog.ui" line="360"/>
         <source>Simulator:</source>
-        <translation>Simulador</translation>
+        <translation>Simulador:</translation>
     </message>
     <message>
         <location filename="../simulation/simulatorstartupdialog.ui" line="176"/>
@@ -16623,7 +16624,7 @@ Marca de tiempo</translation>
     <message>
         <location filename="../updates/updatecloudbuild.cpp" line="225"/>
         <source> or </source>
-        <translation>o</translation>
+        <translation> o </translation>
     </message>
     <message>
         <location filename="../updates/updatecloudbuild.cpp" line="230"/>
