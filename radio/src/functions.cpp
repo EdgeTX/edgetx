@@ -493,9 +493,13 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
 // Flag to call flightReset() after all other SF/GF processing
 static bool doFlightReset = false;
 
+// Run all the UI related SF / GF functions
 void evalUISpecialFunctions()
 {
-  // Run all the UI related SF / GF functions
+  // Ignore if mixer not running:
+  //   - SF/GF triggers may depend on mixer
+  //   - prevent activtion when USB connected in SD card mode
+  if (!mixerTaskRunning()) return;
 
   doFlightReset = false;
 
