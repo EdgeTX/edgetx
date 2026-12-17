@@ -21,6 +21,7 @@
 
 #include "edgetx.h"
 #include "edgetx_constants.h"
+#include "function_shortcuts.h"
 #include "yaml_bits.h"
 #include "yaml_node.h"
 #include "yaml_tree_walker.h"
@@ -1922,6 +1923,33 @@ static void r_customFn(void* user, uint8_t* data, uint32_t bitoffs,
   auto cfn = reinterpret_cast<CustomFunctionData*>(data);
   uint8_t func = CFN_FUNC(cfn);
 
+#if defined(COLORLCD)
+  if (func == FUNC_SHORTCUT) {
+    setFunctionToolName(cfn, "");
+    CFN_PARAM(cfn) = QM_NONE;
+    CFN_ACTIVE(cfn) = 0;
+    if (strnlen(val, 256) != val_len) return;
+    // The last comma separates enabled; tool labels may contain commas.
+    std::string value(val, val_len);
+    auto separator = value.rfind(',');
+    if (separator == std::string::npos || separator + 2 != value.size() ||
+        (value.back() != '0' && value.back() != '1')) return;
+    bool enabled = value.back() == '1';
+    value.resize(separator);
+    if (value.compare(0, 4, "APP,") == 0) {
+      CFN_PARAM(cfn) = QM_APP;
+      setFunctionToolName(cfn, value.substr(4));
+    } else {
+      auto page = yaml_parse_enum(enum_QMPage, value.c_str(), value.size());
+      const char* label = yaml_output_enum(page, enum_QMPage);
+      if (!label || value != label || page == QM_APP) return;
+      CFN_PARAM(cfn) = page;
+    }
+    CFN_ACTIVE(cfn) = enabled;
+    return;
+  }
+#endif
+
   if (func == FUNC_OVERRIDE_CHANNEL) {
     // CH index
     CFN_CH_INDEX(cfn) = yaml_str2uint_ref(val, val_len);
@@ -2191,6 +2219,17 @@ static bool w_customFn(void* user, uint8_t* data, uint32_t bitoffs,
 
   const char* str = nullptr;
   bool add_comma = true;
+#if defined(COLORLCD)
+  if (func == FUNC_SHORTCUT) {
+    auto destination = CFN_PARAM(cfn);
+    const char* page = yaml_output_enum(destination, enum_QMPage);
+    std::string value = page ? page : "NONE";
+    if (destination == QM_APP)
+      value += "," + getFunctionToolName(cfn);
+    value += CFN_ACTIVE(cfn) ? ",1" : ",0";
+    return yaml_output_string(value.c_str(), value.size(), wf, opaque);
+  }
+#endif
   if (!wf(opaque, "\"", 1)) return false;
 
   switch (func) {

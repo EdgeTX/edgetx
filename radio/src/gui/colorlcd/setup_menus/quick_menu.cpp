@@ -24,6 +24,7 @@
 #include "edgetx.h"
 #include "etx_lv_theme.h"
 #include "mainwindow.h"
+#include "keyboard_base.h"
 #include "model_select.h"
 #include "quick_menu_group.h"
 #include "radio_tools.h"
@@ -31,6 +32,8 @@
 #include "theme_manager.h"
 #include "view_channels.h"
 #include "view_main.h"
+#include "function_shortcuts.h"
+#include "standalone_lua.h"
 
 //-----------------------------------------------------------------------------
 
@@ -390,6 +393,102 @@ void QuickMenu::openPage(QMPage page)
       }
     }
   }
+}
+
+bool QuickMenu::isShortcutAvailable(int destination)
+{
+  if (destination == QM_NONE || destination == QM_OPEN_QUICK_MENU)
+    return true;
+  if (destination >= QM_APP) {
+#if defined(LUA)
+    auto tool = getLuaTool(destination - QM_APP);
+    return tool && tool->label.size() <= MAX_FUNCTION_TOOL_NAME;
+#else
+    return false;
+#endif
+  }
+  // These entries change configuration rather than navigate to a page.
+  if (destination == QM_TOOLS_RESET || destination == QM_UI_ADD_PG)
+    return false;
+  for (int i = FIRST_SEARCH_IDX; qmTopItems[i].icon != EDGETX_ICONS_COUNT; ++i) {
+    const auto& group = qmTopItems[i];
+    if (group.enabled && !group.enabled()) continue;
+    if (group.pageAction == QM_ACTION) {
+      if (group.qmPage == destination) return true;
+    } else {
+      for (auto page = group.subMenuItems; page->icon != EDGETX_ICONS_COUNT; ++page)
+        if (page->qmPage == destination)
+          return !page->enabled || page->enabled();
+    }
+  }
+  return false;
+}
+
+bool functionShortcutsAllowed()
+{
+  auto top = Window::topWindow();
+  if (!top || areKeysLocked() || Keyboard::keyboardWindow()) return false;
+#if defined(LUA)
+  if (auto tool = StandaloneLuaWindow::instance())
+    return top == tool && tool->canSwitchTool() &&
+           (!tool->useLvglLayout() || !lv_group_get_editing(lv_group_get_default()));
+  if (luaState != INTERPRETER_RUNNING) return false;
+#endif
+  if (top == QuickMenu::activeMenu() || top->hasWindowFlag(IS_CHANNEL_MONITOR))
+    return true;
+  if (top->isPageGroup())
+    return !lv_group_get_editing(lv_group_get_default());
+  if (!ViewMain::canRunShortcut()) return false;
+  auto main = ViewMain::instance();
+  return top == main || top == (Window*)main->getTopbar();
+}
+
+void runFunctionShortcut(const CustomFunctionData* function)
+{
+  if (!functionShortcutsAllowed()) return;
+  auto page = (QMPage)CFN_PARAM(function);
+  if (page == QM_NONE) return;
+#if defined(LUA)
+  auto current = StandaloneLuaWindow::instance();
+  if (current && page != QM_APP) return;
+  if (page == QM_APP) {
+    loadLuaTools();
+    auto tool = getLuaTool(getLuaToolId(getFunctionToolName(function)));
+    if (!tool || f_stat(tool->path.c_str(), nullptr) != FR_OK) {
+      POPUP_BUBBLE(STR_NO_SCRIPTS_ON_SD, 1500, DEFAULT_BUBBLE_WIDTH, DEFAULT_BUBBLE_Y);
+      return;
+    }
+    if (current && current->running(tool->path)) return;
+  }
+#endif
+  if (page != QM_APP && !QuickMenu::isShortcutAvailable(page)) return;
+
+  // Consume simultaneous edges before changing the active window.
+  resetFunctionShortcutTriggers();
+  auto top = Window::topWindow();
+  if (page == QM_OPEN_QUICK_MENU) {
+    QuickMenu::openQuickMenu();
+    return;
+  }
+  if (auto menu = QuickMenu::activeMenu()) {
+    menu->onSelect(true);
+  } else if (top->isPageGroup() || top->hasWindowFlag(IS_CHANNEL_MONITOR)) {
+    auto group = static_cast<PageGroupBase*>(top);
+    if (top->isPageGroup() && group->hasSubMenu(page) &&
+        QuickMenu::subMenuIcon(page) == group->getIcon()) {
+      group->setCurrentTab(QuickMenu::pageIndex(page));
+      return;
+    }
+    group->onCancel();
+  }
+#if defined(LUA)
+  if (page == QM_APP) {
+    if (current) current->closeWindow();
+    runLuaTool(getFunctionToolName(function));
+    return;
+  }
+#endif
+  QuickMenu::openPage(page);
 }
 
 EdgeTxIcon QuickMenu::subMenuIcon(QMPage page)

@@ -75,6 +75,7 @@ enum AssignFunc {
   FuncLCDtoVideo,
   FuncPushCustomSwitch1,
   FuncPushCustomSwitchLast = FuncPushCustomSwitch1 + CPN_MAX_SWITCHES_FUNCTION - 1,
+  FuncShortcut,
   FuncCount,
   FuncReserve = -1
 };
@@ -106,6 +107,7 @@ class CustomFunctionData {
     AssignFunc   func;
     int param;
     char paramarm[10];
+    char shortcutTool[250]; // APP,<label>,<enabled> must fit the radio's 255-byte YAML scalar.
     unsigned int enabled; // TODO perhaps not any more the right name
     unsigned int adjustMode;
     int repeatParam;
