@@ -42,15 +42,17 @@
 #include "gps_nmea.h"
 #include "gps_ubx.h"
 #include <ctype.h>
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 #include <atomic>
 #endif
 
 gpsdata_t gpsData;
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 // GPS parsing and Lua both run in the main task. Keep the last complete
 // snapshot separate from the frame being received.
 static GpsNavSatSnapshot lastNavSat;
 static bool hasNavSat = false;
+#endif
 static int gpsProtocol = -1;
 uint8_t gpsGetProtocol() { return gpsProtocol < 0 ? 0 : gpsProtocol; }
 
@@ -79,6 +81,7 @@ bool gpsNavigationFresh()
     (gpsProtocol == GPS_PROTOCOL_NMEA && gpsRecent(gpsData.lastGgaTick)));
 }
 
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 void gpsPublishNavSat(const GpsNavSatSnapshot& snapshot)
 {
   lastNavSat = snapshot;
@@ -93,12 +96,16 @@ const GpsNavSatSnapshot* gpsGetNavSat()
 {
   return gpsProtocol == GPS_PROTOCOL_UBX && hasNavSat ? &lastNavSat : nullptr;
 }
+#endif
 
 bool gpsRfFresh()
 {
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
   const auto* sat = gpsGetNavSat();
-  return (sat && uint32_t(get_tmr10ms() - sat->tick) <= GPS_NAV_SAT_MAX_AGE) ||
-         (gpsProtocol == GPS_PROTOCOL_NMEA && gpsRecent(gpsData.lastGsvTick));
+  if (sat && uint32_t(get_tmr10ms() - sat->tick) <= GPS_NAV_SAT_MAX_AGE)
+    return true;
+#endif
+  return gpsProtocol == GPS_PROTOCOL_NMEA && gpsRecent(gpsData.lastGsvTick);
 }
 
 const etx_serial_driver_t* gpsSerialDrv = nullptr;
@@ -161,14 +168,16 @@ static void gpsBeginScan(uint32_t now)
   gpsProtocol = GPS_PROTOCOL_AUTO;
   gpsScanTick = now;
   gpsSawNmea = false;
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
   hasNavSat = false;
+#endif
   gpsUbxReset();
 }
 
 static void gpsChangeBaudrate(uint32_t now)
 {
   static constexpr uint32_t rates[] = {9600, 115200,
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
                                        230400,
 #endif
                                        57600, 19200, 38400};
@@ -189,7 +198,7 @@ static void gpsChangeBaudrate(uint32_t now)
   gpsBeginScan(now);
 }
 
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 enum class GpsBaudPhase : uint8_t { Idle, Settling, Verifying };
 static constexpr uint32_t GPS_SAFE_BAUD = 115200;
 static constexpr uint32_t GPS_BAUD_SETTLE_TICKS = 15;
@@ -322,7 +331,7 @@ void gpsSetSerialDriver(void* ctx, const etx_serial_driver_t* drv, int protocol)
   gpsSerialCtx = ctx;
   gpsSerialDrv = drv;
   gpsNextBaud = 0;
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
   gpsFinishBaudChange("idle");
   gpsData.ubxUartBaud = 0;
 #endif
@@ -349,7 +358,7 @@ void gpsWakeup()
   }
 
   const auto now = get_tmr10ms();
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
   if (gpsBaudWakeup(now)) return;
 #endif
   if (gpsProtocol == GPS_PROTOCOL_AUTO) {

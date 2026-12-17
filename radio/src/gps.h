@@ -73,7 +73,7 @@ bool gpsHdopFresh();
 bool gpsNavigationFresh();
 bool gpsRfFresh();
 
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 bool gpsRequestBaud(uint32_t baud);
 const char* gpsBaudStatus();
 #endif

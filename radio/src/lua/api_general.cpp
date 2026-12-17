@@ -34,7 +34,7 @@
 #include "switches.h"
 #include "input_mapping.h"
 #include "os/task.h"
-#if defined(INTERNAL_GPS) && defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 #include "gps_ubx.h"
 #include "serial.h"
 #endif
@@ -1622,10 +1622,11 @@ static int luaGetTxGPS(lua_State * L)
 }
 
 
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 /*luadoc
 @function getTxGPSSatellites([sequence])
 
-Return the last validated UBX NAV-SAT snapshot from the internal GPS.
+Return the last validated UBX NAV-SAT snapshot from the radio-side GPS.
 
 @param sequence (number) optional sequence from the previous call. The
   satellites array is omitted if the snapshot is unchanged.
@@ -1640,7 +1641,6 @@ Return the last validated UBX NAV-SAT snapshot from the internal GPS.
 */
 static int luaGetTxGPSSatellites(lua_State* L)
 {
-#if defined(INTERNAL_GPS)
   const auto* sat = gpsGetNavSat();
   if (sat) {
     const auto previous = luaL_optinteger(L, 1, -1);
@@ -1684,7 +1684,6 @@ static int luaGetTxGPSSatellites(lua_State* L)
     }
     return 1;
   }
-#endif
   lua_pushnil(L);
   return 1;
 }
@@ -1693,13 +1692,12 @@ static int luaGetTxGPSSatellites(lua_State* L)
 /*luadoc
 @function getTxGPSConfig()
 
-Return TX15 UBX receiver RAM readback and the last settings request status.
+Return UBX receiver RAM readback and the last settings request status.
 Configured values are present only when readback is fresh. The measured
 position interval is taken from consecutive receiver NAV-PVT timestamps.
 */
 static int luaGetTxGPSConfig(lua_State* L)
 {
-#if defined(INTERNAL_GPS) && defined(PCBTX15)
   const auto config = gpsUbxGetSettings();
   const bool connected = gpsGetProtocol() == GPS_PROTOCOL_UBX;
   lua_createtable(L, 0, 12);
@@ -1727,31 +1725,26 @@ static int luaGetTxGPSConfig(lua_State* L)
       lua_pushtableboolean(L, gpsUbxConstellationNames[i], config.constellations & (1u << i));
     lua_setfield(L, -2, "constellations");
   }
-#else
-  lua_pushnil(L);
-#endif
   return 1;
 }
 
 /*luadoc
 @function setTxGPSConfig(setting, value)
 
-Queue a volatile TX15 UBX settings request. Constellation names accept
+Queue a UBX settings request for receiver verification. Constellation names accept
 0 or 1. Rate accepts 1, 2, 5 or 10 Hz. Baud accepts 115200 or 230400.
 Returns true when queued. Check getTxGPSConfig() for receiver confirmation.
 */
 static int luaSetTxGPSConfig(lua_State* L)
 {
   bool queued = false;
-#if defined(INTERNAL_GPS) && defined(PCBTX15)
   const auto* name = luaL_checkstring(L, 1);
   const auto value = luaL_checkinteger(L, 2);
   if (value >= 0 && value <= 230400) queued = gpsUbxRequestSetting(name, value);
-#endif
   lua_pushboolean(L, queued);
   return 1;
 }
-
+#endif
 
 /*luadoc
 @function getFlightMode(mode)
@@ -3646,9 +3639,11 @@ LROT_BEGIN(etxlib, NULL, 0)
 #endif
   LROT_FUNCENTRY( getRAS, luaGetRAS )
   LROT_FUNCENTRY( getTxGPS, luaGetTxGPS )
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
   LROT_FUNCENTRY( getTxGPSSatellites, luaGetTxGPSSatellites )
   LROT_FUNCENTRY( getTxGPSConfig, luaGetTxGPSConfig )
   LROT_FUNCENTRY( setTxGPSConfig, luaSetTxGPSConfig )
+#endif
   LROT_FUNCENTRY( getFieldInfo, luaGetFieldInfo )
   LROT_FUNCENTRY( getSourceInfo, luaGetFieldInfo )
   LROT_FUNCENTRY( getFlightMode, luaGetFlightMode )

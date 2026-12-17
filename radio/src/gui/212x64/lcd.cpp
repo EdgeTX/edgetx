@@ -248,18 +248,23 @@ void drawTelemScreenDate(coord_t x, coord_t y, source_t sensor, LcdFlags att)
   lcdDrawNumber(lcdNextPos, y+9, telemetryItem.datetime.year, att|LEADING0,4);
 }
 
-void drawGPSSensorValue(coord_t x, coord_t y, TelemetryItem & telemetryItem, LcdFlags att)
+void drawGPSPosition(coord_t x, coord_t y, int32_t longitude, int32_t latitude, LcdFlags att)
 {
   if (att & DBLSIZE) {
     x -= (g_eeGeneral.gpsFormat == 0 ? 54 : 51);
     att &= ~FONTSIZE_MASK;
-    drawGPSCoord(x, y, telemetryItem.gps.latitude, "NS", att, true);
-    drawGPSCoord(x, y+FH, telemetryItem.gps.longitude, "EW", att, true);
+    drawGPSCoord(x, y, latitude, "NS", att, true);
+    drawGPSCoord(x, y+FH, longitude, "EW", att, true);
   }
   else {
-    drawGPSCoord(x, y, telemetryItem.gps.latitude, "NS", att, false);
-    drawGPSCoord(lcdLastRightPos+2*FWNUM, y, telemetryItem.gps.longitude, "EW", att, false);
+    drawGPSCoord(x, y, latitude, "NS", att, false);
+    drawGPSCoord(lcdLastRightPos+2*FWNUM, y, longitude, "EW", att, false);
   }
+}
+
+void drawGPSSensorValue(coord_t x, coord_t y, TelemetryItem & telemetryItem, LcdFlags att)
+{
+  drawGPSPosition(x, y, telemetryItem.gps.longitude, telemetryItem.gps.latitude, att);
 }
 
 #endif // BOOT

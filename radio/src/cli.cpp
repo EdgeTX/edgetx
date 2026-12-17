@@ -2236,13 +2236,23 @@ int cliGps(const char ** argv)
     cliSerialPrint("UBX version=%s", gpsData.ubxVersion[0] ? gpsData.ubxVersion : "not received");
     if (gpsGetProtocol() == GPS_PROTOCOL_UBX && navFresh)
       cliSerialPrint("UBX NAV-PVT interval=%lu ms", (unsigned long)gpsData.ubxPvtIntervalMs);
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
     cliSerialPrint("GPS baud change=%s receiver=%lu", gpsBaudStatus(),
                    (unsigned long)gpsData.ubxUartBaud);
     cliSerialPrint("GPS profile=%s", gpsUbxProfileStatus());
 #endif
   }
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
+  else if (!strcmp(cliArg(argv, 1), "config")) {
+    const auto config = gpsUbxGetSettings();
+    cliSerialPrint("GPS config fresh=%u pending=%u baud=%lu interval_ms=%lu mask=0x%02x saved_baud=%lu",
+                   unsigned(config.fresh), unsigned(config.pending),
+                   (unsigned long)(config.fresh ? config.baud : 0),
+                   (unsigned long)(config.fresh ? uint32_t(config.measurementMs) * config.navRatio : 0),
+                   unsigned(config.fresh ? config.constellations : 0),
+                   (unsigned long)config.savedBaud);
+    cliSerialPrint("GPS profile=%s", config.profileStatus);
+  }
   else if (!strcmp(cliArg(argv, 1), "baud")) {
     int baud = 0;
     if (argv[2] && toInt(argv, 2, &baud) > 0 && gpsRequestBaud(baud))
@@ -2496,8 +2506,8 @@ const CliCommand cliCommands[] = {
 #endif
 #if defined(INTERNAL_GPS)
   { "gps", cliGps, "status|rate <1|2|5|10>|constellation <name> <on|off>|$<command>|trace"
-#if defined(PCBTX15)
-                   "|baud <115200|230400>"
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
+                   "|config|baud <115200|230400>"
 #endif
   },
 #endif

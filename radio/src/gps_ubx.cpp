@@ -37,7 +37,7 @@
 #include "gps.h"
 #include "gps_ubx.h"
 #include "edgetx.h"
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 #include "crc.h"
 #include <stddef.h>
 #endif
@@ -144,7 +144,7 @@ static bool gpsUbxSetU1(uint32_t key, uint8_t value)
   return true;
 }
 
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 static constexpr uint32_t UART1_BAUD_KEY = 0x40520001;
 
 bool gpsUbxSetBaud(uint32_t baud)
@@ -214,7 +214,7 @@ bool gpsUbxSetConstellation(uint32_t key, bool enabled)
   }
 }
 
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 const char* const gpsUbxConstellationNames[6] = {
   "gps", "sbas", "galileo", "beidou", "qzss", "glonass",
 };
@@ -606,6 +606,7 @@ static void gpsUbxSettingsWakeup(uint32_t now)
 }
 #endif
 
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 // NAV-SAT can exceed the generic UBX buffer. Stage one record at a time
 // and publish the snapshot only after checking the complete frame.
 static GpsNavSatSnapshot navSat;
@@ -645,6 +646,11 @@ static void readNavSatByte(uint16_t position, uint8_t byte)
   }
 }
 
+#else
+// Skip oversized or unhandled messages without allocating a satellite snapshot.
+static constexpr uint16_t MAX_UBX_PAYLOAD = 3068;
+#endif
+
 static uint8_t monVerLen = 0;
 static char monVer[31];
 
@@ -652,12 +658,12 @@ static uint8_t ubxParserState;
 static uint8_t configStep;
 static bool probeSent;
 static tmr10ms_t lastProbe;
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 static tmr10ms_t lastSatPoll;
-#if defined(PCBTX15)
 static bool throttleGsv;
 #endif
 
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 void gpsUbxResetParser()
 {
   ubxParserState = 0;
@@ -669,7 +675,7 @@ void gpsUbxReset()
   ubxParserState = 0;
   configStep = 0;
   probeSent = false;
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
   throttleGsv = false;
   settings = {};
 #endif
@@ -677,6 +683,7 @@ void gpsUbxReset()
 
 void gpsUbxWakeup(bool detecting)
 {
+  if (!gpsSerialDrv->sendByte || !gpsSerialDrv->sendBuffer) return;
   bool (*txCompleted)(void*) = gpsSerialDrv->txCompleted;
   if (txCompleted && !txCompleted(gpsSerialCtx)) return;
 
@@ -690,7 +697,7 @@ void gpsUbxWakeup(bool detecting)
   }
   if (detecting) return;
 
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
   if (throttleGsv) {
     // On this M10, GSV groups every navigation epoch nearly fill the UART.
     // Reduce GSV to every fifth epoch in receiver RAM to leave room for NAV-SAT.
@@ -711,17 +718,17 @@ void gpsUbxWakeup(bool detecting)
       ++configStep;
       break;
     default:
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
       // Retry missed responses more quickly, then resume normal polling.
       if (now - lastSatPoll < (gpsRfFresh() ? 300u : 100u)) {
-#if defined(PCBTX15)
         gpsUbxSettingsWakeup(now);
-#endif
-        return;
+      } else {
+        gpsSendMessage(0x0135, 0, nullptr);  // UBX-NAV-SAT, read-only
+        lastSatPoll = now;
       }
+#endif
       break;
   }
-  gpsSendMessage(0x0135, 0, nullptr);  // UBX-NAV-SAT, read-only
-  lastSatPoll = now;
 }
 
 static void gpsProcessMessage(uint16_t msg_type, uint16_t msg_len,
@@ -777,7 +784,12 @@ bool gpsNewFrameUBX(uint8_t c)
   static uint16_t msg_len;
   static uint16_t msg_pos;
   static uint8_t buf[BUFFER_SIZE];
-  static bool streamSat = false, streamVersion = false;
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
+  static bool streamSat = false;
+#else
+  constexpr bool streamSat = false;
+#endif
+  static bool streamVersion = false;
   static uint8_t ck_a;
   static uint8_t ck_b;
 
@@ -821,13 +833,15 @@ bool gpsNewFrameUBX(uint8_t c)
         break;
       }
       msg_pos = 0;
-      streamSat = msg_type == 0x0135 && msg_len >= NAV_SAT_HEADER_SIZE;
       streamVersion = msg_type == 0x0a04 && msg_len >= 30 && msg_len <= 1024;
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
+      streamSat = msg_type == 0x0135 && msg_len >= NAV_SAT_HEADER_SIZE;
       if (streamSat) {
         navSat.towMs = 0;
         navSat.reported = navSat.used = navSat.maxCn0 = 0;
         navSatVersion = 0;
       }
+#endif
       if (streamVersion) {
         monVerLen = 0;
       }
@@ -838,7 +852,7 @@ bool gpsNewFrameUBX(uint8_t c)
       if (!streamSat && !streamVersion &&
           ((msg_type != 0x0107 && msg_type != 0x0104 &&
             msg_type != 0x0500 && msg_type != 0x0501
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
             && msg_type != 0x068b
 #endif
             ) || msg_len > BUFFER_SIZE)) {
@@ -849,9 +863,12 @@ bool gpsNewFrameUBX(uint8_t c)
       break;
     case 6:  // Get payload
       ck_b += (ck_a += c);
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
       if (streamSat) {
         readNavSatByte(msg_pos, c);
-      } else if (streamVersion && msg_pos < 30) {
+      } else
+#endif
+      if (streamVersion && msg_pos < 30) {
         monVer[msg_pos] = c;
         monVerLen = msg_pos + 1;
       } else if (!streamVersion) {
@@ -872,6 +889,7 @@ bool gpsNewFrameUBX(uint8_t c)
       break;
     case 8:  // Get checksum 2, end of frame
       if (c == ck_b) {
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
         if (msg_type == 0x0135) {
           if (!streamSat || navSatVersion != 1 ||
               msg_len != NAV_SAT_HEADER_SIZE + navSat.reported * sizeof(navSatRecord)) {
@@ -881,14 +899,16 @@ bool gpsNewFrameUBX(uint8_t c)
           }
           navSat.tick = get_tmr10ms();
           gpsPublishNavSat(navSat);
-        } else if (streamVersion) {
+        } else
+#endif
+        if (streamVersion) {
           for (int i = 0; i < monVerLen && i < 30; i++)
             gpsData.ubxVersion[i] = monVer[i];
           gpsData.ubxVersion[monVerLen < 30 ? monVerLen : 30] = 0;
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
           throttleGsv = strncmp(gpsData.ubxVersion, "ROM SPG 5.10", 12) == 0;
 #endif
-#if defined(PCBTX15)
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
         } else if (msg_type == 0x068b) {
           gpsUbxReadSettings(buf, msg_len);
 #endif
@@ -921,7 +941,11 @@ bool gpsNewFrameUBX(uint8_t c)
       }
       break;
     case 11:  // Get checksum 2 of discarded message
-      if (c == ck_b && msg_type != 0x0135) {
+      if (c == ck_b
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
+          && msg_type != 0x0135
+#endif
+      ) {
         // We have a valid UBX message
         gpsData.packetCount++;
         result = true;
