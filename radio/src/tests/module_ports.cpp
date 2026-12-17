@@ -136,6 +136,7 @@ TEST(ports, deactivateRX_pxx1)
   EXPECT_FALSE(modulePortIsPortUsed(ETX_MOD_PORT_SPORT));
 }
 
+#if defined(MULTIMODULE)
 #include "pulses/multi.h"
 #include "telemetry/multi.h"
 
@@ -238,6 +239,7 @@ TEST(ports, boot_pxx1_multi)
   _deinitModuleDrv(EXTERNAL_MODULE);
   EXPECT_FALSE(modulePortIsPortUsed(ETX_MOD_PORT_SPORT));
 }
+#endif  // MULTIMODULE
 
 TEST(ports, isTelemAllowedOnBind)
 {
