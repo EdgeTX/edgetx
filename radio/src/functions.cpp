@@ -567,9 +567,13 @@ void evalUIFunctions(CustomFunctionData * functions, CustomFunctionsContext & fu
 
           case FUNC_RESET:
             if (CFN_PARAM(cfn) == FUNC_RESET_FLIGHT) {
+              // Prevent activation in warning popup after reset
+              static bool inFlightReset = false;
               // Use 'repeat' property to ensure single activation (repeat defaults to 1x)
-              if (isRepeatDelayElapsed(functions, functionsContext, i)) {
+              if (isRepeatDelayElapsed(functions, functionsContext, i) && !inFlightReset) {
+                inFlightReset = true;
                 flightReset();
+                inFlightReset = false;
               }
             }
             break;
