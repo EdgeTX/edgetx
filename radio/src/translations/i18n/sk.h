@@ -51,7 +51,7 @@
 #define TR_QM_TELEM                     "Telemetria"
 #define TR_QM_GLOB_FUNC                 "Globálne\nFunkcie"
 #define TR_QM_TRAINER                   "Tréner"
-#define TR_QM_HARDWARE                  "Hardvér
+#define TR_QM_HARDWARE                  "Hardvér"
 #define TR_QM_ABOUT                     "O\nEdgeTX"
 #define TR_QM_THEMES                    "Témy"
 #define TR_QM_TOP_BAR                   "Horná Lišta"
@@ -84,7 +84,7 @@
 #define TR_MAIN_MENU_SCREEN_SETTINGS    "UI Nastavenia"
 #define TR_MAIN_MENU_STATISTICS         "Štatistiky"
 #define TR_MAIN_MENU_ABOUT_EDGETX       "O EdgeTX"
-#define TR_MAIN_VIEW_X                  "Obrazovka "
+#define TR_MAIN_VIEW_X                  "Obrazovka"
 #define TR_MAIN_MENU_THEMES             "Motívy"
 #define TR_MAIN_MENU_APPS               "Aplikácie"
 #define TR_MENUHELISETUP                "Heli"
@@ -1051,8 +1051,7 @@
 #define TR_AFHDS3_ONE_TO_ONE_TELEMETRY TR("Unicast/Tel.", "Unicast/Telemetria")
 #define TR_AFHDS3_ONE_TO_MANY          "Multicast"
 #define TR_AFHDS3_ACTUAL_POWER         TR("Act. pow", "Aktuálny výkon")
-#define TR_IBUS2_SENSORS_MODE_ONLY     "Iba v režime iBUS2 môžu byť senzory nastavené
-  ."
+#define TR_IBUS2_SENSORS_MODE_ONLY     "Iba v režime iBUS2 môžu byť senzory nastavené."
 #define TR_REGION                      "Oblasť"
 #define TR_ANTENNACONFIRM1             "Skutočne prepnúť?"
 #define TR_ANTENNA_MODES_1           "Interný"
