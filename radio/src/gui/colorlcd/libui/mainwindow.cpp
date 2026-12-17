@@ -26,6 +26,7 @@
 #include "LvglWrapper.h"
 #include "etx_lv_theme.h"
 #include "view_main.h"
+#include "tasks/mixer_task.h"
 
 #include "os/sleep.h"
 #include "os/time.h"
@@ -185,7 +186,12 @@ void MainWindow::blockUntilClose(bool checkPwr, std::function<bool(void)> closeC
     WDG_RESET();
 
     run(false);
-    evalUISpecialFunctions();
+
+    // Run UI special functions only when mixer is running
+    // Not in startup / critical warnings
+    if (mixerTaskRunning())
+      evalUISpecialFunctions();
+
     sleep_ms(10);
   }
 }
