@@ -185,6 +185,7 @@ void MainWindow::blockUntilClose(bool checkPwr, std::function<bool(void)> closeC
     WDG_RESET();
 
     run(false);
+    evalUISpecialFunctions();
     sleep_ms(10);
   }
 }

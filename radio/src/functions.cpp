@@ -490,6 +490,15 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
   functionsContext.activeFunctions  = newActiveFunctions;
 }
 
+void evalUISpecialFunctions()
+{
+  // Run all the UI related SF / GF functions
+  if (radioGFEnabled())
+    evalUIFunctions(g_eeGeneral.customFn, globalFunctionsContext);
+  if (modelSFEnabled())
+    evalUIFunctions(g_model.customFn, modelFunctionsContext);
+}
+
 void evalUIFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext)
 {
   MASK_FUNC_TYPE newActiveFunctions = 0;

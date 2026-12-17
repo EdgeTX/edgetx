@@ -465,6 +465,7 @@ inline bool isFunctionActive(uint8_t func)
 }
 void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext);
 void evalUIFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext);
+void evalUISpecialFunctions();
 inline void customFunctionsReset()
 {
   globalFunctionsContext.reset();
