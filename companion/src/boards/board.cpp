@@ -191,11 +191,6 @@ StringTagMappingTable Board::getLegacyAnalogsLookupTable(QString boardId)
                               {tr("SL3").toStdString(), "SLIDER3"},
                               {tr("SL4").toStdString(), "SLIDER4"},
                           });
-  } else if (boardId == "xlites") {
-    tbl.insert(tbl.end(), {
-                              {tr("P1").toStdString(), "POT1"},
-                              {tr("P2").toStdString(), "POT2"},
-                          });
   } else if (boardId == "boxer") {
     tbl.insert(tbl.end(), {
                               {tr("P1").toStdString(), "POT1"},
@@ -207,8 +202,9 @@ StringTagMappingTable Board::getLegacyAnalogsLookupTable(QString boardId)
                               {tr("P1").toStdString(), "P1"},
                           });
   } else if (QStringList({"bumblebee", "commando8", "el18", "gx12", "lr3pro", "mt12",
-                          "n14", "nv14", "v14", "v14lcd",   "t12", "t12max", "t14",
-                          "tpro", "tpros", "tprov2","t8", "tx12", "tx12mk2", "zorro"})
+                          "n14", "nv14", "v14", "v14lcd", "t12", "t12max", "t14",
+                          "tpro", "tpros", "tprov2","t8", "tx12", "tx12mk2",
+                          "x7", "x7access", "xlites", "zorro"})
                         .indexOf(boardId) > -1) {
     tbl.insert(tbl.end(), {
                               {tr("P1").toStdString(), "POT1"},
