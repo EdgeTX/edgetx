@@ -46,5 +46,6 @@
         "vmax": 80,
         "vmin": 60,
         "vwarn": 65
-    }
+    },
+    "vcpSerialMode": true
 }

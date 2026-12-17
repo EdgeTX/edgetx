@@ -42,7 +42,10 @@
         }
     ],
     "name": "FlySky EL18",
-    "stickDeadZone": 2,
+    "stickDeadZone": {
+        "enabled": true,
+        "default": 2
+    },
     "trainerModuleSBUS": false,
     "txBattery": {
         "vmax": 42,

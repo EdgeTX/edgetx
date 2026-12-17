@@ -39,7 +39,7 @@
         }
     ],
     "name": "Radiomaster TX16 SMK3",
-    "rotEncNav": true,
+    "rotenc": true,
     "txBattery": {
         "vmax": 83,
         "vmin": 67,

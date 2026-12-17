@@ -38,7 +38,7 @@
         }
     ],
     "name": "Radiomaster Pocket",
-    "rotEncNav": true,
+    "rotenc": true,
     "txBattery": {
         "vmax": 80,
         "vmin": 60,

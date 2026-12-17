@@ -1916,7 +1916,7 @@ bool ModelData::isTrainerModeAvailable(const GeneralSettings & generalSettings, 
     return false;
 
   if ((value == TRAINER_MODE_MASTER_JACK || value == TRAINER_MODE_SLAVE_JACK) &&
-      ((board->getId() == "xlite" || board->getId() != "x9lites") || board->getId() == "commando8"))
+      (board->getId() == "xlite" || board->getId() == "xlites" || board->getId() == "commando8"))
     return false;
 
   if (value == TRAINER_MODE_MASTER_CPPM_EXTERNAL_MODULE &&

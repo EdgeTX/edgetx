@@ -43,5 +43,8 @@
         "vmax": 80,
         "vmin": 60,
         "vwarn": 65
+    },
+    "hardware": {
+        "has_int_module_support": true
     }
 }

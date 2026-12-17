@@ -38,11 +38,12 @@
         }
     ],
     "name": "Taranis X9-Lite S",
-    "rotEncNav": true,
+    "rotenc": true,
     "supported": false,
     "txBattery": {
         "vmax": 80,
         "vmin": 60,
         "vwarn": 65
-    }
+    },
+    "sportPower": true
 }

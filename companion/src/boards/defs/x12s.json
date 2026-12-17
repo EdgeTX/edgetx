@@ -45,5 +45,6 @@
         "vmin": 85,
         "vwarn": 87
     },
-    "vcpSerialMode": true
+    "vcpSerialMode": true,
+    "imu": true
 }

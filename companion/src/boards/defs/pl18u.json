@@ -40,7 +40,10 @@
         }
     ],
     "name": "FlySky PL18U",
-    "stickDeadZone": 2,
+    "stickDeadZone": {
+        "enabled": true,
+        "default": 2
+    },
     "trainerModuleSBUS": false,
     "txBattery": {
         "vmax": 43,

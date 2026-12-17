@@ -37,7 +37,7 @@
         }
     ],
     "name": "BETAFPV NexRadio 14",
-    "rotEncNav": true,
+    "rotenc": true,
     "txBattery": {
         "vmax": 83,
         "vmin": 67,

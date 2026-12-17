@@ -195,7 +195,7 @@ int Firmware::getCapability(Capability value) const
       return m_defn.globalVars.name;
 
     case Capability::HasExpoNames:
-      return getCapability(Capability::InputsLength);
+      return m_defn.expos.name;
 
     case Capability::HasFailsafe:
       return 32;
@@ -316,6 +316,7 @@ int Firmware::getCapability(Capability value) const
       return m_defn.specialFuncs.cnt;
 
     case Capability::TelemetryCustomScreens:
+      if (getCapability(Capability::HasColorLcd)) return 0;
       return m_defn.teleCstmScrns.screens.cnt;
 
     case Capability::TelemetryCustomScreensBars:
@@ -334,7 +335,7 @@ int Firmware::getCapability(Capability value) const
       return m_defn.timers.name;
 
     case Capability::TopBarZones:
-      return m_defn.topBarZones;
+      return getCapability(Capability::HasColorLcd) ? RadioLayout::topBarZones() : 0;
 
     case Capability::TrainerInputs:
       return 16;

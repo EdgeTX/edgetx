@@ -37,11 +37,12 @@
         }
     ],
     "name": "Taranis X7/X7S",
-    "rotEncNav": true,
+    "rotenc": true,
     "supported": false,
     "txBattery": {
         "vmax": 80,
         "vmin": 60,
         "vwarn": 65
-    }
+    },
+    "sportPower": true
 }

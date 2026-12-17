@@ -1,5 +1,23 @@
 {
   "basedOn": [
+    "color"
   ],
-  "name": "NB4P"
+  "name": "NB4P",
+  "sensors": {
+    "cnt": 60
+  },
+  "expos": {
+    "name": 6
+  },
+  "mixes": {
+    "name": 6
+  },
+  "outputs": {
+    "name": 6
+  },
+  "modelImage": {
+    "filters": "*.bmp|*.jpg|*.png",
+    "name": 14
+  },
+  "modelSlots": 0
 }

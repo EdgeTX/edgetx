@@ -37,10 +37,14 @@
         }
     ],
     "name": "Taranis X9E",
-    "rotEncNav": true,
+    "rotenc": true,
     "txBattery": {
         "vmax": 115,
         "vmin": 85,
         "vwarn": 87
-    }
+    },
+    "hardware": {
+        "has_int_module_support": true
+    },
+    "topLCD": true
 }

@@ -36,7 +36,7 @@
         }
     ],
     "name": "Radiomaster GX10",
-    "rotEncNav": true,
+    "rotenc": true,
     "txBattery": {
         "vmax": 83,
         "vmin": 67,

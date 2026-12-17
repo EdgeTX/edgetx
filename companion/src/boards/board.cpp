@@ -406,13 +406,13 @@ int Board::getCapability(const Capability capability) const
       return m_hardware.sdCard;
 
     case Capability::HasSportConnector:
-      return m_hardware.sport_max_baudrate;
+      return m_hardware.sportPower;
 
     case Capability::HasStatusLedPwm:
       return m_hardware.status_led_pwm;
 
     case Capability::HasStickDeadZone:
-      return m_hardware.stickDeadZone.dflt;
+      return m_hardware.stickDeadZone.enabled;
 
     case Capability::HasSwitchableJack:
       return m_hardware.switchableJack;
@@ -506,7 +506,7 @@ int Board::getCapability(const Capability capability) const
       return m_trims.size();
 
     case Capability::NumModules:
-      return (int)m_hardware.has_int_module_support + (int)m_hardware.has_ext_module_support;
+      return m_hardware.has_ext_module_support ? 2 : 1;
 
     case Capability::NumTrimSwitches:
       return getCapability(Capability::NumTrims) * CPN_MAX_TRIM_POS;
@@ -530,7 +530,7 @@ int Board::getCapability(const Capability capability) const
       return m_hardware.status_led_colors;
 
     case Capability::StickDeadZone:
-      return m_hardware.stickDeadZone.dflt;
+      return m_hardware.stickDeadZone.range.dflt;
 
     case Capability::Sticks:
       return m_inputCnt.sticks;
@@ -798,8 +798,7 @@ const int Board::getInputYamlIndex(const QString val, YamlLookupType ylt) const
 const QString Board::getInputYamlName(int index, YamlLookupType ylt) const
 {
   try {
-    return ((ylt == YLT_CONFIG && m_inputs.at(index).cfgYaml == LVT_NAME) ||
-            m_inputs.at(index).refYaml == LVT_NAME) ?
+    return ((ylt == YLT_CONFIG ? m_inputs.at(index).cfgYaml : m_inputs.at(index).refYaml) == LVT_NAME) ?
             getInputName(index) :
             getInputTag(index);
   } catch (...) {
@@ -1060,8 +1059,7 @@ const int Board::getSwitchYamlIndex(const QString val, YamlLookupType ylt) const
 const QString Board::getSwitchYamlName(int index, YamlLookupType ylt) const
 {
   try {
-  return ((ylt == YLT_CONFIG && m_switches.at(index).cfgYaml == LVT_NAME) ||
-          m_switches.at(index).refYaml == LVT_NAME) ?
+  return ((ylt == YLT_CONFIG ? m_switches.at(index).cfgYaml : m_switches.at(index).refYaml) == LVT_NAME) ?
           getSwitchName(index) :
           getSwitchTag(index);
   } catch (...) {
@@ -1113,8 +1111,7 @@ const int Board::getTrimYamlIndex(const QString val, YamlLookupType ylt) const
 const QString Board::getTrimYamlName(int index, YamlLookupType ylt) const
 {
   try {
-    return ((ylt == YLT_CONFIG && m_trims.at(index).cfgYaml == LVT_NAME) ||
-            m_trims.at(index).refYaml == LVT_NAME) ?
+    return ((ylt == YLT_CONFIG ? m_trims.at(index).cfgYaml : m_trims.at(index).refYaml) == LVT_NAME) ?
             getTrimName(index) :
             getTrimTag(index);
   } catch (...) {
@@ -1424,7 +1421,7 @@ bool Board::loadDefinition(TreeMap::Node * parent, const QString & path)
 
   // keys not processed in iteration
   const QStringList skipKeys {"basedOn", "comments", "hidden", "hwdefn",
-                              "modules", "name", "rotenc", "supported", "touch", "usb"};
+                              "modules", "name", "supported", "touch", "usb"};
 
   for (QJsonObject::const_iterator it = o.constBegin(); it != o.constEnd(); ++it) {
     //JSON_KEY_VAL(it);
@@ -1489,14 +1486,17 @@ bool Board::loadDefinition(TreeMap::Node * parent, const QString & path)
     else if (it.key() == "pwrButtonPress")
       m_hardware.pwrButtonPress = Json::valueBool(it, m_hardware.pwrButtonPress);
 
-    else if (it.key() == "rotEncNav")
-      m_hardware.rotEncNav = Json::valueBool(it, m_hardware.rotEncNav);
+    else if (it.key() == "rotenc")  // object in hwdefs and bool in bddefs
+      m_hardware.rotEncNav = true;
 
     else if (it.key() == "sdCard")
       m_hardware.sdCard = Json::valueBool(it, m_hardware.sdCard);
 
     else if (it.key() == "stickDeadZone")
-      Json::loadRange(it, m_hardware.stickDeadZone);
+      loadStickDeadZone(it);
+
+    else if (it.key() == "sportPower")
+      m_hardware.sportPower = Json::valueBool(it, m_hardware.sportPower);
 
     else if (it.key() == "switchableJack")
       m_hardware.switchableJack = Json::valueBool(it, m_hardware.switchableJack);
@@ -1564,6 +1564,9 @@ void Board::loadBacklight(QJsonObject::const_iterator & oit)
     else if (it.key() == "delay")
       bd.delay = Json::valueInt(it, bd.delay);
 
+    else if (it.key() == "has_backlight_color")
+      m_display.backlight_color = Json::valueBool(it, false);
+
     else if (it.key() == "keys")
       bd.keys = Json::valueBool(it, bd.keys);
 
@@ -1611,24 +1614,58 @@ void Board::loadHardware(QJsonObject::const_iterator & it)
   //JSON_ITER_VAL(it);
   JSON_OBJ_INIT_R(it, o);
 
-  if (Json::exists(o, "bluetooth")) {
-    m_hardware.bluetooth_builtin = Json::valueString(o, "bluetooth") == "builtin";
-    m_hardware.bluetooth_optional = Json::valueString(o, "bluetooth") == "optional";
-  }
+  for (QJsonObject::const_iterator it = o.constBegin(); it != o.constEnd(); ++it) {
+    if (it.key() == "comments")
+      continue;
 
-  m_hardware.bluetooth_aux_port = Json::valueInt(o, "bluetooth_aux_port", m_hardware.bluetooth_aux_port, false);
-  m_hardware.cpu = Json::valueStdString(o, "cpu", m_hardware.cpu);
-  m_hardware.cpu_type = Json::valueStdString(o, "cpu_type", m_hardware.cpu_type);
-  m_hardware.has_audio_mute = Json::valueBool(o, "has_audio_mute", m_hardware.has_audio_mute, false);
-  m_hardware.has_aux_serial = Json::valueBool(o, "has_aux_serial", m_hardware.has_aux_serial, false);
-  m_hardware.has_aux_serial_pwr = Json::valueBool(o, "has_aux_serial_pwr", m_hardware.has_aux_serial_pwr, false);
-  m_hardware.has_aux2_serial = Json::valueBool(o, "has_aux2_serial", m_hardware.has_aux2_serial, false);
-  m_hardware.has_aux2_serial_pwr = Json::valueBool(o, "has_aux2_serial_pwr", m_hardware.has_aux2_serial_pwr, false);
-  m_hardware.has_ext_module_support = Json::valueBool(o, "has_ext_module_support", m_hardware.has_ext_module_support, false);
-  m_hardware.has_int_module_support = Json::valueBool(o, "has_int_module_support", m_hardware.has_int_module_support, false);
-  m_hardware.has_internal_gps = Json::valueBool(o, "has_internal_gps", m_hardware.has_internal_gps, false);
-  m_hardware.sport_max_baudrate = Json::valueInt(o, "sport_max_baudrate", m_hardware.sport_max_baudrate, false);
-  m_hardware.surface = Json::valueBool(o, "surface", m_hardware.surface, false);
+    //JSON_KEY_VAL(it);
+    else if (it.key() == "bluetooth") {
+      m_hardware.bluetooth_builtin = Json::valueString(o, "bluetooth") == "builtin";
+      m_hardware.bluetooth_optional = Json::valueString(o, "bluetooth") == "optional";
+    }
+
+    else if (it.key() == "bluetooth_aux_port")
+      m_hardware.bluetooth_aux_port = Json::valueInt(o, "bluetooth_aux_port", m_hardware.bluetooth_aux_port);
+
+    else if (it.key() == "cpu")
+      m_hardware.cpu = Json::valueStdString(o, "cpu", m_hardware.cpu);
+
+    else if (it.key() == "cpu_type")
+      m_hardware.cpu_type = Json::valueStdString(o, "cpu_type", m_hardware.cpu_type);
+
+    else if (it.key() == "has_audio_mute")
+      m_hardware.has_audio_mute = Json::valueBool(o, "has_audio_mute", m_hardware.has_audio_mute);
+
+    else if (it.key() == "has_aux_serial")
+      m_hardware.has_aux_serial = Json::valueBool(o, "has_aux_serial", m_hardware.has_aux_serial);
+
+    else if (it.key() == "has_aux_serial_pwr")
+      m_hardware.has_aux_serial_pwr = Json::valueBool(o, "has_aux_serial_pwr", m_hardware.has_aux_serial_pwr);
+
+    else if (it.key() == "has_aux2_serial")
+      m_hardware.has_aux2_serial = Json::valueBool(o, "has_aux2_serial", m_hardware.has_aux2_serial);
+
+    else if (it.key() == "has_aux2_serial_pwr")
+      m_hardware.has_aux2_serial_pwr = Json::valueBool(o, "has_aux2_serial_pwr", m_hardware.has_aux2_serial_pwr);
+
+    else if (it.key() == "has_ext_module_support")
+      m_hardware.has_ext_module_support = Json::valueBool(o, "has_ext_module_support", m_hardware.has_ext_module_support);
+
+    else if (it.key() == "has_int_module_support")
+      m_hardware.has_int_module_support = Json::valueBool(o, "has_int_module_support", m_hardware.has_int_module_support);
+
+    else if (it.key() == "has_internal_gps")
+      m_hardware.has_internal_gps = Json::valueBool(o, "has_internal_gps", m_hardware.has_internal_gps);
+
+    else if (it.key() == "sport_max_baudrate")
+      m_hardware.sport_max_baudrate = Json::valueInt(o, "sport_max_baudrate", m_hardware.sport_max_baudrate);
+
+    else if (it.key() == "surface")
+      m_hardware.surface = Json::valueBool(o, "surface", m_hardware.surface);
+
+    else
+      JSON_NO_RULE(it);
+  }
 }
 
 void Board::loadIdentity(QJsonObject::const_iterator & oit)
@@ -1818,6 +1855,33 @@ void Board::loadModules(QJsonObject::const_iterator & oit, ModulesDefn & modules
                                                       Json::valueStdString(it).c_str());
       modules.size = idx > -1 ? idx : EXTMODSIZE_NONE;
     }
+    else
+      JSON_NO_RULE(it);
+  }
+}
+
+void Board::loadStickDeadZone(QJsonObject::const_iterator & oit)
+{
+  //JSON_ITER_VAL(oit);
+  JSON_OBJ_INIT_R(oit, o);
+
+  for (QJsonObject::const_iterator it = o.constBegin(); it != o.constEnd(); ++it) {
+    if (it.key() == "comments")
+      continue;
+    //JSON_ITER_VAL(it);
+
+    else if (it.key() == "enabled")
+      m_hardware.stickDeadZone.enabled = Json::valueBool(o, "enabled", m_hardware.stickDeadZone.enabled);
+
+    else if (it.key() == "min")
+      m_hardware.stickDeadZone.range.min = Json::valueInt(o, "min", m_hardware.stickDeadZone.range.min, false, 128);
+
+    else if (it.key() == "max")
+      m_hardware.stickDeadZone.range.max = Json::valueInt(o, "max", m_hardware.stickDeadZone.range.max, false, 128);
+
+    else if (it.key() == "default")
+      m_hardware.stickDeadZone.range.dflt = Json::valueInt(o, "default", m_hardware.stickDeadZone.range.dflt, false, 128);
+
     else
       JSON_NO_RULE(it);
   }
@@ -2085,13 +2149,18 @@ StringTagMappingTable Board::getLegacyAnalogsLookupTable(QString boardId)
                               {tr("SL3").toStdString(), "SLIDER3"},
                               {tr("SL4").toStdString(), "SLIDER4"},
                           });
-  } else if (board->getId() == "boxer"|| board->getId() == "commodo8" ||
+  } else if (board->getId() == "boxer"|| board->getId() == "commando8" ||
              board->getId() == "bumblebee" || board->getId() == "tx12mk2" ||
              board->getId() == "nv14" || board->getId() == "el18") {
     tbl.insert(tbl.end(), {
                               {tr("P1").toStdString(), "POT1"},
                               {tr("P2").toStdString(), "POT2"},
                               {tr("P3").toStdString(), "POT3"},
+                          });
+  } else if (board->getId() == "zorro" || board->getId() == "x7" || board->getId() == "x7access") {
+    tbl.insert(tbl.end(), {
+                              {tr("P1").toStdString(), "POT1"},
+                              {tr("P2").toStdString(), "POT2"},
                           });
   } else if (board->getId() == "pocket") {
     tbl.insert(tbl.end(), {

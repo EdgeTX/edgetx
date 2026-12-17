@@ -23,12 +23,19 @@
         }
     ],
     "name": "iFlight Commando 14",
-    "rotEncNav": true,
+    "rotenc": true,
+    "stickDeadZone": {
+        "enabled": true,
+        "default": 2
+    },
     "trainerModuleSBUS": false,
     "txBattery": {
         "vmax": 115,
         "vmin": 85,
         "vwarn": 87
     },
-    "vcpSerialMode": true
+    "vcpSerialMode": true,
+    "backlight": {
+        "min": 1
+    }
 }

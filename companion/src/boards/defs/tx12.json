@@ -40,7 +40,7 @@
         }
     ],
     "name": "Radiomaster TX12",
-    "rotEncNav": true,
+    "rotenc": true,
     "supported": false,
     "trainerModuleCPPM": false,
     "trainerModuleSBUS": false,

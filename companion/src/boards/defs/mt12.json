@@ -37,7 +37,7 @@
         }
     ],
     "name": "Radiomaster MT12",
-    "rotEncNav": true,
+    "rotenc": true,
     "txBattery": {
         "vmax": 80,
         "vmin": 60,

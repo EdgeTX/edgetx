@@ -20,10 +20,10 @@
         ]
     ],
     "expos": {
-        "name": 8
+        "name": 6
     },
     "mixes": {
-        "name": 8
+        "name": 6
     },
     "modelImage": {
         "filters": "*.bmp",
@@ -40,5 +40,11 @@
     },
     "timers": {
         "name": 8
+    },
+    "virtualInputs": {
+        "name": 4
+    },
+    "flightModes": {
+        "name": 10
     }
 }

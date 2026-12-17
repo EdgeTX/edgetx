@@ -1,6 +1,7 @@
 {
     "backlight": {
-        "min": 1
+        "min": 1,
+        "keys": true
     },
     "basedOn": [
         "color"
@@ -39,11 +40,12 @@
         }
     ],
     "name": "Jumper T18",
-    "rotEncNav": true,
+    "rotenc": true,
     "txBattery": {
         "vmax": 83,
         "vmin": 67,
         "vwarn": 66
     },
-    "vcpSerialMode": true
+    "vcpSerialMode": true,
+    "imu": true
 }

@@ -22,14 +22,17 @@
         "name": 6
     },
     "modelImage": {
-        "filters": "*.bmp",
-        "name": 10
+        "filters": "*.bmp|*.jpg|*.png",
+        "name": 14
     },
-    "modelSlots": 60,
+    "modelSlots": 0,
     "name": "T22",
     "quickMenuFavs": 12,
     "sensors": {
         "cnt": 99
     },
-    "topBarZones": 6
+    "topBarZones": 6,
+    "outputs": {
+        "name": 6
+    }
 }
