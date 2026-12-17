@@ -2288,7 +2288,7 @@ Para &lt;b&gt;eliminar una entrada recordada&lt;/b&gt; desde la lista de filtros
         <location filename="../storage/etx.cpp" line="34"/>
         <source>Error opening file %1:
 %2.</source>
-        <translation type="unfinished">Error abriendo el archivo %1:
+        <translation>Error abriendo el archivo %1:
 %2.</translation>
     </message>
     <message>
@@ -7501,7 +7501,7 @@ Do you wish to continue?</source>
     <message>
         <location filename="../mainwindow.cpp" line="1425"/>
         <source>&lt;html&gt;&lt;p&gt;New preferences have been imported from:&lt;br&gt; %1.&lt;/p&gt;&lt;p&gt;%2 will now re-initialize.&lt;/p&gt;&lt;p&gt;Note that you may need to close and restart %2 before some preferences like language and icon theme take effect.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;html&gt;&lt;p&gt;Se han importado nuevas preferencias desde:&lt;br&gt; %1.&lt;/p&gt;&lt;p&gt;%2 se reiniciará ahora.&lt;/p&gt;&lt;p&gt;Tenga en cuenta que puede ser necesario cerrar y reiniciar %2 para que algunas preferencias, como el idioma y el tema de iconos, surtan efecto.&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1432"/>
@@ -9830,7 +9830,7 @@ p, li { white-space: pre-wrap; }
         <location filename="../datamodels/modelslist.cpp" line="723"/>
         <source>Model %1</source>
         <extracomment>Translators: do NOT use accents here, this is a default model name.</extracomment>
-        <translation type="unfinished">Modelo %1</translation>
+        <translation>Modelo %1</translation>
     </message>
 </context>
 <context>
@@ -12703,7 +12703,7 @@ s</translation>
     <message>
         <location filename="../firmwares/sensordata.cpp" line="379"/>
         <source>f/s</source>
-        <translation type="unfinished"></translation>
+        <translation>f/s</translation>
     </message>
     <message>
         <location filename="../firmwares/sensordata.cpp" line="381"/>
@@ -12783,7 +12783,7 @@ s</translation>
     <message>
         <location filename="../firmwares/sensordata.cpp" line="411"/>
         <source>ml</source>
-        <translation type="unfinished"></translation>
+        <translation>ml</translation>
     </message>
     <message>
         <location filename="../firmwares/sensordata.cpp" line="413"/>
@@ -13025,7 +13025,7 @@ s</translation>
     <message>
         <location filename="../modeledit/setup.ui" line="650"/>
         <source>Joystick (HID)</source>
-        <translation type="unfinished">Joystick (HID)</translation>
+        <translation>Joystick (HID)</translation>
     </message>
     <message>
         <location filename="../modeledit/setup.ui" line="655"/>
