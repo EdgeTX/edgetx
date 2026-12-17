@@ -1132,9 +1132,8 @@ void menuModelSetup(event_t event)
       case ITEM_MODEL_SETUP_GROUP4_ALWAYS_ON:
         {
           uint8_t group = (k - ITEM_MODEL_SETUP_GROUP1_ALWAYS_ON) / 3 + 1;
-          lcdDrawText(INDENT_WIDTH * 2, y, STR_GROUP_ALWAYS_ON);
           int groupAlwaysOn = g_model.cfsGroupAlwaysOn(group);
-          groupAlwaysOn = editCheckBox(groupAlwaysOn, MODEL_SETUP_2ND_COLUMN, y, nullptr, attr, event);
+          groupAlwaysOn = editCheckBox(groupAlwaysOn, MODEL_SETUP_2ND_COLUMN, y, STR_GROUP_ALWAYS_ON, attr, event, INDENT_WIDTH * 2);
           if (attr && checkIncDec_Ret) {
             g_model.cfsSetGroupAlwaysOn(group, groupAlwaysOn);
             setGroupSwitchState(group);
@@ -2270,11 +2269,11 @@ void menuModelSetup(event_t event)
           }
           else if (multi_proto == MODULE_SUBTYPE_MULTI_DSM2) {
             optionValue = optionValue & 0x01;
-            editCheckBox(optionValue, MODEL_SETUP_2ND_COLUMN, y, "", LEFT | attr, event);
+            editCheckBox(optionValue, MODEL_SETUP_2ND_COLUMN, y, nullptr, LEFT | attr, event);
           }
           else {
             if (min == 0 && max == 1)
-              editCheckBox(optionValue, MODEL_SETUP_2ND_COLUMN, y, "", LEFT | attr, event);
+              editCheckBox(optionValue, MODEL_SETUP_2ND_COLUMN, y, nullptr, LEFT | attr, event);
             else
               lcdDrawNumber(MODEL_SETUP_2ND_COLUMN, y, optionValue, LEFT | attr);
           }
