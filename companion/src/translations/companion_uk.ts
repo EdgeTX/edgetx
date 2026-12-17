@@ -6457,7 +6457,7 @@ Are you sure ?</source>
     <message>
         <location filename="../modeledit/inputs.cpp" line="424"/>
         <source>&amp;Cut</source>
-        <translation>Ви&amp;різати</translation>
+        <translation>Вирі&amp;зати</translation>
     </message>
     <message>
         <location filename="../modeledit/inputs.cpp" line="424"/>
@@ -6467,7 +6467,7 @@ Are you sure ?</source>
     <message>
         <location filename="../modeledit/inputs.cpp" line="425"/>
         <source>&amp;Paste</source>
-        <translation>&amp;Вставити</translation>
+        <translation>Вст&amp;авити</translation>
     </message>
     <message>
         <location filename="../modeledit/inputs.cpp" line="425"/>
@@ -6477,7 +6477,7 @@ Are you sure ?</source>
     <message>
         <location filename="../modeledit/inputs.cpp" line="426"/>
         <source>Du&amp;plicate</source>
-        <translation>Дублю&amp;вати</translation>
+        <translation>Ду&amp;блювати</translation>
     </message>
     <message>
         <location filename="../modeledit/inputs.cpp" line="426"/>
@@ -8943,7 +8943,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../modeledit/mixes.cpp" line="449"/>
         <source>C&amp;ut</source>
-        <translation>Ви&amp;різати</translation>
+        <translation>Вирі&amp;зати</translation>
     </message>
     <message>
         <location filename="../modeledit/mixes.cpp" line="449"/>
@@ -8953,7 +8953,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../modeledit/mixes.cpp" line="450"/>
         <source>&amp;Paste</source>
-        <translation>&amp;Вставити</translation>
+        <translation>Вст&amp;авити</translation>
     </message>
     <message>
         <location filename="../modeledit/mixes.cpp" line="450"/>
@@ -8963,7 +8963,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../modeledit/mixes.cpp" line="451"/>
         <source>Du&amp;plicate</source>
-        <translation>Дублю&amp;вати</translation>
+        <translation>Ду&amp;блювати</translation>
     </message>
     <message>
         <location filename="../modeledit/mixes.cpp" line="451"/>
