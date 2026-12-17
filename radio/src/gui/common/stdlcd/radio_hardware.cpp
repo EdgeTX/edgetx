@@ -495,7 +495,7 @@ void menuRadioHardware(event_t event)
         break;
 
       case ITEM_RADIO_HARDWARE_RTC_CHECK:
-        g_eeGeneral.disableRtcWarning = 1 - editCheckBox(1 - g_eeGeneral.disableRtcWarning, HW_SETTINGS_COLUMN2, y, STR_RTC_CHECK, attr, event);
+        g_eeGeneral.disableRtcWarning = !editCheckBox(!g_eeGeneral.disableRtcWarning, HW_SETTINGS_COLUMN2, y, STR_RTC_CHECK, attr, event);
         break;
 
       case ITEM_RADIO_HARDWARE_LABEL_INTERNAL_MODULE:
@@ -600,9 +600,9 @@ void menuRadioHardware(event_t event)
 
       case ITEM_RADIO_HARDWARE_JITTER_FILTER:
         g_eeGeneral.noJitterFilter =
-            1 - editCheckBox(1 - g_eeGeneral.noJitterFilter,
-                             HW_SETTINGS_COLUMN2, y, STR_JITTER_FILTER, attr,
-                             event);
+            !editCheckBox(!g_eeGeneral.noJitterFilter,
+                          HW_SETTINGS_COLUMN2, y, STR_JITTER_FILTER, attr,
+                          event);
         break;
 
       case ITEM_RADIO_HARDWARE_JITTER_FILTER_OVERRIDE: {
@@ -643,9 +643,8 @@ void menuRadioHardware(event_t event)
         break;
       case ITEM_RADIO_HARDWARE_SCREEN_INVERT:
         {
-          lcdDrawText(INDENT_WIDTH, y, STR_MENU_INVERT);
           bool inv = g_eeGeneral.invertLCD;
-          g_eeGeneral.invertLCD = editCheckBox(g_eeGeneral.invertLCD, HW_SETTINGS_COLUMN2, y, nullptr, attr, event);
+          g_eeGeneral.invertLCD = editCheckBox(g_eeGeneral.invertLCD, HW_SETTINGS_COLUMN2, y, STR_MENU_INVERT, attr, event, INDENT_WIDTH);
           if (inv != g_eeGeneral.invertLCD)
             lcdSetInvert(g_eeGeneral.invertLCD);
         }
