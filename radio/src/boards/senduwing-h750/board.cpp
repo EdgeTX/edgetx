@@ -141,20 +141,7 @@ void boardInit()
 
   usbInit();
 
-#if !defined(DEBUG_SEGGER_RTT)
-  // This is needed to prevent radio from starting when usb is plugged to charge
-  if (!UNEXPECTED_SHUTDOWN() && usbPlugged()) {
-    while (usbPlugged() && !pwrPressed()) {
-      delay_ms(1000);
-    }
-    if (!pwrPressed()) {
-      pwrOff();
-      // Wait power to drain
-      while (true) {
-      }
-    }
-  }
-#endif
+  pwrChargingMode();
 
   // Latch the power at once so that a single press starts the radio:
   // pwrOnCheck() checks the press against the power on delay later
@@ -188,6 +175,10 @@ void boardOff()
 
   rtcDisableBackupReg();
 
+#if !defined(BOOT)
+  // Back to the charging mode while the cable powers the radio
+  pwrOffToChargingMode();
+#endif
   pwrOff();
 
   // We reach here only in forced power situations, such as hw-debugging with external power  

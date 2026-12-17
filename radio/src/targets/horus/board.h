@@ -31,6 +31,10 @@
 
 #include "hal/serial_port.h"
 #include "hal/watchdog_driver.h"
+#if defined(RADIO_T15)
+// The USB cable powers the radio on: charging mode (see pwr_driver.h)
+#define POWER_ON_BY_USB
+#endif
 #include "hal/pwr_driver.h"
 
 #if defined(HARDWARE_TOUCH)
