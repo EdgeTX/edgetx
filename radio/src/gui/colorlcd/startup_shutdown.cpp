@@ -112,16 +112,8 @@ void waitSplash()
     splashStartTime += SPLASH_TIMEOUT;
 
 #if defined(PWR_BUTTON_PRESS)
-    // Wait for the power button(s) to be released,
-    // otherwise pwrCheck() starts the shutdown countdown
-    while (pwrPressed()) {
-      WDG_RESET();
-      sleep_ms(10);
-    }
-#if defined(PWR_BUTTON_DUAL)
-    // Kill SYS and/or MDL events
-    killAllEvents();
-#endif
+    // The power button may still be pressed: pwrCheck() ignores the press
+    // that started the radio until it is released
     MainWindow::instance()->run();
 #endif
 
@@ -147,13 +139,13 @@ static LAYOUT_VAL_SCALED_ODD(SHUTDOWN_CIRCLE_RADIUS, 75)
 static LAYOUT_VAL_SCALED_EVEN(SHUTDOWN_ICON_SIZE, 90)
 static LAYOUT_VAL_SCALED_EVEN(SHUTDOWN_ICON_SIZE_INNER, 62)
 
-static Window* shutdownWindow = nullptr;
-static lv_obj_t* shutdownAnim[4] = {nullptr};
+static Window* powerWindow = nullptr;
+static lv_obj_t* powerAnim[4] = {nullptr};
 static BitmapBuffer* shutdownSplashImg = nullptr;
 
 lv_obj_t* createArc(lv_obj_t* parent, uint16_t pw, uint16_t ph, 
                     uint16_t rotation, uint16_t size, uint16_t startAngle, uint16_t endAngle,
-                    uint16_t thickness, LcdColorIndex color)
+                    uint16_t thickness, LcdColorIndex color, bool show)
 {
   lv_obj_t* arc = lv_arc_create(parent);
   lv_arc_set_rotation(arc, rotation);
@@ -171,25 +163,31 @@ lv_obj_t* createArc(lv_obj_t* parent, uint16_t pw, uint16_t ph,
   lv_obj_set_style_arc_rounded(arc, thickness, LV_PART_INDICATOR);
   etx_arc_color(arc, color, LV_PART_INDICATOR);
 
+  if (!show)
+    lv_obj_add_flag(arc, LV_OBJ_FLAG_HIDDEN);
+
   return arc;
 }
 
-lv_obj_t* shutdownArc(uint16_t rotation)
+static lv_obj_t* powerArc(uint16_t rotation, bool show)
 {
-  return createArc(shutdownWindow->getLvObj(), LCD_W, LCD_H, rotation + 10, SHUTDOWN_CIRCLE_RADIUS * 2, 20, 70, PAD_LARGE * 2, COLOR_THEME_PRIMARY2_INDEX);
+  return createArc(powerWindow->getLvObj(),
+                   LCD_W, LCD_H, rotation + 10, SHUTDOWN_CIRCLE_RADIUS * 2,
+                   20, 70, PAD_LARGE * 2, COLOR_THEME_PRIMARY2_INDEX, show);
 }
 
-void shutdownIcon()
+// The symbol is drawn in the background colour, as cut out of the circle
+static void shutdownIcon()
 {
   // Center circle
-  lv_obj_t* icn = lv_obj_create(shutdownWindow->getLvObj());
+  lv_obj_t* icn = lv_obj_create(powerWindow->getLvObj());
   lv_obj_set_size(icn, SHUTDOWN_ICON_SIZE, SHUTDOWN_ICON_SIZE);
   lv_obj_set_pos(icn, (LCD_W - SHUTDOWN_ICON_SIZE) / 2, (LCD_H - SHUTDOWN_ICON_SIZE) / 2);
   etx_obj_add_style(icn, styles->circle, LV_PART_MAIN);
   etx_solid_bg(icn, COLOR_THEME_PRIMARY2_INDEX);
 
   // Center arc
-  createArc(icn, SHUTDOWN_ICON_SIZE, SHUTDOWN_ICON_SIZE, 300, SHUTDOWN_ICON_SIZE_INNER, 0, 300, PAD_LARGE, COLOR_THEME_PRIMARY1_INDEX);
+  createArc(icn, SHUTDOWN_ICON_SIZE, SHUTDOWN_ICON_SIZE, 300, SHUTDOWN_ICON_SIZE_INNER, 0, 300, PAD_LARGE, COLOR_THEME_PRIMARY1_INDEX, true);
 
   // Vertical line
   icn = lv_obj_create(icn);
@@ -199,64 +197,94 @@ void shutdownIcon()
   etx_solid_bg(icn, COLOR_THEME_PRIMARY1_INDEX);
 }
 
-void drawSleepBitmap()
+void cancelPowerAnimation()
 {
-  cancelShutdownAnimation();
-
-  shutdownWindow = new Window(MainWindow::instance(), {0, 0, LCD_W, LCD_H});
-  shutdownWindow->setWindowFlag(OPAQUE);
-  etx_solid_bg(shutdownWindow->getLvObj(), COLOR_THEME_PRIMARY1_INDEX);
-
-  shutdownIcon();
-
-  // Force screen refresh
-  lv_refr_now(nullptr);
+  if (powerWindow) {
+    powerWindow->closeWindow();
+  }
 }
 
-void cancelShutdownAnimation()
+void drawPowerAnimation(uint32_t duration, uint32_t totalDuration, bool shutdown)
 {
-  if (shutdownWindow)
-    shutdownWindow->closeWindow();
+  if (totalDuration == 0) return;
+
+  if (powerWindow == nullptr) {
+    powerWindow =
+        new Window(MainWindow::instance(), {0, 0, LCD_W, LCD_H});
+    powerWindow->setWindowFlag(OPAQUE);
+    etx_solid_bg(powerWindow->getLvObj(), COLOR_THEME_PRIMARY1_INDEX);
+
+    if (shutdown && sdMounted() && !shutdownSplashImg)
+      shutdownSplashImg = BitmapBuffer::loadBitmap(
+          BITMAPS_PATH "/" SHUTDOWN_SPLASH_FILE, BMP_RGB565);
+    if (shutdownSplashImg)
+      shutdownSplashImg->addCanvas(powerWindow);
+
+    shutdownIcon();
+
+    powerAnim[0] = powerArc(270, shutdown);
+    powerAnim[1] = powerArc(0, shutdown);
+    powerAnim[2] = powerArc(90, shutdown);
+    powerAnim[3] = powerArc(180, shutdown);
+
+    powerWindow->onClosing([=]() {
+      // Detach before the parent deletes the canvas
+      if (shutdownSplashImg) shutdownSplashImg->removeCanvas();
+      powerWindow = nullptr;
+      for (int i = 0; i < 4; i += 1) powerAnim[i] = nullptr;
+    });
+  }
+
+  int quarter = (duration * 5) / totalDuration;
+  if (quarter > 4) quarter = 4;
+  if (shutdown) {
+    quarter = 4 - quarter;
+    for (int i = 3; i >= quarter; i -= 1)
+      lv_obj_add_flag(powerAnim[i], LV_OBJ_FLAG_HIDDEN);
+  } else {
+    for (int i = 0; i < quarter; i += 1)
+      lv_obj_clear_flag(powerAnim[i], LV_OBJ_FLAG_HIDDEN);
+  }
+
+  MainWindow::instance()->run();
+}
+
+// Power on delay: the shutdown animation the other way round, on black like
+// the splash screen that follows (and covers it, on the top layer)
+void drawStartupAnimation(uint32_t duration, uint32_t totalDuration)
+{
+  drawPowerAnimation(duration, totalDuration, false);
+}
+
+// No refresh: the splash screen, drawn on top, is shown next
+void cancelStartupAnimation()
+{
+  cancelPowerAnimation();
 }
 
 void drawShutdownAnimation(uint32_t duration, uint32_t totalDuration,
                            const char* message)
 {
-  if (totalDuration == 0) return;
+  drawPowerAnimation(duration, totalDuration, true);
+}
 
-  if (shutdownWindow == nullptr) {
-    shutdownWindow =
-        new Window(MainWindow::instance(), {0, 0, LCD_W, LCD_H});
-    shutdownWindow->setWindowFlag(OPAQUE);
-    etx_solid_bg(shutdownWindow->getLvObj(), COLOR_THEME_PRIMARY1_INDEX);
+void cancelShutdownAnimation()
+{
+  cancelPowerAnimation();
+}
 
-    if (sdMounted() && !shutdownSplashImg)
-      shutdownSplashImg = BitmapBuffer::loadBitmap(
-          BITMAPS_PATH "/" SHUTDOWN_SPLASH_FILE, BMP_RGB565);
-    if (shutdownSplashImg)
-      shutdownSplashImg->addCanvas(shutdownWindow);
+void drawSleepBitmap()
+{
+  cancelShutdownAnimation();
 
-    shutdownIcon();
+  powerWindow = new Window(MainWindow::instance(), {0, 0, LCD_W, LCD_H});
+  powerWindow->setWindowFlag(OPAQUE);
+  etx_solid_bg(powerWindow->getLvObj(), COLOR_THEME_PRIMARY1_INDEX);
 
-    shutdownAnim[0] = shutdownArc(270);
-    shutdownAnim[1] = shutdownArc(0);
-    shutdownAnim[2] = shutdownArc(90);
-    shutdownAnim[3] = shutdownArc(180);
+  shutdownIcon();
 
-    shutdownWindow->onClosing([=]() {
-      // Detach before the parent deletes the canvas
-      if (shutdownSplashImg) shutdownSplashImg->removeCanvas();
-      shutdownWindow = nullptr;
-      for (int i = 0; i < 4; i += 1) shutdownAnim[i] = nullptr;
-    });
-  }
-
-  int quarter = 4 - (duration * 5) / totalDuration;
-  if (quarter < 0) quarter = 0;
-  for (int i = 3; i >= quarter; i -= 1)
-    lv_obj_add_flag(shutdownAnim[i], LV_OBJ_FLAG_HIDDEN);
-
-  MainWindow::instance()->run();
+  // Force screen refresh
+  lv_refr_now(nullptr);
 }
 
 Window* drawFatalErrorScreen(const char* message)

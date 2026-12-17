@@ -608,6 +608,7 @@
 #define TR_SPLASHSCREEN                "Start skærm"
 #define TR_PLAY_HELLO                  "Startop lyd"
 #define TR_PWR_ON_DELAY                "Forsinkelse ved tænd"
+#define TR_PWR_ON_INSTANT              "Straks"
 #define TR_PWR_OFF_DELAY               "Forsinkelse ved sluk"
 #define TR_PWR_AUTO_OFF                TR("Pwr Auto Off","Power Auto Off")
 #define TR_PWR_ON_OFF_HAPTIC           TR("Vib. strøm til/fra","Vibrator strøm til/fra")

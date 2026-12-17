@@ -603,6 +603,7 @@
 #define TR_SPLASHSCREEN                "开机图片"
 #define TR_PLAY_HELLO                  "开机语音"
 #define TR_PWR_ON_DELAY                "开机延迟"
+#define TR_PWR_ON_INSTANT              "立即"
 #define TR_PWR_OFF_DELAY               "关机延迟"
 #define TR_PWR_AUTO_OFF                TR("自动关机","自动关机")
 #define TR_PWR_ON_OFF_HAPTIC           TR("开关机震动","开关机震动提示")
