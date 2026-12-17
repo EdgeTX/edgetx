@@ -160,12 +160,14 @@ static const StringTagMappingTable switchGroupsLookupTable = {
 
 */
 
+// TODO remove in 4.0
 // mapping json tag (1st entry) to legacy tag (2nd entry)
 // json tag then used to find inputs index
 // only used to decode pre v2.10 yaml configs
+// some of the radios are post v2.10 however for refactor replicated rules
+// as they stood
 StringTagMappingTable Board::getLegacyAnalogsLookupTable(QString boardId)
 {
-  Board *board = Board::getBoard(boardId);
   StringTagMappingTable tbl;
 
   tbl.insert(tbl.end(), {
@@ -188,12 +190,13 @@ StringTagMappingTable Board::getLegacyAnalogsLookupTable(QString boardId)
                               {tr("G_FORCE").toStdString(), "G_FORCE"},
   });
 
-  if (board->getId() == "x9lite" || board->getId() == "x9lites") {
+  if (QStringList({"x9lite", "x9lites"})
+                 .indexOf(boardId) > -1) {
     tbl.insert(tbl.end(), {
                               {tr("SL1").toStdString(), "S1"},
                               {tr("P1").toStdString(), "POT1"},
                             });
-  } else if (board->getId() == "x9e") {
+  } else if (boardId == "x9e") {
     tbl.insert(tbl.end(), {
                               {tr("P1").toStdString(), "POT1"},
                               {tr("P2").toStdString(), "POT2"},
@@ -204,37 +207,31 @@ StringTagMappingTable Board::getLegacyAnalogsLookupTable(QString boardId)
                               {tr("SL3").toStdString(), "SLIDER3"},
                               {tr("SL4").toStdString(), "SLIDER4"},
                           });
-  } else if (board->getId() == "xlites") {
+  } else if (boardId == "xlites") {
     tbl.insert(tbl.end(), {
                               {tr("P1").toStdString(), "POT1"},
                               {tr("P2").toStdString(), "POT2"},
                           });
-  } else if (board->getId() == "boxer") {
+  } else if (boardId == "boxer") {
     tbl.insert(tbl.end(), {
                               {tr("P1").toStdString(), "POT1"},
                               {tr("P2").toStdString(), "POT2"},
                               {tr("P3").toStdString(), "POT3"},
                           });
-  } else if (board->getId() == "pocket") {
+  } else if (boardId == "pocket") {
     tbl.insert(tbl.end(), {
                               {tr("P1").toStdString(), "P1"},
                           });
-  } else if (board->getId() == "lr3pro" || board->getId() == "n14" ||
-              board->getId() == "v14" || board->getId() == "v14lcd" ||
-              board->getId() == "commando8" || board->getId() == "bumblebee" ||
-              board->getId() == "t12" || board->getId() == "t12max" ||
-              board->getId() == "t14" || board->getId() == "tpro" ||
-              board->getId() == "tpros" || board->getId() == "tprov2" ||
-              board->getId() == "gx12" ||
-              board->getId() == "t8" || board->getId() == "tx12" ||
-              board->getId() == "tx12mk2" || board->getId() == "mt12" ||
-              board->getId() == "zorro" ||
-              board->getId() == "nv14" || board->getId() == "el18") {
+  } else if (QStringList({"bumblebee", "commando8", "el18", "gx12", "lr3pro", "mt12",
+                          "n14", "nv14", "v14", "v14lcd",   "t12", "t12max", "t14",
+                          "tpro", "tpros", "tprov2","t8", "tx12", "tx12mk2", "zorro"})
+                        .indexOf(boardId) > -1) {
     tbl.insert(tbl.end(), {
                               {tr("P1").toStdString(), "POT1"},
                               {tr("P2").toStdString(), "POT2"},
                           });
-  } else if (board->getId() == "x9d" || board->getId() == "x9d+" || board->getId() == "x9d+2019") {
+  } else if (QStringList({"x9d", "x9d+", "x9d+2019"})
+                        .indexOf(boardId) > -1) {
     tbl.insert(tbl.end(), {
                               {tr("P1").toStdString(), "POT1"},
                               {tr("P2").toStdString(), "POT2"},
@@ -242,7 +239,7 @@ StringTagMappingTable Board::getLegacyAnalogsLookupTable(QString boardId)
                               {tr("SL1").toStdString(), "SLIDER1"},
                               {tr("SL2").toStdString(), "SLIDER2"},
                           });
-  } else if (board->getId() == "x12s") {
+  } else if (boardId == "x12s") {
     tbl.insert(tbl.end(), {
                               {tr("P1").toStdString(), "S1"},
                               {tr("P2").toStdString(), "6POS"},
@@ -252,7 +249,8 @@ StringTagMappingTable Board::getLegacyAnalogsLookupTable(QString boardId)
                               {tr("SL1").toStdString(), "LS"},
                               {tr("SL2").toStdString(), "RS"},
                           });
-  } else if (board->getId() == "pl18" || board->getId() == "pl18u") {
+  } else if (QStringList({"pl18", "pl18u+"})
+                        .indexOf(boardId) > -1) {
     tbl.insert(tbl.end(), {
                               {tr("P1").toStdString(), "POT1"},
                               {tr("P2").toStdString(), "POT2"},
@@ -260,7 +258,7 @@ StringTagMappingTable Board::getLegacyAnalogsLookupTable(QString boardId)
                               {tr("SL1").toStdString(), "LS"},
                               {tr("SL2").toStdString(), "RS"},
                           });
-  } else if (board->getId() == "pl18ev") {
+  } else if (boardId == "pl18ev") {
     tbl.insert(tbl.end(), {
                               {tr("P1").toStdString(), "POT1"},
                               {tr("P2").toStdString(), "POT2"},
@@ -272,15 +270,10 @@ StringTagMappingTable Board::getLegacyAnalogsLookupTable(QString boardId)
                               {tr("EXT3").toStdString(), "EXT3"},
                               {tr("EXT4").toStdString(), "EXT4"},
                           });
-  } else if (board->getId() == "x10" || board->getId() == "x10express" ||
-              board->getId() == "f16" || board->getId() == "v12" ||
-              board->getId() == "v15" || board->getId() == "v16" ||
-              board->getId() == "t15" || board->getId() == "t15pro" ||
-              board->getId() == "t15h7" || board->getId() == "t16" ||
-              board->getId() == "t18" || board->getId() == "t18h7" ||
-              board->getId() == "tx15" || board->getId() == "gx15" ||
-              board->getId() == "tx16s" || board->getId() == "tx16smk3" ||
-              board->getId() == "gx10") {
+  } else if (QStringList({"f16", "gx10", "gx15", "t15", "t15pro", "t15h7", "t16",
+                          "t18", "t18h7", "tx15", "tx16s", "tx16smk3", "v12",
+                          "v15", "v16", "x10", "x10express"})
+                        .indexOf(boardId) > -1) {
     tbl.insert(tbl.end(), {
                               {tr("P1").toStdString(), "S1"},
                               {tr("P2").toStdString(), "6POS"},
@@ -292,7 +285,7 @@ StringTagMappingTable Board::getLegacyAnalogsLookupTable(QString boardId)
                               {tr("SL1").toStdString(), "LS"},
                               {tr("SL2").toStdString(), "RS"},
                           });
-  } else if (board->getId() == "t20") {
+  } else if (boardId == "t20") {
       tbl.insert(tbl.end(), {
                               {tr("P1").toStdString(), "P1"},
                               {tr("P2").toStdString(), "P2"},
