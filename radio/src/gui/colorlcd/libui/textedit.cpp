@@ -39,10 +39,6 @@ class TextArea : public FormField
     setWindowFlag(NO_FOCUS | IS_EDIT_WINDOW);
 
     lv_textarea_set_max_length(lvobj, length);
-    setFocusHandler([=](bool focus) {
-      if (!focus && editMode)
-        Keyboard::hideKeyboard();
-    });
 
     lv_obj_add_event_cb(lvobj, TextArea::onReady, LV_EVENT_READY, this);
 
