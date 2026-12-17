@@ -772,6 +772,8 @@
 #define TR_NO_SDCARD                   "Нет CD карты"
 #define TR_SDCARD_EXFAT                "exFAT SD"
 #define TR_SDCARD_FORMAT_FAT32         "Format as FAT32"
+#define TR_SDCARD_FORMAT_CONFIRM       TR_SDCARD_FORMAT_FAT32 "?" TR_BW_COL("\036", "\n") TR("Всё будет стёрто", "Все данные будут удалены")
+#define TR_SDCARD_RECOVERY_HINT        TR("ПК может спасти", "Данные можно восстановить на ПК")
 #define TR_WAITING_FOR_RX              "Ожид приемника..."
 #define TR_WAITING_FOR_MODULE          TR("Ожид модуля", "Ожид модуля...")
 #define TR_NO_TOOLS                    "Отсут инструменты"

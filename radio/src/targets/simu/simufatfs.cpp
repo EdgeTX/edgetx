@@ -504,7 +504,7 @@ FRESULT f_readdir(DIR* rep, FILINFO* fil)
   return FR_OK;
 }
 
-FRESULT f_mkfs(const TCHAR* path, BYTE opt, DWORD au, void* work, UINT len)
+FRESULT f_mkfs(const TCHAR* path, const MKFS_PARM* opt, void* work, UINT len)
 {
   return FR_OK;
 }

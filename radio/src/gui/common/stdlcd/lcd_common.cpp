@@ -266,6 +266,29 @@ void lcdDrawText(coord_t x, coord_t y, const char * s, LcdFlags flags)
   lcdDrawSizedText(x, y, s, 255, flags);
 }
 
+// Draw text from x to the right edge, breaking it at spaces onto up to
+// 'lines' lines (normal font); text with its own line breaks is drawn as is
+void lcdDrawTextWrapped(coord_t x, coord_t y, const char * s, uint8_t lines)
+{
+  if (strchr(s, '\036')) lines = 1;
+
+  while (--lines) {
+    // grow the measured prefix only while it fits, so the uint8_t width
+    // returned by getTextWidth() cannot overflow
+    uint8_t i = 0, brk = 0;
+    while (s[i] && getTextWidth(s, i + 1) <= LCD_W - x) {
+      if (s[++i] == ' ') brk = i;
+    }
+    if (!s[i] || !brk) break;
+
+    lcdDrawSizedText(x, y, s, brk);
+    s += brk + 1;
+    y += FH;
+  }
+
+  lcdDrawText(x, y, s);
+}
+
 void lcdDrawCenteredText(coord_t y, const char * s, LcdFlags flags)
 {
   coord_t x = (LCD_W - getTextWidth(s, flags)) / 2;
