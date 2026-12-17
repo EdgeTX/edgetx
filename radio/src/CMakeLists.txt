@@ -335,7 +335,7 @@ if(SIMU_DISKIO)
   add_definitions(-DSIMU_DISKIO)
 endif()
 
-set(SRC ${SRC} sdcard.cpp rtc.cpp logs.cpp lib_file.cpp)
+set(SRC ${SRC} sdcard.cpp sd_exfat_detect.cpp rtc.cpp logs.cpp lib_file.cpp)
 
 if(BLUETOOTH)
   add_definitions(-DBLUETOOTH)

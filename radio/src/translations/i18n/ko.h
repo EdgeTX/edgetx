@@ -797,6 +797,8 @@
 #define TR_SDCARD                         "SD 카드"
 #define TR_NO_FILES_ON_SD                 "SD 카드에 파일 없음!"
 #define TR_NO_SDCARD                      "SD 카드 없음"
+#define TR_SDCARD_EXFAT                   "exFAT SD"
+#define TR_SDCARD_FORMAT_FAT32            "Format as FAT32"
 #define TR_WAITING_FOR_RX                 "수신기 대기 중..."
 #define TR_WAITING_FOR_MODULE             TR("모듈 대기 중", "모듈 연결 대기 중...")
 #define TR_NO_TOOLS                       "사용 가능한 도구 없음"

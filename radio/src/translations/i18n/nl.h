@@ -765,6 +765,8 @@
 #define TR_SDCARD              "SD Card"
 #define TR_NO_FILES_ON_SD      "No files on SD!"
 #define TR_NO_SDCARD           "Geen SD-Kaart"
+#define TR_SDCARD_EXFAT        "exFAT SD"
+#define TR_SDCARD_FORMAT_FAT32 "Formatteer als FAT32"
 #define TR_WAITING_FOR_RX      "Waiting for RX..."
 #define TR_WAITING_FOR_MODULE  TR("Waiting module", "Waiting for module...")
 #define TR_NO_TOOLS            "No tools available"

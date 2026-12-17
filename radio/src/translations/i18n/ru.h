@@ -770,6 +770,8 @@
 #define TR_SDCARD                      "SD карта"
 #define TR_NO_FILES_ON_SD              "Нет данных на SD карте!"
 #define TR_NO_SDCARD                   "Нет CD карты"
+#define TR_SDCARD_EXFAT                "exFAT SD"
+#define TR_SDCARD_FORMAT_FAT32         "Format as FAT32"
 #define TR_WAITING_FOR_RX              "Ожид приемника..."
 #define TR_WAITING_FOR_MODULE          TR("Ожид модуля", "Ожид модуля...")
 #define TR_NO_TOOLS                    "Отсут инструменты"

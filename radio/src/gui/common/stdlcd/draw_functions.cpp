@@ -478,21 +478,22 @@ void drawSourceValue(coord_t x, coord_t y, source_t source, LcdFlags flags)
   drawSourceCustomValue(x, y, source, value, flags);
 }
 
-void drawFatalErrorScreen(const char * message)
+void drawFatalErrorScreen(const char * message, const char * submessage = nullptr)
 {
   lcdClear();
   lcdDrawText((LCD_W - getTextWidth(message, 0, DBLSIZE)) / 2,
               LCD_H/2 - FH, message, DBLSIZE);
+  if (submessage) lcdDrawCenteredText(LCD_H/2 + FH + 2, submessage);
   WDG_RESET();
   lcdRefresh();
   lcdRefreshWait();
 }
 
-void runFatalErrorScreen(const char * message)
+void runFatalErrorScreen(const char * message, const char * submessage)
 {
   while (true) {
     backlightFullOn();
-    drawFatalErrorScreen(message);
+    drawFatalErrorScreen(message, submessage);
 
     uint8_t refresh = false;
     while (true) {

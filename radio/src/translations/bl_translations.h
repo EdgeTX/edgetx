@@ -62,6 +62,8 @@
     #define TR_BL_EXIT                    "Ukoncit"
     #define TR_BL_DIR_MISSING             "Adresar chybi"
     #define TR_BL_DIR_EMPTY               "Adresar je prazdny"
+    #define TR_BL_SD_EXFAT                "SD karta je exFAT"
+    #define TR_BL_FORMAT_FAT32            "Naformatujte na FAT32"
     #define TR_BL_WRITING_FW              "Nahravani firmware ..."
     #define TR_BL_WRITING_COMPL           "Nahravani dokonceno"
     #define TR_BL_WRITING_FAILED          TR("Zapis selhal!", "Zapis se nezdaril!")
@@ -111,6 +113,8 @@
     #define TR_BL_EXIT                    "Forlad"
     #define TR_BL_DIR_MISSING             "Katalog mangler"
     #define TR_BL_DIR_EMPTY               "Katalog er tomt"
+    #define TR_BL_SD_EXFAT                "SD-kort er exFAT"
+    #define TR_BL_FORMAT_FAT32            "Formater som FAT32"
     #define TR_BL_WRITING_FW              "Installerer..."
     #define TR_BL_WRITING_COMPL           "Installation slut"
     #define TR_BL_WRITING_FAILED          TR("Skrivning fejlede!", "Skrivning mislykkedes!")
@@ -160,6 +164,8 @@
     #define TR_BL_EXIT                    "Beenden"
     #define TR_BL_DIR_MISSING             "Verzeichnis fehlt"
     #define TR_BL_DIR_EMPTY               "Verzeichnis leer"
+    #define TR_BL_SD_EXFAT                "SD-Karte ist exFAT"
+    #define TR_BL_FORMAT_FAT32            "Als FAT32 formatieren"
     #define TR_BL_WRITING_FW              "Schreibe..."
     #define TR_BL_WRITING_COMPL           TR("Schreiben fertig","Schreiben abgeschlossen")
     #define TR_BL_WRITING_FAILED          TR("Schreiben Fehler!", "Schreiben fehlgeschlagen!")
@@ -210,6 +216,8 @@
     #define TR_BL_EXIT                    "Quitter"
     #define TR_BL_DIR_MISSING             "Repertoire absent"
     #define TR_BL_DIR_EMPTY               "Repertoire vide"
+    #define TR_BL_SD_EXFAT                "Carte SD en exFAT"
+    #define TR_BL_FORMAT_FAT32            "Formater en FAT32"
     #define TR_BL_WRITING_FW              "Ecriture Firmware ..."
     #define TR_BL_WRITING_COMPL           "Ecriture terminée"
     #define TR_BL_WRITING_FAILED          TR("Echec ecriture!", "Echec de l'ecriture!")
@@ -259,6 +267,8 @@
     #define TR_BL_EXIT                    "Esci"
     #define TR_BL_DIR_MISSING             "Cartella non trovata"
     #define TR_BL_DIR_EMPTY               "Cartella vuota"
+    #define TR_BL_SD_EXFAT                "Scheda SD in exFAT"
+    #define TR_BL_FORMAT_FAT32            "Formattare in FAT32"
     #define TR_BL_WRITING_FW              "Scrittura..."
     #define TR_BL_WRITING_COMPL           "Scrittura completata"
     #define TR_BL_WRITING_FAILED          TR("Scrittura fallita!", "Scrittura fallita!")
@@ -308,6 +318,8 @@
     #define TR_BL_EXIT                    "Wyjdz"
     #define TR_BL_DIR_MISSING             "Brak katalogu"
     #define TR_BL_DIR_EMPTY               "Katalog jest pusty"
+    #define TR_BL_SD_EXFAT                "Karta SD w exFAT"
+    #define TR_BL_FORMAT_FAT32            "Sformatuj na FAT32"
     #define TR_BL_WRITING_FW              "Zapis firmware ..."
     #define TR_BL_WRITING_COMPL           "Zapis ukonczony"
     #define TR_BL_WRITING_FAILED          TR("Zapis nieudany!", "Zapis nie powiodl sie!")
@@ -357,6 +369,8 @@
     #define TR_BL_EXIT                     "Avsluta"
     #define TR_BL_DIR_MISSING              "Katalogen saknas"
     #define TR_BL_DIR_EMPTY                "Katalogen aer tom"
+    #define TR_BL_SD_EXFAT                 "SD-kort aer exFAT"
+    #define TR_BL_FORMAT_FAT32             "Formatera som FAT32"
     #define TR_BL_WRITING_FW               "Skriver..."
     #define TR_BL_WRITING_COMPL            "Skrivning klar"
     #define TR_BL_WRITING_FAILED           TR("Skrivning fel!", "Skrivningen misslyckades!")
@@ -405,6 +419,8 @@
     #define TR_BL_EXIT                    "Ukoncit"
     #define TR_BL_DIR_MISSING             "Adresar chyba"
     #define TR_BL_DIR_EMPTY               "Adresar je prazdny"
+    #define TR_BL_SD_EXFAT                "SD karta je exFAT"
+    #define TR_BL_FORMAT_FAT32            "Naformatujte na FAT32"
     #define TR_BL_WRITING_FW              "Nahravanie firmware ..."
     #define TR_BL_WRITING_COMPL           "Nahravanie dokoncene"
     #define TR_BL_WRITING_FAILED          TR("Zapis zlyhal!", "Zapis sa nepodaril!")
@@ -454,6 +470,8 @@
     #define TR_BL_EXIT                    "Exit"
     #define TR_BL_DIR_MISSING             "Directory is missing"
     #define TR_BL_DIR_EMPTY               "Directory is empty"
+    #define TR_BL_SD_EXFAT                "SD card is exFAT"
+    #define TR_BL_FORMAT_FAT32            "Format as FAT32"
     #define TR_BL_WRITING_FW              "Writing..."
     #define TR_BL_WRITING_COMPL           "Writing complete"
     #define TR_BL_WRITING_FAILED          TR("Writing failed!", "Writing failed!")

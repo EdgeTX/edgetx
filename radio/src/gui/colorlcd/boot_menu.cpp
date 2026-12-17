@@ -368,6 +368,12 @@ void bootloaderDrawScreen(BootloaderState st, int opt, const char* str)
       lcd.drawRect(PROGRESS_X, (LCD_H - PROGRESS_H) / 2, PROGRESS_W, PROGRESS_H, LINE_H, SOLID, BL_SELECTED);
       lcd.drawSolidFilledRect(PROGRESS_X + PAD_SMALL, (LCD_H - PROGRESS_H) / 2 + PAD_SMALL, ((PROGRESS_W - PAD_SMALL * 2) * opt) / 100, PROGRESS_H - PAD_SMALL * 2, color);
     } else if (st == ST_DIR_CHECK) {
+#if defined(BOOTLOADER_EXFAT_CHECK)
+      if (opt == BL_DIR_CHECK_EXFAT) {
+        lcd.drawText(LCD_W / 2, LCD_H / 2, LV_SYMBOL_CLOSE " " TR_BL_SD_EXFAT, CENTERED | BL_FOREGROUND);
+        lcd.drawText(LCD_W / 2, LCD_H / 2 + EdgeTxStyles::STD_FONT_HEIGHT, TR_BL_FORMAT_FAT32, CENTERED | BL_FOREGROUND);
+      } else
+#endif
       if (opt == FR_NO_PATH) {
         lcd.drawText(LCD_W / 2, LCD_H / 2, LV_SYMBOL_CLOSE " " TR_BL_DIR_MISSING, CENTERED | BL_FOREGROUND);
       } else {
