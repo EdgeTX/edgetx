@@ -911,7 +911,7 @@ void menuRadioSetup(event_t event)
         break;
 #if defined(GVARS)
       case ITEM_VIEW_OPTIONS_GV:
-        g_model.modelGVDisabled = viewOptCheckBox(y, STR_MENU_GLOBAL_VARS, g_model.modelGVDisabled, attr, event, g_model.modelGVDisabled);
+        g_eeGeneral.modelGVDisabled = viewOptCheckBox(y, STR_MENU_GLOBAL_VARS, g_eeGeneral.modelGVDisabled, attr, event, g_model.modelGVDisabled);
         break;
 #endif
       case ITEM_VIEW_OPTIONS_LS:
