@@ -1274,8 +1274,7 @@
 #define TR_DESCRIPTION                  "Popis"
 #define TR_SAVE                         "Uložiť"
 #define TR_CANCEL                       "Zrušiť"
-#define TR_EDIT_THEME                   "Editovať motív
-  "
+#define TR_EDIT_THEME                   "Editovať motív"
 #define TR_DETAILS                      "Detaily"
 
 // Voice in native language
