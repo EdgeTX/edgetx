@@ -490,13 +490,30 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
   functionsContext.activeFunctions  = newActiveFunctions;
 }
 
+// Flag to call flightReset() after all other SF/GF processing
+static bool doFlightReset = false;
+
 void evalUISpecialFunctions()
 {
   // Run all the UI related SF / GF functions
+
+  doFlightReset = false;
+
   if (radioGFEnabled())
     evalUIFunctions(g_eeGeneral.customFn, globalFunctionsContext);
   if (modelSFEnabled())
     evalUIFunctions(g_model.customFn, modelFunctionsContext);
+
+  if (doFlightReset) {
+    // Flight reset may trigger a warning dialog which will call back
+    // into evalUiSpecialFunctions = prevent calling flightReset again
+    static bool inFlightReset = false;
+    if (!inFlightReset) {
+      inFlightReset = true;
+      flightReset();
+      inFlightReset = false;
+    }
+  }
 }
 
 void evalUIFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext)
@@ -567,14 +584,9 @@ void evalUIFunctions(CustomFunctionData * functions, CustomFunctionsContext & fu
 
           case FUNC_RESET:
             if (CFN_PARAM(cfn) == FUNC_RESET_FLIGHT) {
-              // Prevent activation in warning popup after reset
-              static bool inFlightReset = false;
               // Use 'repeat' property to ensure single activation (repeat defaults to 1x)
-              if (isRepeatDelayElapsed(functions, functionsContext, i) && !inFlightReset) {
-                inFlightReset = true;
-                flightReset();
-                inFlightReset = false;
-              }
+              if (isRepeatDelayElapsed(functions, functionsContext, i))
+                doFlightReset = true;
             }
             break;
 
