@@ -572,10 +572,6 @@ class Board
     STRINGTAGMAPPINGFUNCS(rawSwitchTypesLookupTable, RawSwitchType);
     STRINGTAGMAPPINGFUNCS(rawSourceSpecialTypesLookupTable, RawSourceSpecialType);
 
-    // TODO REMOVE BEFORE MERGING
-    static void buildJson();
-    // END TODO
-
   private:
 
     QString m_id;

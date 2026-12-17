@@ -177,10 +177,6 @@ class Firmware
 
     static QString getOptionTooltip(const QString & opt);
 
-    // TODO REMOVE BEFORE MERGING
-    static void buildJson();
-    // END TODO
-
   private:
     QString m_id;
     bool m_supported;       // false - hide from list of available firmwares but available for conversion
