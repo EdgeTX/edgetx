@@ -495,7 +495,7 @@ void menuRadioHardware(event_t event)
         break;
 
       case ITEM_RADIO_HARDWARE_RTC_CHECK:
-        g_eeGeneral.disableRtcWarning = 1 - editCheckBox(1 - g_eeGeneral.disableRtcWarning, HW_SETTINGS_COLUMN2, y, STR_RTC_CHECK, attr, event);
+        g_eeGeneral.disableRtcWarning = !editCheckBox(!g_eeGeneral.disableRtcWarning, HW_SETTINGS_COLUMN2, y, STR_RTC_CHECK, attr, event);
         break;
 
       case ITEM_RADIO_HARDWARE_LABEL_INTERNAL_MODULE:
