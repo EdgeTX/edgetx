@@ -31,6 +31,9 @@
 
 #include "hal.h"
 
+#if !defined(BOOT)
+#include "os/task.h"
+#endif
 
 #if defined(STORAGE_USE_SDIO)
 
@@ -415,6 +418,29 @@ static DSTATUS sdio_status(BYTE lun)
   return stat;
 }
 
+// HAL_SD_ReadBlocks_DMA() arms the data path and the DMA, sends the read
+// command and then polls for the command response. Once the card has the
+// command, the data arrives and the DMA completes on its own, and the DMA
+// completion interrupt (SD_DMAReceiveCplt) sends CMD12 for a multi-block read
+// and clears the command flags. If the calling task is preempted between
+// sending the command and seeing its response for longer than the data phase
+// (~0.7 ms for 16 sectors), the response flags are gone when it resumes and it
+// spins until the HAL's command timeout: 5 s counted in loop iterations, which
+// only advance while it runs, so minutes when higher priority tasks keep the
+// CPU. Holding off task switches for the command phase (microseconds) closes
+// that window.
+static HAL_StatusTypeDef _start_read_dma(BYTE* buff, DWORD sector, UINT count)
+{
+#if !defined(BOOT)
+  scheduler_suspend();
+#endif
+  HAL_StatusTypeDef res = HAL_SD_ReadBlocks_DMA(&sdio, buff, sector, count);
+#if !defined(BOOT)
+  scheduler_resume();
+#endif
+  return res;
+}
+
 static DRESULT _read_dma(BYTE* buff, DWORD sector, UINT count)
 {
   ReadStatus = 0;
@@ -423,7 +449,7 @@ static DRESULT _read_dma(BYTE* buff, DWORD sector, UINT count)
   SCB_CleanInvalidateDCache_by_Addr(buff, count * 512);
 #endif
 
-  if (HAL_SD_ReadBlocks_DMA(&sdio, buff, sector, count) != HAL_OK) {
+  if (_start_read_dma(buff, sector, count) != HAL_OK) {
     TRACE("SD ReadBlocks failed (s:%u/c:%u)", sector, (uint32_t)count);
     return RES_ERROR;
   }
