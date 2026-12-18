@@ -144,6 +144,7 @@
 #define TR_AUX_SERIAL_MODES_9         "디버그"
 #define TR_AUX_SERIAL_MODES_10        "SpaceMouse"
 #define TR_AUX_SERIAL_MODES_11        "외부 모듈"
+#define TR_AUX_SERIAL_MODES_12        "XF Headtracker"
 #define TR_GLOBAL                     "전역"
 #define TR_SWTYPES_1                  "없음"
 #define TR_SWTYPES_2                  "토글"
