@@ -2051,7 +2051,7 @@ uint32_t pwrCheck()
             LED_ERROR_END();
             return e_power_on;
           }
-#else  // COLORLCD
+#elif defined(GUI)  // COLORLCD
 
           cancelShutdownAnimation();
 
