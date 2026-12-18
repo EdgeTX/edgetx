@@ -1595,6 +1595,29 @@ static DWORD create_chain (	/* 0:No free cluster, 1:Internal error, 0xFFFFFFFF:D
 				if (cs == 0) break;				/* Found a free cluster? */
 				if (cs == 1 || cs == 0xFFFFFFFF) return cs;	/* Test for error */
 				if (ncl == scl) return 0;		/* No free cluster found? */
+
+				/* Keep nearby allocation for normal next-fit searches. On a
+				 * large FAT32 volume an old hint can point to the beginning of
+				 * a long occupied region. Probe near the end of a densely
+				 * allocated prefix, as estimated from the cached free count.
+				 * Check every candidate in the FAT and resume the complete
+				 * next-fit search if the estimate does not find a free entry. */
+				if (fs->fs_type == FS_FAT32 && ncl == scl + SS(fs) / 4
+					&& fs->free_clst <= fs->n_fatent - 2) {
+					DWORD probe = fs->n_fatent - fs->free_clst;
+					const UINT probe_len = SS(fs) * 4;	/* 16 FAT sectors */
+					if (probe > ncl + probe_len) {
+						for (UINT left = probe_len; left && probe < fs->n_fatent; left--, probe++) {
+							cs = get_fat(obj, probe);
+							if (cs == 0) {
+								ncl = probe;
+								break;
+							}
+							if (cs == 1 || cs == 0xFFFFFFFF) break;
+						}
+						if (cs == 0) break;
+					}
+				}
 			}
 		}
 		res = put_fat(fs, ncl, 0xFFFFFFFF);		/* Mark the new cluster 'EOC' */
