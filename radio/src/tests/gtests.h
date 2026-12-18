@@ -122,7 +122,7 @@ inline int findHwSwitch(int type = SWITCH_NONE, int startAfter = -1)
 inline void TELEMETRY_RESET()
 {
   telemetryData.clear();
-  telemetryData.rssi.set(100);
+  for (auto& rssi : telemetryData.rssi) rssi.set(100);
   for (int i=0; i<MAX_TELEMETRY_SENSORS; i++) {
     telemetryItems[i].clear();
   }

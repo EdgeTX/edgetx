@@ -20,6 +20,7 @@
  */
 
 #include "gtests.h"
+#include "telemetry/sensor_names.h"
 
 void frskyDProcessPacket(const uint8_t *packet);
 bool checkSportPacket(const uint8_t *packet);
@@ -514,3 +515,36 @@ TEST(FrSkySPORT, frskyCurrent)
   EXPECT_EQ(telemetryItems[0].valueMax, 505);
 }
 
+
+TEST(FrSkySPORT, RssiPerModule)
+{
+  MODEL_RESET();
+  TELEMETRY_RESET();
+  telemetryData.clear();
+
+  // Internal ELRS (link quality), external MULTI in FrSky D16 (RSSI)
+  g_model.moduleData[INTERNAL_MODULE].type = MODULE_TYPE_CROSSFIRE;
+  g_model.moduleData[EXTERNAL_MODULE].type = MODULE_TYPE_MULTIMODULE;
+
+  // RSSI frames from each module's receiver
+  uint8_t internal[] = { 0x98, 0x10, 0x01, 0xF1, 40, 0x00, 0x00, 0x00 };
+  uint8_t external[] = { 0x98, 0x10, 0x01, 0xF1, 80, 0x00, 0x00, 0x00 };
+  sportProcessTelemetryPacketWithoutCrc(INTERNAL_MODULE, 0, internal);
+  sportProcessTelemetryPacketWithoutCrc(EXTERNAL_MODULE, 0, external);
+
+  // Each module keeps its own value and label
+  EXPECT_EQ(TELEMETRY_RSSI(INTERNAL_MODULE), 40);
+  EXPECT_EQ(TELEMETRY_RSSI(EXTERNAL_MODULE), 80);
+  EXPECT_STREQ(getRxStatLabels(INTERNAL_MODULE)->label, STR_RXSTAT_LABEL_RQLY);
+  EXPECT_STREQ(getRxStatLabels(EXTERNAL_MODULE)->label, STR_RXSTAT_LABEL_RSSI);
+
+  // The radio wide RSSI follows the internal module while it is used...
+  EXPECT_EQ(getRxStatModule(), INTERNAL_MODULE);
+  EXPECT_EQ(TELEMETRY_RSSI(), 40);
+
+  // ...and the external one otherwise
+  g_model.moduleData[INTERNAL_MODULE].type = MODULE_TYPE_NONE;
+  EXPECT_EQ(getRxStatModule(), EXTERNAL_MODULE);
+  EXPECT_EQ(TELEMETRY_RSSI(), 80);
+  EXPECT_STREQ(getRxStatLabels()->label, STR_RXSTAT_LABEL_RSSI);
+}

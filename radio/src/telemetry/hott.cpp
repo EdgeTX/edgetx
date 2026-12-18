@@ -423,7 +423,7 @@ uint8_t processHoTTWarnings(const uint8_t * packet) {
   return 0;                                       // return 0 (no warning)
 }
 
-void processHottPacket(const uint8_t * packet)
+void processHottPacket(uint8_t module, const uint8_t * packet)
 {
   #if defined(LUA)
   #define HOTT_MENU_NBR_PAGE 0x13
@@ -499,7 +499,7 @@ void processHottPacket(const uint8_t * packet)
         // uplink quality
         value = packet[8];
         
-        telemetryData.rssi.set(value);
+        telemetryData.rssi[module].set(value);
         if (value > 0)
           telemetryStreaming = TELEMETRY_TIMEOUT10ms;
 

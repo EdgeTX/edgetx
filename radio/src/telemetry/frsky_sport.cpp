@@ -285,7 +285,7 @@ void sportProcessTelemetryPacketWithoutCrc(uint8_t module, uint8_t origin, const
         return;
       }
       
-      telemetryData.rssi.set(data);
+      telemetryData.rssi[module].set(data);
     }
     else if (dataId == VALID_FRAME_RATE_ID) {
       data = 100 - SPORT_DATA_U8(packet);

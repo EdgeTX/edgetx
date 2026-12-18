@@ -22,6 +22,7 @@
 #pragma once
 
 #include "../../definitions.h"
+#include "dataconstants.h"
 #include "telemetry_holders.h"
 
 #include "frsky_defs.h"
@@ -52,7 +53,8 @@ class TelemetryData {
   public:
     TelemetryExpiringDecorator<TelemetryValue> swrInternal;
     TelemetryExpiringDecorator<TelemetryValue> swrExternal;
-    TelemetryFilterDecorator<TelemetryValue> rssi;
+    // RSSI or link quality reported by each module's receiver
+    TelemetryFilterDecorator<TelemetryValue> rssi[NUM_MODULES];
     uint16_t xjtVersion;
     uint8_t varioHighPrecision:1;
     uint8_t telemetryValid:3;
@@ -74,9 +76,17 @@ class TelemetryData {
 
 extern TelemetryData telemetryData;
 
+inline uint8_t TELEMETRY_RSSI(uint8_t module)
+{
+  return telemetryData.rssi[module].value();
+}
+
+// Module whose RSSI the radio shows and checks (top bar, alarms, Lua)
+uint8_t getRxStatModule();
+
 inline uint8_t TELEMETRY_RSSI()
 {
-  return telemetryData.rssi.value();
+  return TELEMETRY_RSSI(getRxStatModule());
 }
 
 constexpr uint8_t START_STOP    = 0x7E;

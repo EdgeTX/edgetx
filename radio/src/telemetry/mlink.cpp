@@ -66,7 +66,7 @@ const MLinkSensor * getMLinkSensor(uint16_t id)
   return nullptr;
 }
 
-void processMLinkPacket(const uint8_t * packet, bool multi)
+void processMLinkPacket(uint8_t module, const uint8_t * packet, bool multi)
 {
   const uint8_t * data = packet;    // pointer to setup for external module
 
@@ -141,7 +141,7 @@ void processMLinkPacket(const uint8_t * packet, bool multi)
         case MLINK_LQI:
           uint8_t mlinkLQI = data[i + 1] >> 1;
           setTelemetryValue(PROTOCOL_TELEMETRY_MLINK, MLINK_LQI, 0, address, mlinkLQI, UNIT_RAW, 0);
-          telemetryData.rssi.set(mlinkLQI);
+          telemetryData.rssi[module].set(mlinkLQI);
           if (mlinkLQI > 0) {
             telemetryStreaming = 2*TELEMETRY_TIMEOUT10ms;
           }
@@ -152,7 +152,7 @@ void processMLinkPacket(const uint8_t * packet, bool multi)
   else if (packet[2] == 0x03) {  // Telemetry type RX-5
     uint16_t mlinkLQI = (packet[4] * 100) / 35;
     setTelemetryValue(PROTOCOL_TELEMETRY_MLINK, MLINK_LQI, 0, 0, mlinkLQI, UNIT_RAW, 0);
-    telemetryData.rssi.set(mlinkLQI);
+    telemetryData.rssi[module].set(mlinkLQI);
     if (mlinkLQI > 0) {
       telemetryStreaming = 2*TELEMETRY_TIMEOUT10ms;     // extended to 2s due to slow Mlink RSSI update rate
     }
@@ -241,5 +241,5 @@ void processExternalMLinkSerialData(uint8_t module, uint8_t data,
 
                                               // buffer is sane, build MPM like buffer and process it
   buffer[6] = MSB_VALID_TELEMETRY;            // indicate valid telemetry, bytes 7-12 contain 2 Mlink parameters
-  processMLinkPacket(&buffer[6], false);      // process telemetry packet as if it came from MPM
+  processMLinkPacket(module, &buffer[6], false);      // process telemetry packet as if it came from MPM
 }

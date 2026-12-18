@@ -138,7 +138,7 @@ static void sendAfhds2aPressure(uint32_t raw)
                             (uint8_t)(raw >> 8),
                             (uint8_t)(raw >> 16),
                             (uint8_t)(raw >> 24)};
-  processFlySkySensor(packet, 0xAC);
+  processFlySkySensor(INTERNAL_MODULE, packet, 0xAC);
 }
 
 static int findSensor(const char* label)

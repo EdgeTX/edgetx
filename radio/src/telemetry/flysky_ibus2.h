@@ -24,7 +24,7 @@
 void flySkyIbus2SetDefault(int index, uint16_t id, uint8_t subId,
                            uint8_t instance);
 
-void processFlySkyIbus2AFHDS3Sensor(const uint8_t* packet, uint8_t len);
+void processFlySkyIbus2AFHDS3Sensor(uint8_t module, const uint8_t* packet, uint8_t len);
 
 void flySkyIbus2CalGpsGyro(uint8_t* packet, uint8_t* len);
 void flySkyIbus2CalibIBC(uint8_t* packet, uint8_t* len, short voltags);
