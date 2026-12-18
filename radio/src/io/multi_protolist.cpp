@@ -30,9 +30,6 @@
 #include "edgetx.h" // reusableBuffer
 #include "os/time.h"
 
-// Listed in the colour target source lists: builds to nothing without MULTIMODULE
-#if defined(MULTIMODULE)
-
 #include <algorithm>
 
 static timer_handle_t _protoScanTimers[NUM_MODULES] = {TIMER_INITIALIZER};
@@ -356,5 +353,3 @@ void MultiRfProtocols::fillBuiltinProtos()
   scanState = ScanEnd;
   setModuleMode(moduleIdx, MODULE_MODE_NORMAL);
 }
-
-#endif // MULTIMODULE
