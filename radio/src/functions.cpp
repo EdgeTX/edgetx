@@ -189,7 +189,7 @@ static bool isUIActionFunction(uint16_t f, int16_t p)
   return f == FUNC_SET_SCREEN || f == FUNC_SCREENSHOT || (f == FUNC_RESET && p == FUNC_RESET_FLIGHT);
 }
 
-static bool isUIFunction(uint16_t f, int16_t p)
+static bool isUITaskFunction(uint16_t f, int16_t p)
 {
   return isUIStateFunction(f, p) || isUIActionFunction(f, p);
 }
@@ -225,7 +225,7 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
   for (uint8_t i=0; i<MAX_SPECIAL_FUNCTIONS; i++) {
     CustomFunctionData * cfn = &functions[i];
     // Skip functions evaluated in UI task
-    if (isUIFunction(CFN_FUNC(cfn), CFN_PARAM(cfn))) {
+    if (isUITaskFunction(CFN_FUNC(cfn), CFN_PARAM(cfn))) {
       continue;
     }
     swsrc_t swtch = CFN_SWITCH(cfn);
@@ -272,7 +272,7 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
                 timerReset(CFN_PARAM(cfn));
                 break;
               case FUNC_RESET_FLIGHT:
-                // Handled in evalUIFunctions()
+                // Handled in evalUIActionFunctions()
                 break;
               case FUNC_RESET_TELEMETRY:
                 telemetryReset();
