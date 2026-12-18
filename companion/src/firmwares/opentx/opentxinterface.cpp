@@ -83,7 +83,8 @@ int OpenTxFirmware::getCapability(::Capability capability)
     case FlightModes:
       return CPN_MAX_FLIGHT_MODES;
     case FlightModesName:
-      return 10;
+      return (Boards::getCapability((Board::Type)board, Board::LcdWidth) == 128 &&
+              Boards::getCapability((Board::Type)board, Board::LcdHeight) == 64 ? 6 : 10);
     case GlobalFunctions:
       return CPN_MAX_SPECIAL_FUNCTIONS;
     case Gvars:
@@ -93,7 +94,7 @@ int OpenTxFirmware::getCapability(::Capability capability)
     case Haptic:  // TODO remove with X9D
       return board != Board::BOARD_TARANIS_X9D || id.contains("haptic");
     case HasExpoNames:
-      return (IS_TARANIS_X9(board) ? 8 : 6);
+      return 6;
     case HasFailsafe:
       return 32;
     case HasFlySkyGimbals:
@@ -120,7 +121,7 @@ int OpenTxFirmware::getCapability(::Capability capability)
               (IS_RADIOMASTER_POCKET(board) && !id.contains("internalelrs")) ||
               (IS_RADIOMASTER_MT12(board) && !id.contains("internalelrs"));
     case HasMixerNames:
-      return (IS_TARANIS_X9(board) ? 8 : 6);
+      return 6;
     case HasModelImage:
       return (board == BOARD_TARANIS_X9D || IS_TARANIS_PLUS(board) || board == BOARD_TARANIS_X9DP_2019 ||
               IS_FAMILY_HORUS_OR_T16(board) || Boards::getCapability(board, Board::HasColorLcd));
