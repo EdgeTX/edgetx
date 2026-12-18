@@ -262,11 +262,13 @@ set(FIRMWARE_SRC
 set(SRC ${SRC}
   io/frsky_firmware_update.cpp
   io/multi_firmware_update.cpp
-  io/multi_protolist.cpp
 )
 
 if (MULTIMODULE)
   add_definitions(-DMULTI_PROTOLIST)
+  set(SRC ${SRC}
+    io/multi_protolist.cpp
+    )
 endif()
 
 # Make malloc() thread-safe
