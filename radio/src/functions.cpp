@@ -675,7 +675,7 @@ void evalUISpecialFunctions(bool runActions)
   }
 
   if (!isFunctionActive(FUNCTION_BACKLIGHT)) {
-    if (g_eeGeneral.backlightSrc && mixerTaskRunning()) {
+    if (g_eeGeneral.backlightSrc) {
       calcBacklightValue(g_eeGeneral.backlightSrc);
     } else {
       requiredBacklightBright = g_eeGeneral.getBrightness();
@@ -684,7 +684,7 @@ void evalUISpecialFunctions(bool runActions)
 
 #if defined(AUDIO)
   if (!isFunctionActive(FUNCTION_VOLUME)) {
-    if (g_eeGeneral.volumeSrc && mixerTaskRunning()) {
+    if (g_eeGeneral.volumeSrc) {
       calcVolumeValue(g_eeGeneral.volumeSrc);
     } else {
       requiredSpeakerVolume =
@@ -694,7 +694,7 @@ void evalUISpecialFunctions(bool runActions)
 #endif
 
 #if defined(STATUS_LED_PWM)
-  if (g_eeGeneral.statusLedSrc && mixerTaskRunning()) {
+  if (g_eeGeneral.statusLedSrc) {
     calcStatusLedBright(g_eeGeneral.statusLedSrc);
   } else {
     requiredStatusLedBright =
