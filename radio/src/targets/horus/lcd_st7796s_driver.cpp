@@ -32,22 +32,12 @@
 #include "hal.h"
 #include "lcd.h"
 #include "edgetx_types.h"
+#include "stm32_lcd_flush.h"
 
 static LTDC_HandleTypeDef hltdc;
-static void* initialFrameBuffer = nullptr;
-
-static void startLcdRefresh(lv_disp_drv_t* disp_drv, uint16_t* buffer,
-                            const rect_t& copy_area)
-{
-  (void)disp_drv;
-  (void)copy_area;
-
-  LTDC_Layer1->CFBAR = (uint32_t)buffer;
-  // reload shadow registers on vertical blank
-  LTDC->SRCR = LTDC_SRCR_VBR;
-
-  __HAL_LTDC_ENABLE_IT(&hltdc, LTDC_IT_LI);
-}
+// The glass scans in portrait order. Rotate in software instead of having
+// MADCTL.MV rotate the incoming RGB stream through the panel's GRAM.
+static pixel_t rotateTiles[LCD_FLUSH_TILES_SIZE] __DMA;
 
 uint32_t lcdPixelClock;
 
@@ -203,18 +193,18 @@ void LCD_ST7796S_Init(void)
   lcdWriteData(0x96);
 
   lcdWriteCommand(0x36);
-  lcdWriteData(0x28);
+  lcdWriteData(0x08);  // Native portrait order, BGR, no MV
 
   lcdWriteCommand(0x2A);
   lcdWriteData(0x00);
   lcdWriteData(0x00);
   lcdWriteData(0x01);
-  lcdWriteData(0xDF);
+  lcdWriteData(0x3F);
   lcdWriteCommand(0x2B);
   lcdWriteData(0x00);
   lcdWriteData(0x00);
   lcdWriteData(0x01);
-  lcdWriteData(0x3F);
+  lcdWriteData(0xDF);
 
   lcdWriteCommand(0x3A);
 #if defined(RADIO_T15)
@@ -231,6 +221,13 @@ void LCD_ST7796S_Init(void)
 
   lcdWriteCommand(0xB4);
   lcdWriteData(0x01);
+
+  // Match the vertical porches and horizontal back porch to the LTDC.
+  lcdWriteCommand(0xB5);
+  lcdWriteData(VFP);
+  lcdWriteData(VBP - VSH);
+  lcdWriteData(0x00);
+  lcdWriteData(HBP - HSW);
 
   lcdWriteCommand(0xB6);
   //  lcdWriteData( 0x20 );
@@ -376,12 +373,6 @@ void LCD_Init_LTDC()
 
   HAL_LTDC_Init(&hltdc);
 
-  // Configure IRQ (line)
-  NVIC_SetPriority(LTDC_IRQn, LTDC_IRQ_PRIO);
-  NVIC_EnableIRQ(LTDC_IRQn);
-
-  // Trigger on last line
-  HAL_LTDC_ProgramLineEvent(&hltdc, LCD_W);
 }
 
 void LCD_LayerInit()
@@ -415,7 +406,8 @@ void LCD_LayerInit()
 
   /* Start Address configuration : the LCD Frame buffer is defined on SDRAM w/
    * Offset */
-  layer.FBStartAdress = (intptr_t)initialFrameBuffer;
+  layer.FBStartAdress =
+      (intptr_t)lcdFlusherInit(LCD_ROTATE_TRANSPOSE, rotateTiles);
 
   /* Initialize LTDC layer 1 */
   HAL_LTDC_ConfigLayer(&hltdc, &hltdc.LayerCfg[0], 0);
@@ -426,7 +418,8 @@ void LCD_LayerInit()
 
 extern "C" void lcdSetInitalFrameBuffer(void* fbAddress)
 {
-  initialFrameBuffer = fbAddress;
+  // LVGL's draw buffer is consumed by lcdFlusherFlush, never scanned out.
+  (void)fbAddress;
 }
 
 extern "C" void lcdInit(void)
@@ -451,13 +444,5 @@ extern "C" void lcdInit(void)
   // Enable LCD display
   __HAL_LTDC_ENABLE(&hltdc);
 
-  lcdSetFlushCb(startLcdRefresh);
-}
-
-extern "C" void LTDC_IRQHandler(void)
-{
-  __HAL_LTDC_CLEAR_FLAG(&hltdc, LTDC_FLAG_LI);
-  __HAL_LTDC_DISABLE_IT(&hltdc, LTDC_IT_LI);
-
-  lcdFlushed();
+  lcdSetFlushCb(lcdFlusherFlush);
 }
