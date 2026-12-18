@@ -30,7 +30,10 @@
 #include "dataconstants.h"
 
 #define AUX_SERIAL_TX_BUFFER 512
-#if defined(SDRAM)
+#if defined(PCBTX15) && defined(INTERNAL_GPS)
+  // Absorb a mixed NMEA/UBX burst while the menus task is drawing the display.
+  #define AUX_SERIAL_RX_BUFFER 2048
+#elif defined(SDRAM)
   #define AUX_SERIAL_RX_BUFFER 512
 #else
   #define AUX_SERIAL_RX_BUFFER 32

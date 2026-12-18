@@ -345,14 +345,102 @@ void DebugViewPage::build(Window* window)
     new DynamicText(
         line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
         [] {
-          return std::string(gpsData.fix ? STR_GPS_FIX_YES : STR_GPS_FIX_NO);
+          bool fresh = gpsGetProtocol() == GPS_PROTOCOL_UBX ?
+            (gpsData.lastUbxPvtTick != 0 &&
+             uint32_t(get_tmr10ms() - gpsData.lastUbxPvtTick) <= 200) :
+            (gpsGetProtocol() == GPS_PROTOCOL_NMEA &&
+             gpsData.lastGgaTick != 0 &&
+             uint32_t(get_tmr10ms() - gpsData.lastGgaTick) <= 200);
+          return std::string(!fresh ? "N/A" :
+                             (gpsData.fix ? STR_GPS_FIX_YES : STR_GPS_FIX_NO));
         });
+    new DynamicText(line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
+        [] { return std::string(STR_GPS_SATS) + " " +
+            (gpsNavigationFresh() ? std::to_string(gpsData.numSat) : "N/A"); });
+    new DynamicText(line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
+        [] { return std::string(STR_GPS_HDOP) + " " +
+            (gpsHdopFresh() ?
+                std::to_string(gpsData.hdop / 100) + "." +
+                (gpsData.hdop % 100 < 10 ? "0" : "") +
+                std::to_string(gpsData.hdop % 100) : "N/A"); });
+
+    // Only show UBX estimates with a fresh, valid UBX navigation solution.
+    line = window->newLine(grid);
+    line->padAll(PAD_TINY);
+    new StaticText(line, rect_t{}, "GPS quality");
+#if PORTRAIT
+    line = window->newLine(grid2);
+    line->padAll(PAD_ZERO);
+    line->padLeft(PAD_LARGE);
+#endif
+    new DynamicText(line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
+        [] { return std::string("H(mm): ") +
+            (gpsUbxQualityFresh() ? std::to_string(gpsData.ubxHAccMm) : "N/A"); });
+    new DynamicText(line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
+        [] { return std::string("V(mm): ") +
+            (gpsUbxQualityFresh() ? std::to_string(gpsData.ubxVAccMm) : "N/A"); });
+    new DynamicText(line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
+        [] { return std::string("PDOP: ") +
+            (gpsUbxQualityFresh() ?
+                std::to_string(gpsData.ubxPDop / 100) + "." +
+                (gpsData.ubxPDop % 100 < 10 ? "0" : "") +
+                std::to_string(gpsData.ubxPDop % 100) : "N/A"); });
+
+    // GPS fix / satellite / HDOP alone cannot distinguish no serial data
+    // from a receiver with no satellite lock. Show parser activity here.
+    line = window->newLine(grid);
+    line->padAll(PAD_TINY);
+    new StaticText(line, rect_t{}, "GPS UART");
+#if PORTRAIT
+    line = window->newLine(grid2);
+    line->padAll(PAD_ZERO);
+    line->padLeft(PAD_LARGE);
+#endif
     new DebugInfoNumber(DN_UNSIGNED,
         line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
-        [] { return gpsData.numSat; }, STR_GPS_SATS);
+        [] { return gpsData.packetCount; }, "Pkt:");
     new DebugInfoNumber(DN_UNSIGNED,
         line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
-        [] { return gpsData.hdop; }, STR_GPS_HDOP);
+        [] { return gpsData.errorCount; }, "Err:");
+    new DebugInfoNumber(DN_UNSIGNED,
+        line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
+        [] {
+          int port = serialGetModePort(UART_MODE_GPS);
+          return port >= 0 ? serialGetBaudrate(port) : 0;
+        }, "Baud:");
+    line = window->newLine(grid);
+    line->padAll(PAD_TINY);
+    new StaticText(line, rect_t{}, "GNSS data");
+#if PORTRAIT
+    line = window->newLine(grid2);
+    line->padAll(PAD_ZERO);
+    line->padLeft(PAD_LARGE);
+#endif
+    new DebugInfoNumber(DN_UNSIGNED,
+        line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
+        [] { return gpsGetProtocol(); }, "Proto:");
+    new DebugInfoNumber(DN_UNSIGNED,
+        line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
+        [] { return gpsData.ggaCount; }, "GGA:");
+    new DebugInfoNumber(DN_UNSIGNED,
+        line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
+        [] { return gpsData.gsvCount; }, "GSV:");
+    line = window->newLine(grid);
+    line->padAll(PAD_TINY);
+    new StaticText(line, rect_t{}, "GNSS RF");
+#if PORTRAIT
+    line = window->newLine(grid2);
+    line->padAll(PAD_ZERO);
+    line->padLeft(PAD_LARGE);
+#endif
+    new DynamicText(line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
+        [] { return std::string("View: ") +
+            (gpsRfFresh() ? std::to_string(gpsGetProtocol() == GPS_PROTOCOL_UBX ?
+                gpsData.ubxSatsVisible : gpsData.satsInView) : "N/A"); });
+    new DynamicText(line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
+        [] { return std::string("C/N0: ") +
+            (gpsRfFresh() ? std::to_string(gpsGetProtocol() == GPS_PROTOCOL_UBX ?
+                gpsData.ubxMaxCn0 : gpsData.maxCn0) : "N/A"); });
   }
 #endif
 
