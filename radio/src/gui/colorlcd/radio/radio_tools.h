@@ -49,3 +49,11 @@ class RadioToolsPage : public PageGroupItem
   Window* window = nullptr;
   uint8_t linesCount = 0;
 };
+
+struct BuiltinTool {
+  STR_TYP name;
+  std::function<bool()> available;
+  ToolExec run;
+
+  BuiltinTool(STR_TYP(name), std::function<bool()> available, ToolExec run);
+};
