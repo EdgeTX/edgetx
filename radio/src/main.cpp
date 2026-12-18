@@ -649,10 +649,7 @@ void perMain()
   bindButtonHandler(evt);
 #endif
 
-  if (radioGFEnabled())
-    evalUIFunctions(g_eeGeneral.customFn, globalFunctionsContext);
-  if (modelSFEnabled())
-    evalUIFunctions(g_model.customFn, modelFunctionsContext);
+  evalUISpecialFunctions(true);
 
 #if defined(GUI)
   DEBUG_TIMER_START(debugTimerGuiMain);
