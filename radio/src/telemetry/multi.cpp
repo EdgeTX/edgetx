@@ -724,7 +724,7 @@ void checkFailsafeMulti()
       getMultiModuleStatus(i).requiresFailsafeCheck = false;
       if (getMultiModuleStatus(i).supportsFailsafe() &&
           g_model.moduleData[i].failsafeMode == FAILSAFE_NOT_SET) {
-        ALERT(STR_FAILSAFEWARN, STR_NO_FAILSAFE, AU_ERROR);
+        failsafeAlert(i);
       }
     }
   }
