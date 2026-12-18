@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "notices.h"
 
 const char * warningText = nullptr;
 const char * warningInfoText;
@@ -278,10 +279,17 @@ void POPUP_WARNING(const char * message, const char * info)
   popupFunc = runPopupWarning;
 }
 
-bool POPUP_WARNING_ON_UI_TASK(const char * message, const char * info)
+// Show the next notice posted by another task (see notices.h), once the
+// screen is free of popups.
+void presentNotices()
 {
-  POPUP_WARNING(message, info);
-  return true;
+  if (warningText || popupMenuItemsCount > 0) return;
+
+  Notice notice;
+  if (noticeTake(notice)) {
+    if (notice.level == NOTICE_ADVISORY) POPUP_INFORMATION(notice.text);
+    else POPUP_WARNING(notice.text, notice.info);
+  }
 }
 
 void SET_WARNING_INFO(const char * info, uint8_t length, LcdFlags flags)

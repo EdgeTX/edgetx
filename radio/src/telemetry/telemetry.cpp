@@ -21,6 +21,7 @@
 
 #include "edgetx.h"
 #include "multi.h"
+#include "notices.h"
 #include "os/async.h"
 #include "os/task.h"
 #include "os/timer.h"
