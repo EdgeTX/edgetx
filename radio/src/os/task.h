@@ -43,6 +43,12 @@ int task_get_cpu_load();
 
 bool scheduler_is_running();
 
+// No task switch until scheduler_resume() (interrupts still run). Calls nest;
+// no-op before the scheduler starts. Keep the section short: it holds off
+// every task, the mixer included.
+void scheduler_suspend();
+void scheduler_resume();
+
 void mutex_create(mutex_handle_t* h);
 bool mutex_lock(mutex_handle_t* h);
 void mutex_unlock(mutex_handle_t* h);
