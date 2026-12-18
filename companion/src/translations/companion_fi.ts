@@ -62,7 +62,7 @@
     <message>
         <location filename="../storage/appdata.cpp" line="1119"/>
         <source>Application Settings have been saved to
- %1</source>
+%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4990,7 +4990,7 @@ Are you sure?</source>
     </message>
     <message>
         <location filename="../generaledit/generalsetup.ui" line="1491"/>
-        <source>This is the switch selectrion for turning on the backlight (if installed).
+        <source>This is the switch selection for turning on the backlight (if installed).
 
 </source>
         <translation type="unfinished">Tässä kohtaa valitaan taustavalon käyttäytyminen (mikäli se on asennettuna).
@@ -10982,7 +10982,7 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <location filename="../prefsedit/prefs_app.cpp" line="166"/>
-        <source>B&amp;W remove empty slot on delete)</source>
+        <source>B&amp;W remove empty slot on delete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

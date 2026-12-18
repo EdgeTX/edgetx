@@ -163,7 +163,7 @@ void PrefsAppPanel::sectionGeneral()
 
   //  TODO implement profile level setting as override
   ++row; col = 0;
-  AutoLabel *lblModelDelete = new AutoLabel(this, tr("B&W remove empty slot on delete)"));
+  AutoLabel *lblModelDelete = new AutoLabel(this, tr("B&W remove empty slot on delete"));
   layGeneral->addWidget(lblModelDelete, row, col++);
   chkModelDelete = new AutoCheckBox(this);
   chkModelDelete->setValue(g.removeModelSlots());
