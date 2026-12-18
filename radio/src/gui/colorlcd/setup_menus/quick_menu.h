@@ -143,7 +143,7 @@ class QuickMenu : public NavWindow
   static void topMenuAction(int n);
 
   void updateFavorites();
-  bool setupFavorite(int fav, int favBtn);
+  bool setupFavorite(uint8_t page, std::string toolName, int favBtn);
 };
 
 //-----------------------------------------------------------------------------
