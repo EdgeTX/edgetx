@@ -134,6 +134,12 @@ bool FrameTransport::processTelemetryData(uint8_t byte, uint8_t* rxBuffer,
                                           uint8_t& rxBufferCount,
                                           uint8_t maxSize)
 {
+  if (rxBufferCount >= maxSize) {
+    rxBufferCount = 0;
+    esc_state = 0;
+    return false;
+  }
+
   if (rxBufferCount == 0 && byte != START) {
 //     TRACE("AFHDS3 [SKIP] %02X", byte);
     this->esc_state = 0;
@@ -146,6 +152,11 @@ bool FrameTransport::processTelemetryData(uint8_t byte, uint8_t* rxBuffer,
   }
 
   if (rxBufferCount > 1 && byte == END) {
+    if (rxBufferCount < sizeof(AfhdsFrame)) {
+      rxBufferCount = 0;
+      esc_state = 0;
+      return false;
+    }
     rxBuffer[rxBufferCount++] = byte;
 
     if (!_checkCRC(rxBuffer, rxBufferCount - 2)) {
@@ -166,10 +177,6 @@ bool FrameTransport::processTelemetryData(uint8_t byte, uint8_t* rxBuffer,
   //reset esc index
   this->esc_state = 0;
 
-  if (rxBufferCount >= maxSize) {
-    TRACE("AFHDS3 [BUFFER OVERFLOW]");
-    rxBufferCount = 0;
-  }
   rxBuffer[rxBufferCount++] = byte;
   return false;
 }

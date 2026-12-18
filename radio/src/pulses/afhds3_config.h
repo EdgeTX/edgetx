@@ -22,6 +22,11 @@
 #pragma once
 
 #define AFHDS3_MAX_CHANNELS 18
+#if defined(PCBPA01)
+#define AFHDS3_CHANNEL_CAPACITY 32
+#else
+#define AFHDS3_CHANNEL_CAPACITY AFHDS3_MAX_CHANNELS
+#endif
 
 namespace afhds3
 {
@@ -144,6 +149,33 @@ PACK(struct sDATA_ConfigV1 {
   uint8_t NewPortTypes[SES_NPT_NB_MAX_PORTS];  // eSES_NewPortType
   sSES_PWMFrequenciesAPPV1 PWMFrequenciesV1;
 });
+
+#if defined(PCBPA01)
+PACK(struct sDATA_ConfigV1Internal32 {
+  uint8_t Version;
+  uint8_t EMIStandard;
+  uint8_t IsTwoWay;
+  uint8_t PhyMode;
+  uint8_t SignalStrengthRCChannelNb;
+  uint16_t FailsafeTimeout;
+  int16_t FailSafe[32];
+  uint8_t FailsafeOutputMode;
+  uint8_t NewPortTypes[SES_NPT_NB_MAX_PORTS];
+  sSES_PWMFrequenciesAPPV1 PWMFrequenciesV1;
+  uint8_t RX1FirstPWMRCChannelNb;
+  uint8_t RX2FirstPWMRCChannelNb;
+  uint8_t Has2Receivers;
+  uint8_t IsAuxiliaryReceiver;
+  uint8_t BroadcastRXID;
+});
+
+static_assert(sizeof(sDATA_ConfigV0) == 48,
+              "Invalid legacy AFHDS3 V0 config layout");
+static_assert(sizeof(sDATA_ConfigV1) == 116,
+              "Invalid legacy AFHDS3 V1 config layout");
+static_assert(sizeof(sDATA_ConfigV1Internal32) == 149,
+              "Invalid internal AFHDS3 32-channel config layout");
+#endif
 
 PACK(struct sDATA_Others {
   uint8_t buffer[sizeof(sDATA_ConfigV1)];

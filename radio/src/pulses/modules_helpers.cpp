@@ -20,6 +20,9 @@
  */
 
 #include "edgetx.h"
+#if defined(PCBPA01) && defined(AFHDS3)
+#include "afhds3.h"
+#endif
 
 #if defined(EXTERNAL_ANTENNA)
 bool isExternalAntennaEnabled()
@@ -45,6 +48,12 @@ bool isExternalAntennaEnabled()
 
 int8_t maxModuleChannels_M8(uint8_t moduleIdx)
 {
+#if defined(PCBPA01) && defined(AFHDS3)
+  if (moduleIdx == INTERNAL_MODULE && isModuleAFHDS3(moduleIdx) &&
+      g_model.moduleData[moduleIdx].afhds3.phyMode == afhds3::ROUTINE_FLCR1_32CH) {
+    return 32 - 8;
+  }
+#endif
   if (isExtraModule(moduleIdx)) {
     return MAX_EXTRA_MODULE_CHANNELS_M8;
   } else if (isModuleXJT(moduleIdx)) {

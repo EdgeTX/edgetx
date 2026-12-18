@@ -25,7 +25,8 @@
 #include "button.h"
 #include "edgetx.h"
 #include "getset_helpers.h"
-
+#include "messaging.h"
+#include "menu.h"
 #include "pulses/afhds3.h"
 #include "pulses/afhds3_config.h"
 #include "pulses/flysky.h"
@@ -62,10 +63,41 @@ AFHDS3Settings::AFHDS3Settings(Window* parent, const FlexGridLayout& g,
   afhds3TypeForm->setFlexLayout(LV_FLEX_FLOW_ROW_WRAP, PAD_TINY);
   lv_obj_set_style_grid_cell_x_align(afhds3TypeForm->getLvObj(),
                                      LV_GRID_ALIGN_STRETCH, 0);
+#if defined(PCBPA01)
+if (moduleIdx == INTERNAL_MODULE) {
+    static constexpr uint8_t order[] = {0, 1, 2, 5, 3, 4};
+    std::vector<std::string> labels;
+    for (auto mode : order)
+      labels.emplace_back(STR_AFHDS3_PHY_MODES[mode]);
 
-  afhds3PhyMode =
-      new Choice(afhds3TypeForm, rect_t{}, STR_AFHDS3_PHY_MODES, 0,
-                 afhds3::PHYMODE_MAX, GET_SET_DEFAULT(md->afhds3.phyMode));
+    afhds3PhyMode = new Choice(
+        afhds3TypeForm, rect_t{}, std::move(labels),
+        0, DIM(order) - 1,
+        [=]() -> int {
+          for (unsigned index = 0; index < DIM(order); ++index) {
+            if (order[index] == md->afhds3.phyMode)
+              return index;
+          }
+          return 0;
+        },
+        [=](int32_t newValue) {
+          const uint8_t mode = order[newValue];
+          if (md->afhds3.phyMode == mode) return;
+
+          md->afhds3.phyMode = mode;
+          md->channelsStart = 0;
+          md->channelsCount = afhds3::getPhyModeChannels(mode) - 8;
+          SET_DIRTY();
+          Messaging::send(Messaging::MODULE_UPDATE);
+        });
+  } else
+#endif
+  {
+    afhds3PhyMode =
+        new Choice(afhds3TypeForm, rect_t{}, STR_AFHDS3_PHY_MODES, 0,
+                   afhds3::PHYMODE_MAX,
+                   GET_SET_DEFAULT(md->afhds3.phyMode));
+  }
 
   afhds3Emi =
       new Choice(afhds3TypeForm, rect_t{}, STR_AFHDS3_REGIONS, afhds3::LNK_ES_CE,
