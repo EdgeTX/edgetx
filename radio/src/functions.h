@@ -21,9 +21,6 @@
 
 #pragma once
 
-#include "definitions.h"
-#include "edgetx_helpers.h"
-
 enum Functions {
   FUNC_OVERRIDE_CHANNEL,
   FUNC_TRAINER,
@@ -67,6 +64,11 @@ enum Functions {
   FUNC_MAX SKIP = FUNC_TEST
 #endif
 };
+
+#if !defined(CFN_ONLY)
+
+#include "definitions.h"
+#include "edgetx_helpers.h"
 
 /*
  * SpecialFunction structure
@@ -226,3 +228,5 @@ extern safetych_t safetyCh[MAX_OUTPUT_CHANNELS];
 #endif
 
 #endif //!defined(YAML_GENERATOR)
+
+#endif //!defined(CFN_ONLY)
