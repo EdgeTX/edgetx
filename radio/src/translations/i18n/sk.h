@@ -84,7 +84,7 @@
 #define TR_MAIN_MENU_SCREEN_SETTINGS    "UI Nastavenia"
 #define TR_MAIN_MENU_STATISTICS         "Štatistiky"
 #define TR_MAIN_MENU_ABOUT_EDGETX       "O EdgeTX"
-#define TR_MAIN_VIEW_X                  "Obrazovka"
+#define TR_MAIN_VIEW_X                  "Obrazovka "
 #define TR_MAIN_MENU_THEMES             "Motívy"
 #define TR_MAIN_MENU_APPS               "Aplikácie"
 #define TR_MENUHELISETUP                "Heli"
@@ -159,7 +159,7 @@
 #define TR_POTTYPES_1                  "Žiadny"
 #define TR_POTTYPES_2                  TR("Pot","Potenciometer")
 #define TR_POTTYPES_3                  TR("Pot s aret.","Pot s aretáciou")
-#define TR_POTTYPES_4                  "Ťah. ovládač"
+#define TR_POTTYPES_4                  "Ťah. ovl."
 #define TR_POTTYPES_5                  TR("Viacpol pr.","Viacpolohový prepínač")
 #define TR_POTTYPES_6                  "Os X"
 #define TR_POTTYPES_7                  "Os Y"
@@ -408,8 +408,8 @@
 #define TR_VTRAINER_MASTER_BATTERY     "Učiteľ/Serial"
 #define TR_VTRAINER_BLUETOOTH_1        TR("Učiteľ/BT","Učiteľ/Bluetooth")
 #define TR_VTRAINER_BLUETOOTH_2        TR("Žiak/BT","Žiak/Bluetooth")
-#define TR_VTRAINER_MULTI              "Hlavný/Multi"
-#define TR_VTRAINER_CRSF               "Hlavný/CRSF"
+#define TR_VTRAINER_MULTI              "Učteľ/Multi"
+#define TR_VTRAINER_CRSF               "Učiteľ/CRSF"
 #define TR_VFAILSAFE_1                 "Nenastavené"
 #define TR_VFAILSAFE_2                 "Držať"
 #define TR_VFAILSAFE_3                 "Vlastný"
@@ -587,7 +587,7 @@
 #define TR_MINUTEBEEP                  TR("Minúta", "Oznamovať minúty")
 #define TR_BEEPCOUNTDOWN               "Odpočet"
 #define TR_PERSISTENT                  "Trvalé"
-#define TR_BACKLIGHT_LABEL             ""
+#define TR_BACKLIGHT_LABEL             "Podsvietenie"
 #define TR_STATUS_LED                  "Stavová LED"
 #define TR_STATUS_LED_ERROR            "Chyba"
 #define TR_STATUS_LED_READY            "Pripravený"
@@ -601,7 +601,7 @@
 #define TR_KEYS_BACKLIGHT              "Podsvietenie kláves"
 #define TR_BLCOLOR                     "Farba"
 #define TR_ONE_LOG_PER_DAY             "Jeden log denne"
-#define TR_KEY_LOCK_FMT                "Zámok kláves (%s+%s hold)"
+#define TR_KEY_LOCK_FMT                "Zámok kláves (podržať %s+%s hold)"
 #define TR_KEYS_LOCKED                 "Klávesy zamknuté"
 #define TR_KEYS_LOCKED_FMT             TR_BW_COL("%s+%s to unlock", "Keys locked (%s+%s to unlock)")
 #define TR_KEYS_UNLOCKED               "Klávesy odomknuté"
@@ -624,7 +624,7 @@
 #define TR_GPS                         "GPS"
 #define TR_DEF_CHAN_ORD                TR("Def rad kanálu", "Predefinované radenie kanálu")
 #define TR_STICKS                      "Osi"
-#define TR_POTS                        "Potn"
+#define TR_POTS                        "Potenciometre"
 #define TR_SWITCHES                    "Spínače"
 #define TR_SWITCHES_DELAY              TR("Filter prepínača", "Filter polôh přepínača")
 #define TR_SLAVE                       "Podriadený"
@@ -683,7 +683,7 @@
 #define TR_MENUVERSION                 "Verzie"
 #define TR_MENU_RADIO_ANALOGS_CALIB    "Kalibrovať analógy"
 #define TR_MENU_RADIO_ANALOGS_RAWLOWFPS "RAW analógy (5 Hz)"
-#define TR_MENU_FSWITCH                 "Nastavitelné prepínače"
+#define TR_MENU_FSWITCH                 "Nastaviteľné prepínače"
 #define   TR_TRIMS2OFFSETS              TR_BW_COL("\006Trimy => Subtrimy", "Trimy => Subtrimy")
 #define TR_CHANNELS2FAILSAFE           "Kanály=>Failsafe"
 #define TR_CHANNEL2FAILSAFE            "Kanál=>Failsafe"
@@ -750,16 +750,16 @@
 #define TR_FAVORITE_LABEL              "Obľúbené"
 #define TR_MODELS_MOVED                "Nepoužívané modely presunuté do"
 #define TR_NEW_MODEL                   "Nový model"
-#define TR_LABEL_MODEL                 "Kategória modelu"
+#define TR_LABEL_MODEL                 "Štítok modelu"
 #define TR_MOVE_UP                     "Posunúť hore"
 #define TR_MOVE_DOWN                   "Posunúť dole"
 #define TR_ENTER_LABEL                 "Vložiť názov"
-#define TR_LABELS                      "Kategórie"
+#define TR_LABELS                      "Štítky"
 #define TR_ACTIVE                      "Aktívny"
 #define TR_NEW                         "Nový"
-#define TR_NEW_LABEL                   "Nová kategória"
-#define TR_RENAME_LABEL                "Premenovať"
-#define TR_DELETE_LABEL                "Odstrániť"
+#define TR_NEW_LABEL                   "Nový štítok"
+#define TR_RENAME_LABEL                "Premenovať štítok"
+#define TR_DELETE_LABEL                "Odstrániť štítok"
 #define TR_DUPLICATE_MODEL             "Duplikovať model"
 #define TR_COPY_MODEL                  "Kopírovať"
 #define TR_MOVE_MODEL                  "Presunúť model"
@@ -1331,7 +1331,7 @@
 #define TR_VUSBJOYSTICK_CH_BTNMODE_S_4 TR("Delt","Delta")
 #define TR_VUSBJOYSTICK_CH_BTNMODE_S_5 TR("CPN","Companion")
 #define TR_USBJOYSTICK_CH_SWPOS        "Pozície"
-#define TR_VUSBJOYSTICK_CH_SWPOS_1     "Tlač"
+#define TR_VUSBJOYSTICK_CH_SWPOS_1     "Stlač"
 #define TR_VUSBJOYSTICK_CH_SWPOS_2     "2POS"
 #define TR_VUSBJOYSTICK_CH_SWPOS_3     "3POS"
 #define TR_VUSBJOYSTICK_CH_SWPOS_4     "4POS"
