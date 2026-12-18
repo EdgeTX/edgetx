@@ -22,6 +22,9 @@
 #include "gtests.h"
 #include "notices.h"
 
+#include <atomic>
+#include <thread>
+
 static const char* const A = "first";
 static const char* const B = "second";
 static const char* const C = "third";
@@ -91,6 +94,76 @@ TEST(Notices, nullTextIsRefused)
   noticesReset();
   EXPECT_FALSE(noticePost(nullptr));
   EXPECT_EQ(noticesPending(), 0);
+}
+
+// The slot is freed when the presenter takes the notice, not when the pilot
+// dismisses it: a producer can post the next one while the first is on
+// screen, and it waits in the slot until the presenter is free.
+TEST(Notices, postWhileShownIsAccepted)
+{
+  noticesReset();
+  EXPECT_TRUE(noticePost(A, nullptr, NOTICE_WARNING));
+
+  Notice shown;
+  ASSERT_TRUE(noticeTake(shown));  // now on screen, not yet dismissed
+  EXPECT_TRUE(noticePost(B, nullptr, NOTICE_WARNING));
+  EXPECT_EQ(noticesPending(), 1);
+
+  Notice next;
+  ASSERT_TRUE(noticeTake(next));  // after the dismissal
+  EXPECT_EQ(shown.text, A);
+  EXPECT_EQ(next.text, B);
+}
+
+// Two producer tasks (say telemetry and the SD logger) post to the same
+// levels while the presenter takes. Every accepted notice is taken exactly
+// once, and its text and info always come from the same post.
+TEST(Notices, twoProducersAndPresenter)
+{
+  noticesReset();
+
+  static const char* const textA = "producer A";
+  static const char* const infoA = "info A";
+  static const char* const textB = "producer B";
+  static const char* const infoB = "info B";
+  const int perProducer = 5000;
+
+  std::atomic<int> producersDone{0};
+  int takenA = 0, takenB = 0, mismatched = 0;
+
+  auto producer = [&](const char* text, const char* info) {
+    for (int i = 0; i < perProducer; i++) {
+      // alternate levels so both contend for the same slots
+      NoticeLevel level = (i & 1) ? NOTICE_WARNING : NOTICE_CAUTION;
+      while (!noticePost(text, info, level)) std::this_thread::yield();
+    }
+    producersDone++;
+  };
+
+  std::thread a(producer, textA, infoA);
+  std::thread b(producer, textB, infoB);
+
+  Notice n;
+  while (producersDone < 2 || noticesPending() > 0) {
+    if (!noticeTake(n)) {
+      std::this_thread::yield();
+      continue;
+    }
+    if (n.text == textA && n.info == infoA)
+      takenA++;
+    else if (n.text == textB && n.info == infoB)
+      takenB++;
+    else
+      mismatched++;
+  }
+
+  a.join();
+  b.join();
+
+  EXPECT_EQ(mismatched, 0);
+  EXPECT_EQ(takenA, perProducer);
+  EXPECT_EQ(takenB, perProducer);
+  EXPECT_FALSE(noticeTake(n));
 }
 
 #if defined(GUI) && !defined(COLORLCD)
