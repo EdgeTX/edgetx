@@ -186,7 +186,8 @@ void MainWindow::blockUntilClose(bool checkPwr, std::function<bool(void)> closeC
 
     run(false);
 
-    evalUISpecialFunctions();
+    // state functions only (touch / key lock, backlight, volume)
+    evalUISpecialFunctions(false);
 
     sleep_ms(10);
   }

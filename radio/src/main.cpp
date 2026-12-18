@@ -653,7 +653,7 @@ void perMain()
   bindButtonHandler(evt);
 #endif
 
-  evalUISpecialFunctions();
+  evalUISpecialFunctions(true);
 
 #if defined(GUI)
   PERF_START(UI_GUI);
