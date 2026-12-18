@@ -242,8 +242,10 @@ static int luaModelSetModule(lua_State *L)
   unsigned int idx = luaL_checkinteger(L, 1);
 
   if (idx < NUM_MODULES) {
+#if defined(MULTIMODULE)
     int protocol = -1;
     int subprotocol = -1;
+#endif
 
     ModuleData & module = g_model.moduleData[idx];
     luaL_checktype(L, -1, LUA_TTABLE);
@@ -269,10 +271,10 @@ static int luaModelSetModule(lua_State *L)
         module.channelsCount = luaL_checkinteger(L, -1) - 8;
       }
 #if defined(MULTIMODULE)
-      if (!strcmp(key, "protocol")) {
+      else if (!strcmp(key, "protocol")) {
         protocol = luaL_checkinteger(L, -1);
       }
-      if (!strcmp(key, "subProtocol")) {
+      else if (!strcmp(key, "subProtocol")) {
         subprotocol = luaL_checkinteger(L, -1);
       }
 #endif
