@@ -272,6 +272,16 @@ void LCD_ST7796S_Init(void)
   lcdWriteData(0x33);
 
   lcdWriteCommand(0xE0);
+#if defined(RADIO_T15) && defined(T15_LCD_GAMMA_WAVESHARE)
+  // Alternative ST7796S curves from Waveshare's ESP32-S3-Touch-LCD-3.5
+  // factory example. Keep the stock T15 curves as the default.
+  static constexpr uint8_t positiveGamma[] = {
+      0xD0, 0x08, 0x0F, 0x06, 0x06, 0x33, 0x30,
+      0x33, 0x47, 0x17, 0x13, 0x13, 0x2B, 0x31};
+  for (uint8_t value : positiveGamma) {
+    lcdWriteData(value);
+  }
+#else
   lcdWriteData(0xD0);
   lcdWriteData(0x00);
   lcdWriteData(0x04);
@@ -287,7 +297,16 @@ void LCD_ST7796S_Init(void)
   lcdWriteData(0x29);
   lcdWriteData(0x32);
 
+#endif
   lcdWriteCommand(0xE1);
+#if defined(RADIO_T15) && defined(T15_LCD_GAMMA_WAVESHARE)
+  static constexpr uint8_t negativeGamma[] = {
+      0xD0, 0x0A, 0x11, 0x0B, 0x09, 0x07, 0x2F,
+      0x33, 0x47, 0x38, 0x15, 0x16, 0x2C, 0x32};
+  for (uint8_t value : negativeGamma) {
+    lcdWriteData(value);
+  }
+#else
   lcdWriteData(0xD0);
   lcdWriteData(0x04);
   lcdWriteData(0x06);
@@ -303,6 +322,7 @@ void LCD_ST7796S_Init(void)
   lcdWriteData(0x2B);
   lcdWriteData(0x30);
 
+#endif
   lcdWriteCommand(0xF0);
   lcdWriteData(0x3C);
 
