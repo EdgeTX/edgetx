@@ -29,6 +29,13 @@
 #include "board_common.h"
 #include "hal.h"
 
+#if defined(RADIO_T15) && defined(LCD_FLUSHER)
+// F429 has no H7 D2 SRAM region. Keep the partial LVGL buffer in DMA-visible
+// internal SRAM; the two portrait scanout buffers remain in SDRAM.
+#define __LVGL_DRAW_BUF __DMA
+#define LVGL_DRAW_BUF_SIZE_MAX (16 * 1024)
+#endif
+
 #include "hal/serial_port.h"
 #include "hal/watchdog_driver.h"
 

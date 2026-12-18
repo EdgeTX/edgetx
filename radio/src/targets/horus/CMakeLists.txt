@@ -58,6 +58,7 @@ if (PCB STREQUAL X10)
     add_definitions(-DHARDWARE_POWER_MANAGEMENT_UNIT)
   elseif (PCBREV STREQUAL T15)
     set(FLAVOUR t15)
+    add_definitions(-DLCD_FLUSHER)
     add_definitions(-DRADIO_FAMILY_T16)
     set(FUNCTION_SWITCHES ON)
     set(DEFAULT_INTERNAL_MODULE CROSSFIRE CACHE STRING "Default internal module")
@@ -255,6 +256,10 @@ set(BOARD_COMMON_SRC
   targets/common/arm/stm32/watchdog_driver.cpp
   drivers/frftl.cpp
 )
+
+if(PCB STREQUAL X10 AND PCBREV STREQUAL T15)
+  list(APPEND BOARD_COMMON_SRC targets/common/arm/stm32/stm32_lcd_flush.cpp)
+endif()
 
 if(DEFINED LCD_DRIVER)
   set(BOARD_COMMON_SRC ${BOARD_COMMON_SRC}

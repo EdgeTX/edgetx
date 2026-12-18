@@ -165,6 +165,19 @@ TEST_P(LcdFlushTest, FullFrame)
   }
 }
 
+// The F429 T15's 16 KiB draw buffer holds 17 full-width RGB565 lines.
+// Exercise the short final band and synchronization after a partial redraw.
+TEST_P(LcdFlushTest, SmallSramDrawBuffer)
+{
+  drawFrame({{0, 0, LCD_W - 1, LCD_H - 1}}, 17);
+  checkShown(0);
+  drawFrame({{3, 5, LCD_W - 4, LCD_H - 6}}, 17);
+  checkShown(1);
+  drawFrame({{0, 0, 19, LCD_H - 1},
+             {LCD_W - 20, 0, LCD_W - 1, LCD_H - 1}}, 17);
+  checkShown(2);
+}
+
 TEST_P(LcdFlushTest, SmallAreasKeepTheRest)
 {
   drawFrame({{0, 0, LCD_W - 1, LCD_H - 1}}, LCD_H);
