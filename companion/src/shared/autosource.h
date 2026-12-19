@@ -30,8 +30,7 @@ class AutoSource : public QWidget, public AutoSelectWidget
     explicit AutoSource(QWidget * parent = nullptr);
     virtual ~AutoSource();
 
-    void init(AbstractItemModel * itemModel, SelectFilters filters, RawSource * src);
+    void init(RawSource * src, const AbstractItemModel * itemModel, SelectGroups groups);
 
   private:
-    RawSource *m_field;
 };

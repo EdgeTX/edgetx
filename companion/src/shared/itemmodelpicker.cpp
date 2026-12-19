@@ -22,11 +22,24 @@
 #include "itemmodelpicker.h"
 #include "ui_itemmodelpicker.h"
 
-ItemModelPicker::ItemModelPicker(QWidget * parent, AbstractItemModel * itemModel, const SelectFilters filters, const int initialSelection) :
+ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
+                                 const AbstractItemModel * itemModel,
+                                 const int defaultSelection,
+                                 const AutoSelectWidget::SelectGroups groups,
+                                 const QString negRevertText)
   QDialog(parent),
   ui(new Ui::ItemModelPicker)
 {
   ui->setupUi(this);
+
+  ui->setWindowTitle(title);
+
+  if (negRevertText.isEmpty())
+    ui->btnNegRev->visible(false);
+  else
+    ui->btnNegRev->setText(negRevertText);
+
+  // connect
 
 }
 

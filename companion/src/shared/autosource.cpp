@@ -33,8 +33,8 @@ AutoSource::~AutoSource()
 
 }
 
-void AutoSource::init(AbstractItemModel * itemModel, SelectFilters filters, RawSource * src)
+void AutoSource::init(RawSource * src, const AbstractItemModel * itemModel, const SelectGroups groups)
 {
-  m_field = src;
-  AutoSelectWidget::setup(itemModel, filters, src->toValue());
+  AutoSelectWidget::setField(src);
+  AutoSelectWidget::setup(itemModel, groups);
 }

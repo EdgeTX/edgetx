@@ -21,6 +21,8 @@
 
 #pragma once
 
+#include "autoselectwidget.h"
+
 #include <QDialog>
 
 namespace Ui {
@@ -32,14 +34,19 @@ class ItemModelPicker : public QDialog
     Q_OBJECT
 
   public:
-    ItemModelPicker(QWidget * parent, AbstractItemModel * itemModel, const SelectFilters filters, const int initialSelection);
+    ItemModelPicker(QWidget * parent, const QString title,
+                    const AbstractItemModel * itemModel,
+                    const int defaultSelection,
+                    const AutoSelectWidget::SelectGroups groups,
+                    const QString negRevertText = "");
+
     virtual ~ItemModelPicker();
 
   public slots:
     virtual void accept() Q_DECL_OVERRIDE;
 
   signals:
-    void selectionChanged(const int value);
+    void selectionChanged(int value);
 
   private:
     Ui::ItemModelPicker *ui;

@@ -25,7 +25,9 @@
 #include <QHBoxLayout>
 
 AutoSelectWidget::AutoSelectWidget(QWidget * parent) :
-  QWidget(parent)
+  QWidget(parent),
+  m_rawsource(nullptr),
+  m_rawswitch(nullptr)
 {
   m_lineEdit = new AutoLineEdit(this);
   // set properties
@@ -33,11 +35,6 @@ AutoSelectWidget::AutoSelectWidget(QWidget * parent) :
 
   m_pushButton = new AutoPushButton(this);
   // set properties
-  connect(m_pushButton, QPushButton::pressed, [this] () {
-    ItemModelPicker *picker = new ItemModelPicker(this);
-    picker->show();
-    picker->deleteLater();
-  });
 
   QHBoxLayout *layout = new QHBoxLayout(this);
   layout->setContentsMargins(0, 0, 0, 0);
@@ -49,8 +46,22 @@ AutoSelectWidget::~AutoSelectWidget()
 {
 }
 
-void AutoSelectWidget::setup(AbstractItemModel * itemModel, SelectFilters filters, QVariant & value)
+void AutoSelectWidget::setField(RawSource * field)
 {
+  m_rawsource = field;
+}
 
+void AutoSelectWidget::setField(RawSwitch * field)
+{
+  m_rawswitch = field;
+}
+
+void AutoSelectWidget::setup(AbstractItemModel * itemModel, SelectGroups groups)
+{
+  connect(m_pushButton, QPushButton::pressed, [this] (AbstractItemModel * itemModel, SelectGroups groups) {
+    ItemModelPicker *picker = new ItemModelPicker(this, tr("Sources"), itemModel, groups);
+    picker->show();
+    picker->deleteLater();
+  });
 }
 

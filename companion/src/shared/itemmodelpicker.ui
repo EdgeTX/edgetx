@@ -25,7 +25,7 @@
   <property name="modal">
    <bool>true</bool>
   </property>
-  <widget class="QWidget" name="">
+  <widget class="QWidget" name="layoutWidget">
    <property name="geometry">
     <rect>
      <x>0</x>
@@ -40,28 +40,28 @@
       <item>
        <layout class="QGridLayout" name="gridLayout">
         <item row="1" column="1">
-         <widget class="QPushButton" name="pushButton_3">
+         <widget class="QPushButton" name="btn2">
           <property name="text">
            <string>Filter 2</string>
           </property>
          </widget>
         </item>
         <item row="0" column="0" colspan="2">
-         <widget class="QPushButton" name="pushButton">
+         <widget class="QPushButton" name="btnAll">
           <property name="text">
            <string>All</string>
           </property>
          </widget>
         </item>
         <item row="2" column="0" colspan="2">
-         <widget class="QPushButton" name="pushButton_4">
+         <widget class="QPushButton" name="btnNegRevert">
           <property name="text">
            <string>Negative/Invert</string>
           </property>
          </widget>
         </item>
         <item row="1" column="0">
-         <widget class="QPushButton" name="pushButton_2">
+         <widget class="QPushButton" name="btn1">
           <property name="text">
            <string>Filter 1</string>
           </property>
@@ -85,7 +85,7 @@
       <item>
        <layout class="QVBoxLayout" name="verticalLayout">
         <item>
-         <widget class="QLabel" name="label">
+         <widget class="QLabel" name="lblFilterTitle">
           <property name="text">
            <string>Active Filter</string>
           </property>

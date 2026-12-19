@@ -24,6 +24,8 @@
 #include "autolineedit.h"
 #include "autopushbutton.h"
 #include "compounditemmodels.h"
+#include "rawsource.h"
+#include "rawswitch.h"
 
 #include <QWidget>
 #include <QString>
@@ -31,16 +33,20 @@
 class AutoSelectWidget : public QWidget
 {
   public:
-    typedef QPair<unsigned int, QString> SelectFilter;
-    typedef QList<SelectFilter> SelectFilters;
+    typedef QPair<unsigned int, QString> SelectGroup;
+    typedef QList<SelectGroup> SelectGroups;
 
     explicit AutoSelectWidget(QWidget * parent = nullptr);
     virtual ~AutoSelectWidget();
 
   protected:
-    void setup(AbstractItemModel * itemModel, SelectFilters filters, QVariant & value);
+    void setField(RawSource * field);
+    void setField(RawSwitch * field);
+    void setup(AbstractItemModel * itemModel, SelectGroups groups);
 
   private:
     AutoLineEdit *m_lineEdit;
     AutoPushButton *m_pushButton;
+    RawSource *m_rawsource;
+    RawSwitch *m_rawswitch;
 };
