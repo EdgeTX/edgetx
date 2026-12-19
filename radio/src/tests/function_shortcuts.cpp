@@ -57,7 +57,7 @@ class FunctionShortcutsTest : public EdgeTxTest
   void evaluate(bool active)
   {
     simuSetSwitch(sw, active ? 1 : -1);
-    evalUIFunctions(g_model.customFn, modelFunctionsContext);
+    evalUIFunctionsForTest(g_model.customFn, modelFunctionsContext);
   }
 
   bool onMain() { return Window::topWindow() == ViewMain::instance(); }
@@ -91,6 +91,19 @@ TEST_F(FunctionShortcutsTest, BlockedEdgeIsNotDeferred)
   evaluate(true);
   EXPECT_EQ(dialog, Window::topWindow());
   closeOverlay();
+  evaluate(true);
+  EXPECT_TRUE(onMain());
+  evaluate(false);
+  evaluate(true);
+  EXPECT_FALSE(onMain());
+}
+
+TEST_F(FunctionShortcutsTest, StateOnlyUIEvaluationDiscardsShortcutEdge)
+{
+  evaluate(false);
+  simuSetSwitch(sw, 1);
+  evalUIFunctionsForTest(g_model.customFn, modelFunctionsContext, false);
+  EXPECT_TRUE(onMain());
   evaluate(true);
   EXPECT_TRUE(onMain());
   evaluate(false);
@@ -153,16 +166,16 @@ TEST_F(FunctionShortcutsTest, MixerDoesNotDispatchGlobalOrModelShortcuts)
   simuSetSwitch(sw, 1);
   evalFunctions(g_model.customFn, modelFunctionsContext);
   EXPECT_TRUE(onMain());
-  evalUIFunctions(g_model.customFn, modelFunctionsContext);
+  evalUIFunctionsForTest(g_model.customFn, modelFunctionsContext);
   EXPECT_FALSE(onMain());
   closeOverlay();
   g_eeGeneral.customFn[0] = g_model.customFn[0];
   simuSetSwitch(sw, -1);
-  evalUIFunctions(g_eeGeneral.customFn, globalFunctionsContext);
+  evalUIFunctionsForTest(g_eeGeneral.customFn, globalFunctionsContext);
   simuSetSwitch(sw, 1);
   evalFunctions(g_eeGeneral.customFn, globalFunctionsContext);
   EXPECT_TRUE(onMain());
-  evalUIFunctions(g_eeGeneral.customFn, globalFunctionsContext);
+  evalUIFunctionsForTest(g_eeGeneral.customFn, globalFunctionsContext);
   EXPECT_FALSE(onMain());
 }
 
@@ -267,7 +280,7 @@ TEST_F(FunctionShortcutsTest, CustomSwitchToolDirections)
   }
   auto poll = [] {
     evalFunctionSwitches();
-    evalUIFunctions(g_model.customFn, modelFunctionsContext);
+    evalUIFunctionsForTest(g_model.customFn, modelFunctionsContext);
   };
   poll();
   for (int i : {0, 1, 2, 2, 0, 1}) {

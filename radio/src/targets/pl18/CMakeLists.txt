@@ -210,6 +210,9 @@ if(PCBREV STREQUAL NB4P)
   target_sources(board_bl PUBLIC
     boards/generic_stm32/analog_inputs.cpp
   )
+  # analog_inputs.cpp includes the generated stm32_adc_inputs.inc: make the
+  # bootloader library wait for the generator
+  add_dependencies(board_bl stm32_adc_inputs hal_adc_inputs)
 endif()
 
 set(BOOTLOADER_SRC ${BOOTLOADER_SRC} $<TARGET_OBJECTS:board_bl>)
@@ -259,11 +262,13 @@ set(FIRMWARE_SRC
 set(SRC ${SRC}
   io/frsky_firmware_update.cpp
   io/multi_firmware_update.cpp
-  io/multi_protolist.cpp
 )
 
 if (MULTIMODULE)
   add_definitions(-DMULTI_PROTOLIST)
+  set(SRC ${SRC}
+    io/multi_protolist.cpp
+    )
 endif()
 
 # Make malloc() thread-safe

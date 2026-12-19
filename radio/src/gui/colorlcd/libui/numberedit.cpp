@@ -44,12 +44,6 @@ class NumberArea : public FormField
   
     setWindowFlag(NO_FOCUS | IS_EDIT_WINDOW);
 
-    // Cancel edit if this field loses focus (another field was selected)
-    setFocusHandler([=](bool focus) {
-      if (!focus && editMode)
-        Keyboard::hideKeyboard();
-    });
-
     update();
   }
 

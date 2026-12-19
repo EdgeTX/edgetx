@@ -349,6 +349,9 @@ set(FIRMWARE_SRC
 
 if (MULTIMODULE)
   add_definitions(-DMULTI_PROTOLIST)
+  set(SRC ${SRC}
+    io/multi_protolist.cpp
+    )
 endif()
 
 if(CI1302_SENSOR)
@@ -367,5 +370,4 @@ endif()
 set(SRC ${SRC}
   io/frsky_firmware_update.cpp
   io/multi_firmware_update.cpp
-  io/multi_protolist.cpp
 )

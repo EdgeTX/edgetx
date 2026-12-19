@@ -215,9 +215,9 @@ bool isRepeatDelayElapsed(const CustomFunctionData * functions, CustomFunctionsC
   }
 }
 
-static bool isUIFunction(uint16_t f, int16_t p)
+static bool isUIStateFunction(uint16_t f, int16_t p)
 {
-  return f == FUNC_LOGS || f == FUNC_SET_SCREEN || f == FUNC_SCREENSHOT || f == FUNC_BACKLIGHT
+  return f == FUNC_LOGS
 #if defined(COLORLCD)
           || f == FUNC_SHORTCUT
 #endif
@@ -230,7 +230,17 @@ static bool isUIFunction(uint16_t f, int16_t p)
 #if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
           || f == FUNC_DISABLE_KEYS
 #endif
-          || (f == FUNC_RESET && p == FUNC_RESET_FLIGHT);
+          || f == FUNC_BACKLIGHT;
+}
+
+static bool isUIActionFunction(uint16_t f, int16_t p)
+{
+  return f == FUNC_SET_SCREEN || f == FUNC_SCREENSHOT || (f == FUNC_RESET && p == FUNC_RESET_FLIGHT);
+}
+
+static bool isUITaskFunction(uint16_t f, int16_t p)
+{
+  return isUIStateFunction(f, p) || isUIActionFunction(f, p);
 }
 
 void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext)
@@ -264,7 +274,7 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
   for (uint8_t i=0; i<MAX_SPECIAL_FUNCTIONS; i++) {
     CustomFunctionData * cfn = &functions[i];
     // Skip functions evaluated in UI task
-    if (isUIFunction(CFN_FUNC(cfn), CFN_PARAM(cfn))) {
+    if (isUITaskFunction(CFN_FUNC(cfn), CFN_PARAM(cfn))) {
       continue;
     }
     swsrc_t swtch = CFN_SWITCH(cfn);
@@ -311,7 +321,7 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
                 timerReset(CFN_PARAM(cfn));
                 break;
               case FUNC_RESET_FLIGHT:
-                // Handled in evalUIFunctions()
+                // Handled in evalUIActionFunctions()
                 break;
               case FUNC_RESET_TELEMETRY:
                 telemetryReset();
@@ -539,17 +549,22 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
   functionsContext.activeFunctions  = newActiveFunctions;
 }
 
-void evalUIFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext)
+// Flag to call flightReset() after all other SF/GF processing
+static bool doFlightReset = false;
+
+static void evalUIStateFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext, [[maybe_unused]] bool runShortcuts)
 {
   MASK_FUNC_TYPE newActiveFunctions = 0;
   MASK_CFN_TYPE  newActiveSwitches = 0;
 
   for (uint8_t i=0; i<MAX_SPECIAL_FUNCTIONS; i++) {
     CustomFunctionData * cfn = &functions[i];
-    // Skip functions evaluated in mixer task
-    if (!isUIFunction(CFN_FUNC(cfn), CFN_PARAM(cfn))) {
+
+    // Only process UI state functions
+    if (!isUIStateFunction(CFN_FUNC(cfn), CFN_PARAM(cfn))) {
       continue;
     }
+
     swsrc_t swtch = CFN_SWITCH(cfn);
     if (swtch) {
 
@@ -562,7 +577,7 @@ void evalUIFunctions(CustomFunctionData * functions, CustomFunctionsContext & fu
       if (CFN_FUNC(cfn) == FUNC_SHORTCUT) {
         // A fresh inactive state is required after startup or a model change.
         auto& armed = functionsContext.lastFunctionTime[i];
-        if (!CFN_ACTIVE(cfn) || !IS_SILENCE_PERIOD_ELAPSED() ||
+        if (!runShortcuts || !CFN_ACTIVE(cfn) || !IS_SILENCE_PERIOD_ELAPSED() ||
             !s_mixer_first_run_done || !functionShortcutsAllowed()) {
           armed = 0;
         } else if (!active) {
@@ -605,35 +620,7 @@ void evalUIFunctions(CustomFunctionData * functions, CustomFunctionsContext & fu
             }
             break;
 
-          case FUNC_SET_SCREEN:
-            if (isRepeatDelayElapsed(functions, functionsContext, i)) {
-#if defined(COLORLCD)
-              extern void setRequestedMainView(uint8_t view);
-              setRequestedMainView(max(0, CFN_PARAM(cfn) - 1));
-#else
-              extern void showTelemScreen(uint8_t index);
-              showTelemScreen(CFN_PARAM(cfn));
-#endif
-            }
-            break;
-
-          case FUNC_SCREENSHOT:
-            // Use 'repeat' property to ensure single activation (repeat defaults to 1x)
-            if (isRepeatDelayElapsed(functions, functionsContext, i)) {
-              writeScreenshot();
-            }
-            break;
-
-          case FUNC_RESET:
-            if (CFN_PARAM(cfn) == FUNC_RESET_FLIGHT) {
-              // Use 'repeat' property to ensure single activation (repeat defaults to 1x)
-              if (isRepeatDelayElapsed(functions, functionsContext, i)) {
-                flightReset();
-              }
-            }
-            break;
-
-          case FUNC_BACKLIGHT: {
+          case FUNC_BACKLIGHT:
             newActiveFunctions |= (1u << FUNCTION_BACKLIGHT);
             if (!CFN_PARAM(cfn)) {  // When no source is set, backlight works
                                     // like original backlight and turn on
@@ -643,14 +630,12 @@ void evalUIFunctions(CustomFunctionData * functions, CustomFunctionsContext & fu
               calcBacklightValue(CFN_PARAM(cfn));
             }
             break;
-          }
 
 #if defined(AUDIO)
-          case FUNC_VOLUME: {
+          case FUNC_VOLUME:
             newActiveFunctions |= (1u << FUNCTION_VOLUME);
             calcVolumeValue(CFN_PARAM(cfn));
             break;
-          }
 #endif
 
           default:
@@ -664,11 +649,111 @@ void evalUIFunctions(CustomFunctionData * functions, CustomFunctionsContext & fu
     }
   }
 
-  functionsContext.activeUIFunctions  = newActiveFunctions;
-  functionsContext.activeUISwitches   = newActiveSwitches;
+  functionsContext.activeUIFunctions = newActiveFunctions;
+  functionsContext.activeUISwitches  = newActiveSwitches;
+}
+
+#if defined(SIMU) && defined(COLORLCD)
+void evalUIFunctionsForTest(CustomFunctionData* functions,
+                            CustomFunctionsContext& functionsContext,
+                            bool runShortcuts)
+{
+  evalUIStateFunctions(functions, functionsContext, runShortcuts);
+}
+#endif
+
+static void evalUIActionFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext)
+{
+  MASK_CFN_TYPE newActiveSwitches = 0;
+
+  for (uint8_t i=0; i<MAX_SPECIAL_FUNCTIONS; i++) {
+    CustomFunctionData * cfn = &functions[i];
+
+    // Only process UI action functions
+    if (!isUIActionFunction(CFN_FUNC(cfn), CFN_PARAM(cfn))) {
+      continue;
+    }
+
+    swsrc_t swtch = CFN_SWITCH(cfn);
+    if (swtch) {
+
+      bool active = getSwitch(swtch, 0);
+      // Handle case where function is disabled while active
+      if (CFN_ACTIVE(cfn) == 0)
+        active = false;
+
+      if (active) {
+        // Use 'repeat' property to ensure single activation (repeat defaults to 1x)
+        if (isRepeatDelayElapsed(functions, functionsContext, i)) {
+          switch (CFN_FUNC(cfn)) {
+            case FUNC_SET_SCREEN:
+#if defined(COLORLCD)
+              extern void setRequestedMainView(uint8_t view);
+              setRequestedMainView(max(0, CFN_PARAM(cfn) - 1));
+#else
+              extern void showTelemScreen(uint8_t index);
+              showTelemScreen(CFN_PARAM(cfn));
+#endif
+              break;
+
+            case FUNC_SCREENSHOT:
+              writeScreenshot();
+              break;
+
+            case FUNC_RESET:
+              if (CFN_PARAM(cfn) == FUNC_RESET_FLIGHT)
+                doFlightReset = true;
+              break;
+
+            default:
+              break;
+          }
+        }
+
+        newActiveSwitches |= ((MASK_CFN_TYPE)1 << i);
+      } else {
+        functionsContext.lastFunctionTime[i] = 0;
+      }
+    }
+  }
+
+  // Uppdate switches (add to any set in evalUIStateFunctions)
+  functionsContext.activeUISwitches |= newActiveSwitches;
+}
+
+// Set while storage is handed over to USB or reloaded after it
+static bool uiFunctionsSuspended = false;
+
+void suspendUISpecialFunctions(bool suspend)
+{
+  uiFunctionsSuspended = suspend;
+}
+
+// State functions (touch / key lock, backlight, volume, logs) always run.
+// Shortcuts are sampled here to discard blocked edges, but may execute only
+// from the main loop, like set screen, screenshot and flight reset.
+void evalUISpecialFunctions(bool runActions)
+{
+  // Not during boot checks, nor while storage is with USB
+  if (!mixerTaskStarted() || uiFunctionsSuspended) return;
+
+  runActions = runActions && mixerTaskRunning();
+
+  doFlightReset = false;
+
+  if (radioGFEnabled()) {
+    evalUIStateFunctions(g_eeGeneral.customFn, globalFunctionsContext, runActions);
+    if (runActions)
+      evalUIActionFunctions(g_eeGeneral.customFn, globalFunctionsContext);
+  }
+  if (modelSFEnabled()) {
+    evalUIStateFunctions(g_model.customFn, modelFunctionsContext, runActions);
+    if (runActions)
+      evalUIActionFunctions(g_model.customFn, modelFunctionsContext);
+  }
 
   if (!isFunctionActive(FUNCTION_BACKLIGHT)) {
-    if (g_eeGeneral.backlightSrc && mixerTaskRunning()) {
+    if (g_eeGeneral.backlightSrc) {
       calcBacklightValue(g_eeGeneral.backlightSrc);
     } else {
       requiredBacklightBright = g_eeGeneral.getBrightness();
@@ -677,7 +762,7 @@ void evalUIFunctions(CustomFunctionData * functions, CustomFunctionsContext & fu
 
 #if defined(AUDIO)
   if (!isFunctionActive(FUNCTION_VOLUME)) {
-    if (g_eeGeneral.volumeSrc && mixerTaskRunning()) {
+    if (g_eeGeneral.volumeSrc) {
       calcVolumeValue(g_eeGeneral.volumeSrc);
     } else {
       requiredSpeakerVolume =
@@ -687,7 +772,7 @@ void evalUIFunctions(CustomFunctionData * functions, CustomFunctionsContext & fu
 #endif
 
 #if defined(STATUS_LED_PWM)
-  if (g_eeGeneral.statusLedSrc && mixerTaskRunning()) {
+  if (g_eeGeneral.statusLedSrc) {
     calcStatusLedBright(g_eeGeneral.statusLedSrc);
   } else {
     requiredStatusLedBright =
@@ -695,6 +780,9 @@ void evalUIFunctions(CustomFunctionData * functions, CustomFunctionsContext & fu
                                            STATUS_LED_BRIGHT_MAX);
   }
 #endif
+
+  if (doFlightReset)
+    flightReset();
 }
 
 const char* funcGetLabel(uint8_t func)

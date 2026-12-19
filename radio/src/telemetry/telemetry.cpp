@@ -584,6 +584,14 @@ void ModuleSyncStatus::invalidate() {
 
 uint16_t ModuleSyncStatus::getAdjustedRefreshRate()
 {
+  // While the mixer overruns its period (and drops triggers), the module
+  // reports frames as late: correcting that lag shortens the next period and
+  // makes the next overrun certain. Keep the plain rate until the mixer fits.
+  if (mixerSchedulerIsOverloaded()) {
+    currentLag = 0;
+    return refreshRate;
+  }
+
   int16_t lag = currentLag;
   int32_t newRefreshRate = refreshRate;
 

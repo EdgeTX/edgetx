@@ -73,6 +73,19 @@ bool scheduler_is_running()
   return false;
 }
 
+// Both are no-ops inside an interrupt: no task can preempt it there, and
+// FreeRTOS does not allow either call from one (USB mass storage reads the
+// SD card from the USB interrupt).
+void scheduler_suspend()
+{
+  if (scheduler_is_running() && !xPortIsInsideInterrupt()) vTaskSuspendAll();
+}
+
+void scheduler_resume()
+{
+  if (scheduler_is_running() && !xPortIsInsideInterrupt()) xTaskResumeAll();
+}
+
 void mutex_create(mutex_handle_t* h)
 {
   h->_rtos_handle = xSemaphoreCreateMutexStatic(&h->_mutex_struct);

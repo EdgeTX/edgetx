@@ -121,6 +121,8 @@ class ConfirmDialog : public BaseDialog
                 std::function<void(void)> confirmHandler,
                 std::function<void(void)> cancelHandler = nullptr);
 
+  static LAYOUT_VAL_SCALED(BTN_W, 96)
+
  protected:
   std::function<void(void)> confirmHandler;
   std::function<void(void)> cancelHandler;
@@ -140,6 +142,8 @@ class LabelDialog : public ModalWindow
   static constexpr int MAX_LABEL_LENGTH = 255;
 
   void onCancel() override { closeWindow(); }
+
+  static LAYOUT_VAL_SCALED(BTN_W, 96)
 
  protected:
   std::function<void(std::string)> saveHandler;

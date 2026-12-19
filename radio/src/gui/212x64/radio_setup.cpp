@@ -190,6 +190,16 @@ void menuRadioSetup(event_t event)
   }
 #endif
 
+#if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
+  static char keyLockLbl[45] = "";
+  if (keyLockLbl[0] == 0) {
+    const char* k1 = keysGetLabel((EnumKeys)KEYS_LOCK_KEY1);
+    const char* k2 = keysGetLabel((EnumKeys)KEYS_LOCK_KEY2);
+    snprintf(keyLockLbl, sizeof(keyLockLbl), STR_KEY_LOCK_FMT,
+              k1 ? k1 : "?", k2 ? k2 : "?");
+  }
+#endif
+
 #if defined(FAI_CHOICE)
   if (warningResult) {
     warningResult = 0;
@@ -531,33 +541,20 @@ void menuRadioSetup(event_t event)
         break;
 
       case ITEM_RADIO_SETUP_MEMORY_WARNING:
-      {
-        uint8_t b = 1 - g_eeGeneral.disableMemoryWarning;
-        g_eeGeneral.disableMemoryWarning = 1 - editCheckBox(b, RADIO_SETUP_2ND_COLUMN, y, STR_MEMORYWARNING, attr, event, INDENT_WIDTH);
+        g_eeGeneral.disableMemoryWarning = !editCheckBox(!g_eeGeneral.disableMemoryWarning, RADIO_SETUP_2ND_COLUMN, y, STR_MEMORYWARNING, attr, event, INDENT_WIDTH);
         break;
-      }
 
       case ITEM_RADIO_SETUP_ALARM_WARNING:
-      {
-        uint8_t b = 1 - g_eeGeneral.disableAlarmWarning;
-        g_eeGeneral.disableAlarmWarning = 1 - editCheckBox(b, RADIO_SETUP_2ND_COLUMN, y, STR_ALARMWARNING, attr, event, INDENT_WIDTH);
+        g_eeGeneral.disableAlarmWarning = !editCheckBox(!g_eeGeneral.disableAlarmWarning, RADIO_SETUP_2ND_COLUMN, y, STR_ALARMWARNING, attr, event, INDENT_WIDTH);
         break;
-      }
 
       case ITEM_RADIO_SETUP_RSSI_POWEROFF_ALARM:
-      {
-        uint8_t b = 1 - g_eeGeneral.disableRssiPoweroffAlarm;
-        g_eeGeneral.disableRssiPoweroffAlarm = 1 - editCheckBox(b, RADIO_SETUP_2ND_COLUMN, y, STR_RSSI_SHUTDOWN_ALARM, attr, event, INDENT_WIDTH);
+        g_eeGeneral.disableRssiPoweroffAlarm = !editCheckBox(!g_eeGeneral.disableRssiPoweroffAlarm, RADIO_SETUP_2ND_COLUMN, y, STR_RSSI_SHUTDOWN_ALARM, attr, event, INDENT_WIDTH);
         break;
-      }
 
       case ITEM_RADIO_SETUP_TRAINER_POWEROFF_ALARM:
-      {
-        lcdDrawText(INDENT_WIDTH, y, STR_TRAINER_SHUTDOWN_ALARM);
-        uint8_t b = 1 - g_eeGeneral.disableTrainerPoweroffAlarm;
-        g_eeGeneral.disableTrainerPoweroffAlarm = 1 - editCheckBox(b, RADIO_SETUP_2ND_COLUMN, y, nullptr, attr, event);
+        g_eeGeneral.disableTrainerPoweroffAlarm = !editCheckBox(!g_eeGeneral.disableTrainerPoweroffAlarm, RADIO_SETUP_2ND_COLUMN, y, STR_TRAINER_SHUTDOWN_ALARM, attr, event, INDENT_WIDTH);
         break;
-      }
 
       case ITEM_RADIO_SETUP_INACTIVITY_ALARM:
         lcdDrawTextIndented(y, STR_INACTIVITYALARM);
@@ -575,7 +572,6 @@ void menuRadioSetup(event_t event)
         break;
 
       case ITEM_RADIO_SETUP_FLASH_BEEP:
-        lcdDrawTextIndented(y, STR_ALARM);
         g_eeGeneral.alarmsFlash = editCheckBox(g_eeGeneral.alarmsFlash, RADIO_SETUP_2ND_COLUMN, y, STR_ALARM, attr, event, INDENT_WIDTH) ;
         break;
 
@@ -636,24 +632,16 @@ void menuRadioSetup(event_t event)
         break;
 
       case ITEM_RADIO_ONE_LOG_PER_DAY: {
-        lcdDrawTextAlignedLeft(y, STR_ONE_LOG_PER_DAY);
         g_eeGeneral.oneLogPerDay =
-            editCheckBox(g_eeGeneral.oneLogPerDay, RADIO_SETUP_2ND_COLUMN, y, nullptr, attr, event);
+            editCheckBox(g_eeGeneral.oneLogPerDay, RADIO_SETUP_2ND_COLUMN, y, STR_ONE_LOG_PER_DAY, attr, event);
         break;
       }
 
 #if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
-      case ITEM_RADIO_SETUP_KEY_LOCK: {
-        static char lbl[45];
-        const char* k1 = keysGetLabel((EnumKeys)KEYS_LOCK_KEY1);
-        const char* k2 = keysGetLabel((EnumKeys)KEYS_LOCK_KEY2);
-        snprintf(lbl, sizeof(lbl), STR_KEY_LOCK_FMT,
-                 k1 ? k1 : "?", k2 ? k2 : "?");
-        lcdDrawTextAlignedLeft(y, lbl);
+      case ITEM_RADIO_SETUP_KEY_LOCK:
         g_eeGeneral.keyLockEnabled =
-            editCheckBox(g_eeGeneral.keyLockEnabled, RADIO_SETUP_2ND_COLUMN, y, nullptr, attr, event);
+            editCheckBox(g_eeGeneral.keyLockEnabled, RADIO_SETUP_2ND_COLUMN, y, keyLockLbl, attr, event);
         break;
-      }
 #endif
 
       case ITEM_RADIO_SETUP_DISABLE_SPLASH:
@@ -686,20 +674,17 @@ void menuRadioSetup(event_t event)
 #endif
 
 #if defined(HAPTIC)
-      case ITEM_RADIO_SETUP_PWR_ON_OFF_HAPTIC: {
-        lcdDrawTextAlignedLeft(y, STR_PWR_ON_OFF_HAPTIC);
+      case ITEM_RADIO_SETUP_PWR_ON_OFF_HAPTIC:
         g_eeGeneral.disablePwrOnOffHaptic =
             !editCheckBox(!g_eeGeneral.disablePwrOnOffHaptic,
-                          RADIO_SETUP_2ND_COLUMN, y, nullptr, attr, event);
+                          RADIO_SETUP_2ND_COLUMN, y, STR_PWR_ON_OFF_HAPTIC, attr, event);
         break;
-      }
 #endif
 
       case ITEM_MODEL_QUICK_SELECT:
-        lcdDrawTextAlignedLeft(y, STR_MODEL_QUICK_SELECT);
         g_eeGeneral.modelQuickSelect =
             editCheckBox(g_eeGeneral.modelQuickSelect, RADIO_SETUP_2ND_COLUMN, y,
-                          nullptr, attr, event);
+                          STR_MODEL_QUICK_SELECT, attr, event);
         break;
 
 #if defined(GPS)
@@ -911,7 +896,7 @@ void menuRadioSetup(event_t event)
         break;
 #if defined(GVARS)
       case ITEM_VIEW_OPTIONS_GV:
-        g_model.modelGVDisabled = viewOptCheckBox(y, STR_MENU_GLOBAL_VARS, g_model.modelGVDisabled, attr, event, g_model.modelGVDisabled);
+        g_eeGeneral.modelGVDisabled = viewOptCheckBox(y, STR_MENU_GLOBAL_VARS, g_eeGeneral.modelGVDisabled, attr, event, g_model.modelGVDisabled);
         break;
 #endif
       case ITEM_VIEW_OPTIONS_LS:
