@@ -1,0 +1,41 @@
+{
+    "basedOn": [
+        "color"
+    ],
+    "flashSize": 2097152,
+    "modules": [
+        {
+            "internal": {
+                "available": [
+                    "elrs"
+                ],
+                "default": "elrs"
+            }
+        },
+        {
+            "external": {
+                "available": [
+                    "crsf",
+                    "ghost"
+                ],
+                "size": "standard"
+            }
+        }
+    ],
+    "name": "iFlight Commando 14",
+    "rotenc": true,
+    "stickDeadZone": {
+        "enabled": true,
+        "default": 2
+    },
+    "trainerModuleSBUS": false,
+    "txBattery": {
+        "vmax": 115,
+        "vmin": 85,
+        "vwarn": 87
+    },
+    "vcpSerialMode": true,
+    "backlight": {
+        "min": 1
+    }
+}

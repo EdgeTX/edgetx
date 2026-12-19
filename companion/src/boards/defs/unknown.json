@@ -1,0 +1,10 @@
+{
+    "comments": [
+      "IMPORTANT: DO NOT delete this file",
+      "Registers a dummy board in the boards factory",
+      "Used whenever a requested board cannot be found",
+      "For firmware avoids board null pointers and flags the firmware as unsupported"
+    ],
+    "name": "Unknown",
+    "supported": false
+}
