@@ -740,12 +740,11 @@ static const TValue* rotable_findentry(ROTable *t, TString *key, unsigned *ppos)
   const char *strkey = getstr(key);
   const int hash = HASH(t, key);
   KeyCache *cl = luaE_getcache(hash);
-  int i, j = 1, l;
+  int i, j;
 
   if (!e || gettt(key) != LUA_TSHRSTR)
     return luaO_nilobject;
 
-  l = getshrlen(key);
   /* scan the ROTable key cache and return if hit found */
   for (i = 0; i < KEYCACHE_M; i++) {
     lu_int32 cl_ndx = cl[i] >> NDX_SHFT;
@@ -762,41 +761,25 @@ static const TValue* rotable_findentry(ROTable *t, TString *key, unsigned *ppos)
   * because of legacy compatibility, so the search must use a sequential
   * equality match.
   *
-  * The masked name4 comparison is a safe 4-byte comparison for all supported
-  * NodeMCU hosts and targets; It generate fast efficient access that avoids
-  * unaligned exceptions and costly strcmp() except for a last hit validation.
-  * However, this is ENDIAN SENSITIVE which is validate during initialisation.
-  *
-  * The majority of search misses are for metavalues (keys starting with __),
-  * so all metavalues if any must be at the front of each entry list.
+  * Metavalues are grouped at the front. Compare strings directly since
+  * a key may occupy fewer than four bytes or be unaligned.
   */
-  lu_int32 name4 = *(lu_int32 *)strkey;
-  lu_int32 mask4 = l > 2 ? (~0u) : (~0u)>>((3-l)*8);
-  lua_assert(*(int*)"abcd" == 0x64636261);
-#define eq4(s)   (((*(lu_int32 *)s ^ name4) & mask4) == 0)
-#define ismeta(s) ((*(lu_int32 *)s & 0xffff) == *(lu_int32 *)"__\0")
-
-  if (ismeta(&name4)) {
-    for(i = 0; i < tl && ismeta(e[i].key); i++) {
-      if (eq4(e[i].key) && !strcmp(e[i].key, strkey)) {
-        j = 0; break;
-      }
-    }
-  } else {
-    for(i = 0; i < tl; i++) {
-      if (eq4(e[i].key) && !strcmp(e[i].key, strkey)) {
-        j = 0; break;
-      }
-    }
+  const int meta = strkey[0] == '_' && strkey[1] == '_';
+  for (i = 0; i < tl; i++) {
+    const char *name = e[i].key;
+    if (meta && !(name[0] == '_' && name[1] == '_'))
+      return luaO_nilobject;
+    if (name[0] == strkey[0] && !strcmp(name, strkey))
+      break;
   }
-  if (j)
+  if (i == tl)
     return luaO_nilobject;
   if (ppos)
     *ppos = i;
   /* In the case of a hit, update the lookaside cache */
   for (j = KEYCACHE_M-1; j>0; j--)
     cl[j] = cl[j-1];
-  cl[0] = ((size_t)t & ADDR_MASK) + (i << NDX_SHFT);
+  cl[0] = ((size_t)t & ADDR_MASK) + (cast(lu_int32, i) << NDX_SHFT);
   return &e[i].value;
 }
 
