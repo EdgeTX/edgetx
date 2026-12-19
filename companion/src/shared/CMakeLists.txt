@@ -31,6 +31,10 @@ set(${PROJECT_NAME}_NAMES
   abstractpanel
   genericpanel
   firmwarepicker
+  autoselectwidget
+  itemmodelpicker
+  autosource
+  # autoswitch
 )
 
 AddHeadersSources()
