@@ -107,50 +107,27 @@ RawSourceItemModel::RawSourceItemModel(const GeneralSettings * const generalSett
   setId(IMID_RawSource);
   setUpdateMask(IMUE_All &~ (IMUE_Curves | IMUE_Scripts));
 
-  int groups = board->getCapability(Capability::FunctionSwitchGroups);
+  addItems(SOURCE_TYPE_NONE,                  1, 0, false);
+  addItems(SOURCE_TYPE_VIRTUAL_INPUT,         firmware->getCapability(Capability::VirtualInputs));
+  addItems(SOURCE_TYPE_INPUT,                 board->getCapability(Capability::Inputs));
+  addItems(SOURCE_TYPE_TRIM,                  board->getCapability(Capability::NumTrims));
+  addItems(SOURCE_TYPE_SPACEMOUSE,            CPN_MAX_SPACEMOUSE);
+  addItems(SOURCE_TYPE_MIN,                   1);
+  addItems(SOURCE_TYPE_MAX,                   1);
+  addItems(SOURCE_TYPE_SWITCH,                board->getCapability(Capability::Switches));
+  addItems(SOURCE_TYPE_CUSTOM_SWITCH,         firmware->getCapability(Capability::LogicalSwitches));
+  addItems(SOURCE_TYPE_FUNCTIONSWITCH_GROUP,  board->getCapability(Capability::FunctionSwitchGroups));
+  addItems(SOURCE_TYPE_CYC,                   CPN_MAX_CYC);
+  addItems(SOURCE_TYPE_PPM,                   firmware->getCapability(Capability::TrainerInputs));
+  addItems(SOURCE_TYPE_CH,                    firmware->getCapability(Capability::Outputs));
+  addItems(SOURCE_TYPE_GVAR,                  firmware->getCapability(Capability::Gvars));
+  addItems(SOURCE_TYPE_SPECIAL,               SOURCE_TYPE_SPECIAL_COUNT - 1);
+  addItems(SOURCE_TYPE_TIMER,                 firmware->getCapability(Capability::Timers));
+  addItems(SOURCE_TYPE_TELEMETRY,             firmware->getCapability(Capability::Sensors) * 3);
 
-  // Descending source direction: inverted (!) sources
-  addItems(SOURCE_TYPE_TELEMETRY,      RawSource::TelemGroup,    -firmware->getCapability(Capability::Sensors) * 3);
-  addItems(SOURCE_TYPE_TIMER,          RawSource::TelemGroup,    -firmware->getCapability(Capability::Timers));
-  addItems(SOURCE_TYPE_SPECIAL,        RawSource::TelemGroup,    -(SOURCE_TYPE_SPECIAL_COUNT - 1));
-  addItems(SOURCE_TYPE_GVAR,           RawSource::GVarsGroup,    -firmware->getCapability(Capability::Gvars));
-  addItems(SOURCE_TYPE_CH,             RawSource::SourcesGroup,  -firmware->getCapability(Capability::Outputs));
-  addItems(SOURCE_TYPE_PPM,            RawSource::SourcesGroup,  -firmware->getCapability(Capability::TrainerInputs));
-  addItems(SOURCE_TYPE_CYC,            RawSource::SourcesGroup,  -CPN_MAX_CYC);
-  addItems(SOURCE_TYPE_CUSTOM_SWITCH,  RawSource::SwitchesGroup, -firmware->getCapability(Capability::LogicalSwitches));
-  if (modelData && groups > 0)
-    addItems(SOURCE_TYPE_FUNCTIONSWITCH_GROUP,  RawSource::SourcesGroup,  -groups);
-  addItems(SOURCE_TYPE_SWITCH,         RawSource::SwitchesGroup, -board->getCapability(Capability::Switches));
-  addItems(SOURCE_TYPE_MAX,            RawSource::SourcesGroup,  -1);
-  addItems(SOURCE_TYPE_MIN,            RawSource::SourcesGroup,  -1);
-  addItems(SOURCE_TYPE_SPACEMOUSE,     RawSource::SourcesGroup,  -CPN_MAX_SPACEMOUSE);
-  addItems(SOURCE_TYPE_TRIM,           RawSource::TrimsGroup,    -board->getCapability(Capability::NumTrims));
-  addItems(SOURCE_TYPE_INPUT,          RawSource::SourcesGroup,  -board->getCapability(Capability::Inputs));
-  addItems(SOURCE_TYPE_VIRTUAL_INPUT,  RawSource::InputsGroup,   -firmware->getCapability(Capability::VirtualInputs));
-  for (int i = firmware->getCapability(Capability::LuaScripts) - 1; i >= 0; i--)
-    addItems(SOURCE_TYPE_LUA_OUTPUT,   RawSource::ScriptsGroup,  -firmware->getCapability(Capability::LuaOutputsPerScript), -i * 16);
+  for (int i = 0; i < firmware->getCapability(LuaScripts); i++)
+    addItems(SOURCE_TYPE_LUA_OUTPUT,          firmware->getCapability(Capability::LuaOutputsPerScript), i * 16);
 
-  // Ascending source direction (including zero)
-  addItems(SOURCE_TYPE_NONE,           RawSource::NoneGroup,     1);
-  for (int i = 0; i < firmware->getCapability(Capability::LuaScripts); i++)
-    addItems(SOURCE_TYPE_LUA_OUTPUT,   RawSource::ScriptsGroup,  firmware->getCapability(Capability::LuaOutputsPerScript), i * 16);
-  addItems(SOURCE_TYPE_VIRTUAL_INPUT,  RawSource::InputsGroup,   firmware->getCapability(Capability::VirtualInputs));
-  addItems(SOURCE_TYPE_INPUT,          RawSource::SourcesGroup,  board->getCapability(Capability::Inputs));
-  addItems(SOURCE_TYPE_TRIM,           RawSource::TrimsGroup,    board->getCapability(Capability::NumTrims));
-  addItems(SOURCE_TYPE_SPACEMOUSE,     RawSource::SourcesGroup,  CPN_MAX_SPACEMOUSE);
-  addItems(SOURCE_TYPE_MIN,            RawSource::SourcesGroup,  1);
-  addItems(SOURCE_TYPE_MAX,            RawSource::SourcesGroup,  1);
-  addItems(SOURCE_TYPE_SWITCH,         RawSource::SwitchesGroup, board->getCapability(Capability::Switches));
-  if (modelData && groups > 0)
-    addItems(SOURCE_TYPE_FUNCTIONSWITCH_GROUP,  RawSource::SourcesGroup,  groups);
-  addItems(SOURCE_TYPE_CUSTOM_SWITCH,  RawSource::SwitchesGroup, firmware->getCapability(Capability::LogicalSwitches));
-  addItems(SOURCE_TYPE_CYC,            RawSource::SourcesGroup,  CPN_MAX_CYC);
-  addItems(SOURCE_TYPE_PPM,            RawSource::SourcesGroup,  firmware->getCapability(Capability::TrainerInputs));
-  addItems(SOURCE_TYPE_CH,             RawSource::SourcesGroup,  firmware->getCapability(Capability::Outputs));
-  addItems(SOURCE_TYPE_GVAR,           RawSource::GVarsGroup,    firmware->getCapability(Capability::Gvars));
-  addItems(SOURCE_TYPE_SPECIAL,        RawSource::TelemGroup,    SOURCE_TYPE_SPECIAL_COUNT - 1);
-  addItems(SOURCE_TYPE_TIMER,          RawSource::TelemGroup,    firmware->getCapability(Capability::Timers));
-  addItems(SOURCE_TYPE_TELEMETRY,      RawSource::TelemGroup,    firmware->getCapability(Capability::Sensors) * 3);
 }
 
 void RawSourceItemModel::setDynamicItemData(QStandardItem * item, const RawSource & src) const
@@ -159,22 +136,31 @@ void RawSourceItemModel::setDynamicItemData(QStandardItem * item, const RawSourc
   item->setData(src.isAvailable(modelData, generalSettings, boardType), IMDR_Available);
 }
 
-void RawSourceItemModel::addItems(const RawSourceType & type, const int group, int count, const int start)
+void RawSourceItemModel::addItems(const RawSourceType & type, const int count,
+                                  const int start, const bool neg, const bool pos)
 {
-  const int idxAdj = (type == SOURCE_TYPE_NONE ? -1 : 0);
+  if (count < 1)
+    return;
 
-  int first = start + count < 0 ? start + count : start + 1;
-  int last = start + count < 0 ? start : start + count + 1;
+  // SOURCE_TYPE_NONE is only type with zero based index
+  const int first = start + 1 + (type == SOURCE_TYPE_NONE ? -1 : 0);
+  const int last = first + count;
+  const int grp = RawSource(type, first).group();
 
   for (int i = first; i < last; ++i) {
-    const RawSource src = RawSource(type, i + idxAdj);
+    if (neg) addItem(RawSource(type, i), grp);
+    if (pos) addItem(RawSource(type, -i), grp);
+  }
+}
+
+void RawSourceItemModel::addItem(const RawSource & src, const int group)
+{
     QStandardItem * modelItem = new QStandardItem();
     modelItem->setData(src.toValue(), IMDR_Id);
-    modelItem->setData(type, IMDR_Type);
-    modelItem->setData((group | (i + idxAdj < 0 ? RawSource::NegativeGroup : i > 0 ? RawSource::PositiveGroup : 0)), IMDR_Flags);
+    modelItem->setData(src.type, IMDR_Type);
+    modelItem->setData((group | (src.index < 0 ? RawSource::NegativeGroup : RawSource::PositiveGroup)), IMDR_Flags);
     setDynamicItemData(modelItem, src);
     appendRow(modelItem);
-  }
 }
 
 void RawSourceItemModel::update(const int event)
@@ -228,7 +214,7 @@ RawSwitchItemModel::RawSwitchItemModel(const GeneralSettings * const generalSett
 
 void RawSwitchItemModel::setDynamicItemData(QStandardItem * item, const RawSwitch & rsw) const
 {
-  item->setText(rsw.toString(boardType, generalSettings, modelData));
+  item->setText(rsw.toString(modelData, generalSettings, boardType));
   item->setData(rsw.isAvailable(modelData, generalSettings, boardType), IMDR_Available);
 }
 

@@ -240,20 +240,36 @@ class RawSource {
   Q_DECLARE_TR_FUNCTIONS(RawSource)
 
   public:
-    enum SourceGroups {
-      NoneGroup      = 0x001,
-      SourcesGroup   = 0x002,
-      TrimsGroup     = 0x004,
-      SwitchesGroup  = 0x008,
-      GVarsGroup     = 0x010,
-      TelemGroup     = 0x020,
-      InputsGroup    = 0x040,
-      ScriptsGroup   = 0x080,
-      NegativeGroup  = 0x100,
-      PositiveGroup  = 0x200,
+    enum FilterGroups {
+      AllGroup          = 0,
+      NoneGroup         = 1 << 0,
+      NegativeGroup     = 1 << 1,
+      PositiveGroup     = 1 << 2,
+      AxisGroup         = 1 << 3,
+      ChannelsGroup     = 1 << 4,
+      CyclicGroup       = 1 << 5,
+      FuncSwGroup       = 1 << 6,
+      GVarsGroup        = 1 << 7,
+      InputsGroup       = 1 << 8,
+      LogicalSwGroup    = 1 << 9,
+      PotsGroup         = 1 << 10,
+      MiscGroup         = 1 << 11,
+      MixScriptsGroup   = 1 << 12,
+      SpaceMouseGroup   = 1 << 13,  // check firmware as might be in Others
+      SpecialsGroup     = 1 << 14,
+      SwitchesGroup     = 1 << 15,
+      TelemGroup        = 1 << 16,
+      TimersGroup       = 1 << 17,  // check firmware as might be telemetry
+      TrainerGroup      = 1 << 18,
+      TrimsGroup        = 1 << 19,
 
-      InputSourceGroups = NoneGroup | SourcesGroup | TrimsGroup | SwitchesGroup | InputsGroup,
-      AllSourceGroups   = InputSourceGroups | GVarsGroup | TelemGroup | ScriptsGroup
+      AllSwitchesGroup  = FuncSwGroup | LogicalSwGroup | SwitchesGroup,
+      OthersGroup       = MiscGroup | SpaceMouseGroup | SpecialsGroup,
+      InputSourceGroups = NoneGroup | AllSwitchesGroup | AxisGroup | ChannelsGroup | CyclicGroup |
+                          InputsGroup | OthersGroup | PotsGroup | TrainerGroup | TrimsGroup,
+      AllSourceGroups   = InputSourceGroups | GVarsGroup | MixScriptsGroup | TelemGroup | TimersGroup,
+      AllSrcGrpsExclNone = AllSourceGroups & ~RawSource::NoneGroup,
+      AllSrcGrpsExclNoneMxScrpts = AllSrcGrpsExclNone & ~RawSource::MixScriptsGroup,
     };
 
     // flags to refine isAvailable
@@ -284,6 +300,7 @@ class RawSource {
     RawSource convert(RadioDataConversionState & cstate);
     QString toString(const ModelData * model = nullptr, const GeneralSettings * const generalSettings = nullptr, QString board = Board::BOARD_UNKNOWN, bool prefixCustomName = true) const;
     RawSourceRange getRange(const ModelData * model, const GeneralSettings & settings, unsigned int flags=0) const;
+    FilterGroups group() const;
     bool isStick(QString board = Board::BOARD_UNKNOWN) const;
     bool isTimeBased(QString board = Board::BOARD_UNKNOWN) const;
     bool isAvailable(const ModelData * const model = nullptr,

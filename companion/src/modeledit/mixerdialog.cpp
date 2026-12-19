@@ -55,6 +55,10 @@ MixerDialog::MixerDialog(QWidget *parent, ModelData & model, MixData * mixdata, 
                                                          (RawSource::AllSourceGroups & ~RawSource::NoneGroup)),
                                                          "RawSource");
 
+  //  TESTING ONLY
+  ui->newAutoSource->init(md->srcRaw, sharedItemModels->getItemModel(AbstractItemModel::IMID_RawSource), RawSource::AllSrcGrpsExclNone, true);
+  //  ============
+
   ui->sourceCB->setSizeAdjustPolicy(QComboBox::AdjustToContents);
   ui->sourceCB->setModel(dialogFilteredItemModels->getItemModel(imId));
   ui->sourceCB->setCurrentIndex(ui->sourceCB->findData(md->srcRaw.toValue()));
@@ -64,7 +68,7 @@ MixerDialog::MixerDialog(QWidget *parent, ModelData & model, MixData * mixdata, 
   int limit = firmware->getCapability(OffsetWeight);
 
   imId = dialogFilteredItemModels->registerItemModel(new FilteredItemModel(sharedItemModels->getItemModel(AbstractItemModel::IMID_RawSource),
-                                                     (RawSource::AllSourceGroups & ~RawSource::NoneGroup & ~RawSource::ScriptsGroup)),
+                                                     (RawSource::AllSrcGrpsExclNoneMxScrpts)),
                                                      "EditorSource");
 
   FilteredItemModel *esMdl = dialogFilteredItemModels->getItemModel(imId);

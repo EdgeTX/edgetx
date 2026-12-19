@@ -31,6 +31,8 @@ set(${PROJECT_NAME}_NAMES
   abstractpanel
   genericpanel
   exclusivecombogroup
+  firmwarepicker
+  itemmodelpicker
 )
 
 AddHeadersSources()
@@ -52,6 +54,12 @@ set(${PROJECT_NAME}_SRCS
   ${${PROJECT_NAME}_SRCS}
   autowidget.h
   autowidget.cpp
+  autoselectwidget.h
+  autoselectwidget.cpp
+  autosource.h
+  autosource.cpp
+  # autoswitch.h
+  # autoswitch.cpp
   curveinterpolation.h
   curveinterpolation.cpp
   curveimage.h

@@ -516,3 +516,48 @@ StringTagMappingTable RawSource::getSpecialTypesLookupTable()
 
   return tbl;
 }
+
+RawSource::FilterGroups RawSource::group() const
+{
+  switch (type) {
+    case SOURCE_TYPE_NONE:
+      return NoneGroup;
+    case SOURCE_TYPE_VIRTUAL_INPUT:
+      return InputsGroup; // TODO split
+    case SOURCE_TYPE_LUA_OUTPUT:
+      return MixScriptsGroup;
+    case SOURCE_TYPE_INPUT: // TODO split
+      return InputsGroup;
+    case SOURCE_TYPE_TRIM:
+      return TrimsGroup;
+    case SOURCE_TYPE_MIN:
+      return SpecialsGroup;
+    case SOURCE_TYPE_MAX:
+      return SpecialsGroup;
+    case SOURCE_TYPE_SWITCH:
+      return SwitchesGroup;
+    case SOURCE_TYPE_CUSTOM_SWITCH:
+      return LogicalSwGroup;
+    case SOURCE_TYPE_CYC:
+      return CyclicGroup;
+    case SOURCE_TYPE_PPM:
+      return TrainerGroup;
+    case SOURCE_TYPE_CH:
+      return ChannelsGroup;
+    case SOURCE_TYPE_GVAR:
+      return GVarsGroup;
+    case SOURCE_TYPE_SPECIAL:
+      return SpecialsGroup; // TODO split
+    case SOURCE_TYPE_TELEMETRY:
+      return TelemGroup;
+    case SOURCE_TYPE_SPACEMOUSE:
+      return SpaceMouseGroup;
+    case SOURCE_TYPE_TIMER:
+      return TimersGroup;
+    case SOURCE_TYPE_FUNCTIONSWITCH_GROUP:
+      return FuncSwGroup;
+
+    default:
+      return NoneGroup;
+  }
+}

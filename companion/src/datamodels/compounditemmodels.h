@@ -200,7 +200,9 @@ class RawSourceItemModel: public AbstractDynamicItemModel
 
   protected:
     virtual void setDynamicItemData(QStandardItem * item, const RawSource & src) const;
-    void addItems(const RawSourceType & type, const int group, int count, const int start = 0);
+    void addItems(const RawSourceType & type, const int count,
+                  const int start = 0, const bool neg = true, const bool pos = true);
+    void addItem(const RawSource & src, const int group);
 };
 
 class RawSwitchItemModel: public AbstractDynamicItemModel

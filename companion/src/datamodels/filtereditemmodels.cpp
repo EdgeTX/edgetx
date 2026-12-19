@@ -22,22 +22,28 @@
 #include "filtereditemmodels.h"
 
 FilteredItemModel::FilteredItemModel(AbstractItemModel * sourceModel, int flags) :
-  QSortFilterProxyModel(nullptr),
-  filterFlags(0),
-  m_id(0),
-  m_name("")
+  QSortFilterProxyModel(nullptr)
 {
+  init(flags);
+  setSourceModel(sourceModel);
+}
+
+FilteredItemModel::FilteredItemModel(FilteredItemModel * filteredModel, int flags) :
+  QSortFilterProxyModel(nullptr)
+{
+  init(flags);
+  setSourceModel(filteredModel);
+}
+
+void FilteredItemModel::init(int flags)
+{
+  filterFlags = 0;
+  m_id = 0;
+  m_name = "";
   setFilterRole(AbstractItemModel::IMDR_Available);
   setFilterKeyColumn(0);
   setFilterFlags(flags);
   setDynamicSortFilter(true);
-  setSourceModel(sourceModel);
-
-  AbstractDynamicItemModel * itemModel = qobject_cast<AbstractDynamicItemModel *>(sourceModel);
-  if (itemModel) {
-    connect(itemModel, &AbstractDynamicItemModel::aboutToBeUpdated, this, &FilteredItemModel::onAboutToBeUpdated);
-    connect(itemModel, &AbstractDynamicItemModel::updateComplete, this, &FilteredItemModel::onUpdateComplete);
-  }
 }
 
 void FilteredItemModel::setFilterFlags(int flags)
@@ -46,6 +52,27 @@ void FilteredItemModel::setFilterFlags(int flags)
     filterFlags = flags;
     invalidateFilter();
   }
+}
+
+void FilteredItemModel::setSourceModel(AbstractItemModel * sourceModel)
+{
+  if (sourceModel) {
+    QSortFilterProxyModel::setSourceModel(sourceModel);
+
+    AbstractDynamicItemModel * itemModel = qobject_cast<AbstractDynamicItemModel *>(sourceModel);
+
+    if (itemModel) {
+      connect(itemModel, &AbstractDynamicItemModel::aboutToBeUpdated, this, &FilteredItemModel::onAboutToBeUpdated);
+      connect(itemModel, &AbstractDynamicItemModel::updateComplete, this, &FilteredItemModel::onUpdateComplete);
+    }
+  }
+}
+
+void FilteredItemModel::setSourceModel(FilteredItemModel * filteredModel)
+{
+  QAbstractItemModel * qaim = qobject_cast<QAbstractItemModel *>(filteredModel);
+  if (qaim)
+    QSortFilterProxyModel::setSourceModel(qaim);
 }
 
 bool FilteredItemModel::filterAcceptsRow(int sourceRow, const QModelIndex & sourceParent) const

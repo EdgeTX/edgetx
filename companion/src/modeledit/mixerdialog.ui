@@ -29,118 +29,6 @@
    </property>
    <item row="0" column="0">
     <layout class="QGridLayout" name="gridLayout_2" columnstretch="0,0,0">
-     <item row="3" column="0">
-      <widget class="QLabel" name="label_4">
-       <property name="text">
-        <string>Offset</string>
-       </property>
-      </widget>
-     </item>
-     <item row="7" column="1">
-      <widget class="QComboBox" name="switchesCB"/>
-     </item>
-     <item row="0" column="1">
-      <widget class="QLineEdit" name="mixerName"/>
-     </item>
-     <item row="8" column="1">
-      <widget class="QComboBox" name="warningCB">
-       <item>
-        <property name="text">
-         <string>OFF</string>
-        </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>1 Beep</string>
-        </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>2 Beeps</string>
-        </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>3 Beeps</string>
-        </property>
-       </item>
-      </widget>
-     </item>
-     <item row="4" column="1">
-      <widget class="QComboBox" name="cboCurveType">
-       <property name="whatsThis">
-        <string>The curve used by the mix</string>
-       </property>
-      </widget>
-     </item>
-     <item row="0" column="0">
-      <widget class="QLabel" name="label_name">
-       <property name="text">
-        <string>Name</string>
-       </property>
-      </widget>
-     </item>
-     <item row="9" column="0">
-      <widget class="QLabel" name="mltpxLbl">
-       <property name="text">
-        <string>Multiplex</string>
-       </property>
-      </widget>
-     </item>
-     <item row="8" column="0">
-      <widget class="QLabel" name="label_2">
-       <property name="text">
-        <string>Warning</string>
-       </property>
-      </widget>
-     </item>
-     <item row="7" column="0">
-      <widget class="QLabel" name="label_5">
-       <property name="text">
-        <string>Switch</string>
-       </property>
-      </widget>
-     </item>
-     <item row="4" column="0">
-      <widget class="QLabel" name="label_curve">
-       <property name="text">
-        <string>Curve</string>
-       </property>
-      </widget>
-     </item>
-     <item row="9" column="1">
-      <widget class="QComboBox" name="mltpxCB">
-       <item>
-        <property name="text">
-         <string>ADD</string>
-        </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>MULTIPLY</string>
-        </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>REPLACE</string>
-        </property>
-       </item>
-      </widget>
-     </item>
-     <item row="5" column="1">
-      <widget class="QComboBox" name="trimCB">
-       <item>
-        <property name="text">
-         <string>No</string>
-        </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>Yes</string>
-        </property>
-       </item>
-      </widget>
-     </item>
      <item row="6" column="1" colspan="2">
       <layout class="QGridLayout" name="gridLayout_4">
        <item row="0" column="4">
@@ -311,52 +199,23 @@
        </item>
       </layout>
      </item>
-     <item row="2" column="1" colspan="2">
-      <layout class="QHBoxLayout" name="horizontalLayout" stretch="0,0,0,1">
+     <item row="9" column="1">
+      <widget class="QComboBox" name="mltpxCB">
        <item>
-        <widget class="QCheckBox" name="chkWeightUseSource">
-         <property name="text">
-          <string>Source</string>
-         </property>
-        </widget>
+        <property name="text">
+         <string>ADD</string>
+        </property>
        </item>
        <item>
-        <widget class="QComboBox" name="cboWeightSource">
-         <property name="whatsThis">
-          <string>The source for the mixer</string>
-         </property>
-        </widget>
+        <property name="text">
+         <string>MULTIPLY</string>
+        </property>
        </item>
        <item>
-        <widget class="QSpinBox" name="sbWeightValue"/>
+        <property name="text">
+         <string>REPLACE</string>
+        </property>
        </item>
-       <item>
-        <spacer name="horizontalSpacer_2">
-         <property name="orientation">
-          <enum>Qt::Orientation::Horizontal</enum>
-         </property>
-         <property name="sizeHint" stdset="0">
-          <size>
-           <width>40</width>
-           <height>20</height>
-          </size>
-         </property>
-        </spacer>
-       </item>
-      </layout>
-     </item>
-     <item row="5" column="0">
-      <widget class="QLabel" name="trimLabel">
-       <property name="text">
-        <string>Include Trim</string>
-       </property>
-      </widget>
-     </item>
-     <item row="6" column="0">
-      <widget class="QLabel" name="label_phases">
-       <property name="text">
-        <string>Modes</string>
-       </property>
       </widget>
      </item>
      <item row="4" column="2">
@@ -415,6 +274,126 @@
        </item>
       </layout>
      </item>
+     <item row="8" column="0">
+      <widget class="QLabel" name="label_2">
+       <property name="text">
+        <string>Warning</string>
+       </property>
+      </widget>
+     </item>
+     <item row="4" column="0">
+      <widget class="QLabel" name="label_curve">
+       <property name="text">
+        <string>Curve</string>
+       </property>
+      </widget>
+     </item>
+     <item row="2" column="1" colspan="2">
+      <layout class="QHBoxLayout" name="horizontalLayout" stretch="0,0,0,1">
+       <item>
+        <widget class="QCheckBox" name="chkWeightUseSource">
+         <property name="text">
+          <string>Source</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QComboBox" name="cboWeightSource">
+         <property name="whatsThis">
+          <string>The source for the mixer</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QSpinBox" name="sbWeightValue"/>
+       </item>
+       <item>
+        <spacer name="horizontalSpacer_2">
+         <property name="orientation">
+          <enum>Qt::Orientation::Horizontal</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>40</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </item>
+     <item row="1" column="0">
+      <widget class="QLabel" name="label_10">
+       <property name="text">
+        <string>Source</string>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="1">
+      <widget class="QLineEdit" name="mixerName"/>
+     </item>
+     <item row="3" column="0">
+      <widget class="QLabel" name="label_4">
+       <property name="text">
+        <string>Offset</string>
+       </property>
+      </widget>
+     </item>
+     <item row="6" column="0">
+      <widget class="QLabel" name="label_phases">
+       <property name="text">
+        <string>Modes</string>
+       </property>
+      </widget>
+     </item>
+     <item row="7" column="0">
+      <widget class="QLabel" name="label_5">
+       <property name="text">
+        <string>Switch</string>
+       </property>
+      </widget>
+     </item>
+     <item row="9" column="0">
+      <widget class="QLabel" name="mltpxLbl">
+       <property name="text">
+        <string>Multiplex</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="1">
+      <widget class="QComboBox" name="sourceCB"/>
+     </item>
+     <item row="7" column="1">
+      <widget class="QComboBox" name="switchesCB"/>
+     </item>
+     <item row="4" column="1">
+      <widget class="QComboBox" name="cboCurveType">
+       <property name="whatsThis">
+        <string>The curve used by the mix</string>
+       </property>
+      </widget>
+     </item>
+     <item row="5" column="1">
+      <widget class="QComboBox" name="trimCB">
+       <item>
+        <property name="text">
+         <string>No</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Yes</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item row="0" column="0">
+      <widget class="QLabel" name="label_name">
+       <property name="text">
+        <string>Name</string>
+       </property>
+      </widget>
+     </item>
      <item row="3" column="1" colspan="2">
       <layout class="QHBoxLayout" name="horizontalLayout_2" stretch="0,0,0,1">
        <item>
@@ -449,8 +428,36 @@
        </item>
       </layout>
      </item>
-     <item row="1" column="1">
-      <widget class="QComboBox" name="sourceCB"/>
+     <item row="8" column="1">
+      <widget class="QComboBox" name="warningCB">
+       <item>
+        <property name="text">
+         <string>OFF</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>1 Beep</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>2 Beeps</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>3 Beeps</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item row="5" column="0">
+      <widget class="QLabel" name="trimLabel">
+       <property name="text">
+        <string>Include Trim</string>
+       </property>
+      </widget>
      </item>
      <item row="2" column="0">
       <widget class="QLabel" name="label_3">
@@ -459,12 +466,8 @@
        </property>
       </widget>
      </item>
-     <item row="1" column="0">
-      <widget class="QLabel" name="label_10">
-       <property name="text">
-        <string>Source</string>
-       </property>
-      </widget>
+     <item row="1" column="2">
+      <widget class="AutoSource" name="newAutoSource" native="true"/>
      </item>
     </layout>
    </item>
@@ -678,6 +681,12 @@ p, li { white-space: pre-wrap; }
    <class>CurveImageWidget</class>
    <extends>QLabel</extends>
    <header>curveimagewidget.h</header>
+  </customwidget>
+  <customwidget>
+   <class>AutoSource</class>
+   <extends>QWidget</extends>
+   <header>autosource.h</header>
+   <container>1</container>
   </customwidget>
  </customwidgets>
  <tabstops>
