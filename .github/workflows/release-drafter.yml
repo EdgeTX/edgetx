@@ -33,6 +33,11 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Inputs reach the shell steps as variables, never pasted into the script
+      INPUT_TAG: ${{ inputs.tag }}
+      INPUT_PREVIOUS_TAG: ${{ inputs.previous_tag }}
+      INPUT_CUSTOM_BUILD_ISSUE: ${{ inputs.custom_build_issue }}
+      INPUT_TRACKING_ISSUE: ${{ inputs.tracking_issue }}
     steps:
       - name: Check out the repo
         uses: actions/checkout@v7
@@ -44,12 +49,12 @@ jobs:
         id: version
         continue-on-error: false
         run: |
-          VERSION="${{ inputs.tag }}"
+          VERSION="${INPUT_TAG}"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
           # Issue numbers may be entered with or without a leading "#"
-          CUSTOM_BUILD_ISSUE="${{ inputs.custom_build_issue }}"
-          TRACKING_ISSUE="${{ inputs.tracking_issue }}"
+          CUSTOM_BUILD_ISSUE="${INPUT_CUSTOM_BUILD_ISSUE}"
+          TRACKING_ISSUE="${INPUT_TRACKING_ISSUE}"
           echo "custom_build_issue=${CUSTOM_BUILD_ISSUE##*#}" >> $GITHUB_OUTPUT
           echo "tracking_issue=${TRACKING_ISSUE##*#}" >> $GITHUB_OUTPUT
 
@@ -156,23 +161,23 @@ jobs:
         run: |
           # Find the previous release tag relative to the input tag. Only release tags
           # count, as the moving "nightly" tag on main would otherwise be picked up.
-          PREV_TAG="${{ inputs.previous_tag }}"
+          PREV_TAG="${INPUT_PREVIOUS_TAG}"
           if [ -z "$PREV_TAG" ]; then
-            PREV_TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${{ inputs.tag }}^" 2>/dev/null || echo "")
+            PREV_TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${INPUT_TAG}^" 2>/dev/null || echo "")
             # Release tags live on the release branches, so the first tag of a new
             # series finds a much older tag; previous_tag should be set for those.
-            if [ -n "$PREV_TAG" ] && [ "$(echo "$PREV_TAG" | cut -d. -f1-2)" != "$(echo "${{ inputs.tag }}" | cut -d. -f1-2)" ]; then
+            if [ -n "$PREV_TAG" ] && [ "$(echo "$PREV_TAG" | cut -d. -f1-2)" != "$(echo "${INPUT_TAG}" | cut -d. -f1-2)" ]; then
               echo "::warning::Previous tag $PREV_TAG is from a different release series - set previous_tag if this is not the intended changelog range"
             fi
           fi
 
           if [ -z "$PREV_TAG" ]; then
-            echo "No previous tag found. Generating full history for ${{ inputs.tag }}"
-            RANGE="${{ inputs.tag }}"
-            CONTRIB_RANGE="${{ inputs.tag }}"
+            echo "No previous tag found. Generating full history for ${INPUT_TAG}"
+            RANGE="${INPUT_TAG}"
+            CONTRIB_RANGE="${INPUT_TAG}"
           else
             echo "Found previous tag: $PREV_TAG"
-            RANGE="$PREV_TAG..${{ inputs.tag }}"
+            RANGE="$PREV_TAG..${INPUT_TAG}"
             CONTRIB_RANGE="$RANGE"
           fi
 
@@ -223,7 +228,7 @@ jobs:
 
       - name: Download all release artifacts
         run: |
-          TAG="${{ inputs.tag }}"
+          TAG="${INPUT_TAG}"
           COMMIT_SHA=$(git rev-parse "${TAG}^{commit}")
           echo "Tag $TAG points to commit: $COMMIT_SHA"
 
@@ -294,7 +299,7 @@ jobs:
       # Only now that the new assets are ready, so a failed run keeps the old draft
       - name: Clean up any previous drafts for this version
         run: |
-          TAG="${{ inputs.tag }}"
+          TAG="${INPUT_TAG}"
           if gh release view "$TAG" --json isDraft --jq '.isDraft' 2>/dev/null | grep -q true; then
             echo "Deleting existing draft release for tag: $TAG"
             gh release delete "$TAG" --yes
