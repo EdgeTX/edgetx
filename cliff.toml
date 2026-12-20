@@ -69,6 +69,12 @@ use_branch_tags = true
 # Ensure it sorts from the tag forward
 sort_commits = "oldest"
 
+# Repair common typos in PR titles before parsing, e.g. "fix:(scope): ..."
+# would otherwise not parse as conventional and land in "Other" verbatim.
+commit_preprocessors = [
+  { pattern = "^([a-z]+):\\(([^)]+)\\):", replace = "${1}(${2}):" },
+]
+
 # First match wins. Patterns require "(#1234)" on the subject line, so direct
 # pushes are dropped; "." does not span newlines, so a body mention will not do.
 commit_parsers = [
@@ -80,6 +86,8 @@ commit_parsers = [
   { message = "^build", skip = true },
   { message = "^test", skip = true },
   { message = "^style", skip = true },
+  # Build system, CI, tooling and tests, whatever the type, e.g. "fix(build): ...".
+  { message = "^[a-z]+\\((build|ci|cmake|devcontainer|github|test|tests|tools)\\)", skip = true },
 
   { message = "^feat.*\\(#[0-9]+\\)", group = "<!-- 01 -->🚀 Features" },
   { message = "^fix.*\\(#[0-9]+\\)", group = "<!-- 02 -->🐛 Bug Fixes" },
