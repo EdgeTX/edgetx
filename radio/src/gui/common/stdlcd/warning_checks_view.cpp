@@ -205,7 +205,9 @@ void warningChecksViewSync(event_t evt)
   }
   lcdRefresh();
 
-  // Any key acknowledges the warning ("press any key to skip"). The machine
-  // consumes the acknowledge on the next tick's warningChecksRun().
-  if (evt) acknowledgeWarningCheck();
+  // A key press acknowledges the warning ("press any key to skip"). Only real
+  // key presses count: EVT_ENTRY (pushed e.g. when leaving USB storage) and the
+  // rotary encoder must not skip a warning. The machine consumes the
+  // acknowledge on the next tick's warningChecksRun().
+  if (IS_KEY_EVENT(evt) && IS_KEY_FIRST(evt)) acknowledgeWarningCheck();
 }
