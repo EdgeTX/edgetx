@@ -1462,6 +1462,10 @@ void edgeTxInit()
     resetBacklightTimeout();
   }
 
+  // Read the inputs once before the main loop starts (the mixer isn't running
+  // yet): the first battery reading must not see the ADC buffer still at 0.
+  getADC();
+
   if (!UNEXPECTED_SHUTDOWN()) {
 
     uint8_t calibration_needed = !(startOptions & OPENTX_START_NO_CALIBRATION) && (g_eeGeneral.chkSum != evalChkSum());
