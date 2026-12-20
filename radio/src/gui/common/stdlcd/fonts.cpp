@@ -21,6 +21,7 @@
 
 #include "fonts.h"
 #include "debug.h"
+#include "translations/tts/tts.h"  // LANG_COUNT
 
 /*
   Strings in EdgeTX are encoded using UTF8. Latin characters are single byte in the range 32 - 127.
@@ -448,6 +449,7 @@ const uint8_t ua_font_10x14[] = {
 };
 
 const uint8_t* const font4x6table[] = {
+  en_font_4x6,  // AR
   en_font_4x6,
   cz_font_4x6,
   da_font_4x6,
@@ -472,6 +474,7 @@ const uint8_t* const font4x6table[] = {
 };
 
 const uint8_t* const font5x7table[] = {
+  en_font_5x7,  // AR
   en_font_5x7,
   cz_font_5x7,
   da_font_5x7,
@@ -496,6 +499,7 @@ const uint8_t* const font5x7table[] = {
 };
 
 const uint8_t* const font8x10table[] = {
+  en_font_8x10,  // AR
   en_font_8x10,
   cz_font_8x10,
   da_font_8x10,
@@ -520,6 +524,7 @@ const uint8_t* const font8x10table[] = {
 };
 
 const uint8_t* const font10x14table[] = {
+  en_font_10x14,  // AR
   en_font_10x14,
   cz_font_10x14,
   da_font_10x14,
@@ -547,6 +552,12 @@ const uint8_t* font_4x6 = en_font_4x6;
 const uint8_t* font_5x7 = en_font_5x7;
 const uint8_t* font_8x10 = en_font_8x10;
 const uint8_t* font_10x14 = en_font_10x14;
+
+static_assert(DIM(font4x6table) == LANG_COUNT &&
+                  DIM(font5x7table) == LANG_COUNT &&
+                  DIM(font8x10table) == LANG_COUNT &&
+                  DIM(font10x14table) == LANG_COUNT,
+              "one font per RadioLanguage, in its order");
 
 void setLanguageFont(int n)
 {
