@@ -4,13 +4,21 @@ on:
   push:
     branches:
       - 'main'
+    paths: &trigger-paths
+      - '**'
+      - '!.github/**'
+      - '.github/workflows/validate_includes.yml'
+      - '!docs/**'
+      - '!**.md'
+      - '!cliff.toml'
   pull_request:
     branches:
       - 'main'
+    paths: *trigger-paths
   workflow_dispatch:
 
-# No 'paths' filter: any source edit can add an include. Pure stdlib, runs in
-# about a second.
+# Any source edit can add an include, so only CI config, docs, Markdown and
+# cliff.toml are left out. Pure stdlib, runs in about a second.
 
 jobs:
   validate:

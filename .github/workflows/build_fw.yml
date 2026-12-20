@@ -7,7 +7,18 @@ on:
       - '[0-9]+.[0-9]+'
     tags:
       - v*
+  # Pushes always run, so every commit on a branch gets a MemBrowse report; PRs
+  # that only touch CI config, docs, Markdown or cliff.toml are not worth one
   pull_request:
+    paths:
+      - '**'
+      - '!.github/**'
+      - '.github/workflows/build_fw.yml'
+      - '.github/actions/fetch_deps/**'
+      - '.github/membrowse-targets.json'
+      - '!docs/**'
+      - '!**.md'
+      - '!cliff.toml'
 
 env:
   # MemBrowse command-line tool, used by the analysis and identical uploads
