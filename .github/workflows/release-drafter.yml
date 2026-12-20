@@ -144,8 +144,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # No tag: gh picks the latest release
-          gh release download --repo orhun/git-cliff \
+          # Pinned, as a new release can change the template syntax; bump on purpose
+          # after checking the generated notes with it
+          gh release download v2.14.2 --repo orhun/git-cliff \
             --pattern 'git-cliff-*-x86_64-unknown-linux-gnu.tar.gz' --output git-cliff.tar.gz
           tar -xzvf git-cliff.tar.gz
           mv git-cliff-*/git-cliff /usr/local/bin/
@@ -339,7 +340,7 @@ jobs:
             ${{ steps.version.outputs.has_series_link == 'true' && format('
             See the [{0} Release notes](https://github.com/EdgeTX/edgetx/releases/tag/{1}) for the full list of what is new for {0}!', steps.version.outputs.series_tag, steps.version.outputs.series_tag) || '' }}
 
-            ## Known Limitations and Issues
+            ${{ (((contains(inputs.tag, '-rc') || contains(inputs.tag, '-beta') || contains(inputs.tag, '-alpha')) && steps.version.outputs.tracking_issue != '') || steps.series.outputs.known_limitations != '') && '## Known Limitations and Issues' || '' }}
             ${{ (contains(inputs.tag, '-rc') || contains(inputs.tag, '-beta') || contains(inputs.tag, '-alpha')) && steps.version.outputs.tracking_issue != '' && format('> [!WARNING]
             > Please check #{0} during the release candidate phase for any other release candidate-specific issues and status of fixes.', steps.version.outputs.tracking_issue) || '' }}
             ${{ steps.series.outputs.known_limitations }}
