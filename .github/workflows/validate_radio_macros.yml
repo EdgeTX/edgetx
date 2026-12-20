@@ -5,11 +5,19 @@ on:
     branches:
       - 'main'
       - '[0-9]+.[0-9]+'
+    paths: &trigger-paths
+      - '**'
+      - '!.github/**'
+      - '.github/workflows/validate_radio_macros.yml'
+      - '!docs/**'
+      - '!**.md'
+      - '!cliff.toml'
   pull_request:
+    paths: *trigger-paths
   workflow_dispatch:
 
-# No 'paths' filter: any CMakeLists or source edit can orphan a macro, and #6437
-# touched neither hw_defs nor codegen. Pure stdlib, runs in about a second.
+# Any CMakeLists or source edit can orphan a macro, so only CI config, docs,
+# Markdown and cliff.toml are left out. Pure stdlib, runs in about a second.
 
 jobs:
   validate:
