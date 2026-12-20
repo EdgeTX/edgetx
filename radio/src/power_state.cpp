@@ -82,8 +82,21 @@ enum PwrState : uint8_t {
   PWR_ST_OFF,       // shutdown confirmed; the task loops will tear the radio down
 };
 
+// What still needs confirming before the radio powers off.
+enum PowerOffPrompt : uint8_t {
+  PWR_PROMPT_NONE = 0,   // nothing: power off
+  PWR_PROMPT_USB,        // USB still connected
+  PWR_PROMPT_MODEL,      // model still powered (telemetry streaming)
+  PWR_PROMPT_TRAINER,    // trainer still connected
+  PWR_PROMPT_SHUTDOWN,   // SHUTDOWN_CONFIRMATION builds: always confirm
+};
+
 static uint8_t s_state = PWR_ST_ON;
 static const char* s_message = nullptr;
+
+// The confirmation shown while in PWR_ST_CONFIRM, and what it asks.
+static prompt_id_t s_prompt = PROMPT_NONE;
+static PowerOffPrompt s_promptKind = PWR_PROMPT_NONE;
 
 // Per-prompt "the user already answered yes" flags, so confirming one prompt
 // advances to the next instead of re-asking. Reset when the press ends.
@@ -110,7 +123,7 @@ static bool trainerStillConnected()
   return isTrainerConnected() && !g_eeGeneral.disableTrainerPoweroffAlarm;
 }
 
-// The confirmation prompt still outstanding, evaluated live each tick so a
+// The confirmation still outstanding, evaluated live each tick so a
 // connection that goes away on its own (USB unplugged, telemetry lost) advances
 // the sequence without any user action.
 static PowerOffPrompt computePrompt()
@@ -145,23 +158,43 @@ static uint32_t enterPowerOff()
   return e_power_off;
 }
 
-bool powerOffPending()
-{
-  return s_state == PWR_ST_PRESSING || s_state == PWR_ST_CONFIRM;
-}
-
-PowerOffPrompt activePowerPrompt()
-{
-  return (s_state == PWR_ST_CONFIRM) ? computePrompt() : PWR_PROMPT_NONE;
-}
+bool powerOffAnimating() { return s_state == PWR_ST_PRESSING; }
 
 const char* powerShutdownMessage() { return s_message; }
 
-void acknowledgePowerOff()
+static const char* promptMessage(PowerOffPrompt kind)
 {
-  // Confirm the prompt currently being shown; computePrompt() returns the same
-  // prompt the view is displaying (machine and view are in lockstep per tick).
-  switch (computePrompt()) {
+  switch (kind) {
+    case PWR_PROMPT_USB:     return STR_USB_STILL_CONNECTED;
+    case PWR_PROMPT_MODEL:   return STR_MODEL_STILL_POWERED;
+    case PWR_PROMPT_TRAINER: return STR_TRAINER_STILL_CONNECTED;
+    default:                 return nullptr;  // generic "Model shutdown?"
+  }
+}
+
+static void closePowerPrompt()
+{
+  promptClose(s_prompt, PROMPT_RESOLVED);
+  s_prompt = PROMPT_NONE;
+  s_promptKind = PWR_PROMPT_NONE;
+}
+
+static void postPowerPrompt(PowerOffPrompt kind)
+{
+  Prompt p = {};
+  p.kind = PROMPT_CONFIRM;
+  p.level = PROMPT_LEVEL_CRITICAL;  // over any other prompt
+  p.sound = PROMPT_NO_SOUND;
+  p.flags = PROMPT_FLAG_ERROR_LED;
+  p.title = STR_MODEL_SHUTDOWN;
+  p.msg = promptMessage(kind);
+  s_prompt = promptPost(&p);
+  s_promptKind = kind;
+}
+
+static void confirmed(PowerOffPrompt kind)
+{
+  switch (kind) {
     case PWR_PROMPT_USB:     s_usbConfirmed = true; break;
     case PWR_PROMPT_MODEL:   s_modelConfirmed = true; break;
     case PWR_PROMPT_TRAINER: s_trainerConfirmed = true; break;
@@ -172,10 +205,35 @@ void acknowledgePowerOff()
   }
 }
 
-void cancelPowerOff()
+// PWR_ST_CONFIRM: one confirmation prompt at a time for what is still
+// connected; it changes when that goes away on its own (USB unplugged,
+// telemetry lost) or once confirmed. Cancelled: the radio stays on.
+static uint32_t runConfirm()
 {
-  // Abort the shutdown entirely; stay on until the button is released.
-  s_state = PWR_ST_PAUSED;
+  if (s_prompt != PROMPT_NONE) {
+    uint8_t result = promptResult(s_prompt);
+    if (result == PROMPT_OK) {
+      confirmed(s_promptKind);
+      s_prompt = PROMPT_NONE;
+      s_promptKind = PWR_PROMPT_NONE;
+    } else if (result != PROMPT_PENDING) {
+      s_prompt = PROMPT_NONE;
+      s_promptKind = PWR_PROMPT_NONE;
+      s_state = PWR_ST_PAUSED;  // wait for the button to be released
+      return e_power_on;
+    }
+  }
+
+  PowerOffPrompt want = computePrompt();
+  if (want == PWR_PROMPT_NONE) {
+    closePowerPrompt();
+    return enterPowerOff();
+  }
+  if (want != s_promptKind || s_prompt == PROMPT_NONE) {
+    closePowerPrompt();
+    postPowerPrompt(want);
+  }
+  return e_power_press;
 }
 
 uint32_t pwrCheck()
@@ -200,6 +258,7 @@ uint32_t pwrCheck()
       s_state = PWR_ST_ON;
       pwr_press_time = 0;
       s_message = nullptr;
+      closePowerPrompt();
       resetConfirmations();
     }
     return e_power_on;
@@ -245,28 +304,20 @@ uint32_t pwrCheck()
       // Delay reached: confirm if anything is still connected, else power off.
       if (computePrompt() != PWR_PROMPT_NONE) {
         s_state = PWR_ST_CONFIRM;
-        return e_power_press;
+        return runConfirm();
       }
       return enterPowerOff();
     }
     return e_power_press;  // still animating
   }
 
-  // PWR_ST_CONFIRM: the view shows the dialog; power off once every outstanding
-  // prompt has been confirmed or has cleared on its own.
-  if (computePrompt() == PWR_PROMPT_NONE)
-    return enterPowerOff();
-
-  return e_power_press;
+  return runConfirm();  // PWR_ST_CONFIRM
 }
 
 #else  // SIMU or hard power switch: no shutdown state machine to drive.
 
-bool powerOffPending() { return false; }
-PowerOffPrompt activePowerPrompt() { return PWR_PROMPT_NONE; }
+bool powerOffAnimating() { return false; }
 const char* powerShutdownMessage() { return nullptr; }
-void acknowledgePowerOff() {}
-void cancelPowerOff() {}
 
 // No animation here; return 0 so the views' drawShutdownAnimation() no-ops.
 uint32_t powerOffPressDuration() { return 0; }
@@ -275,6 +326,6 @@ uint32_t pwrShutdownDelay() { return 0; }
 #endif  // !SIMU && PWR_BUTTON_PRESS
 
 #if !defined(GUI)
-// No GUI: nothing to render, and shutdown is immediate anyway.
+// No GUI: nothing to draw, and shutdown is immediate anyway.
 bool drawPowerOffView() { return false; }
 #endif

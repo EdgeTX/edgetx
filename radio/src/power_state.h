@@ -27,52 +27,30 @@
 //
 // pwrCheck() keeps its synchronous contract (e_power_on / e_power_press /
 // e_power_off) for the task loops that poll it, but it never blocks or renders:
-// it advances this state machine and returns. Once the button has been held past
-// the shutdown delay, it either powers off (nothing connected) or, if something
-// is still connected (USB / model / trainer), parks in a "confirm pending" state
-// and keeps returning e_power_press so the UI keeps running.
+// it advances this state machine and returns. While the button is held the
+// views draw the shutdown animation; once the shutdown delay is reached it
+// either powers off (nothing connected) or, if something is still connected
+// (USB / model / trainer), asks for confirmation with a critical prompt (see
+// prompts.h) and keeps returning e_power_press while the pilot answers.
+// Releasing the button or cancelling the prompt keeps the radio on.
 //
-// This module owns the truth (when to animate, when to confirm, when to power
-// off). The GUI is only a *view*: perMain() polls powerOffPending() and, while it
-// holds, calls drawPowerOffView() to render the shutdown animation or the
-// confirmation dialog and feeds the user's answer back via acknowledgePowerOff()/
-// cancelPowerOff(). Same core-owns-truth / GUI-is-view split as warning_checks.
+// pwrCheck() posts prompts, so it is called from the UI task only (the mixer
+// task calls the SIMU stub).
 //
 // On SIMU and on boards with a hard power switch (no PWR_BUTTON_PRESS), shutdown
 // is immediate, so the query functions are stubbed to "never pending".
 
-// The confirmation prompt the view should display while a power-off is pending.
-enum PowerOffPrompt : uint8_t {
-  PWR_PROMPT_NONE = 0,   // no confirmation; show only the shutdown animation
-  PWR_PROMPT_USB,        // USB still connected
-  PWR_PROMPT_MODEL,      // model still powered (telemetry streaming)
-  PWR_PROMPT_TRAINER,    // trainer still connected
-  PWR_PROMPT_SHUTDOWN,   // SHUTDOWN_CONFIRMATION builds: always confirm
-};
-
-// True while a shutdown is in progress (button held past first detection): the
-// animation is counting down or a confirmation dialog is up. perMain renders the
-// power view and skips the rest of the tick while this holds.
-bool powerOffPending();
-
-// The confirmation prompt the view should display while a power-off is pending,
-// or PWR_PROMPT_NONE when only the shutdown animation should be shown.
-PowerOffPrompt activePowerPrompt();
+// True while the button is held and the shutdown animation counts down.
+bool powerOffAnimating();
 
 // Optional label drawn over the shutdown animation (e.g. "model still powered"),
 // or nullptr.
 const char* powerShutdownMessage();
 
-// View feedback for the active confirmation prompt: the user confirmed (OK) the
-// shutdown, or cancelled it (the dialog was dismissed any other way).
-void acknowledgePowerOff();
-void cancelPowerOff();
-
-// Render the in-progress shutdown UI (animation or confirmation dialog) for the
-// current GUI. Returns true when a power-off is pending and the rest of perMain()
-// must be skipped this tick; false otherwise (the common case). Implemented per
-// GUI (gui/colorlcd + gui/common/stdlcd); a no-op returning false when there is
-// no GUI.
+// Draw the shutdown animation for the current GUI while powerOffAnimating().
+// Returns true when it did, and the rest of perMain() must be skipped this
+// tick; false otherwise. Implemented per GUI (gui/colorlcd +
+// gui/common/stdlcd); a no-op returning false when there is no GUI.
 bool drawPowerOffView();
 
 // Shutdown-animation timing, used by the views. Real values on PWR_BUTTON_PRESS
