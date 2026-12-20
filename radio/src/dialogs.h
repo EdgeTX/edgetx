@@ -21,76 +21,52 @@
 
 #pragma once
 
-#include <functional>
+#include "prompts.h"
 
-// GUI-agnostic alert/confirmation dialog facade. Kept in its own header so
-// edgetx.h stays free of GUI-specific declarations. Each GUI provides the
-// backend:
-//   COLORLCD -> gui/colorlcd/libui/popups.h + fullscreen_dialog
-//   B&W      -> gui/<res>/popups.h -> gui/common/stdlcd/popups_common.h
-//
-// The STR_* message strings must be visible at the point of inclusion.
-
-void alert(const char* title, const char* msg, uint8_t sound);
+// GUI-agnostic alerts and confirmations. Alerts are prompts (see prompts.h):
+// they never block, and each GUI's prompt view shows them one at a time.
 
 #if !defined(GUI)
 
   #define RAISE_ALERT(...)
   #define ALERT(...)
+  #define drawBlockingAlert(...)
 
-  inline void uiConfirm(const char* /*title*/, const char* /*msg*/,
-                        std::function<void()> /*onConfirm*/,
-                        std::function<void()> /*onCancel*/ = nullptr,
-                        std::function<bool()> /*autoResolve*/ = nullptr)
-  {
-  }
-
-#elif defined(COLORLCD)
-
-void raiseAlert(const char* title, const char* msg, const char* info,
-                uint8_t sound);
+#else
 
 inline void RAISE_ALERT(const char* title, const char* msg, const char* info,
                         uint8_t sound)
 {
-  raiseAlert(title, msg, info, sound);
-}
-inline void ALERT(const char* title, const char* msg, uint8_t sound)
-{
-  raiseAlert(title, msg, STR_OK, sound);
-}
-
-// Non-blocking confirmation dialog. Shows the dialog and returns immediately;
-// onConfirm() runs when the user confirms, onCancel() when the dialog is
-// dismissed any other way. If autoResolve is set it is polled each tick and,
-// when it returns true, the dialog auto-confirms (used for conditions that
-// clear themselves, e.g. "model still powered" once telemetry stops).
-void uiConfirm(const char* title, const char* msg,
-               std::function<void()> onConfirm,
-               std::function<void()> onCancel = nullptr,
-               std::function<bool()> autoResolve = nullptr);
-
-#else // !COLORLCD && GUI
-
-#include "popups.h"
-
-inline void RAISE_ALERT(const char* title, const char* msg, const char* info,
-                        uint8_t sound)
-{
-  showAlertBox(title, msg, info, sound);
+  promptAlert(title, msg, info, sound);
 }
 
 inline void ALERT(const char* title, const char* msg, uint8_t sound)
 {
-  alert(title, msg, sound);
+  promptAlert(title, msg, nullptr, sound);
 }
 
-// Non-blocking confirmation dialog. See the COLORLCD declaration above for the
-// contract. autoResolve is not supported by the B&W popup machinery (no
-// per-tick poll hook); the call sites that need it are COLORLCD-only.
+// Draws an alert at once, for the few loops that still block the UI task (the
+// hard power switch "model still powered" wait, B&W confirmModelChange). Only
+// B&W can draw there: on colour nothing is drawn while the UI does not run.
+#if defined(COLORLCD)
+inline void drawBlockingAlert(const char*, const char*, const char*, uint8_t) {}
+#else
+void drawBlockingAlert(const char* title, const char* msg, const char* info,
+                       uint8_t sound);
+#endif
+
+#if defined(COLORLCD)
+#include <functional>
+
+// Non-blocking confirmation, a PROMPT_CONFIRM with C++ callbacks (colour
+// only). onConfirm() runs when the user confirms, onCancel() when the prompt
+// ends any other way. If autoResolve is set it is polled each tick and, when it
+// returns true, the prompt confirms itself (e.g. "model still powered" once
+// telemetry stops). The callbacks run from promptsRun(), on a flat stack.
 void uiConfirm(const char* title, const char* msg,
                std::function<void()> onConfirm,
                std::function<void()> onCancel = nullptr,
                std::function<bool()> autoResolve = nullptr);
+#endif
 
-#endif // !COLORLCD && GUI
+#endif // GUI

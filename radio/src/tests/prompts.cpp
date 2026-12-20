@@ -291,3 +291,121 @@ TEST_F(PromptsTest, setMsgUpdatesTextAndRevision)
   promptSetMsg(ia, "late");  // finished: ignored
   EXPECT_EQ(promptResult(ia), PROMPT_OK);
 }
+
+TEST_F(PromptsTest, fromTaskMailboxTakesOneMessageAtATime)
+{
+  static const char* const M1 = "log error";
+  static const char* const M2 = "other error";
+
+  EXPECT_TRUE(promptPostFromTask(STR_WARNING, M1, nullptr));
+  EXPECT_TRUE(promptPostFromTask(STR_WARNING, M1, nullptr));  // same one
+  EXPECT_FALSE(promptPostFromTask(STR_WARNING, M2, nullptr));
+  EXPECT_TRUE(promptsIdle());  // posted by the UI task only
+
+  promptsRun();
+  prompt_id_t id;
+  const Prompt* p = promptShown(&id);
+  ASSERT_NE(p, nullptr);
+  EXPECT_EQ(p->kind, PROMPT_MESSAGE);
+  EXPECT_STREQ(p->msg, M1);
+  EXPECT_FALSE(promptPostFromTask(STR_WARNING, M2, nullptr));  // still shown
+
+  promptAnswer(id, PROMPT_OK);
+  promptsRun();  // mailbox free again
+  EXPECT_TRUE(promptPostFromTask(STR_WARNING, M2, nullptr));
+  promptsRun();
+  p = promptShown(nullptr);
+  ASSERT_NE(p, nullptr);
+  EXPECT_STREQ(p->msg, M2);
+}
+
+#if defined(COLORLCD)
+
+#include "mainwindow.h"
+#include "prompt_view.h"
+#include "view_main.h"
+
+static void uiTick()
+{
+  promptsRun();
+  promptViewSync();
+  MainWindow::instance()->run();
+}
+
+// Two warnings posted at once: one dialog at a time, the second one opens
+// once the first is closed by the user.
+TEST_F(PromptsTest, colourWarningsDoNotStack)
+{
+  ViewMain::instance();
+  MainWindow::instance()->run();
+  auto& children = MainWindow::instance()->getChildren();
+  size_t base = children.size();
+
+  POPUP_WARNING(T1);
+  POPUP_WARNING(T2);
+  for (int i = 0; i < 3; i++) uiTick();
+  EXPECT_EQ(children.size(), base + 1);
+  EXPECT_STREQ(promptShown(nullptr)->msg, T1);
+
+  children.back()->closeWindow();  // the user dismisses it
+  for (int i = 0; i < 3; i++) uiTick();
+  EXPECT_EQ(children.size(), base + 1);
+  EXPECT_STREQ(promptShown(nullptr)->msg, T2);
+
+  children.back()->closeWindow();
+  for (int i = 0; i < 3; i++) uiTick();
+  EXPECT_EQ(children.size(), base);
+  EXPECT_TRUE(promptsIdle());
+}
+
+static int confirmed, cancelled;
+
+TEST_F(PromptsTest, colourConfirmCallbacksAndAutoResolve)
+{
+  ViewMain::instance();
+  MainWindow::instance()->run();
+  auto& children = MainWindow::instance()->getChildren();
+  size_t base = children.size();
+
+  confirmed = cancelled = 0;
+  bool resolved = false;
+  uiConfirm(
+      T1, T2, []() { confirmed++; }, []() { cancelled++; },
+      [&]() { return resolved; });
+  for (int i = 0; i < 3; i++) uiTick();
+  EXPECT_EQ(children.size(), base + 1);
+  EXPECT_EQ(confirmed + cancelled, 0);
+
+  resolved = true;  // e.g. telemetry stopped
+  for (int i = 0; i < 3; i++) uiTick();
+  EXPECT_EQ(confirmed, 1);
+  EXPECT_EQ(cancelled, 0);
+  EXPECT_EQ(children.size(), base);
+
+  // Closed any other way: cancelled
+  uiConfirm(T1, T2, []() { confirmed++; }, []() { cancelled++; });
+  for (int i = 0; i < 3; i++) uiTick();
+  children.back()->closeWindow();
+  for (int i = 0; i < 3; i++) uiTick();
+  EXPECT_EQ(confirmed, 1);
+  EXPECT_EQ(cancelled, 1);
+}
+
+#else
+
+// B&W: an alert covers the menu until a key is pressed.
+TEST_F(PromptsTest, bwAlertAcknowledgedByKeyPress)
+{
+  ALERT(T1, T2, AU_NONE);
+  promptsRun();
+  EXPECT_TRUE(isEventCaughtByPopup());
+  EXPECT_TRUE(runPromptView(0));
+  EXPECT_TRUE(runPromptView(EVT_ENTRY));  // not a key press
+  EXPECT_FALSE(promptsIdle());
+  runPromptView(EVT_KEY_FIRST(KEY_EXIT));
+  promptsRun();
+  EXPECT_TRUE(promptsIdle());
+  EXPECT_FALSE(runPromptView(0));
+}
+
+#endif

@@ -210,7 +210,8 @@ void runPopupWarning(event_t event)
   }
 }
 
-void showAlertBox(const char * title, const char * text, const char * action , uint8_t sound)
+void drawBlockingAlert(const char* title, const char* text, const char* action,
+                       uint8_t sound)
 {
   cancelSplash();
   drawAlertBox(title, text, action);
@@ -278,12 +279,6 @@ void POPUP_WARNING(const char * message, const char * info)
   popupFunc = runPopupWarning;
 }
 
-bool POPUP_WARNING_ON_UI_TASK(const char * message, const char * info)
-{
-  POPUP_WARNING(message, info);
-  return true;
-}
-
 void SET_WARNING_INFO(const char * info, uint8_t length, LcdFlags flags)
 {
   warningInfoText = info;
@@ -303,37 +298,6 @@ void POPUP_CONFIRMATION(const char * s, PopupMenuHandler handler)
   }
 }
 
-// B&W backend for the GUI-agnostic uiConfirm() (see dialogs.h). The B&W popup
-// machinery dispatches a plain function-pointer handler with STR_OK/STR_EXIT, so
-// the capturing callbacks are parked in statics and routed through a trampoline.
-// autoResolve is not supported here (no per-tick poll hook); its call sites are
-// COLORLCD-only.
-static std::function<void()> _uiConfirmOnConfirm;
-static std::function<void()> _uiConfirmOnCancel;
-
-static void _uiConfirmHandler(const char * result)
-{
-  auto onConfirm = std::move(_uiConfirmOnConfirm);
-  auto onCancel = std::move(_uiConfirmOnCancel);
-  _uiConfirmOnConfirm = nullptr;
-  _uiConfirmOnCancel = nullptr;
-
-  if (result == STR_OK) {
-    if (onConfirm) onConfirm();
-  } else {
-    if (onCancel) onCancel();
-  }
-}
-
-void uiConfirm(const char* title, const char* msg,
-               std::function<void()> onConfirm, std::function<void()> onCancel,
-               std::function<bool()> /*autoResolve*/)
-{
-  _uiConfirmOnConfirm = std::move(onConfirm);
-  _uiConfirmOnCancel = std::move(onCancel);
-  POPUP_CONFIRMATION(msg ? msg : title, _uiConfirmHandler);
-}
-
 void POPUP_INPUT(const char * s, PopupFunc func)
 {
   warningText = s;
@@ -348,6 +312,9 @@ bool isEventCaughtByPopup()
     return true;
 
   if (popupMenuItemsCount > 0)
+    return true;
+
+  if (promptShown(nullptr))
     return true;
 
   return false;

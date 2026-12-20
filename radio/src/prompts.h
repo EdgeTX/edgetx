@@ -33,13 +33,14 @@
 //   in a local buffer. The other strings (title, info, choices) are not copied:
 //   they must be string constants.
 //
-// UI task only. Other tasks hand their messages to the UI task first.
+// UI task only, except promptPostFromTask().
 //
 // The GUI is a view: it draws promptShown() and reports the pilot's answer
 // with promptAnswer(). Each GUI family has one presenter for all kinds.
 
 enum PromptKind : uint8_t {
-  PROMPT_ALERT = 0,       // message; any key acknowledges (PROMPT_OK)
+  PROMPT_ALERT = 0,       // full-screen warning; any key acknowledges (PROMPT_OK)
+  PROMPT_MESSAGE,         // message box; OK / EXIT closes it (PROMPT_OK)
   PROMPT_CONFIRM,         // OK (PROMPT_OK) or cancel (PROMPT_CANCEL)
   PROMPT_CHOICE,          // one of choices[] (PROMPT_CHOICE_FIRST + index)
   PROMPT_SWITCH_WARNING,  // the view lists the switches/pots not in position
@@ -125,6 +126,20 @@ uint8_t promptTextRevision(prompt_id_t id);
 
 // The pilot answered the shown prompt.
 void promptAnswer(prompt_id_t id, uint8_t result);
+
+// Helpers -------------------------------------------------------------------
+
+// A PROMPT_ALERT at warning level with the error LED on. info may be nullptr
+// (the view shows its default action, e.g. "Press any key").
+prompt_id_t promptAlert(const char* title, const char* msg, const char* info,
+                        uint8_t sound);
+
+// From another task: hand a PROMPT_MESSAGE to the UI task, which posts it on
+// its next tick. One message at a time: returns false while another one is
+// waiting or shown, true if this one was taken or is the one being shown.
+// The strings are not copied before the UI task posts the prompt, so they
+// must be string constants.
+bool promptPostFromTask(const char* title, const char* msg, const char* info);
 
 #if defined(SIMU)
 // Tests: drop every prompt without calling done.

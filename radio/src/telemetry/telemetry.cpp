@@ -370,7 +370,7 @@ void telemetryWakeup()
 #if defined(PXX1) || defined(PXX2)
     if (isBadAntennaDetected()) {
       AUDIO_RAS_RED();
-      if (POPUP_WARNING_ON_UI_TASK(STR_WARNING, STR_ANTENNAPROBLEM))
+      if (promptPostFromTask(STR_WARNING, STR_ANTENNAPROBLEM, nullptr))
         SCHEDULE_NEXT_ALARMS_CHECK(10 /*seconds*/);
     }
 #endif

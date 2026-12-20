@@ -43,6 +43,19 @@ struct PromptSlot {
 };
 
 static PromptSlot slots[MAX_PROMPTS];
+
+// promptPostFromTask() mailbox: written by any task, consumed by promptsRun().
+enum MailboxState : uint8_t {
+  MB_FREE = 0,
+  MB_FILLING,  // a task is writing the fields
+  MB_POSTED,   // fields valid, waiting for the UI task
+  MB_SHOWN,    // posted as mbId, free again once that prompt is finished
+};
+static uint8_t mbState = MB_FREE;
+static const char* mbTitle;
+static const char* mbMsg;
+static const char* mbInfo;
+static prompt_id_t mbId = PROMPT_NONE;
 static uint16_t nextSeq = 0;
 static int8_t shownIdx = -1;
 static bool errorLedOn = false;
@@ -218,8 +231,60 @@ static void updateErrorLed()
   }
 }
 
+static void runMailbox()
+{
+  uint8_t st = __atomic_load_n(&mbState, __ATOMIC_ACQUIRE);
+  if (st == MB_POSTED) {
+    Prompt p = {};
+    p.kind = PROMPT_MESSAGE;
+    p.level = PROMPT_LEVEL_INFO;
+    p.sound = PROMPT_NO_SOUND;
+    p.title = mbTitle;
+    p.msg = mbMsg;
+    p.info = mbInfo;
+    mbId = promptPost(&p);
+    if (mbId != PROMPT_NONE)  // else the table is full: retry next tick
+      __atomic_store_n(&mbState, MB_SHOWN, __ATOMIC_RELEASE);
+  } else if (st == MB_SHOWN && promptResult(mbId) != PROMPT_PENDING) {
+    __atomic_store_n(&mbState, MB_FREE, __ATOMIC_RELEASE);
+  }
+}
+
+bool promptPostFromTask(const char* title, const char* msg, const char* info)
+{
+  uint8_t expected = MB_FREE;
+  if (!__atomic_compare_exchange_n(&mbState, &expected, MB_FILLING, false,
+                                   __ATOMIC_ACQUIRE, __ATOMIC_RELAXED)) {
+    // Busy. The same message still waiting or shown counts as taken, so a
+    // caller repeating it does not take that as a failure.
+    return expected >= MB_POSTED && mbTitle == title && mbMsg == msg &&
+           mbInfo == info;
+  }
+  mbTitle = title;
+  mbMsg = msg;
+  mbInfo = info;
+  __atomic_store_n(&mbState, MB_POSTED, __ATOMIC_RELEASE);
+  return true;
+}
+
+prompt_id_t promptAlert(const char* title, const char* msg, const char* info,
+                        uint8_t sound)
+{
+  TRACE("ALERT %s: %s", title ? title : "", msg ? msg : "");
+  Prompt p = {};
+  p.kind = PROMPT_ALERT;
+  p.level = PROMPT_LEVEL_WARNING;
+  p.sound = sound;
+  p.flags = PROMPT_FLAG_ERROR_LED;
+  p.title = title;
+  p.msg = msg;
+  p.info = info;
+  return promptPost(&p);
+}
+
 void promptsRun()
 {
+  runMailbox();
   callDoneFunctions();
 
   int8_t next = nextQueued();
@@ -238,6 +303,7 @@ void promptsRun()
       if (!s->sounded) {
         s->sounded = 1;
         if (s->prompt.sound != PROMPT_NO_SOUND) audioEvent(s->prompt.sound);
+        resetBacklightTimeout();
       }
     }
   }
@@ -272,6 +338,8 @@ void promptsReset()
     slots[i].doneDue = 0;
   }
   shownIdx = -1;
+  mbState = MB_FREE;
+  mbId = PROMPT_NONE;
   updateErrorLed();
 }
 #endif

@@ -38,6 +38,7 @@
 #include "menu.h"
 #include "mainwindow.h"
 #include "warning_checks_view.h"
+#include "prompt_view.h"
 #elif defined(GUI)
 #include "gui/common/stdlcd/warning_checks_view.h"
 #endif
@@ -484,8 +485,6 @@ void guiMain(event_t evt)
   }
 #endif
 
-  // For color screens show a popup deferred from another task
-  show_ui_popup();
   // Show GVAR popup
   if (gvarDisplayTimer > 0) {
     char s[30], *p;
@@ -528,7 +527,8 @@ bool handleGui(event_t event)
 
 void guiMain(event_t evt)
 {
-  bool refreshNeeded = menuEvent || warningText || (popupMenuItemsCount > 0);
+  bool refreshNeeded = menuEvent || warningText ||
+                       (popupMenuItemsCount > 0) || promptShown(nullptr);
 #if defined(LUA)
   // TODO better lua stopwatch
   uint32_t t0 = get_tmr10ms();
@@ -590,6 +590,9 @@ void guiMain(event_t evt)
       if (result != STR_UPDATE_LIST) CLEAR_POPUP();
       handler(result);
     }
+  } else {
+    // show the current prompt (alert, message, confirmation) on top
+    runPromptView(evt);
   }
 
   if (refreshNeeded) lcdRefresh();
@@ -652,6 +655,10 @@ void perMain()
 
   checkKeysLock();
 
+  // Call the done functions of finished prompts and choose the prompt to show,
+  // before the views draw it (flat stack, outside any GUI event handler).
+  promptsRun();
+
 #if defined(COLORLCD)
   // Advance the post-model-load checks before driving the UI, so any state
   // change happens outside lv_timer_handler (flat stack, no re-entrancy).
@@ -659,6 +666,8 @@ void perMain()
   // Suspend widget refresh before run() so the main view isn't repainted for a
   // tick on the edge where a sequence becomes active.
   warningChecksViewUpdateRefresh();
+  // Show the current prompt (alerts, messages, confirmations).
+  promptViewSync();
   MainWindow::instance()->run();
   // Reflect the machine's current state in the warning dialogs.
   warningChecksViewSync();

@@ -801,7 +801,6 @@ AntennaPrompt evalAntennaCheck()
   if (g_eeGeneral.antennaMode == ANTENNA_MODE_EXTERNAL) {
     setExternalAntennaEnabled(true);
 #if defined(INTMODULE_ANTSEL_GPIO) && !defined(SIMU)
-    LED_ERROR_BEGIN();
     RAISE_ALERT(STR_ANTENNACONFIRM1, STR_ANTENNACONFIRM2, STR_OK, AU_WARNING1);
 #endif
     return ANTENNA_PROMPT_NONE;
@@ -1352,7 +1351,8 @@ bool modelHasNotes()
 bool confirmModelChange()
 {
   if (TELEMETRY_STREAMING()) {
-    RAISE_ALERT(STR_MODEL, STR_MODEL_STILL_POWERED, STR_PRESS_ENTER_TO_CONFIRM, AU_MODEL_STILL_POWERED);
+    drawBlockingAlert(STR_MODEL, STR_MODEL_STILL_POWERED,
+                      STR_PRESS_ENTER_TO_CONFIRM, AU_MODEL_STILL_POWERED);
     while (TELEMETRY_STREAMING()) {
       sleep_ms(20);
       if (readKeys() == (1 << KEY_ENTER)) {

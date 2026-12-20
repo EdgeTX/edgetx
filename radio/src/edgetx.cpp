@@ -795,50 +795,6 @@ void resetBacklightTimeout()
 }
 
 
-#if !defined(COLORLCD)
-void alert(const char * title, const char * msg , uint8_t sound)
-{
-  LED_ERROR_BEGIN();
-
-  TRACE("ALERT %s: %s", title, msg);
-
-  RAISE_ALERT(title, msg, STR_PRESSANYKEY, sound);
-
-#if defined(PWR_BUTTON_PRESS)
-  bool refresh = false;
-#endif
-
-  while (true) {
-    sleep_ms(10);
-
-    if (getEvent())  // wait for key release
-      break;
-
-    checkBacklight();
-
-    WDG_RESET();
-
-    const uint32_t pwr_check = pwrCheck();
-    if (pwr_check == e_power_off) {
-      drawSleepBitmap();
-      boardOff();
-      return;   // only happens in SIMU, required for proper shutdown
-    }
-#if defined(PWR_BUTTON_PRESS)
-    else if (pwr_check == e_power_press) {
-      refresh = true;
-    }
-    else if (pwr_check == e_power_on && refresh) {
-      RAISE_ALERT(title, msg, STR_PRESSANYKEY, AU_NONE);
-      refresh = false;
-    }
-#endif
-  }
-
-  LED_ERROR_END();
-}
-#endif
-
 #if defined(GVARS)
 #if MAX_TRIMS == 8
   int8_t trimGvar[MAX_TRIMS] = { -1, -1, -1, -1, -1, -1, -1, -1 };
@@ -1669,7 +1625,8 @@ uint32_t pwrCheck()
 
   if (!g_eeGeneral.disableRssiPoweroffAlarm) {
     if (TELEMETRY_STREAMING()) {
-      RAISE_ALERT(STR_MODEL, STR_MODEL_STILL_POWERED, STR_PRESS_ENTER_TO_CONFIRM, AU_MODEL_STILL_POWERED);
+      drawBlockingAlert(STR_MODEL, STR_MODEL_STILL_POWERED,
+                        STR_PRESS_ENTER_TO_CONFIRM, AU_MODEL_STILL_POWERED);
       while (TELEMETRY_STREAMING()) {
         resetForcePowerOffRequest();
         sleep_ms(20);
