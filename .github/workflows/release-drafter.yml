@@ -312,14 +312,14 @@ jobs:
             We are pleased to offer EdgeTX "${{ steps.version.outputs.codename }}" ${{ steps.version.outputs.version }}${{ inputs.summary != '' && format(', {0}', inputs.summary) || '' }}.
 
             ${{ (contains(inputs.tag, '-rc') || contains(inputs.tag, '-beta') || contains(inputs.tag, '-alpha')) && '> [!WARNING]
-            > As this is a pre-release, it is virtually guaranteed there will still be some minor issues that need resolving before final release - some may be documented already under "known issues" section of these release notes or the associated tracking issue. During pre-releases, the matching SD card pack and voice pack versions to use are those marked/tagged ''Latest''.
+            > As this is a pre-release, it is virtually guaranteed there will still be some minor issues that need resolving before final release - some may be documented already in the "Known Limitations and Issues" section of these release notes or the associated tracking issue. During pre-releases, the matching SD card pack and voice pack versions to use are those marked/tagged ''Latest''.
             >
-            > We **need** _your_ help in testing this release to ensure there are no major bugs or faults that will cause problems during flight.  Please ensure you back up your model and radio settings before updating, fully bench-test your models after updating, and report any issues you encounter. It is only with your feedback and testing by you, our community (and the assistance provided by partner manufacturers) which will allow us to identify and squash both new and old bugs, and progress onto a stable release version!! We simply cannot do this without you! :hugs: :beers:' || '' }}
+            > We **need** _your_ help in testing this release to ensure there are no major bugs or faults that will cause problems during flight.  Only your feedback and testing (along with help from our partner manufacturers) lets us identify and squash both new and old bugs, and progress onto a stable release version!! We simply cannot do this without you! :hugs: :beers:' || '' }}
 
             > [!NOTE]
             > As with any firmware update, please ensure you back up your model and radio settings before updating, fully bench-test your models after updating, and report any issues you encounter.
             >
-            > For MacOS users, Companion is now only compiled for MacOS 12 and above. Stay with v2.10.5 or earlier if you need support for an older version of MacOS.
+            > For macOS users, Companion is now only compiled for macOS 12 and above. Stay with v2.10.5 or earlier if you need support for an older version of macOS.
             >
             > **Migration Information**
             > - If you have an old OpenTX Companion (`.otx`) file you need to convert or open, you will need to use EdgeTX Companion v2.10 or earlier.
@@ -344,7 +344,7 @@ jobs:
             > Please check #{0} during the release candidate phase for any other release candidate-specific issues and status of fixes.', steps.version.outputs.tracking_issue) || '' }}
             ${{ steps.series.outputs.known_limitations }}
 
-            ## UI/UX behavioral changes and/or new capabilities:
+            ${{ steps.series.outputs.uiux_changes != '' && '## UI/UX behavioral changes and/or new capabilities:' || '' }}
             ${{ steps.series.outputs.uiux_changes }}
 
             ## Supported radios
