@@ -227,3 +227,67 @@ TEST_F(PromptsTest, unknownIdIsCancelled)
   promptAnswer(PROMPT_NONE, PROMPT_OK);
   EXPECT_TRUE(promptsIdle());
 }
+
+TEST_F(PromptsTest, messageIsCopied)
+{
+  char buf[16];
+  strcpy(buf, "local");
+  Prompt a = makePrompt(T1);
+  a.msg = buf;
+  prompt_id_t ia = promptPost(&a);
+  strcpy(buf, "changed");
+  promptsRun();
+  const Prompt* shown = promptShown(nullptr);
+  ASSERT_NE(shown, nullptr);
+  EXPECT_STREQ(shown->msg, "local");
+  EXPECT_NE(shown->msg, buf);
+
+  // Same text from another buffer: the same prompt
+  char other[16];
+  strcpy(other, "local");
+  a.msg = other;
+  EXPECT_EQ(promptPost(&a), ia);
+
+  // No message stays no message, and differs from an empty one
+  Prompt b = makePrompt(T1);
+  prompt_id_t ib = promptPost(&b);
+  EXPECT_NE(ib, ia);
+  Prompt c = makePrompt(T1);
+  c.msg = "";
+  EXPECT_NE(promptPost(&c), ib);
+}
+
+TEST_F(PromptsTest, longMessageIsCut)
+{
+  char buf[PROMPT_TEXT_LEN + 10];
+  memset(buf, 'x', sizeof(buf) - 1);
+  buf[sizeof(buf) - 1] = '\0';
+  Prompt a = makePrompt(T1);
+  a.msg = buf;
+  promptPost(&a);
+  promptsRun();
+  EXPECT_EQ(strlen(promptShown(nullptr)->msg), (size_t)PROMPT_TEXT_LEN - 1);
+}
+
+TEST_F(PromptsTest, setMsgUpdatesTextAndRevision)
+{
+  Prompt a = makePrompt(T1);
+  a.msg = "Throttle (35%)";
+  prompt_id_t ia = promptPost(&a);
+  promptsRun();
+  uint8_t rev = promptTextRevision(ia);
+
+  promptSetMsg(ia, "Throttle (35%)");  // unchanged
+  EXPECT_EQ(promptTextRevision(ia), rev);
+
+  char buf[24];
+  strcpy(buf, "Throttle (20%)");
+  promptSetMsg(ia, buf);
+  buf[0] = 0;
+  EXPECT_NE(promptTextRevision(ia), rev);
+  EXPECT_STREQ(promptShown(nullptr)->msg, "Throttle (20%)");
+
+  promptAnswer(ia, PROMPT_OK);
+  promptSetMsg(ia, "late");  // finished: ignored
+  EXPECT_EQ(promptResult(ia), PROMPT_OK);
+}

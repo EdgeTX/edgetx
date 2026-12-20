@@ -28,9 +28,10 @@
 // - Nothing blocks: the owner keeps the id and polls promptResult() from its
 //   own per-tick code, or passes a done function that promptsRun() calls on
 //   the UI task, never from inside a GUI event handler.
-// - No dynamic memory: prompts are copied into a fixed table. Strings are not
-//   copied, so they must outlive the prompt (string constants, or a buffer the
-//   owner keeps until the prompt is finished).
+// - No dynamic memory: prompts are copied into a fixed table. The message text
+//   is copied too (cut to PROMPT_TEXT_LEN - 1 characters), so it may be built
+//   in a local buffer. The other strings (title, info, choices) are not copied:
+//   they must be string constants.
 //
 // UI task only. Other tasks hand their messages to the UI task first.
 //
@@ -66,6 +67,9 @@ enum PromptResult : uint8_t {
 // (same value as AU_NONE).
 #define PROMPT_NO_SOUND        0xFF
 
+// Size of the message copy, terminating zero included.
+#define PROMPT_TEXT_LEN        48
+
 typedef uint8_t prompt_id_t;
 #define PROMPT_NONE            0
 
@@ -76,10 +80,10 @@ struct Prompt {
   uint8_t level;          // PromptLevel
   uint8_t sound;          // audio event, or PROMPT_NO_SOUND
   uint8_t flags;          // PROMPT_FLAG_*
-  const char* title;
-  const char* msg;
-  const char* info;       // e.g. "Press any key to skip"
-  const char* const* choices;  // PROMPT_CHOICE
+  const char* title;      // constant
+  const char* msg;        // copied; promptShown() returns the copy
+  const char* info;       // constant, e.g. "Press any key to skip"
+  const char* const* choices;  // PROMPT_CHOICE, constants
   uint8_t choicesCount;
   PromptDoneFn done;      // optional, called by promptsRun() once finished
   void* ctx;              // passed to done
@@ -98,6 +102,10 @@ uint8_t promptResult(prompt_id_t id);
 // condition went away). No effect if it is already finished.
 void promptClose(prompt_id_t id, uint8_t result);
 
+// Replace the message of a waiting or shown prompt, e.g. a live value. The
+// text revision changes only if the text does.
+void promptSetMsg(prompt_id_t id, const char* msg);
+
 // Once per UI tick, before the views: calls the done functions of finished
 // prompts and selects the prompt to show.
 void promptsRun();
@@ -110,6 +118,10 @@ bool promptsIdle();
 // The prompt to show, or nullptr. The id changes when another prompt takes the
 // screen; the view then replaces what it shows.
 const Prompt* promptShown(prompt_id_t* id);
+
+// Changes each time promptSetMsg() changes the text of that prompt: the view
+// redraws the message when it differs from the one it drew.
+uint8_t promptTextRevision(prompt_id_t id);
 
 // The pilot answered the shown prompt.
 void promptAnswer(prompt_id_t id, uint8_t result);

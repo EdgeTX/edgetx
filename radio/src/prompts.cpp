@@ -15,6 +15,8 @@
 
 #include "prompts.h"
 
+#include <string.h>
+
 #include "edgetx.h"
 
 static_assert(PROMPT_NO_SOUND == AU_NONE, "PROMPT_NO_SOUND must be AU_NONE");
@@ -36,6 +38,8 @@ struct PromptSlot {
   uint8_t result;
   uint8_t doneDue;  // done function still to call
   uint8_t sounded;  // sound already played (not replayed after preemption)
+  uint8_t textRev;  // bumped by promptSetMsg()
+  char text[PROMPT_TEXT_LEN];
 };
 
 static PromptSlot slots[MAX_PROMPTS];
@@ -60,11 +64,24 @@ static PromptSlot* slotFromId(prompt_id_t id)
 // Signed difference, so that the sequence counter may wrap.
 static bool seqBefore(uint16_t a, uint16_t b) { return (int16_t)(a - b) < 0; }
 
-static bool samePrompt(const Prompt* a, const Prompt* b)
+// Copy msg, cut to fit; nullptr stays an empty text.
+static void copyText(char* dst, const char* msg)
 {
-  return a->kind == b->kind && a->level == b->level && a->title == b->title &&
-         a->msg == b->msg && a->info == b->info && a->choices == b->choices &&
-         a->done == b->done && a->ctx == b->ctx;
+  if (msg) {
+    strncpy(dst, msg, PROMPT_TEXT_LEN - 1);
+    dst[PROMPT_TEXT_LEN - 1] = '\0';
+  } else {
+    dst[0] = '\0';
+  }
+}
+
+static bool samePrompt(const PromptSlot* s, const Prompt* p, const char* text)
+{
+  const Prompt* a = &s->prompt;
+  return a->kind == p->kind && a->level == p->level && a->title == p->title &&
+         (a->msg != nullptr) == (p->msg != nullptr) &&
+         strcmp(s->text, text) == 0 && a->info == p->info &&
+         a->choices == p->choices && a->done == p->done && a->ctx == p->ctx;
 }
 
 static int8_t allocSlot()
@@ -81,10 +98,13 @@ static int8_t allocSlot()
 
 prompt_id_t promptPost(const Prompt* p)
 {
+  char text[PROMPT_TEXT_LEN];
+  copyText(text, p->msg);
+
   for (uint8_t i = 0; i < MAX_PROMPTS; i++) {
     PromptSlot* s = &slots[i];
     if ((s->state == SLOT_QUEUED || s->state == SLOT_SHOWN) &&
-        samePrompt(&s->prompt, p))
+        samePrompt(s, p, text))
       return makeId(i);
   }
 
@@ -96,6 +116,9 @@ prompt_id_t promptPost(const Prompt* p)
 
   PromptSlot* s = &slots[idx];
   s->prompt = *p;
+  memcpy(s->text, text, sizeof(text));
+  if (p->msg) s->prompt.msg = s->text;
+  s->textRev = 0;
   s->seq = nextSeq++;
   s->state = SLOT_QUEUED;
   s->gen = (s->gen % 31) + 1;
@@ -120,6 +143,26 @@ static void finish(PromptSlot* s, uint8_t result)
   s->result = (result == PROMPT_PENDING) ? PROMPT_CANCEL : result;
   s->seq = nextSeq++;
   s->doneDue = (s->prompt.done != nullptr);
+}
+
+void promptSetMsg(prompt_id_t id, const char* msg)
+{
+  PromptSlot* s = slotFromId(id);
+  if (!s || (s->state != SLOT_QUEUED && s->state != SLOT_SHOWN)) return;
+  char text[PROMPT_TEXT_LEN];
+  copyText(text, msg);
+  if ((s->prompt.msg != nullptr) == (msg != nullptr) &&
+      strcmp(s->text, text) == 0)
+    return;
+  memcpy(s->text, text, sizeof(text));
+  s->prompt.msg = msg ? s->text : nullptr;
+  s->textRev++;
+}
+
+uint8_t promptTextRevision(prompt_id_t id)
+{
+  PromptSlot* s = slotFromId(id);
+  return s ? s->textRev : 0;
 }
 
 void promptClose(prompt_id_t id, uint8_t result)
