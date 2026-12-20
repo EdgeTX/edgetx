@@ -52,6 +52,7 @@ set(GUI_SRC
   bitmaps.cpp
   colors.cpp
   fonts.cpp
+  thai_text.cpp
   lcd.cpp
   LvglWrapper.cpp
   startup_shutdown.cpp
