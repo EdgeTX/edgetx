@@ -40,16 +40,6 @@ jobs:
           ref: ${{ inputs.tag }}
           fetch-depth: 0
 
-      - name: Clean up any previous drafts for this version
-        run: |
-          TAG="${{ inputs.tag }}"
-          if gh release view "$TAG" --json isDraft --jq '.isDraft' 2>/dev/null | grep -q true; then
-            echo "Deleting existing draft release for tag: $TAG"
-            gh release delete "$TAG" --yes
-          fi
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Extract version info
         id: version
         continue-on-error: false
@@ -236,28 +226,30 @@ jobs:
           COMMIT_SHA=$(git rev-parse "${TAG}^{commit}")
           echo "Tag $TAG points to commit: $COMMIT_SHA"
 
-          # Get the latest successful run ID for each unique workflow, filtering to tag-triggered runs only
-          WORKFLOW_RUNS=$(gh run list --branch "$TAG" --status success --json workflowName,databaseId,createdAt --jq 'group_by(.workflowName) | map(sort_by(.createdAt) | last) | .[].databaseId')
-
-          if [ -z "$WORKFLOW_RUNS" ]; then
-            echo "ERROR: No successful workflow runs found for tag $TAG. Ensure the tag-triggered build completed successfully before running this workflow."
-            exit 1
-          fi
+          # Latest successful tag-triggered run of each workflow, for the commit the
+          # tag points to now (a re-pushed tag must not pick up the old commit's runs)
+          RUNS=$(gh run list --branch "$TAG" --status success --limit 100 \
+            --json workflowName,databaseId,createdAt,headSha \
+            --jq "[.[] | select(.headSha == \"$COMMIT_SHA\")] | group_by(.workflowName) | map(sort_by(.createdAt) | last) | .[] | \"\(.databaseId)|\(.workflowName)\"")
 
           mkdir -p release-assets
 
-          for run_id in $WORKFLOW_RUNS; do
-            echo "Processing Run ID: $run_id"
-            gh run download "$run_id" --dir release-assets 2>/dev/null || true
+          # Only the release packages are published, never intermediate artifacts
+          # (wasm-modules-*, per-target firmware) or build logs
+          for workflow in "Run tests and package firmware" "Companion"; do
+            run_id=$(echo "$RUNS" | awk -F'|' -v wf="$workflow" '$2 == wf { print $1 }')
+            if [ -z "$run_id" ]; then
+              echo "::error::No successful \"$workflow\" run for tag $TAG at $COMMIT_SHA. Ensure the tag-triggered build completed successfully (re-run any failed jobs) before running this workflow."
+              exit 1
+            fi
+            echo "Downloading from \"$workflow\" run $run_id"
+            gh run download "$run_id" --dir release-assets \
+              --pattern "edgetx-firmware-${TAG}" --pattern "edgetx-cpn-*-${TAG}"
           done
 
           cd release-assets
 
-          # Clean up: Delete any folders ending in "-logs" BEFORE we start zipping
-          echo "Cleaning up log artifacts..."
-          rm -rf *-logs/
-
-          # Package remaining folders into zips
+          # Package each artifact folder into a zip
           for dir in */; do
             # Ensure we are actually looking at a directory
             [ -d "$dir" ] || continue
@@ -280,6 +272,16 @@ jobs:
             rm -rf "$dir"
           done
 
+          # Artifacts expire after 15 days, so check that something was actually downloaded
+          if [ ! -f "edgetx-firmware-${TAG}.zip" ]; then
+            echo "::error::Firmware package edgetx-firmware-${TAG} is missing (artifacts may have expired)"
+            exit 1
+          fi
+          if ! ls edgetx-cpn-*-"${TAG}".zip >/dev/null 2>&1; then
+            echo "::error::No Companion packages edgetx-cpn-*-${TAG} found (artifacts may have expired)"
+            exit 1
+          fi
+
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -287,6 +289,17 @@ jobs:
         run: |
           echo "Release assets to upload:"
           ls -lh release-assets/*.zip
+
+      # Only now that the new assets are ready, so a failed run keeps the old draft
+      - name: Clean up any previous drafts for this version
+        run: |
+          TAG="${{ inputs.tag }}"
+          if gh release view "$TAG" --json isDraft --jq '.isDraft' 2>/dev/null | grep -q true; then
+            echo "Deleting existing draft release for tag: $TAG"
+            gh release delete "$TAG" --yes
+          fi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Create draft release
         uses: softprops/action-gh-release@v3
