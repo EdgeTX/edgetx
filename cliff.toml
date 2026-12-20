@@ -98,6 +98,14 @@ commit_parsers = [
   # Build system, CI, tooling and tests, whatever the type, e.g. "fix(build): ...".
   { message = "^[a-z]+\\((actions|build|ci|cmake|devcontainer|doc|docs|gh|github|hwgen|scripts|test|tests|tools|validate-json)\\)", skip = true },
 
+  # Translation updates go under one heading whatever their scope, e.g.
+  # "chore(fw): Spanish translation updates" or an unscoped one.
+  { message = "(?i)^feat.*translat.*\\(#[0-9]+\\)", group = "<!-- 01 -->🚀 Features", scope = "translation" },
+  { message = "(?i)^fix.*translat.*\\(#[0-9]+\\)", group = "<!-- 02 -->🐛 Bug Fixes", scope = "translation" },
+  { message = "(?i)^perf.*translat.*\\(#[0-9]+\\)", group = "<!-- 03 -->⚡ Performance", scope = "translation" },
+  { message = "(?i)^(chore|refactor).*translat.*\\(#[0-9]+\\)", group = "<!-- 04 -->🧹 Chores", scope = "translation" },
+  { message = "(?i)^.*translat.*\\(#[0-9]+\\)", group = "<!-- 04 -->🧹 Chores", scope = "translation" },
+
   { message = "^feat.*\\(#[0-9]+\\)", group = "<!-- 01 -->🚀 Features" },
   { message = "^fix.*\\(#[0-9]+\\)", group = "<!-- 02 -->🐛 Bug Fixes" },
   { message = "^perf.*\\(#[0-9]+\\)", group = "<!-- 03 -->⚡ Performance" },
