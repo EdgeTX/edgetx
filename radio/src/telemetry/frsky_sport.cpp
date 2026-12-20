@@ -132,9 +132,13 @@ bool checkSportPacket(const uint8_t * packet)
 }
 
 #define SPORT_DATA_U8(packet)   (packet[4])
-#define SPORT_DATA_S32(packet)  (*((int32_t *)(packet+4)))
-#define SPORT_DATA_U32(packet)  (*((uint32_t *)(packet+4)))
-#define HUB_DATA_U16(packet)    (*((uint16_t *)(packet+4)))
+// S.Port frames can begin at any byte offset.
+static uint16_t sportRead16(const uint8_t* p)
+{
+  return uint16_t(p[0]) | (uint16_t(p[1]) << 8);
+}
+
+#define HUB_DATA_U16(packet) sportRead16((packet) + 4)
 
 uint16_t servosState;
 uint16_t rboxState;
@@ -259,8 +263,8 @@ void sportProcessTelemetryPacketWithoutCrc(uint8_t module, uint8_t origin, const
 {
   uint8_t physicalId = packet[0] & 0x1F;
   uint8_t primId = packet[1];
-  uint16_t dataId = *((uint16_t *)(packet+2));
-  uint32_t data = SPORT_DATA_S32(packet);
+  uint16_t dataId = sportRead16(packet + 2);
+  uint32_t data = sportRead16(packet + 4) | (uint32_t(sportRead16(packet + 6)) << 16);
 
 #if defined(BLUETOOTH)
   if (g_eeGeneral.bluetoothMode == BLUETOOTH_TELEMETRY &&
