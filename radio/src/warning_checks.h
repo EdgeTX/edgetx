@@ -131,7 +131,7 @@ void checkAlarm();
 
 #if defined(GUI)
 // Boot-only warning checks that are not part of the runtime warning sequence
-// (stuck keys, low RTC battery, external-antenna configuration). Run once,
+// (stuck keys, low RTC battery). Run once,
 // blocking, in edgeTxInit() before the main loop and before arming the state
 // machine for the post-load checks.
 void checkBootSpecificWarnings();

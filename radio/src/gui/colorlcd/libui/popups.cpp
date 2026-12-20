@@ -34,7 +34,7 @@ static void _run_popup_dialog(const char* title, const char* msg,
                               const char* info = nullptr)
 {
   // Non-blocking: the MessageDialog lives in the window tree and dismisses
-  // itself on click (MessageDialog::onClicked -> deleteLater), so it is drawn
+  // itself on click (MessageDialog::onClicked -> closeWindow), so it is drawn
   // and ticked by the normal main loop. It runs on a flat stack, so
   // POPUP_INFORMATION/POPUP_WARNING never re-enter the UI.
   new MessageDialog(title, msg, info);

@@ -69,10 +69,8 @@ const char* modelSelectLoad(ModelCell* model, bool alarms)
   // Pause widget refresh
   MainWindow::instance()->enableWidgetRefresh(false);
 
-  // Delete old main view layout and top bar widgets: loadModel() can
-  // re-enter the UI refresh loop (throttle / switch warnings spin
-  // MainWindow::run()) while g_model is being reset, and a surviving
-  // widget would then read torn-down persistent data.
+  // Delete old main view layout and top bar widgets: a surviving widget
+  // would read torn-down persistent data while g_model is being reset.
   LayoutFactory::deleteCustomScreens();
   LayoutFactory::deleteTopBarWidgets();
 

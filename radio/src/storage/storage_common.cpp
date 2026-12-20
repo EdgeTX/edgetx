@@ -330,7 +330,7 @@ void postModelLoadFinish()
 
   SEND_FAILSAFE_1S();
 
-  // Reset debug stats for the newly loaded model (after checkAll() warnings)
+  // Reset debug stats for the newly loaded model (after the warning checks)
   maxMixerDuration = 0;
 #if defined(LUA)
   maxLuaInterval = 0;
