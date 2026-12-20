@@ -14,6 +14,7 @@
  */
 
 #include "gtests.h"
+#include "hal/key_driver.h"
 #include "prompts.h"
 #include "warning_checks.h"
 #include "gui/gui_common.h"
@@ -325,18 +326,46 @@ TEST_F(PromptsTest, fromTaskMailboxTakesOneMessageAtATime)
 class WarningPromptsTest : public PromptsTest
 {
  protected:
+  uint8_t sw = 0;       // a switch that exists and can warn on this radio
+  int8_t goodPos = -1;  // its simu position the warning wants
+  int8_t badPos = 1;
+
+  uint8_t warnStateAt(int8_t pos)
+  {
+    simuSetSwitch(sw, pos);
+    refreshInputsForWarnings();
+    return g_model.getSwitchStateForWarning(sw);
+  }
+
   void SetUp() override
   {
     PromptsTest::SetUp();
-    // Only the switch warning: centred sticks would also raise the throttle one
+    RADIO_RESET();
+    MODEL_RESET();
+    // Only one switch warns: no throttle (centred sticks would raise it), no
+    // pots, no other switch.
     g_model.disableThrottleWarning = true;
-    g_model.setSwitchWarning(0, 1);  // warn unless switch 0 is up
-    simuSetSwitch(0, 1);
+    g_model.potsWarnMode = 0;
+    g_model.switchWarning = 0;
+
+    // The first switch with two positions that read differently
+    uint8_t good = 0;
+    bool found = false;
+    for (sw = 0; sw < switchGetMaxAllSwitches() && !found; sw++) {
+      if (!SWITCH_EXISTS(sw) || !SWITCH_WARNING_ALLOWED(sw)) continue;
+      good = warnStateAt(goodPos);
+      found = (good != warnStateAt(badPos));
+      if (found) break;
+    }
+    ASSERT_TRUE(found);
+    g_model.setSwitchWarning(sw, good);
+    simuSetSwitch(sw, badPos);
   }
   void TearDown() override
   {
-    g_model.setSwitchWarning(0, 0);
+    g_model.switchWarning = 0;
     g_model.disableThrottleWarning = false;
+    simuSetSwitch(sw, -1);
     PromptsTest::TearDown();
   }
 
@@ -357,7 +386,7 @@ class WarningPromptsTest : public PromptsTest
 TEST_F(WarningPromptsTest, closedByTheMachineOnceCorrected)
 {
   prompt_id_t id = startSwitchWarning();
-  simuSetSwitch(0, -1);
+  simuSetSwitch(sw, goodPos);
   promptsRun();
   warningChecksRun();
   EXPECT_TRUE(warningChecksIdle());
@@ -382,7 +411,7 @@ TEST_F(WarningPromptsTest, restartClosesTheRunningWarning)
   prompt_id_t second = startSwitchWarning();
   EXPECT_EQ(promptResult(first), PROMPT_RESOLVED);
   EXPECT_NE(second, first);
-  simuSetSwitch(0, -1);
+  simuSetSwitch(sw, goodPos);
   promptsRun();
   warningChecksRun();
   EXPECT_TRUE(warningChecksIdle());
@@ -391,7 +420,11 @@ TEST_F(WarningPromptsTest, restartClosesTheRunningWarning)
 // Boot: a key held at power on is only named if still down after 3 s.
 TEST_F(PromptsTest, keysStuckAtBoot)
 {
-  simuSetKey(KEY_ENTER, true);
+  int key = 0;  // the first key this radio has
+  while (key < (int)MAX_KEYS && !keyIsSupported(EnumKeys(key))) key++;
+  if (key == (int)MAX_KEYS) GTEST_SKIP() << "no hardware key";
+
+  simuSetKey(key, true);
   warningChecksStart(WCC_BOOT);
   warningChecksRun();
   EXPECT_EQ(activeWarningCheck(), WCS_IDLE);  // grace period
@@ -406,7 +439,7 @@ TEST_F(PromptsTest, keysStuckAtBoot)
   ASSERT_NE(p, nullptr);
   EXPECT_STRNE(p->msg, "");
 
-  simuSetKey(KEY_ENTER, false);
+  simuSetKey(key, false);
   promptsRun();
   warningChecksRun();
   EXPECT_EQ(promptResult(id), PROMPT_RESOLVED);
