@@ -23,6 +23,8 @@
 
 #include <cstdint>
 
+#include "prompts.h"
+
 // Startup/safety warning check sequence, modelled as a GUI-agnostic state
 // machine. Shared by every entry point that has to run the throttle/switch/
 // failsafe/etc. warnings: a runtime model switch, boot, a flight reset, and the
@@ -37,9 +39,9 @@
 // loop is needed.
 //
 // This module owns the truth (which check is active, when to advance, what the
-// terminal does). The GUI is only a *view*: it renders activeWarningCheck() and
-// feeds key presses back via acknowledgeWarningCheck(), so the sequence is
-// independent of any particular GUI (COLORLCD and B&W each have a thin view).
+// terminal does). Each warning is a prompt (see prompts.h) the machine posts,
+// polls and closes itself once its condition clears, so the sequence is
+// independent of any particular GUI.
 
 enum WarningCheckState : uint8_t {
   WCS_IDLE = 0,         // NORMAL: nothing pending, mixer running
@@ -53,8 +55,7 @@ enum WarningCheckState : uint8_t {
   WCS_COMPLETE,     // terminal: run the context-specific tail, then -> WCS_IDLE
 };
 
-// The external-antenna prompt the view should currently display while
-// activeWarningCheck() == WCS_CHECK_ANTENNA, or ANTENNA_PROMPT_NONE.
+// The external-antenna question to ask, if any (see evalAntennaCheck()).
 enum AntennaPrompt : uint8_t {
   ANTENNA_PROMPT_NONE = 0,  // no prompt; the silent branches already applied the flag
   ANTENNA_PROMPT_CONFIRM,   // confirm switching the internal module to the external antenna
@@ -80,26 +81,8 @@ void warningChecksStart(WarningCheckContext ctx = WCC_MODEL_SWITCH);
 // Advance the machine. Polled once per perMain() iteration, before the UI loop.
 void warningChecksRun();
 
-// View contract -------------------------------------------------------------
-
-// The check the view should currently display a warning dialog for, or WCS_IDLE
-// if no dialog should be shown.
+// The check whose warning is needed right now, or WCS_IDLE.
 WarningCheckState activeWarningCheck();
-
-// Message text for the currently active warning (currently only the throttle
-// warning uses a dynamic string; valid while activeWarningCheck() returns
-// WCS_CHECK_THROTTLE).
-const char* warningCheckText();
-
-// The external-antenna prompt to display while activeWarningCheck() returns
-// WCS_CHECK_ANTENNA (CONFIRM or ASK), or ANTENNA_PROMPT_NONE otherwise. The view
-// builds the matching dialog/popup; its result is fed back via
-// acknowledgeWarningCheck() (and the dialog itself sets externalAntennaEnabled).
-AntennaPrompt activeAntennaPrompt();
-
-// Report a user "press any key to skip" acknowledge to the machine. Also used by
-// the antenna prompt to report that the user answered (confirm/select/cancel).
-void acknowledgeWarningCheck();
 
 // True when the machine is idle (no model-load sequence pending). Used to gate a
 // deferred flight-reset request so it can't restart a sequence already running,
@@ -118,13 +101,14 @@ bool isMultiLowPowerWarningRequired();
 
 // Evaluate the external-antenna configuration for the current model. Applies the
 // flag directly for the non-interactive cases (fixed external, or nothing to
-// ask) and returns ANTENNA_PROMPT_NONE; otherwise returns the prompt the view
-// must show (the dialog/popup answer then applies the choice). Implemented in
-// gui/gui_common.cpp next to the antenna UI (only when EXTERNAL_ANTENNA;
-// declared unconditionally so this header is independent of
-// include order relative to the board macros). Also used by the settings screens
-// (checkExternalAntenna) to prompt immediately on an antenna-mode change.
+// ask) and returns ANTENNA_PROMPT_NONE; otherwise returns the question to ask
+// with postAntennaPrompt(), whose answer applies the choice. Implemented in
+// gui/gui_common.cpp (only when EXTERNAL_ANTENNA; declared unconditionally so
+// this header is independent of include order relative to the board macros).
+// Also used by the settings screens (checkExternalAntenna) to ask at once on
+// an antenna-mode change.
 AntennaPrompt evalAntennaCheck();
+prompt_id_t postAntennaPrompt(AntennaPrompt kind);
 
 // Sound-disabled alarm, shown once at boot.
 void checkAlarm();

@@ -21,11 +21,7 @@
 
 #pragma once
 
-// COLORLCD view for the model-load state machine. Polled once per perMain()
-// iteration (after MainWindow::run): it mirrors the machine's active warning
-// into the matching full-screen dialog and reports user "skip" key presses back
-// to the machine. The machine owns all the logic; this is display only.
-void warningChecksViewSync();
+// The warnings themselves are prompts, shown by the prompt view.
 
 // Suspend/restore main-view widget refresh for the whole warning sequence. Must
 // be called *before* MainWindow::run() in perMain() so widgets are never

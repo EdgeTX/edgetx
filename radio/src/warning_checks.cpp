@@ -201,14 +201,8 @@ void checkBootSpecificWarnings()
 static WarningCheckState s_state = WCS_IDLE;
 static WarningCheckContext s_ctx = WCC_MODEL_SWITCH;  // what armed the machine
 static bool s_entered = false;     // entry evaluation done for the current state
-static bool s_warnActive = false;  // a warning dialog should be shown for the current state
-static bool s_ack = false;         // view reported a "press any key to skip"
-
-static char s_warnText[64];
-
-#if defined(EXTERNAL_ANTENNA)
-static AntennaPrompt s_antennaPrompt = ANTENNA_PROMPT_NONE;  // valid while WCS_CHECK_ANTENNA active
-#endif
+static bool s_warnActive = false;  // the current state needs its warning
+static prompt_id_t s_prompt = PROMPT_NONE;  // that warning, once posted
 
 bool warningChecksIdle() { return s_state == WCS_IDLE; }
 
@@ -217,46 +211,108 @@ WarningCheckState activeWarningCheck()
   return s_warnActive ? s_state : WCS_IDLE;
 }
 
-AntennaPrompt activeAntennaPrompt()
+static void closeWarning()
 {
-#if defined(EXTERNAL_ANTENNA)
-  return (s_warnActive && s_state == WCS_CHECK_ANTENNA) ? s_antennaPrompt
-                                                        : ANTENNA_PROMPT_NONE;
-#else
-  return ANTENNA_PROMPT_NONE;
-#endif
+  promptClose(s_prompt, PROMPT_RESOLVED);
+  s_prompt = PROMPT_NONE;
 }
-
-const char* warningCheckText() { return s_warnText; }
-
-void acknowledgeWarningCheck() { s_ack = true; }
 
 void warningChecksStart(WarningCheckContext ctx)
 {
+  // A sequence still running is replaced: its warning goes away.
+  closeWarning();
   s_ctx = ctx;
   // The stick-mode change only needs the throttle check; every other context
   // runs the full sequence from the top.
   s_state = (ctx == WCC_STICK_MODE) ? WCS_CHECK_THROTTLE : WCS_CHECK_SD;
   s_entered = false;
   s_warnActive = false;
-  s_ack = false;
 }
 
-static void buildThrottleText()
+static void postWarning(uint8_t kind, const char* title, const char* msg,
+                        uint8_t sound)
 {
+  Prompt p = {};
+  p.kind = kind;
+  p.level = PROMPT_LEVEL_WARNING;
+  p.sound = sound;
+  p.flags = PROMPT_FLAG_ERROR_LED;
+  p.title = title;
+  p.msg = msg;
+  p.info = STR_PRESS_ANY_KEY_TO_SKIP;
+  s_prompt = promptPost(&p);
+}
+
+static void postThrottleWarning()
+{
+  char text[PROMPT_TEXT_LEN];
   if (g_model.enableCustomThrottleWarning) {
-    snprintf(s_warnText, sizeof(s_warnText), "%s (%d%%)", STR_THROTTLE_NOT_IDLE,
+    snprintf(text, sizeof(text), "%s (%d%%)", STR_THROTTLE_NOT_IDLE,
              g_model.customThrottleWarningPosition);
   } else {
-    strncpy(s_warnText, STR_THROTTLE_NOT_IDLE, sizeof(s_warnText) - 1);
-    s_warnText[sizeof(s_warnText) - 1] = '\0';
+    strncpy(text, STR_THROTTLE_NOT_IDLE, sizeof(text) - 1);
+    text[sizeof(text) - 1] = '\0';
   }
+  postWarning(PROMPT_ALERT, STR_THROTTLE_UPPERCASE, text, AU_THROTTLE_ALERT);
 }
+
+static void postChecklist()
+{
+  Prompt p = {};
+  p.kind = PROMPT_CHECKLIST;
+  p.level = PROMPT_LEVEL_WARNING;
+  p.sound = PROMPT_NO_SOUND;
+  s_prompt = promptPost(&p);
+}
+
+// The current state's warning: posted on the first tick it is needed (again
+// on the next tick if the prompt table was full), then done once the pilot
+// acknowledged it (or its owner closed it).
+static bool warningDone(void (*post)())
+{
+  if (s_prompt == PROMPT_NONE) {
+    post();
+    return false;
+  }
+  return promptResult(s_prompt) != PROMPT_PENDING;
+}
+
+static void postSdWarning()
+{
+  postWarning(PROMPT_ALERT, STR_SD_CARD, STR_SDCARD_FULL, AU_ERROR);
+}
+
+static void postSwitchWarning()
+{
+  postWarning(PROMPT_SWITCH_WARNING, STR_SWITCHWARN, nullptr, AU_SWITCH_ALERT);
+}
+
+static void postFailsafeWarning()
+{
+  postWarning(PROMPT_ALERT, STR_FAILSAFEWARN, STR_NO_FAILSAFE, AU_ERROR);
+}
+
+#if defined(MULTIMODULE)
+static void postMultiWarning()
+{
+  postWarning(PROMPT_ALERT, "MULTI", STR_WARN_MULTI_LOWPOWER, AU_ERROR);
+}
+#endif
+
+#if defined(EXTERNAL_ANTENNA)
+static AntennaPrompt s_antennaPrompt = ANTENNA_PROMPT_NONE;
+
+static void postAntennaWarning()
+{
+  s_prompt = postAntennaPrompt(s_antennaPrompt);
+}
+#endif
 
 static void gotoNextState()
 {
   s_entered = false;
   s_warnActive = false;
+  s_prompt = PROMPT_NONE;
   // The stick-mode context only runs the throttle check, then terminates.
   if (s_ctx == WCC_STICK_MODE) {
     s_state = WCS_COMPLETE;
@@ -291,8 +347,10 @@ void warningChecksRun()
 
       case WCS_CHECK_SD:
         if (!s_entered) { s_entered = true; s_warnActive = sdIsFull(); }
-        if (!s_warnActive) { gotoNextState(); continue; }
-        if (s_ack) { s_ack = false; gotoNextState(); continue; }
+        if (!s_warnActive || warningDone(postSdWarning)) {
+          gotoNextState();
+          continue;
+        }
         return;
 
       case WCS_CHECK_THROTTLE:
@@ -303,14 +361,16 @@ void warningChecksRun()
           s_warnActive = (s_ctx == WCC_STICK_MODE ||
                           g_eeGeneral.chkSum == evalChkSum()) &&
                          isThrottleWarningAlertNeeded();
-          if (s_warnActive) buildThrottleText();
         }
         if (!s_warnActive) { gotoNextState(); continue; }
-        // Auto-advance when the stick is lowered (pure predicate, evaluated on
-        // this tick's fresh inputs), or skip on key press (view acknowledge).
-        if (s_ack || !isThrottleWarningAlertNeeded()) {
-          s_ack = false; gotoNextState(); continue;
+        // Advance when the stick is lowered (pure predicate, evaluated on this
+        // tick's fresh inputs), or when the pilot skips the warning.
+        if (!isThrottleWarningAlertNeeded()) {
+          closeWarning();
+          gotoNextState();
+          continue;
         }
+        if (warningDone(postThrottleWarning)) { gotoNextState(); continue; }
         return;
 
       case WCS_CHECK_SWITCHES: {
@@ -320,25 +380,32 @@ void warningChecksRun()
           s_warnActive = isSwitchWarningRequired(bad_pots);
         }
         if (!s_warnActive) { gotoNextState(); continue; }
-        // Auto-advance when the switches/pots are corrected, or skip on key
-        // press (view acknowledge).
-        if (s_ack || !isSwitchWarningRequired(bad_pots)) {
-          s_ack = false; gotoNextState(); continue;
+        // Advance when the switches/pots are corrected, or when the pilot
+        // skips the warning.
+        if (!isSwitchWarningRequired(bad_pots)) {
+          closeWarning();
+          gotoNextState();
+          continue;
         }
+        if (warningDone(postSwitchWarning)) { gotoNextState(); continue; }
         return;
       }
 
       case WCS_CHECK_FAILSAFE:
         if (!s_entered) { s_entered = true; s_warnActive = isFailsafeWarningRequired(); }
-        if (!s_warnActive) { gotoNextState(); continue; }
-        if (s_ack) { s_ack = false; gotoNextState(); continue; }
+        if (!s_warnActive || warningDone(postFailsafeWarning)) {
+          gotoNextState();
+          continue;
+        }
         return;
 
       case WCS_CHECK_MULTI:
 #if defined(MULTIMODULE)
         if (!s_entered) { s_entered = true; s_warnActive = isMultiLowPowerWarningRequired(); }
-        if (!s_warnActive) { gotoNextState(); continue; }
-        if (s_ack) { s_ack = false; gotoNextState(); continue; }
+        if (!s_warnActive || warningDone(postMultiWarning)) {
+          gotoNextState();
+          continue;
+        }
         return;
 #else
         gotoNextState();
@@ -351,8 +418,10 @@ void warningChecksRun()
           s_entered = true;
           s_warnActive = (g_model.displayChecklist && modelHasNotes());
         }
-        if (!s_warnActive) { gotoNextState(); continue; }
-        if (s_ack) { s_ack = false; gotoNextState(); continue; }
+        if (!s_warnActive || warningDone(postChecklist)) {
+          gotoNextState();
+          continue;
+        }
         return;
 #else
         gotoNextState();
@@ -363,15 +432,16 @@ void warningChecksRun()
 #if defined(EXTERNAL_ANTENNA)
         if (!s_entered) {
           s_entered = true;
-          // Applies the flag directly for the silent cases; only an interactive
-          // prompt (confirm/select) keeps the state active for the view.
+          // Applies the flag directly for the silent cases; only a question
+          // (confirm/select) needs a prompt.
           s_antennaPrompt = evalAntennaCheck();
           s_warnActive = (s_antennaPrompt != ANTENNA_PROMPT_NONE);
         }
-        if (!s_warnActive) { gotoNextState(); continue; }
-        // The view's dialog/popup sets externalAntennaEnabled; acknowledge just
-        // reports that the user answered, then we advance.
-        if (s_ack) { s_ack = false; gotoNextState(); continue; }
+        // The prompt's done function applies the answer before we advance.
+        if (!s_warnActive || warningDone(postAntennaWarning)) {
+          gotoNextState();
+          continue;
+        }
         return;
 #else
         gotoNextState();
@@ -408,6 +478,7 @@ void warningChecksRun()
         s_state = WCS_IDLE;
         s_warnActive = false;
         s_entered = false;
+        s_prompt = PROMPT_NONE;
         return;
     }
   }

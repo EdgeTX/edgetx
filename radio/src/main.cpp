@@ -39,8 +39,6 @@
 #include "mainwindow.h"
 #include "warning_checks_view.h"
 #include "prompt_view.h"
-#elif defined(GUI)
-#include "gui/common/stdlcd/warning_checks_view.h"
 #endif
 
 #if defined(CLI)
@@ -669,8 +667,6 @@ void perMain()
   // Show the current prompt (alerts, messages, confirmations).
   promptViewSync();
   MainWindow::instance()->run();
-  // Reflect the machine's current state in the warning dialogs.
-  warningChecksViewSync();
 #endif
 
 #if defined(RTC_BACKUP_RAM)
@@ -723,12 +719,10 @@ void perMain()
   evalUISpecialFunctions(warningChecksIdle());
 
 #if defined(GUI) && !defined(COLORLCD)
-  // Advance the post-model-load checks before driving the menus (flat stack), then
-  // render the active warning. While a warning is up it covers the screen and
-  // consumes the key, so guiMain must not also run for this tick.
+  // Advance the post-model-load checks before driving the menus (flat stack).
   warningChecksRun();
-  bool mlWarn = (activeWarningCheck() != WCS_IDLE);
-  warningChecksViewSync(evt);
+  // While they show a warning it covers the screen and the menus wait.
+  bool mlWarn = !warningChecksIdle() && promptShown(nullptr);
 #endif
 
 #if defined(GUI)
@@ -740,7 +734,14 @@ void perMain()
 
   guiMain(0);
 #else
-  if (!mlWarn) guiMain(evt);
+  if (mlWarn) {
+    lcdRefreshWait();
+    lcdClear();
+    runPromptView(evt);
+    lcdRefresh();
+  } else {
+    guiMain(evt);
+  }
 #endif
   PERF_STOP(UI_GUI);
 #endif

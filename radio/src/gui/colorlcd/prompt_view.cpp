@@ -17,10 +17,12 @@
 
 #include <list>
 
+#include "controls/switch_warn_dialog.h"
 #include "dialog.h"
 #include "edgetx.h"
 #include "fullscreen_dialog.h"
-#include "warning_checks.h"
+#include "menu.h"
+#include "view_text.h"
 
 // The dialog showing the prompt s_id, or nullptr. Cleared before the view
 // closes it itself, so that its close handler then reports nothing.
@@ -40,15 +42,46 @@ static void closeDialog()
 
 // Closed by the user (button, key, click), or by a window clean-up: the
 // prompt ends with that result. promptAnswer() ignores a prompt that is no
-// longer shown, e.g. one already confirmed.
+// longer shown, e.g. one already confirmed. PROMPT_PENDING: closing is no
+// answer, the dialog opens again next tick unless answered meanwhile.
 static void onDialogClosing(Window* dlg, prompt_id_t id, uint8_t result)
 {
   if (dlg != s_dialog) return;
   s_dialog = nullptr;
   s_fullScreen = nullptr;
   s_id = PROMPT_NONE;
-  promptAnswer(id, result);
+  if (result != PROMPT_PENDING) promptAnswer(id, result);
 }
+
+// PROMPT_CHOICE: one of the choices must be picked, there is no cancel.
+class PromptChoiceMenu : public Menu
+{
+ public:
+  PromptChoiceMenu(const Prompt* p, prompt_id_t id) : Menu()
+  {
+    if (p->title) setTitle(p->title);
+    for (uint8_t i = 0; i < p->choicesCount; i++) {
+      addLine(p->choices[i], [id, i]() {
+        promptAnswer(id, PROMPT_CHOICE_FIRST + i);
+      });
+    }
+    setCloseWhenClickOutside(false);
+  }
+
+ protected:
+  void onCancel() override {}
+};
+
+// Full-screen alert; long messages wrap.
+class PromptAlertDialog : public FullScreenDialog
+{
+ public:
+  PromptAlertDialog(const char* title, const char* msg, const char* action) :
+      FullScreenDialog(WARNING_TYPE_ALERT, title, msg, action)
+  {
+    lv_label_set_long_mode(messageLabel->getLvObj(), LV_LABEL_LONG_WRAP);
+  }
+};
 
 static void openDialog(const Prompt* p, prompt_id_t id)
 {
@@ -62,6 +95,26 @@ static void openDialog(const Prompt* p, prompt_id_t id)
       dlg = new MessageDialog(title, msg, p->info);
       break;
 
+    case PROMPT_CHOICE:
+      // the menu closes itself before calling the picked line's handler
+      dlg = new PromptChoiceMenu(p, id);
+      closeResult = PROMPT_PENDING;
+      break;
+
+    case PROMPT_SWITCH_WARNING:
+      dlg = new SwitchWarnDialog();
+      break;
+
+    case PROMPT_CHECKLIST:
+      cancelSplash();
+      dlg = showModelChecklist();
+      if (!dlg) {
+        // no notes window could be opened: don't stall the caller
+        promptAnswer(id, PROMPT_OK);
+        return;
+      }
+      break;
+
     case PROMPT_CONFIRM:
       s_fullScreen = new FullScreenDialog(
           WARNING_TYPE_CONFIRM, title, msg, "",
@@ -71,8 +124,8 @@ static void openDialog(const Prompt* p, prompt_id_t id)
       break;
 
     default:  // PROMPT_ALERT
-      s_fullScreen = new FullScreenDialog(WARNING_TYPE_ALERT, title, msg,
-                                          p->info ? p->info : STR_OK);
+      s_fullScreen =
+          new PromptAlertDialog(title, msg, p->info ? p->info : STR_OK);
       dlg = s_fullScreen;
       break;
   }
@@ -142,10 +195,8 @@ void promptViewSync()
 {
   pollAutoResolve();
 
-  prompt_id_t id = PROMPT_NONE;
-  const Prompt* p = nullptr;
-  // The startup warnings have their own dialogs for now: prompts wait.
-  if (warningChecksIdle()) p = promptShown(&id);
+  prompt_id_t id;
+  const Prompt* p = promptShown(&id);
 
   if (id != s_id || (p && !s_dialog)) {
     closeDialog();

@@ -42,9 +42,10 @@ enum PromptKind : uint8_t {
   PROMPT_ALERT = 0,       // full-screen warning; any key acknowledges (PROMPT_OK)
   PROMPT_MESSAGE,         // message box; OK / EXIT closes it (PROMPT_OK)
   PROMPT_CONFIRM,         // OK (PROMPT_OK) or cancel (PROMPT_CANCEL)
-  PROMPT_CHOICE,          // one of choices[] (PROMPT_CHOICE_FIRST + index)
-  PROMPT_SWITCH_WARNING,  // the view lists the switches/pots not in position
-  PROMPT_CHECKLIST,       // the view shows the model notes
+  PROMPT_CHOICE,          // one of choices[] must be picked (no cancel):
+                          //   PROMPT_CHOICE_FIRST + index
+  PROMPT_SWITCH_WARNING,  // alert listing the switches/pots not in position
+  PROMPT_CHECKLIST,       // the model notes; PROMPT_OK once read
 };
 
 enum PromptLevel : uint8_t {

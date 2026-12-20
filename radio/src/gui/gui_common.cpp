@@ -825,81 +825,49 @@ AntennaPrompt evalAntennaCheck()
   return ANTENNA_PROMPT_NONE;
 }
 
-#if defined(COLORLCD)
+// Filled when posted: the strings are not compile-time constants in every
+// build (the simulator switches language at run time).
+static const char* antennaChoices[2];
 
-#include "menu.h"
-#include "mainwindow.h"
-#include "libui/fullscreen_dialog.h"
-
-class AntennaSelectionMenu : public Menu
+// The answer applies the choice: confirmed or "external" picked -> external.
+// A declined confirmation keeps the internal antenna, as does an unanswered
+// question (evalAntennaCheck() selected it until then).
+static void onAntennaPromptDone(uint8_t result, void*)
 {
- public:
-  AntennaSelectionMenu() : Menu()
-  {
-    setTitle(STR_ANTENNA);
-    addLine(STR_USE_INTERNAL_ANTENNA,
-            [] { setExternalAntennaEnabled(false); });
-    addLine(STR_USE_EXTERNAL_ANTENNA,
-            [] { setExternalAntennaEnabled(true); });
-    setCloseWhenClickOutside(false);
-  }
-
- protected:
-  void onCancel() override {}
-};
-
-Window* createAntennaWarningDialog(AntennaPrompt kind)
-{
-  if (kind == ANTENNA_PROMPT_ASK) {
-    return new AntennaSelectionMenu();
-  }
-  // ANTENNA_PROMPT_CONFIRM: confirm switching the internal module to external.
-  return new FullScreenDialog(
-      WARNING_TYPE_CONFIRM, STR_ANTENNACONFIRM1, STR_ANTENNACONFIRM2, "",
-      []() { setExternalAntennaEnabled(true); });
-}
-
-#else  // !COLORLCD
-
-void onAntennaSelection(const char* result)
-{
-  if (result == STR_USE_INTERNAL_ANTENNA) {
+  if (result == PROMPT_OK || result == PROMPT_CHOICE_FIRST + 1) {
+    setExternalAntennaEnabled(true);
+  } else if (result == PROMPT_CHOICE_FIRST) {
     setExternalAntennaEnabled(false);
-  } else if (result == STR_USE_EXTERNAL_ANTENNA) {
-    setExternalAntennaEnabled(true);
-  } else {
-    checkExternalAntenna();
   }
 }
 
-void onAntennaSwitchConfirm(const char * result)
+prompt_id_t postAntennaPrompt(AntennaPrompt kind)
 {
-  if (result == STR_OK) {
-    // Switch to external antenna confirmation
-    setExternalAntennaEnabled(true);
+  Prompt p = {};
+  p.level = PROMPT_LEVEL_WARNING;
+  p.sound = PROMPT_NO_SOUND;
+  p.done = onAntennaPromptDone;
+  if (kind == ANTENNA_PROMPT_ASK) {
+    antennaChoices[0] = STR_USE_INTERNAL_ANTENNA;
+    antennaChoices[1] = STR_USE_EXTERNAL_ANTENNA;
+    p.kind = PROMPT_CHOICE;
+    p.title = STR_ANTENNA;
+    p.choices = antennaChoices;
+    p.choicesCount = 2;
+  } else {  // ANTENNA_PROMPT_CONFIRM
+    p.kind = PROMPT_CONFIRM;
+    p.title = STR_ANTENNACONFIRM1;
+    p.msg = STR_ANTENNACONFIRM2;
   }
+  return promptPost(&p);
 }
 
-#endif // defined(COLORLCD)
-
-// Settings-screen entry point: prompt immediately (non-blocking) when the user
-// changes the antenna mode. The warning state machine instead calls
-// evalAntennaCheck() directly and renders the prompt through the warning view.
+// Settings-screen entry point: ask at once (non-blocking) when the user changes
+// the antenna mode. The warning state machine posts the same prompt.
 void checkExternalAntenna()
 {
   AntennaPrompt prompt = evalAntennaCheck();
-  if (prompt == ANTENNA_PROMPT_NONE) return;
-#if defined(COLORLCD)
-  createAntennaWarningDialog(prompt);
-#else
-  if (prompt == ANTENNA_PROMPT_CONFIRM) {
-    POPUP_CONFIRMATION(STR_ANTENNACONFIRM1, onAntennaSwitchConfirm);
-    SET_WARNING_INFO(STR_ANTENNACONFIRM2, strlen(STR_ANTENNACONFIRM2), 0);
-  } else {  // ANTENNA_PROMPT_ASK
-    POPUP_MENU_START(onAntennaSelection, 2, STR_USE_INTERNAL_ANTENNA,
-                     STR_USE_EXTERNAL_ANTENNA);
-  }
-#endif
+  if (prompt != ANTENNA_PROMPT_NONE) postAntennaPrompt(prompt);
 }
 
 #if defined(COLORLCD)

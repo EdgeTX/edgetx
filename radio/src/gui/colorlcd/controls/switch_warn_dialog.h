@@ -25,11 +25,9 @@
 #include "mainwindow.h"
 #include "edgetx.h"
 
-// Dumb display-only dialogs. Their driver (the boot/flightReset blocking loops
-// or the model-load state machine) owns the input refresh, the warning
-// predicate and the close decision. Closing on a key press self-deletes as
-// usual (default FullScreenDialog behaviour); for the state machine the
-// model-load view reports that close as an acknowledge.
+// Display-only view of a PROMPT_SWITCH_WARNING. The warning state machine
+// owns the input refresh, the warning predicate and the close decision; a
+// key press closes the dialog, which the prompt view reports as the answer.
 class SwitchWarnDialog : public FullScreenDialog
 {
  public:
@@ -42,14 +40,4 @@ class SwitchWarnDialog : public FullScreenDialog
  protected:
   // rebuilds the bad-switch/pot list text each frame (display only)
   void checkEvents() override;
-};
-
-class ThrottleWarnDialog : public FullScreenDialog
-{
- public:
-  ThrottleWarnDialog(const char* msg);
-
-#if defined(DEBUG_WINDOWS)
-  std::string getName() const override { return "ThrottleWarnDialog"; }
-#endif
 };

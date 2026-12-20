@@ -21,7 +21,7 @@
 #include "startup_shutdown.h"
 #include "view_main.h"
 #include "warning_checks.h"
-#include "warning_checks_view.h"
+#include "prompt_view.h"
 
 // bootBlockUntilClose() runs a nested UI loop for the boot-time blockers
 // (keys stuck, splash, fatal error). Windows closed during that loop must not
@@ -100,7 +100,7 @@ class SwitchMover : public Window
   int count = 0;
 };
 
-// Real-world path: the warning state machine closes the switch warning dialog
+// Real-world path: the warning state machine closes the switch warning prompt
 // once the switch is corrected, driven flat from the main loop like perMain().
 // Relies on ASAN (enabled by default for gtests-radio) to report a
 // use-after-free.
@@ -126,12 +126,16 @@ TEST(MainWindow, switchWarningClosesSafely)
 
   new SwitchMover(0, -1);
   for (int i = 0; i < 20 && !warningChecksIdle(); i++) {
+    promptsRun();
     warningChecksRun();
+    promptViewSync();
     MainWindow::instance()->run();
-    warningChecksViewSync();
   }
 
   EXPECT_TRUE(warningChecksIdle());
+  promptsRun();
+  promptViewSync();
+  EXPECT_TRUE(promptsIdle());
   EXPECT_FALSE(isSwitchWarningRequired(bad_pots));
 
   MainWindow::instance()->run();

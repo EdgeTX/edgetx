@@ -15,6 +15,8 @@
 
 #include "gtests.h"
 #include "prompts.h"
+#include "warning_checks.h"
+#include "gui/gui_common.h"
 
 static const char* const T1 = "first";
 static const char* const T2 = "second";
@@ -318,6 +320,96 @@ TEST_F(PromptsTest, fromTaskMailboxTakesOneMessageAtATime)
   ASSERT_NE(p, nullptr);
   EXPECT_STREQ(p->msg, M2);
 }
+
+// The startup warnings are prompts owned by the warning state machine.
+class WarningPromptsTest : public PromptsTest
+{
+ protected:
+  void SetUp() override
+  {
+    PromptsTest::SetUp();
+    // Only the switch warning: centred sticks would also raise the throttle one
+    g_model.disableThrottleWarning = true;
+    g_model.setSwitchWarning(0, 1);  // warn unless switch 0 is up
+    simuSetSwitch(0, 1);
+  }
+  void TearDown() override
+  {
+    g_model.setSwitchWarning(0, 0);
+    g_model.disableThrottleWarning = false;
+    PromptsTest::TearDown();
+  }
+
+  prompt_id_t startSwitchWarning()
+  {
+    warningChecksStart(WCC_FLIGHT_RESET);
+    warningChecksRun();
+    promptsRun();
+    prompt_id_t id;
+    const Prompt* p = promptShown(&id);
+    EXPECT_NE(p, nullptr);
+    if (p) EXPECT_EQ(p->kind, PROMPT_SWITCH_WARNING);
+    EXPECT_EQ(activeWarningCheck(), WCS_CHECK_SWITCHES);
+    return id;
+  }
+};
+
+TEST_F(WarningPromptsTest, closedByTheMachineOnceCorrected)
+{
+  prompt_id_t id = startSwitchWarning();
+  simuSetSwitch(0, -1);
+  promptsRun();
+  warningChecksRun();
+  EXPECT_TRUE(warningChecksIdle());
+  EXPECT_EQ(promptResult(id), PROMPT_RESOLVED);
+  promptsRun();
+  EXPECT_TRUE(promptsIdle());
+}
+
+TEST_F(WarningPromptsTest, skippedByThePilot)
+{
+  prompt_id_t id = startSwitchWarning();
+  promptAnswer(id, PROMPT_OK);
+  promptsRun();
+  warningChecksRun();
+  EXPECT_TRUE(warningChecksIdle());
+  EXPECT_EQ(promptResult(id), PROMPT_OK);
+}
+
+TEST_F(WarningPromptsTest, restartClosesTheRunningWarning)
+{
+  prompt_id_t first = startSwitchWarning();
+  prompt_id_t second = startSwitchWarning();
+  EXPECT_EQ(promptResult(first), PROMPT_RESOLVED);
+  EXPECT_NE(second, first);
+  simuSetSwitch(0, -1);
+  promptsRun();
+  warningChecksRun();
+  EXPECT_TRUE(warningChecksIdle());
+}
+
+#if defined(EXTERNAL_ANTENNA)
+TEST_F(PromptsTest, antennaAnswerAppliesTheChoice)
+{
+  setExternalAntennaEnabled(false);
+  prompt_id_t id = postAntennaPrompt(ANTENNA_PROMPT_ASK);
+  promptsRun();
+  const Prompt* p = promptShown(nullptr);
+  ASSERT_NE(p, nullptr);
+  EXPECT_EQ(p->kind, PROMPT_CHOICE);
+  EXPECT_EQ(p->choicesCount, 2);
+  promptAnswer(id, PROMPT_CHOICE_FIRST + 1);  // external
+  promptsRun();
+  EXPECT_TRUE(globalData.externalAntennaEnabled);
+
+  id = postAntennaPrompt(ANTENNA_PROMPT_CONFIRM);
+  setExternalAntennaEnabled(false);
+  promptsRun();
+  promptAnswer(id, PROMPT_CANCEL);
+  promptsRun();
+  EXPECT_FALSE(globalData.externalAntennaEnabled);
+}
+#endif
 
 #if defined(COLORLCD)
 
