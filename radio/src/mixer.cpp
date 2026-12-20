@@ -1417,6 +1417,10 @@ void doMixerPeriodicUpdates()
 
   PERF_START(MIXER_PERIODIC);
   if (tick10ms) {
+#if defined(GVARS)
+    gvarsPublish();
+#endif
+
     /* Throttle trace */
     int16_t val;
 

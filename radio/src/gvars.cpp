@@ -37,6 +37,20 @@ uint8_t getGVarFlightMode(uint8_t fm, uint8_t gv) // TODO change params order to
   return 0;
 }
 
+GVarState gvarStates[MAX_GVARS];
+volatile uint8_t gvarStateCount = 0;
+
+void gvarsPublish()
+{
+  uint16_t count = getGVarCount();
+  if (count > MAX_GVARS) count = MAX_GVARS;
+  for (uint8_t i = 0; i < count; i++) {
+    gvarStates[i].value = getGVarValue(i, mixerCurrentFlightMode);
+    gvarStates[i].prec = gvarDataAddress(i)->prec;
+  }
+  gvarStateCount = count;
+}
+
 int16_t getGVarValue(int8_t gv, int8_t fm)
 {
   int8_t mul = 1;

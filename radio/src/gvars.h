@@ -49,6 +49,18 @@ inline gvar_t& GVAR_VALUE(uint8_t gv, uint8_t fm) {
     #define GVAR_DISPLAY_TIME          100 /*1 second*/;
     extern uint8_t gvarDisplayTimer;
     extern uint8_t gvarLastChanged;
+
+    // Value in the current flight mode and precision of each GVar, copied
+    // by the mixer task every 10 ms for the tasks that are neither the mixer
+    // nor the UI (telemetry). They must not read the model arena: a model
+    // load moves or frees it, and only the mixer is paused meanwhile.
+    struct GVarState {
+      int16_t value;
+      uint8_t prec;
+    };
+    extern GVarState gvarStates[MAX_GVARS];
+    extern volatile uint8_t gvarStateCount;
+    void gvarsPublish();  // mixer task
 #endif
 
 // limits for mixer weight and offset
