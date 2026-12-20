@@ -34,7 +34,7 @@
 
 #if defined(MODULE_BATTERY_SENSOR)
 #include "batsenser.h"
-#include "csd203_driver.h"
+#include "batsenser.h"
 #endif
 
 namespace {
@@ -172,7 +172,7 @@ void checkOvercurrent()
   g_lastOcCheckTick = now;
 
   int16_t raw = 0;
-  if (!csd203DriverEnsureReady() || !csd203DriverReadCurrent(raw)) return;
+  if (!v15Csd203ReadCurrent(&raw)) return;
   const int16_t ima = (raw < 0) ? static_cast<int16_t>(-raw) : raw;
   g_currentMa = ima;
 

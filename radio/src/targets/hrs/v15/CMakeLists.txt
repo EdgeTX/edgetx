@@ -157,7 +157,7 @@ set(CMSIS_SRC ${TARGET_SRC_DIR}/system_clock.c)
 add_library(board OBJECT EXCLUDE_FROM_ALL
   ${BOARD_COMMON_SRC}
   ${TARGET_SRC_DIR}/batsenser.cpp
-  ${TARGET_SRC_DIR}/csd203_driver.cpp
+  drivers/csd203.cpp
   ${TARGET_SRC_DIR}/touch_driver.cpp
   drivers/icm42607C.cpp
   drivers/sc7u22.cpp
