@@ -70,7 +70,7 @@
 #include "dataconstants.h"
 #endif
 
-#include "tp_gt911.h"
+#include "drivers/gt911.h"
 
 #include <string.h>
 
@@ -152,6 +152,16 @@ void boardBLInit()
   flashRegisterDriver(QSPI_BASE, 8 * 1024 * 1024, &extflash_driver);
 }
 
+
+#if !defined(SIMU)
+static const gt911_t _gt911 = {
+  TOUCH_I2C_BUS, TOUCH_RST_GPIO, TOUCH_INT_GPIO,
+  LCD_W, LCD_H, GT911_ROTATION_MODE,  // screen size, panel rotation
+  gt911_config_default, 0x6D, false,  // config, version, inverted
+};
+
+bool touchPanelInit() { return gt911_init(&_gt911); }
+#endif
 
 void boardInit()
 {

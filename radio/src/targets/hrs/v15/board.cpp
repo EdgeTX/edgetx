@@ -59,7 +59,7 @@
 #include "colors.h"
 
 
-#include "touch_driver.h"
+#include "drivers/gt911.h"
 
 #if defined(IMU_ICM4207C)
 #include "drivers/icm42607C.h"
@@ -315,6 +315,21 @@ void boardBLInit()
   flashRegisterDriver(FLASH_BANK1_BASE, BOOTLOADER_SIZE, &stm32_flash_driver);
   flashRegisterDriver(QSPI_BASE, 8 * 1024 * 1024, &extflash_driver);
 }
+
+#if defined(TOUCH_PANEL_INVERTED)
+  #define GT911_CONFIG_INVERTED true
+#else
+  #define GT911_CONFIG_INVERTED false
+#endif
+#if !defined(SIMU)
+static const gt911_t _gt911 = {
+  TOUCH_I2C_BUS, TOUCH_RST_GPIO, TOUCH_INT_GPIO,
+  LCD_W, LCD_H, 0,  // screen size, panel rotation
+  gt911_config_default, 0x6F, GT911_CONFIG_INVERTED,  // config, version, inverted
+};
+
+bool touchPanelInit() { return gt911_init(&_gt911); }
+#endif
 
 void boardInit()
 {

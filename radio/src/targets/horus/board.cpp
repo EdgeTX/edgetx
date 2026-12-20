@@ -179,6 +179,28 @@ static void gyroInit()
 
 #endif
 
+#if defined(TP_GT911) && !defined(SIMU)
+#include "stm32_i2c_driver.h"
+
+#if defined(RADIO_T18)
+  #define GT911_CONFIG gt911_config_t18
+#else
+  #define GT911_CONFIG gt911_config_default
+#endif
+#if defined(TOUCH_PANEL_INVERTED)
+  #define GT911_CONFIG_INVERTED true
+#else
+  #define GT911_CONFIG_INVERTED false
+#endif
+static const gt911_t _gt911 = {
+  TOUCH_I2C_BUS, TOUCH_RST_GPIO, TOUCH_INT_GPIO,
+  LCD_W, LCD_H, 0,  // screen size, panel rotation
+  GT911_CONFIG, 0x6D, GT911_CONFIG_INVERTED,  // config, version, inverted
+};
+
+bool touchPanelInit() { return gt911_init(&_gt911); }
+#endif
+
 void boardInit()
 {
   delaysInit();

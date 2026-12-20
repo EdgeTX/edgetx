@@ -50,7 +50,7 @@
 #include "flysky_gimbal_driver.h"
 #include "timers_driver.h"
 
-#include "touch_driver.h"
+#include "drivers/gt911.h"
 
 #include <string.h>
 
@@ -110,6 +110,21 @@ void boardBLInit()
   flashRegisterDriver(FLASH_BANK1_BASE, BOOTLOADER_SIZE, &stm32_flash_driver);
   flashRegisterDriver(QSPI_BASE, 8 * 1024 * 1024, &extflash_driver);
 }
+
+#if LCD_VERTICAL_INVERT
+  #define GT911_ROTATION 180  // panel mounted upside-down, like the screen
+#else
+  #define GT911_ROTATION 0
+#endif
+#if !defined(SIMU)
+static const gt911_t _gt911 = {
+  TOUCH_I2C_BUS, TOUCH_RST_GPIO, TOUCH_INT_GPIO,
+  LCD_W, LCD_H, GT911_ROTATION,  // screen size, panel rotation
+  nullptr, 0, false,  // config, version, inverted
+};
+
+bool touchPanelInit() { return gt911_init(&_gt911); }
+#endif
 
 void boardInit()
 {

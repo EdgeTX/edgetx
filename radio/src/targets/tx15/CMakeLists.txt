@@ -186,7 +186,8 @@ set(CMSIS_SRC ${BOARD_SRC_DIR}/system_clock.c)
 # Firmware board library
 add_library(board OBJECT EXCLUDE_FROM_ALL
   ${BOARD_COMMON_SRC}
-  ${BOARD_SRC_DIR}/tp_gt911.cpp
+  drivers/gt911.cpp
+  drivers/gt911_config.cpp
   ${BOARD_SRC_DIR}/audio_driver.cpp
   ${BOARD_SRC_DIR}/pdm_software_driver.cpp
   drivers/tas2505.cpp

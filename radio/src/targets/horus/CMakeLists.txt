@@ -320,7 +320,7 @@ if(HARDWARE_TOUCH)
     target_sources(board PRIVATE ${TARGET_SRC_DIR}/cst8xx_driver.cpp)
   else()
     add_definitions(-DTP_GT911)
-    target_sources(board PRIVATE ${TARGET_SRC_DIR}/tp_gt911.cpp)
+    target_sources(board PRIVATE drivers/gt911.cpp drivers/gt911_config.cpp)
   endif()
 endif()
 

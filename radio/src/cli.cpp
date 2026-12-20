@@ -2510,9 +2510,6 @@ int cliTriggerEM(const char** argv)
 }
 
 #if defined(TP_GT911)
-// from tp_gt911.cpp
-extern uint8_t tp_gt911_cfgVer;
-
 int cliResetGT911(const char** argv)
 {
     (void)argv;
@@ -2529,10 +2526,10 @@ int cliResetGT911(const char** argv)
 
     // reset touch controller
     touchPanelDeInit();
-    cliSerialPrintf("GT911: old config version is %u\n", tp_gt911_cfgVer);
-    tp_gt911_cfgVer = 0;
+    cliSerialPrintf("GT911: old config version is %u\n", touchGT911cfgver);
+    gt911_force_config();
     touchPanelInit();
-    cliSerialPrintf("GT911: new config version is %u\n", tp_gt911_cfgVer);
+    cliSerialPrintf("GT911: new config version is %u\n", touchGT911cfgver);
 
     // restart pulses & RTOS scheduler
     pulsesStart();
