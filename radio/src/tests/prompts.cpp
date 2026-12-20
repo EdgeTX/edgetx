@@ -1,0 +1,229 @@
+/*
+ * Copyright (C) EdgeTX
+ *
+ * License GPLv2: http://www.gnu.org/licenses/gpl-2.0.html
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 as
+ * published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
+
+#include "gtests.h"
+#include "prompts.h"
+
+static const char* const T1 = "first";
+static const char* const T2 = "second";
+static const char* const T3 = "third";
+
+static Prompt makePrompt(const char* title, uint8_t level = PROMPT_LEVEL_INFO,
+                         PromptDoneFn done = nullptr, void* ctx = nullptr)
+{
+  Prompt p = {};
+  p.kind = PROMPT_ALERT;
+  p.level = level;
+  p.sound = PROMPT_NO_SOUND;
+  p.title = title;
+  p.done = done;
+  p.ctx = ctx;
+  return p;
+}
+
+static const char* shownTitle()
+{
+  const Prompt* p = promptShown(nullptr);
+  return p ? p->title : nullptr;
+}
+
+class PromptsTest : public EdgeTxTest
+{
+ protected:
+  void SetUp() override
+  {
+    EdgeTxTest::SetUp();
+    promptsReset();
+  }
+  void TearDown() override { promptsReset(); }
+};
+
+TEST_F(PromptsTest, oneShownAtATimeInPostingOrder)
+{
+  Prompt a = makePrompt(T1), b = makePrompt(T2);
+  prompt_id_t ia = promptPost(&a);
+  prompt_id_t ib = promptPost(&b);
+  EXPECT_NE(ia, PROMPT_NONE);
+  EXPECT_NE(ib, PROMPT_NONE);
+  EXPECT_EQ(shownTitle(), nullptr);  // nothing until promptsRun()
+
+  promptsRun();
+  prompt_id_t shown;
+  promptShown(&shown);
+  EXPECT_EQ(shown, ia);
+  EXPECT_EQ(promptResult(ia), PROMPT_PENDING);
+
+  promptsRun();  // the second waits while the first is shown
+  EXPECT_EQ(shownTitle(), T1);
+
+  promptAnswer(ia, PROMPT_OK);
+  EXPECT_EQ(promptResult(ia), PROMPT_OK);
+  EXPECT_EQ(shownTitle(), nullptr);
+
+  promptsRun();
+  EXPECT_EQ(shownTitle(), T2);
+  promptAnswer(ib, PROMPT_CANCEL);
+  promptsRun();
+  EXPECT_TRUE(promptsIdle());
+}
+
+TEST_F(PromptsTest, identicalPromptIsNotQueuedTwice)
+{
+  Prompt a = makePrompt(T1);
+  prompt_id_t i1 = promptPost(&a);
+  prompt_id_t i2 = promptPost(&a);
+  EXPECT_EQ(i1, i2);
+  promptsRun();
+  EXPECT_EQ(promptPost(&a), i1);  // also while shown
+
+  promptAnswer(i1, PROMPT_OK);
+  promptsRun();
+  EXPECT_TRUE(promptsIdle());
+
+  // Once finished, the same message can be posted again
+  prompt_id_t i3 = promptPost(&a);
+  EXPECT_NE(i3, PROMPT_NONE);
+  EXPECT_NE(i3, i1);
+}
+
+TEST_F(PromptsTest, moreUrgentPromptTakesTheScreen)
+{
+  Prompt info = makePrompt(T1, PROMPT_LEVEL_WARNING);
+  Prompt critical = makePrompt(T2, PROMPT_LEVEL_CRITICAL);
+  Prompt later = makePrompt(T3, PROMPT_LEVEL_WARNING);
+
+  prompt_id_t ii = promptPost(&info);
+  promptsRun();
+  EXPECT_EQ(shownTitle(), T1);
+
+  promptPost(&later);
+  prompt_id_t ic = promptPost(&critical);
+  promptsRun();
+  EXPECT_EQ(shownTitle(), T2);
+  EXPECT_EQ(promptResult(ii), PROMPT_PENDING);
+
+  // An answer for a prompt no longer shown is ignored
+  promptAnswer(ii, PROMPT_OK);
+  EXPECT_EQ(promptResult(ii), PROMPT_PENDING);
+
+  promptAnswer(ic, PROMPT_OK);
+  promptsRun();
+  // The interrupted prompt comes back before the one posted after it
+  EXPECT_EQ(shownTitle(), T1);
+}
+
+TEST_F(PromptsTest, ownerClosesWaitingOrShownPrompt)
+{
+  Prompt a = makePrompt(T1), b = makePrompt(T2);
+  prompt_id_t ia = promptPost(&a);
+  prompt_id_t ib = promptPost(&b);
+  promptsRun();
+
+  promptClose(ib, PROMPT_RESOLVED);  // still waiting
+  EXPECT_EQ(promptResult(ib), PROMPT_RESOLVED);
+  promptClose(ia, PROMPT_RESOLVED);  // shown
+  EXPECT_EQ(promptResult(ia), PROMPT_RESOLVED);
+
+  promptsRun();
+  EXPECT_EQ(shownTitle(), nullptr);
+  EXPECT_TRUE(promptsIdle());
+
+  // Closing again changes nothing
+  promptClose(ia, PROMPT_OK);
+  EXPECT_EQ(promptResult(ia), PROMPT_RESOLVED);
+}
+
+static int doneCalls;
+static uint8_t doneResult;
+static void* doneCtx;
+
+static void onDone(uint8_t result, void* ctx)
+{
+  doneCalls++;
+  doneResult = result;
+  doneCtx = ctx;
+}
+
+TEST_F(PromptsTest, doneIsCalledFromPromptsRunOnly)
+{
+  doneCalls = 0;
+  int token;
+  Prompt a = makePrompt(T1, PROMPT_LEVEL_INFO, onDone, &token);
+  prompt_id_t ia = promptPost(&a);
+  promptsRun();
+
+  promptAnswer(ia, PROMPT_OK);
+  EXPECT_EQ(doneCalls, 0);  // not from inside the view's answer
+
+  promptsRun();
+  EXPECT_EQ(doneCalls, 1);
+  EXPECT_EQ(doneResult, PROMPT_OK);
+  EXPECT_EQ(doneCtx, &token);
+
+  promptsRun();
+  EXPECT_EQ(doneCalls, 1);  // once
+}
+
+static prompt_id_t chainedId;
+static Prompt chained;
+
+static void postNext(uint8_t, void*) { chainedId = promptPost(&chained); }
+
+TEST_F(PromptsTest, doneMayPostTheNextPrompt)
+{
+  chained = makePrompt(T2);
+  chainedId = PROMPT_NONE;
+  Prompt a = makePrompt(T1, PROMPT_LEVEL_INFO, postNext);
+  prompt_id_t ia = promptPost(&a);
+  promptsRun();
+  promptAnswer(ia, PROMPT_OK);
+
+  promptsRun();
+  EXPECT_NE(chainedId, PROMPT_NONE);
+  EXPECT_EQ(shownTitle(), T2);
+}
+
+TEST_F(PromptsTest, fullTableRefusesAndFinishedSlotsAreReused)
+{
+  static const char* titles[16] = {"0", "1", "2", "3", "4", "5", "6", "7",
+                                   "8", "9", "a", "b", "c", "d", "e", "f"};
+  prompt_id_t ids[16];
+  int posted = 0;
+  for (int i = 0; i < 16; i++) {
+    Prompt p = makePrompt(titles[i]);
+    ids[i] = promptPost(&p);
+    if (ids[i] != PROMPT_NONE) posted++;
+  }
+  EXPECT_EQ(posted, 8);
+  EXPECT_EQ(ids[8], PROMPT_NONE);
+
+  promptClose(ids[0], PROMPT_RESOLVED);
+  Prompt p = makePrompt(titles[8]);
+  prompt_id_t reused = promptPost(&p);
+  EXPECT_NE(reused, PROMPT_NONE);
+
+  // The old id is stale now: never mistaken for the new prompt
+  EXPECT_NE(reused, ids[0]);
+  EXPECT_EQ(promptResult(ids[0]), PROMPT_CANCEL);
+  EXPECT_EQ(promptResult(reused), PROMPT_PENDING);
+}
+
+TEST_F(PromptsTest, unknownIdIsCancelled)
+{
+  EXPECT_EQ(promptResult(PROMPT_NONE), PROMPT_CANCEL);
+  promptClose(PROMPT_NONE, PROMPT_OK);
+  promptAnswer(PROMPT_NONE, PROMPT_OK);
+  EXPECT_TRUE(promptsIdle());
+}
