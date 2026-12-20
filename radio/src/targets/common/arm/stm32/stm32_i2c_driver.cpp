@@ -694,6 +694,12 @@ int stm32_i2c_master_rx(uint8_t bus, uint16_t addr, uint8_t *data, uint16_t len,
   return 0;
 }
 
+// Register address size in bytes to the HAL's (not the same values on F4)
+static uint16_t i2c_mem_add_size(uint16_t reg_size)
+{
+  return reg_size == 2 ? I2C_MEMADD_SIZE_16BIT : I2C_MEMADD_SIZE_8BIT;
+}
+
 int stm32_i2c_read(uint8_t bus, uint16_t addr, uint16_t reg, uint16_t reg_size,
                    uint8_t* data, uint16_t len, uint32_t timeout)
 {
@@ -701,11 +707,11 @@ int stm32_i2c_read(uint8_t bus, uint16_t addr, uint16_t reg, uint16_t reg_size,
   if (!dev) return -1;
   auto h = &dev->handle;
 
-  if (HAL_I2C_Mem_Read(h, addr << 1, reg, reg_size, data, len, timeout) == HAL_OK)
+  if (HAL_I2C_Mem_Read(h, addr << 1, reg, i2c_mem_add_size(reg_size), data, len, timeout) == HAL_OK)
     return 0;
 
   if (i2c_bus_recover(dev) < 0) return -1;
-  if (HAL_I2C_Mem_Read(h, addr << 1, reg, reg_size, data, len, timeout) != HAL_OK)
+  if (HAL_I2C_Mem_Read(h, addr << 1, reg, i2c_mem_add_size(reg_size), data, len, timeout) != HAL_OK)
     return -1;
 
   return 0;
@@ -718,11 +724,11 @@ int stm32_i2c_write(uint8_t bus, uint16_t addr, uint16_t reg, uint16_t reg_size,
   if (!dev) return -1;
   auto h = &dev->handle;
 
-  if (HAL_I2C_Mem_Write(h, addr << 1, reg, reg_size, data, len, timeout) == HAL_OK)
+  if (HAL_I2C_Mem_Write(h, addr << 1, reg, i2c_mem_add_size(reg_size), data, len, timeout) == HAL_OK)
     return 0;
 
   if (i2c_bus_recover(dev) < 0) return -1;
-  if (HAL_I2C_Mem_Write(h, addr << 1, reg, reg_size, data, len, timeout) != HAL_OK)
+  if (HAL_I2C_Mem_Write(h, addr << 1, reg, i2c_mem_add_size(reg_size), data, len, timeout) != HAL_OK)
     return -1;
 
   return 0;

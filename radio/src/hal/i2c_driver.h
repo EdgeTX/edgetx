@@ -44,6 +44,7 @@ void i2c_unlock(etx_i2c_bus_t bus);
 
 int i2c_dev_ready(etx_i2c_bus_t bus, uint16_t addr);
 
+// addr: 7-bit address; reg_size: register address size in bytes (1 or 2)
 int i2c_read(uint8_t bus, uint16_t addr, uint16_t reg, uint16_t reg_size,
               uint8_t* data, uint16_t len);
 
