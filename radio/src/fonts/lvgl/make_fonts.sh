@@ -67,9 +67,12 @@ get_translation_symbols() {
     KO_SYMBOLS=$(python3 get_char_ko.py "${TRANSLATIONS_DIR}/ko.h" 2>/dev/null || echo "")
     RU_SYMBOLS=$(python3 get_char_cyrillic.py "${TRANSLATIONS_DIR}/ru.h" 2>/dev/null || echo "")
     UA_SYMBOLS=$(python3 get_char_cyrillic.py "${TRANSLATIONS_DIR}/ua.h" 2>/dev/null || echo "")
+    # Thai: the whole block (consonants, vowels, tone marks, digits), so a
+    # changed translation never needs new fonts.
+    TH_SYMBOLS="0x0E01-0x0E3A,0x0E3F-0x0E5B"
 
     # Export variables for later use
-    export TW_SYMBOLS CN_SYMBOLS JP_SYMBOLS AR_SYMBOLS HE_SYMBOLS KO_SYMBOLS RU_SYMBOLS UA_SYMBOLS
+    export TW_SYMBOLS CN_SYMBOLS JP_SYMBOLS AR_SYMBOLS HE_SYMBOLS KO_SYMBOLS RU_SYMBOLS UA_SYMBOLS TH_SYMBOLS
 }
 
 function compress_font() {
@@ -346,6 +349,7 @@ main() {
     make_font_set "ru" "Arimo/Arimo-Regular.ttf" "Arimo/Arimo-Bold.ttf" "${RU_SYMBOLS}" ""
     make_font_set "ua" "Arimo/Arimo-Regular.ttf" "Arimo/Arimo-Bold.ttf" "${UA_SYMBOLS}" ""
     make_font_set "ko" "Nanum/NanumBarunpenR.ttf" "Nanum/NanumBarunpenB.ttf" "${KO_SYMBOLS}" "-DNO_KERN"
+    make_font_set "th" "Noto/NotoSansThai-Regular.ttf" "Noto/NotoSansThai-Bold.ttf" "${TH_SYMBOLS}" "-DNO_KERN"
 
     # Clean up temporary files
     echo "Cleaning up temporary files..."
