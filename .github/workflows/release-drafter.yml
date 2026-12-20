@@ -181,8 +181,12 @@ jobs:
             CONTRIB_RANGE="$RANGE"
           fi
 
+          # The history comes from the tag, but the config from the branch this
+          # workflow runs on, so a re-run for an older tag gets current grouping
+          git show "${GITHUB_SHA}:cliff.toml" > "$RUNNER_TEMP/cliff.toml"
+
           # Generate the changelog using the explicit range
-          git-cliff $RANGE --strip all --output CHANGELOG.md
+          git-cliff --config "$RUNNER_TEMP/cliff.toml" $RANGE --strip all --output CHANGELOG.md
 
           # Get unique contributors from the same commit range, resolving each to their
           # GitHub username (via the GraphQL API) so they can be @-mentioned, falling
@@ -300,10 +304,15 @@ jobs:
       - name: Clean up any previous drafts for this version
         run: |
           TAG="${INPUT_TAG}"
-          if gh release view "$TAG" --json isDraft --jq '.isDraft' 2>/dev/null | grep -q true; then
-            echo "Deleting existing draft release for tag: $TAG"
-            gh release delete "$TAG" --yes
-          fi
+          # Match on the name too: editing a draft can drop its tag, leaving it
+          # as "untagged-..." where a tag lookup cannot find it
+          DRAFTS=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq ".[] | select(.draft and (.tag_name == \"$TAG\" or ((.name // \"\") | endswith(\" $TAG\")))) | \"\(.id) \(.tag_name)\"")
+          while read -r id tag_name; do
+            [ -n "$id" ] || continue
+            echo "Deleting existing draft release $id (tag: $tag_name)"
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/$id"
+          done <<< "$DRAFTS"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
