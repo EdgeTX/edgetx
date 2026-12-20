@@ -1104,7 +1104,10 @@ void edgeTxResume()
   luaInitThemesAndWidgets();
 #endif
 
-  storageReadAll();
+  // The model file may have been changed (or replaced) over USB: reload it
+  // like a model switch, so the startup warning checks run again and pulses
+  // stay stopped until they clear.
+  storageReadAll(true);
 
 #if defined(COLORLCD)
   //TODO: needs to go into storageReadAll()

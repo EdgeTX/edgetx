@@ -227,7 +227,7 @@ const char* loadModel(const char* filename, bool alarms, const char* filePath)
   return error;
 }
 
-void storageReadAll()
+void storageReadAll(bool alarms)
 {
   TRACE("storageReadAll");
 
@@ -289,11 +289,11 @@ void storageReadAll()
     storageCheck(true);
   }
 
-  if (loadModel(g_eeGeneral.currModelFilename, false) != nullptr) {
+  if (loadModel(g_eeGeneral.currModelFilename, alarms) != nullptr) {
     TRACE("No current model or SD card error");
   }
 #else
-  if (loadModel(g_eeGeneral.currModel, false) != nullptr) {
+  if (loadModel(g_eeGeneral.currModel, alarms) != nullptr) {
     TRACE("No current model or SD card error");
   }
 #endif
