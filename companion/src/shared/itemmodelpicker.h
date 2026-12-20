@@ -35,10 +35,10 @@ class ItemModelPicker : public QDialog
 
   public:
     ItemModelPicker(QWidget * parent, const QString title,
-                    const AbstractItemModel * itemModel,
-                    const int defaultSelection,
+                    FilteredItemModel * filteredModel,
+                    const int initialSelect,
                     const AutoSelectWidget::SelectGroups groups,
-                    const QString negRevertText = "");
+                    const QString negativeText = "");
 
     virtual ~ItemModelPicker();
 
@@ -46,10 +46,10 @@ class ItemModelPicker : public QDialog
     virtual void accept() Q_DECL_OVERRIDE;
 
   signals:
-    void selectionChanged(int value);
+    void changed(int value);
 
   private:
     Ui::ItemModelPicker *ui;
-
-
+    FilteredItemModel *m_filteredModel;
+    int m_initialSelect;
 };

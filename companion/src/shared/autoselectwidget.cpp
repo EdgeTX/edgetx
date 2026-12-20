@@ -27,7 +27,8 @@
 AutoSelectWidget::AutoSelectWidget(QWidget * parent) :
   QWidget(parent),
   m_rawsource(nullptr),
-  m_rawswitch(nullptr)
+  m_rawswitch(nullptr),
+  m_filteredModel(nullptr)
 {
   m_lineEdit = new AutoLineEdit(this);
   // set properties
@@ -44,22 +45,27 @@ AutoSelectWidget::AutoSelectWidget(QWidget * parent) :
 
 AutoSelectWidget::~AutoSelectWidget()
 {
+  if (m_filteredModel)
+    delete m_filteredModel;
 }
 
 void AutoSelectWidget::setField(RawSource * field)
 {
   m_rawsource = field;
+  m_value = m_rawsource->toValue();
 }
 
 void AutoSelectWidget::setField(RawSwitch * field)
 {
   m_rawswitch = field;
+  m_value = m_rawswitch->toValue();
 }
 
 void AutoSelectWidget::setup(AbstractItemModel * itemModel, SelectGroups groups)
 {
-  connect(m_pushButton, QPushButton::pressed, [this] (AbstractItemModel * itemModel, SelectGroups groups) {
-    ItemModelPicker *picker = new ItemModelPicker(this, tr("Sources"), itemModel, groups);
+  m_filteredModel = new FilteredItemModel(itemModel);
+  connect(m_pushButton, &QPushButton::pressed, [this, groups] () {
+    ItemModelPicker *picker = new ItemModelPicker(this, tr("Sources"), this->m_filteredModel, m_value, groups);
     picker->show();
     picker->deleteLater();
   });

@@ -22,7 +22,6 @@
 #include "autosource.h"
 
 AutoSource::AutoSource(QWidget * parent) :
-  QWidget(parent),
   AutoSelectWidget(parent)
 {
 
@@ -33,7 +32,7 @@ AutoSource::~AutoSource()
 
 }
 
-void AutoSource::init(RawSource * src, const AbstractItemModel * itemModel, const SelectGroups groups)
+void AutoSource::init(RawSource * src, AbstractItemModel * itemModel, const SelectGroups groups)
 {
   AutoSelectWidget::setField(src);
   AutoSelectWidget::setup(itemModel, groups);

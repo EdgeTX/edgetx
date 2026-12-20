@@ -24,13 +24,13 @@
 #include "autoselectwidget.h"
 #include "rawsource.h"
 
-class AutoSource : public QWidget, public AutoSelectWidget
+class AutoSource : public AutoSelectWidget
 {
   public:
     explicit AutoSource(QWidget * parent = nullptr);
     virtual ~AutoSource();
 
-    void init(RawSource * src, const AbstractItemModel * itemModel, SelectGroups groups);
+    void init(RawSource * src, AbstractItemModel * itemModel, SelectGroups groups);
 
   private:
 };

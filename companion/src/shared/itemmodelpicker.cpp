@@ -23,27 +23,48 @@
 #include "ui_itemmodelpicker.h"
 
 ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
-                                 const AbstractItemModel * itemModel,
-                                 const int defaultSelection,
+                                 FilteredItemModel * filteredModel,
+                                 const int initialSelect,
                                  const AutoSelectWidget::SelectGroups groups,
-                                 const QString negRevertText)
+                                 const QString negativeText) :
   QDialog(parent),
-  ui(new Ui::ItemModelPicker)
+  ui(new Ui::ItemModelPicker),
+  m_filteredModel(filteredModel),
+  m_initialSelect(initialSelect)
 {
   ui->setupUi(this);
 
-  ui->setWindowTitle(title);
+  setWindowTitle(title);
 
-  if (negRevertText.isEmpty())
-    ui->btnNegRev->visible(false);
+  if (negativeText.isEmpty())
+    ui->btnNegative->setVisible(false);
   else
-    ui->btnNegRev->setText(negRevertText);
+    ui->btnNegative->setText(negativeText);
 
-  // connect
+  connect(ui->btnAll, &QPushButton::pressed, [this] () {
+    this->m_filteredModel->setFilterFlags(0);
+  });
 
+  // build buttons and connect
+  const int maxgrpbtns = (ui->grdButtons->rowCount() - 2) * 2; // exclude All and Negative rows and 2 per row
+  const int grpcnt = groups.count();
+
+  for (int i = 0; i < maxgrpbtns; i++) {
+    if (grpcnt < i){
+
+    }
+  }
 }
 
 ItemModelPicker::~ItemModelPicker()
 {
 
+}
+
+void ItemModelPicker::accept()
+{
+  //if (m_filteredModel->selection() != m_initialSelect)
+    emit changed(0);  // fix when above fixed
+
+  QDialog::accept();
 }

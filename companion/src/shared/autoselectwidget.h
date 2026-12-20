@@ -23,7 +23,7 @@
 
 #include "autolineedit.h"
 #include "autopushbutton.h"
-#include "compounditemmodels.h"
+#include "filtereditemmodels.h"
 #include "rawsource.h"
 #include "rawswitch.h"
 
@@ -49,4 +49,6 @@ class AutoSelectWidget : public QWidget
     AutoPushButton *m_pushButton;
     RawSource *m_rawsource;
     RawSwitch *m_rawswitch;
+    int m_value;
+    FilteredItemModel *m_filteredModel;
 };
