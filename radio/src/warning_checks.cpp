@@ -29,6 +29,7 @@
 #include "tasks/mixer_task.h"
 #include "storage/storage.h"
 #include "hal/adc_driver.h"
+#include "hal/key_driver.h"
 
 #if defined(GUI)
 #include "gui/gui_common.h"
@@ -244,12 +245,10 @@ static void postKeysWarning()
   char text[PROMPT_TEXT_LEN];
   char* p = text;
   const char* end = text + sizeof(text) - 1;
-  uint32_t keys = readKeys();
+  uint32_t keys = readKeys() & keysGetSupported();
   for (int i = 0; i < (int)MAX_KEYS && p < end; i++) {
-    if (keys & (1 << i)) {
-      for (const char* l = keysGetLabel(EnumKeys(i)); *l && p < end; l++)
-        *p++ = *l;
-    }
+    const char* l = (keys & (1 << i)) ? keysGetLabel(EnumKeys(i)) : nullptr;
+    while (l && *l && p < end) *p++ = *l++;
   }
   *p = '\0';
   postWarning(PROMPT_ALERT, STR_KEYSTUCK, text, AU_ERROR);
