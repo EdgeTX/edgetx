@@ -74,7 +74,7 @@
 #endif
 
 #if defined(CSD203_SENSOR)
-#include "drivers/csd203.h"
+#include "boards/helloradio/power_sensors.h"
 #endif
 
 #define SET_DIRTY() storageDirty(EE_MODEL)

@@ -32,24 +32,13 @@ typedef struct {
   bool initialized;
 } csd203_t;
 
+// rshunt in mOhm, current_lsb in 0.1 mA (bus lock held by the caller).
+// Returns < 0 if the sensor doesn't answer.
 int csd203_init(csd203_t* dev, etx_i2c_bus_t bus, uint16_t addr,
                 uint16_t rshunt, uint16_t current_lsb);
 
-uint16_t csd203_read_voltage(csd203_t* dev);
-uint16_t csd203_read_current(csd203_t* dev);
+// Bus voltage in mV and current in mA (bus lock held by the caller).
+// Return < 0 on I2C error.
+int csd203_read_voltage(csd203_t* dev, uint16_t* mv);
+int csd203_read_current(csd203_t* dev, int16_t* ma);
 
-void csd203_start(etx_i2c_bus_t bus);
-
-// Board-level sensors, polled by csd203_start()'s timer
-
-// External sensor: device supply battery
-uint16_t getBatteryVoltage();           // 10mV steps
-int16_t getExtModuleCurrent();          // mA
-
-// Main sensor: 2S pack mid-cell tap / system consumption
-uint16_t getBatteryMidVoltage();        // 10mV steps
-int16_t getSystemCurrent();             // mA
-
-// Internal sensor: external RF module supply / internal RF module
-uint16_t getExtModuleVoltage();         // 10mV steps
-int16_t getIntModuleCurrent();          // mA

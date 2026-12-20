@@ -50,7 +50,7 @@
 #include <string.h>
 
 #if defined(CSD203_SENSOR)
-  #include "drivers/csd203.h"
+  #include "boards/helloradio/power_sensors.h"
   #include "stm32_i2c_driver.h"
 #endif
 
@@ -236,7 +236,7 @@ void boardInit()
 #endif
 
 #if defined(CSD203_SENSOR)
-  csd203_start(I2C_Bus_1);
+  powerSensorsInit();
 #endif
 
   hapticInit();

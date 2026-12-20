@@ -21,7 +21,7 @@
 
 #if defined(V16_CHARGE_UI)
 
-#include "drivers/csd203.h"
+#include "boards/helloradio/power_sensors.h"
 #include "board.h"
 #include "hal.h"
 #include "hal/gpio.h"

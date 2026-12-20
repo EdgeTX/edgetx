@@ -170,6 +170,7 @@ endif()
 if(CSD203_SENSOR)
   set(FIRMWARE_SRC ${FIRMWARE_SRC}
   drivers/csd203.cpp
+  drivers/csd203_sensors.cpp
   )
   add_definitions(-DCSD203_SENSOR)
   message("-- Adding support for Current sensor")
