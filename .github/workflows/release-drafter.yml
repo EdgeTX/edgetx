@@ -40,16 +40,6 @@ jobs:
           ref: ${{ inputs.tag }}
           fetch-depth: 0
 
-      - name: Clean up any previous drafts for this version
-        run: |
-          TAG="${{ inputs.tag }}"
-          if gh release view "$TAG" --json isDraft --jq '.isDraft' 2>/dev/null | grep -q true; then
-            echo "Deleting existing draft release for tag: $TAG"
-            gh release delete "$TAG" --yes
-          fi
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Extract version info
         id: version
         continue-on-error: false
@@ -236,28 +226,30 @@ jobs:
           COMMIT_SHA=$(git rev-parse "${TAG}^{commit}")
           echo "Tag $TAG points to commit: $COMMIT_SHA"
 
-          # Get the latest successful run ID for each unique workflow, filtering to tag-triggered runs only
-          WORKFLOW_RUNS=$(gh run list --branch "$TAG" --status success --json workflowName,databaseId,createdAt --jq 'group_by(.workflowName) | map(sort_by(.createdAt) | last) | .[].databaseId')
-
-          if [ -z "$WORKFLOW_RUNS" ]; then
-            echo "ERROR: No successful workflow runs found for tag $TAG. Ensure the tag-triggered build completed successfully before running this workflow."
-            exit 1
-          fi
+          # Latest successful tag-triggered run of each workflow, for the commit the
+          # tag points to now (a re-pushed tag must not pick up the old commit's runs)
+          RUNS=$(gh run list --branch "$TAG" --status success --limit 100 \
+            --json workflowName,databaseId,createdAt,headSha \
+            --jq "[.[] | select(.headSha == \"$COMMIT_SHA\")] | group_by(.workflowName) | map(sort_by(.createdAt) | last) | .[] | \"\(.databaseId)|\(.workflowName)\"")
 
           mkdir -p release-assets
 
-          for run_id in $WORKFLOW_RUNS; do
-            echo "Processing Run ID: $run_id"
-            gh run download "$run_id" --dir release-assets 2>/dev/null || true
+          # Only the release packages are published, never intermediate artifacts
+          # (wasm-modules-*, per-target firmware) or build logs
+          for workflow in "Run tests and package firmware" "Companion"; do
+            run_id=$(echo "$RUNS" | awk -F'|' -v wf="$workflow" '$2 == wf { print $1 }')
+            if [ -z "$run_id" ]; then
+              echo "::error::No successful \"$workflow\" run for tag $TAG at $COMMIT_SHA. Ensure the tag-triggered build completed successfully (re-run any failed jobs) before running this workflow."
+              exit 1
+            fi
+            echo "Downloading from \"$workflow\" run $run_id"
+            gh run download "$run_id" --dir release-assets \
+              --pattern "edgetx-firmware-${TAG}" --pattern "edgetx-cpn-*-${TAG}"
           done
 
           cd release-assets
 
-          # Clean up: Delete any folders ending in "-logs" BEFORE we start zipping
-          echo "Cleaning up log artifacts..."
-          rm -rf *-logs/
-
-          # Package remaining folders into zips
+          # Package each artifact folder into a zip
           for dir in */; do
             # Ensure we are actually looking at a directory
             [ -d "$dir" ] || continue
@@ -280,6 +272,16 @@ jobs:
             rm -rf "$dir"
           done
 
+          # Artifacts expire after 15 days, so check that something was actually downloaded
+          if [ ! -f "edgetx-firmware-${TAG}.zip" ]; then
+            echo "::error::Firmware package edgetx-firmware-${TAG} is missing (artifacts may have expired)"
+            exit 1
+          fi
+          if ! ls edgetx-cpn-*-"${TAG}".zip >/dev/null 2>&1; then
+            echo "::error::No Companion packages edgetx-cpn-*-${TAG} found (artifacts may have expired)"
+            exit 1
+          fi
+
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -287,6 +289,17 @@ jobs:
         run: |
           echo "Release assets to upload:"
           ls -lh release-assets/*.zip
+
+      # Only now that the new assets are ready, so a failed run keeps the old draft
+      - name: Clean up any previous drafts for this version
+        run: |
+          TAG="${{ inputs.tag }}"
+          if gh release view "$TAG" --json isDraft --jq '.isDraft' 2>/dev/null | grep -q true; then
+            echo "Deleting existing draft release for tag: $TAG"
+            gh release delete "$TAG" --yes
+          fi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Create draft release
         uses: softprops/action-gh-release@v3
@@ -299,14 +312,14 @@ jobs:
             We are pleased to offer EdgeTX "${{ steps.version.outputs.codename }}" ${{ steps.version.outputs.version }}${{ inputs.summary != '' && format(', {0}', inputs.summary) || '' }}.
 
             ${{ (contains(inputs.tag, '-rc') || contains(inputs.tag, '-beta') || contains(inputs.tag, '-alpha')) && '> [!WARNING]
-            > As this is a pre-release, it is virtually guaranteed there will still be some minor issues that need resolving before final release - some may be documented already under "known issues" section of these release notes or the associated tracking issue. During pre-releases, the matching SD card pack and voice pack versions to use are those marked/tagged ''Latest''.
+            > As this is a pre-release, it is virtually guaranteed there will still be some minor issues that need resolving before final release - some may be documented already in the "Known Limitations and Issues" section of these release notes or the associated tracking issue. During pre-releases, the matching SD card pack and voice pack versions to use are those marked/tagged ''Latest''.
             >
-            > We **need** _your_ help in testing this release to ensure there are no major bugs or faults that will cause problems during flight.  Please ensure you back up your model and radio settings before updating, fully bench-test your models after updating, and report any issues you encounter. It is only with your feedback and testing by you, our community (and the assistance provided by partner manufacturers) which will allow us to identify and squash both new and old bugs, and progress onto a stable release version!! We simply cannot do this without you! :hugs: :beers:' || '' }}
+            > We **need** _your_ help in testing this release to ensure there are no major bugs or faults that will cause problems during flight.  Only your feedback and testing (along with help from our partner manufacturers) lets us identify and squash both new and old bugs, and progress onto a stable release version!! We simply cannot do this without you! :hugs: :beers:' || '' }}
 
             > [!NOTE]
             > As with any firmware update, please ensure you back up your model and radio settings before updating, fully bench-test your models after updating, and report any issues you encounter.
             >
-            > For MacOS users, Companion is now only compiled for MacOS 12 and above. Stay with v2.10.5 or earlier if you need support for an older version of MacOS.
+            > For macOS users, Companion is now only compiled for macOS 12 and above. Stay with v2.10.5 or earlier if you need support for an older version of macOS.
             >
             > **Migration Information**
             > - If you have an old OpenTX Companion (`.otx`) file you need to convert or open, you will need to use EdgeTX Companion v2.10 or earlier.
@@ -331,7 +344,7 @@ jobs:
             > Please check #{0} during the release candidate phase for any other release candidate-specific issues and status of fixes.', steps.version.outputs.tracking_issue) || '' }}
             ${{ steps.series.outputs.known_limitations }}
 
-            ## UI/UX behavioral changes and/or new capabilities:
+            ${{ steps.series.outputs.uiux_changes != '' && '## UI/UX behavioral changes and/or new capabilities:' || '' }}
             ${{ steps.series.outputs.uiux_changes }}
 
             ## Supported radios
