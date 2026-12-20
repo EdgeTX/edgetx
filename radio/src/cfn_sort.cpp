@@ -853,6 +853,52 @@ Functions cfn_sorted[] = {
   /* Vypnutie zosilňovača zvuku */ FUNC_DISABLE_AUDIO_AMP,
   /* Zámok */ FUNC_OVERRIDE_CHANNEL,
   /* Zmena */ FUNC_SET_TIMER,
+#elif defined(TRANSLATIONS_TH)
+#if defined(VIDEO_SWITCH)
+  /* LCD ไปวิดีโอ */ FUNC_LCD_TO_VIDEO,
+#endif
+#if defined(FUNCTION_SWITCHES)
+  /* กด CS */ FUNC_PUSH_CUST_SWITCH,
+#endif
+  /* การสั่น */ FUNC_HAPTIC,
+#if OLED_SCREEN
+  /* ความสว่าง */ FUNC_BACKLIGHT,
+#endif
+  /* จับภาพหน้าจอ */ FUNC_SCREENSHOT,
+  /* ตั้ง */ FUNC_SET_TIMER,
+  /* ตั้ง Failsafe */ FUNC_SET_FAILSAFE,
+  /* ตั้งหน้าจอหลัก */ FUNC_SET_SCREEN,
+#if defined(DEBUG)
+  /* ทดสอบ */ FUNC_TEST,
+#endif
+  /* ทดสอบระยะ */ FUNC_RANGECHECK,
+  /* ทริมทันที */ FUNC_INSTANT_TRIM,
+  /* เทรนเนอร์ */ FUNC_TRAINER,
+  /* แทนค่า */ FUNC_OVERRIDE_CHANNEL,
+  /* บันทึก SD */ FUNC_LOGS,
+  /* ไบนด์โมดูล */ FUNC_BIND,
+  /* ปรับ */ FUNC_ADJUST_GVAR,
+#if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
+  /* ปิดปุ่ม */ FUNC_DISABLE_KEYS,
+#endif
+#if defined(COLORLCD)
+  /* ปิดสัมผัส */ FUNC_DISABLE_TOUCH,
+#endif
+  /* ปิดแอมป์เสียง */ FUNC_DISABLE_AUDIO_AMP,
+  /* เพลงพื้นหลัง */ FUNC_BACKGND_MUSIC,
+  /* เพลงพื้นหลัง || */ FUNC_BACKGND_MUSIC_PAUSE,
+  /* ไฟ RGB */ FUNC_RGB_LED,
+#if !OLED_SCREEN
+  /* ไฟหน้าจอ */ FUNC_BACKLIGHT,
+#endif
+  /* ระดับเสียง */ FUNC_VOLUME,
+  /* รีเซ็ต */ FUNC_RESET,
+  /* เล่นค่า */ FUNC_PLAY_VALUE,
+  /* เล่นแทร็ก */ FUNC_PLAY_TRACK,
+  /* เล่นเสียง */ FUNC_PLAY_SOUND,
+  /* สคริปต์ Lua */ FUNC_PLAY_SCRIPT,
+  /* เสียงวาริโอ */ FUNC_VARIO,
+  /* โหมดแข่ง */ FUNC_RACING_MODE,
 #elif defined(TRANSLATIONS_TW)
   /* Lua腳本 */ FUNC_PLAY_SCRIPT,
 #if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)

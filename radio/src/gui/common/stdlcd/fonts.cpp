@@ -469,6 +469,7 @@ const uint8_t* const font4x6table[] = {
   ru_font_4x6,
   se_font_4x6,
   en_font_4x6,
+  en_font_4x6,  // TH: no Thai glyphs on B&W screens
   en_font_4x6,
   ua_font_4x6,
 };
@@ -494,6 +495,7 @@ const uint8_t* const font5x7table[] = {
   ru_font_5x7,
   se_font_5x7,
   en_font_5x7,
+  en_font_5x7,  // TH: no Thai glyphs on B&W screens
   en_font_5x7,
   ua_font_5x7,
 };
@@ -519,6 +521,7 @@ const uint8_t* const font8x10table[] = {
   ru_font_8x10,
   se_font_8x10,
   en_font_8x10,
+  en_font_8x10,  // TH: no Thai glyphs on B&W screens
   en_font_8x10,
   ua_font_8x10,
 };
@@ -544,6 +547,7 @@ const uint8_t* const font10x14table[] = {
   ru_font_10x14,
   se_font_10x14,
   en_font_10x14,
+  en_font_10x14,  // TH: no Thai glyphs on B&W screens
   en_font_10x14,
   ua_font_10x14,
 };

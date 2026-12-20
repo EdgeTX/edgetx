@@ -96,6 +96,9 @@ FONT_TABLE(ru)
 #elif defined(TRANSLATIONS_UA)
 FONT_TABLE(ua)
 #define ENABLE_FALLBACK
+#elif defined(TRANSLATIONS_TH)
+FONT_TABLE(th)
+#define ENABLE_FALLBACK
 #else
 FONT_TABLE(en)
 #endif
@@ -219,6 +222,7 @@ FONT_TABLE(ko);
 FONT_TABLE(he);
 FONT_TABLE(ru);
 FONT_TABLE(ua);
+FONT_TABLE(th);
 
 } // extern "C"
 
@@ -244,6 +248,7 @@ etxLvglFont* etxFonts[] = {
   ru_fontTable,   // RU
   en_fontTable,
   en_fontTable,
+  th_fontTable,   // TH
   tw_fontTable,   // TW
   ua_fontTable,   // UA
 };
@@ -320,6 +325,7 @@ void initFontBuffers()
         he_fontTable[i].lvglFont = (lv_font_t*)b;
         ru_fontTable[i].lvglFont = (lv_font_t*)b;
         ua_fontTable[i].lvglFont = (lv_font_t*)b;
+        th_fontTable[i].lvglFont = (lv_font_t*)b;
         b += getMaxFontSize(i);
       }
     }
