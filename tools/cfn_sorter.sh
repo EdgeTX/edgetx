@@ -28,6 +28,7 @@ set -e
 # ru_RU.UTF-8 / ru_RU.utf8
 # sv_SE.UTF-8 / sv_SE.utf8
 # sk_SK.UTF-8 / sk_SK.utf8
+# th_TH.UTF-8 / th_TH.utf8
 # zh_TW.UTF-8 / zh_TW.utf8
 # uk_UA.UTF-8 / uk_UA.utf8
 
