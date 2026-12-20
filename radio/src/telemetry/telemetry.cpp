@@ -490,7 +490,9 @@ std::list<TelemetryQueue*> telemetryQueues;
 
 // Scripts register / destroy their queue from the menus task, while frames are
 // pushed into them from the timer task (telemetry RX runs there, at a higher
-// priority). Both the list and the queue lifetime need to be serialised.
+// priority). The mutex guards the list: the timer task only tries it, so it
+// never waits for the menus task, and the menus task holds it only to link or
+// unlink a list node (allocation and free happen outside).
 static mutex_handle_t telemetryQueueMutex;
 
 void telemetryQueuesInit()
@@ -500,14 +502,27 @@ void telemetryQueuesInit()
 
 void registerTelemetryQueue(TelemetryQueue* queue)
 {
-  MutexLock lock = MutexLock::MakeInstance(&telemetryQueueMutex);
-  telemetryQueues.emplace_back(queue);
+  std::list<TelemetryQueue*> node(1, queue);
+
+  mutex_lock(&telemetryQueueMutex);
+  telemetryQueues.splice(telemetryQueues.end(), node);
+  mutex_unlock(&telemetryQueueMutex);
 }
 
 void destroyTelemetryQueue(TelemetryQueue* queue)
 {
-  MutexLock lock = MutexLock::MakeInstance(&telemetryQueueMutex);
-  telemetryQueues.remove(queue);
+  std::list<TelemetryQueue*> unlinked;
+
+  mutex_lock(&telemetryQueueMutex);
+  for (auto it = telemetryQueues.begin(); it != telemetryQueues.end(); ++it) {
+    if (*it == queue) {
+      unlinked.splice(unlinked.end(), telemetryQueues, it);
+      break;
+    }
+  }
+  mutex_unlock(&telemetryQueueMutex);
+
+  // no longer reachable from pushTelemetryDataToQueues()
   delete queue;
 }
 #else
@@ -526,10 +541,12 @@ static void pushDataToQueue(TelemetryQueue* queue, uint8_t* data, int length)
 void pushTelemetryDataToQueues(uint8_t* data, int length)
 {
 #if defined(COLORLCD)
-  {
-    MutexLock lock = MutexLock::MakeInstance(&telemetryQueueMutex);
+  // Timer task: if a script is registering or destroying its queue right
+  // now, the script queues miss this frame (as they do when full)
+  if (mutex_trylock(&telemetryQueueMutex)) {
     for (auto it = telemetryQueues.cbegin(); it != telemetryQueues.cend(); ++it)
       pushDataToQueue(*it, data, length);
+    mutex_unlock(&telemetryQueueMutex);
   }
 #endif
   pushDataToQueue(luaInputTelemetryFifo, data, length);
