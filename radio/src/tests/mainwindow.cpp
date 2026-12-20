@@ -24,7 +24,7 @@
 #include "prompt_view.h"
 
 // bootBlockUntilClose() runs a nested UI loop for the boot-time blockers
-// (keys stuck, splash, fatal error). Windows closed during that loop must not
+// (splash, fatal error). Windows closed during that loop must not
 // be destroyed until control returns to the top-level loop, as callers poll
 // e.g. dialog->deleted() in their close condition.
 

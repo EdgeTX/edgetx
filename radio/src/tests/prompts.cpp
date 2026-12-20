@@ -388,6 +388,40 @@ TEST_F(WarningPromptsTest, restartClosesTheRunningWarning)
   EXPECT_TRUE(warningChecksIdle());
 }
 
+// Boot: a key held at power on is only named if still down after 3 s.
+TEST_F(PromptsTest, keysStuckAtBoot)
+{
+  simuSetKey(KEY_ENTER, true);
+  warningChecksStart(WCC_BOOT);
+  warningChecksRun();
+  EXPECT_EQ(activeWarningCheck(), WCS_IDLE);  // grace period
+  EXPECT_FALSE(warningChecksIdle());
+
+  g_tmr10ms += 310;
+  warningChecksRun();
+  EXPECT_EQ(activeWarningCheck(), WCS_CHECK_KEYS);
+  promptsRun();
+  prompt_id_t id;
+  const Prompt* p = promptShown(&id);
+  ASSERT_NE(p, nullptr);
+  EXPECT_STRNE(p->msg, "");
+
+  simuSetKey(KEY_ENTER, false);
+  promptsRun();
+  warningChecksRun();
+  EXPECT_EQ(promptResult(id), PROMPT_RESOLVED);
+  EXPECT_NE(activeWarningCheck(), WCS_CHECK_KEYS);
+
+  // let the rest of the boot sequence finish
+  for (int i = 0; i < 10 && !warningChecksIdle(); i++) {
+    prompt_id_t shown;
+    if (promptShown(&shown)) promptAnswer(shown, PROMPT_OK);
+    promptsRun();
+    warningChecksRun();
+  }
+  EXPECT_TRUE(warningChecksIdle());
+}
+
 #if defined(EXTERNAL_ANTENNA)
 TEST_F(PromptsTest, antennaAnswerAppliesTheChoice)
 {

@@ -45,6 +45,7 @@
 
 enum WarningCheckState : uint8_t {
   WCS_IDLE = 0,         // NORMAL: nothing pending, mixer running
+  WCS_CHECK_KEYS,       // boot only: keys still down after power on
   WCS_CHECK_SD,         // ack-alert:  SD card full
   WCS_CHECK_THROTTLE,   // position warning: throttle not idle
   WCS_CHECK_SWITCHES,   // position warning: switches/pots not in warning position
@@ -68,7 +69,7 @@ enum AntennaPrompt : uint8_t {
 // behaviour via this context.
 enum WarningCheckContext : uint8_t {
   WCC_MODEL_SWITCH,   // full sequence; terminal: postModelLoadFinish() (restart pulses + model init)
-  WCC_BOOT,           // full sequence; terminal: pulsesStart() (postModelLoadFinish already ran at load)
+  WCC_BOOT,           // stuck keys + full sequence; terminal: pulsesStart() (postModelLoadFinish already ran at load)
   WCC_FLIGHT_RESET,   // full sequence; terminal: nothing (pulses were never stopped)
   WCC_STICK_MODE,     // throttle-only; terminal: mixerTaskStart() (caller did mixerTaskStop())
 };
@@ -114,9 +115,7 @@ prompt_id_t postAntennaPrompt(AntennaPrompt kind);
 void checkAlarm();
 
 #if defined(GUI)
-// Boot-only warning checks that are not part of the runtime warning sequence
-// (stuck keys, low RTC battery). Run once,
-// blocking, in edgeTxInit() before the main loop and before arming the state
-// machine for the post-load checks.
+// Boot-only steps run in edgeTxInit() before the main loop (non-blocking):
+// silence the keys already down, check the RTC battery.
 void checkBootSpecificWarnings();
 #endif

@@ -31,9 +31,9 @@ Window* drawFatalErrorScreen(const char* message);
 void runFatalErrorScreen(const char* message);
 
 // Boot-time modal loop: pumps the UI (MainWindow::run) and the power button until
-// closeCondition() returns true. Used only by the boot blockers (keys-stuck,
-// splash, fatal error), which run sequentially in edgeTxInit() before perMain()
-// exists, so there is no main loop to poll them and they must block here.
+// closeCondition() returns true. Used only by the splash and the fatal error
+// screen, which run in edgeTxInit() before perMain() exists, so there is no
+// main loop to poll them and they must block here. Messages are prompts.
 //
 // Do NOT call this from inside the main run loop or an event handler: it pumps
 // run(), so a re-entrant call would nest the run loop. It is safe only during

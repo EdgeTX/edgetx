@@ -29,17 +29,9 @@
 #include "tasks/mixer_task.h"
 #include "storage/storage.h"
 #include "hal/adc_driver.h"
-#include "os/sleep.h"
 
 #if defined(GUI)
 #include "gui/gui_common.h"
-#endif
-
-#if defined(COLORLCD)
-#include "libui/fullscreen_dialog.h"
-#include "libui/mainwindow.h"
-#include "libui/popups.h"
-#include "startup_shutdown.h"
 #endif
 
 #include <cstdio>
@@ -143,52 +135,16 @@ static void checkRTCBattery()
   }
 }
 
-// Boot-only warning checks that are not part of the runtime warning sequence:
-// stuck keys and low RTC battery. Run once, blocking, in edgeTxInit() before the
-// main loop starts and before arming the model-load state machine for the
-// post-load checks. Keys-stuck runs first so a stuck key cannot auto-skip the
-// machine's interactive "press any key to skip" warnings. (The external-antenna
-// check is part of the state-machine sequence now -- WCS_CHECK_ANTENNA -- so it
-// runs on boot and on every model switch, not just once at boot.)
+// Boot-only steps run in edgeTxInit() before the main loop, without blocking:
+// keys already down are silenced (their events must not skip a warning; the
+// boot sequence warns if they stay down, see WCS_CHECK_KEYS), and the RTC
+// battery is checked (an alert, shown once the main loop runs).
 void checkBootSpecificWarnings()
 {
-#if defined(COLORLCD)
-  if (!waitKeysReleased()) {
-    auto dlg = new FullScreenDialog(WARNING_TYPE_ALERT, STR_KEYSTUCK);
-    LED_ERROR_BEGIN();
-    AUDIO_ERROR_MESSAGE(AU_ERROR);
-
-    tmr10ms_t tgtime = get_tmr10ms() + 500;
-    uint32_t keys = readKeys();
-
-    std::string strKeys;
-    for (int i = 0; i < (int)MAX_KEYS; i++) {
-      if (keys & (1 << i)) {
-        strKeys += std::string(keysGetLabel(EnumKeys(i)));
-      }
-    }
-
-    dlg->setMessage(strKeys.c_str());
-    bootBlockUntilClose([=]() {
-      if (dlg->deleted()) return true;
-      if ((tgtime < get_tmr10ms()) || !keyDown()) {
-        dlg->closeWindow();
-        return true;
-      }
-      return false;
-    });
-    LED_ERROR_END();
+  if (keyDown()) {
+    killAllEvents();
+    pushEvent(0);
   }
-#else
-  if (!waitKeysReleased()) {
-    showMessageBox(STR_KEYSTUCK);
-    tmr10ms_t tgtime = get_tmr10ms() + 500;
-    while (tgtime != get_tmr10ms()) {
-      sleep_ms(1);
-      WDG_RESET();
-    }
-  }
-#endif
 
   if (!g_eeGeneral.disableRtcWarning) {
     enableVBatBridge();
@@ -203,6 +159,7 @@ static WarningCheckContext s_ctx = WCC_MODEL_SWITCH;  // what armed the machine
 static bool s_entered = false;     // entry evaluation done for the current state
 static bool s_warnActive = false;  // the current state needs its warning
 static prompt_id_t s_prompt = PROMPT_NONE;  // that warning, once posted
+static tmr10ms_t s_stateStart;     // when the current state was entered
 
 bool warningChecksIdle() { return s_state == WCS_IDLE; }
 
@@ -224,7 +181,11 @@ void warningChecksStart(WarningCheckContext ctx)
   s_ctx = ctx;
   // The stick-mode change only needs the throttle check; every other context
   // runs the full sequence from the top.
-  s_state = (ctx == WCC_STICK_MODE) ? WCS_CHECK_THROTTLE : WCS_CHECK_SD;
+  switch (ctx) {
+    case WCC_STICK_MODE: s_state = WCS_CHECK_THROTTLE; break;
+    case WCC_BOOT:       s_state = WCS_CHECK_KEYS;     break;
+    default:             s_state = WCS_CHECK_SD;       break;
+  }
   s_entered = false;
   s_warnActive = false;
 }
@@ -277,6 +238,23 @@ static bool warningDone(void (*post)())
   return promptResult(s_prompt) != PROMPT_PENDING;
 }
 
+// Keys still down after the grace period: name them.
+static void postKeysWarning()
+{
+  char text[PROMPT_TEXT_LEN];
+  char* p = text;
+  const char* end = text + sizeof(text) - 1;
+  uint32_t keys = readKeys();
+  for (int i = 0; i < (int)MAX_KEYS && p < end; i++) {
+    if (keys & (1 << i)) {
+      for (const char* l = keysGetLabel(EnumKeys(i)); *l && p < end; l++)
+        *p++ = *l;
+    }
+  }
+  *p = '\0';
+  postWarning(PROMPT_ALERT, STR_KEYSTUCK, text, AU_ERROR);
+}
+
 static void postSdWarning()
 {
   postWarning(PROMPT_ALERT, STR_SD_CARD, STR_SDCARD_FULL, AU_ERROR);
@@ -319,6 +297,7 @@ static void gotoNextState()
     return;
   }
   switch (s_state) {
+    case WCS_CHECK_KEYS:      s_state = WCS_CHECK_SD;        break;
     case WCS_CHECK_SD:        s_state = WCS_CHECK_THROTTLE;  break;
     case WCS_CHECK_THROTTLE:  s_state = WCS_CHECK_SWITCHES;  break;
     case WCS_CHECK_SWITCHES:  s_state = WCS_CHECK_FAILSAFE;  break;
@@ -343,6 +322,31 @@ void warningChecksRun()
   for (;;) {
     switch (s_state) {
       case WCS_IDLE:
+        return;
+
+      case WCS_CHECK_KEYS:
+        // Boot only. Keys held at power on get 3 s to be released; still down
+        // after that, they are named until released, skipped, or for 5 s.
+        if (!s_entered) {
+          s_entered = true;
+          s_stateStart = get_tmr10ms();
+        }
+        if (!keyDown()) {
+          closeWarning();
+          gotoNextState();
+          continue;
+        }
+        if (!s_warnActive) {
+          if (get_tmr10ms() - s_stateStart < 300) return;
+          s_warnActive = true;
+          s_stateStart = get_tmr10ms();
+        }
+        if (get_tmr10ms() - s_stateStart >= 500) {
+          closeWarning();
+          gotoNextState();
+          continue;
+        }
+        if (warningDone(postKeysWarning)) { gotoNextState(); continue; }
         return;
 
       case WCS_CHECK_SD:
