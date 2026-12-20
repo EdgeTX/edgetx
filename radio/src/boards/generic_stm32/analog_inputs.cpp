@@ -62,6 +62,10 @@ static bool adc_init()
 #if defined(USE_ADS79XX)
   if (n_ADC_spi > 0) ads79xx_init(&_ADC_spi[0]);
 #endif
+#if defined(FLYSKY_GIMBAL)
+  // adcInit() has just reset the values: get the stick positions in
+  flysky_gimbal_prime();
+#endif
   return success;
 }
 
