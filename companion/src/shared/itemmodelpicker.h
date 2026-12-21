@@ -38,7 +38,8 @@ class ItemModelPicker : public QDialog
                     FilteredItemModel * filteredModel,
                     const int initialSelect,
                     const AutoSelectWidget::SelectGroups groups,
-                    const QString negativeText = "");
+                    const QString negativeText = "",
+                    const bool clearButton = false);
 
     virtual ~ItemModelPicker();
 

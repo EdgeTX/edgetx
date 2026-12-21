@@ -32,8 +32,19 @@ AutoSource::~AutoSource()
 
 }
 
-void AutoSource::init(RawSource * src, AbstractItemModel * itemModel, const SelectGroups groups)
+void AutoSource::init(RawSource * src, AbstractItemModel * itemModel)
 {
   AutoSelectWidget::setField(src);
+  AutoSelectWidget::SelectGroups groups = {
+    { RawSource::InputsGroup,   tr("Inputs") },
+    { RawSource::InputsGroup,   tr("Axis") },
+    { RawSource::InputsGroup,   tr("Pots") },
+    { RawSource::InputsGroup,   tr("Other") },
+    { RawSource::InputsGroup,   tr("Cyclic") },
+    { RawSource::TrimsGroup,    tr("Trims") },
+    { RawSource::SwitchesGroup, tr("Switches") },
+    { RawSource::InputsGroup,   tr("Channels") },
+    { RawSource::GVarsGroup,    tr("Gvars") }
+  };
   AutoSelectWidget::setup(itemModel, groups);
 }

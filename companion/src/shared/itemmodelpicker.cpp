@@ -26,7 +26,8 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
                                  FilteredItemModel * filteredModel,
                                  const int initialSelect,
                                  const AutoSelectWidget::SelectGroups groups,
-                                 const QString negativeText) :
+                                 const QString negativeText,
+                                 const bool clearButton) :
   QDialog(parent),
   ui(new Ui::ItemModelPicker),
   m_filteredModel(filteredModel),
@@ -41,17 +42,33 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
   else
     ui->btnNegative->setText(negativeText);
 
+  ui->btnClear->setVisible(clearButton);
+
   connect(ui->btnAll, &QPushButton::pressed, [this] () {
     this->m_filteredModel->setFilterFlags(0);
   });
 
-  // build buttons and connect
-  const int maxgrpbtns = (ui->grdButtons->rowCount() - 2) * 2; // exclude All and Negative rows and 2 per row
-  const int grpcnt = groups.count();
+  // find all group buttons with name in format btnxx where xx is 01 to ...
+  // remove non-group buttons from list
+  QList<QPushButton *> buttons = findChildren<QPushButton *>();
 
-  for (int i = 0; i < maxgrpbtns; i++) {
-    if (grpcnt < i){
+  for (int i = buttons.count() - 1; i > 0; i--) {
+    if (buttons.at(i)->objectName().mid(3).toInt() == 0)
+      buttons.remove(i);
+  }
 
+  // set buttons and connect
+  for (int i = 0, j = 0; i < buttons.count(); i++) {
+    if (i < groups.count()) {
+      if (!groups.at(i).second.isEmpty()) {
+        buttons.at(j)->setText(groups.at(i).second);
+        connect(buttons.at(j), &QPushButton::pressed, [this] () {
+          this->m_filteredModel->setFilterFlags(buttons.at(j).first);
+        });
+        j++;
+      }
+    } else {
+      buttons.at(i)->setVisible(false);
     }
   }
 }

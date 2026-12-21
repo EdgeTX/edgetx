@@ -241,19 +241,29 @@ class RawSource {
 
   public:
     enum SourceGroups {
-      NoneGroup      = 0x001,
-      SourcesGroup   = 0x002,
-      TrimsGroup     = 0x004,
-      SwitchesGroup  = 0x008,
-      GVarsGroup     = 0x010,
-      TelemGroup     = 0x020,
-      InputsGroup    = 0x040,
-      ScriptsGroup   = 0x080,
-      NegativeGroup  = 0x100,
-      PositiveGroup  = 0x200,
+      NoneGroup       = 1 << 0,
+      NegativeGroup   = 1 << 1,
+      PositiveGroup   = 1 << 2,
+      AxisGroup       = 1 << 3,
+      ChannelsGroup   = 1 << 4,
+      CyclicsGroup    = 1 << 5,
+      FuncSwGroup     = 1 << 6,
+      GVarsGroup      = 1 << 7,
+      InputsGroup     = 1 << 8,
+      LogicalSwGroup  = 1 << 9,
+      OtherGroup      = 1 << 10,
+      ScriptsGroup    = 1 << 11,
+      SpaceMouseGroup = 1 << 12,
+      SwitchesGroup   = 1 << 13,
+      TelemGroup      = 1 << 14,
+      TimersGroup     = 1 << 15,
+      TrainInpsGroup  = 1 << 16,
+      TrimsGroup      = 1 << 17,
 
-      InputSourceGroups = NoneGroup | SourcesGroup | TrimsGroup | SwitchesGroup | InputsGroup,
-      AllSourceGroups   = InputSourceGroups | GVarsGroup | TelemGroup | ScriptsGroup
+      AllSwitchesGroup  = FuncSwGroup | LogicalSwGroup | SwitchesGroup,
+      InputSourceGroups = NoneGroup | AllSwitchesGroup | AxisGroup | ChannelsGroup | CyclicsGroup |
+                          InputsGroup | OtherGroup | TrainInpsGroup | TrimsGroup,
+      AllSourceGroups   = InputSourceGroups | GVarsGroup | TelemGroup | TimersGroup | ScriptsGroup
     };
 
     // flags to refine isAvailable
