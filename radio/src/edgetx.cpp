@@ -1503,17 +1503,14 @@ inline bool pwrDelayHoldActive()
 #endif
 }
 
-// Power on delay in 10ms units. pwrOnSpeed uses the pwrOffSpeed encoding
+// Power on delay in 1ms units. pwrOnSpeed uses the pwrOffSpeed encoding
 // (-2..2, 0 = 2s), PWR_ON_INSTANT is handled by pwrOnCheck()
 static uint32_t pwrOnDelayTime()
 {
   static const uint8_t vals[] = { 5, 30, 20, 10, 0 };
   int8_t speed = g_eeGeneral.pwrOnSpeed;
-  return (speed >= -2 && speed <= 2) ? vals[speed + 2] * 10 : 200;
+  return (speed >= -2 && speed <= 2) ? vals[speed + 2] * 100 : 2000;
 }
-
-// Holding the button that long cancels the power on (e.g. pressed in a bag)
-constexpr uint32_t PWR_PRESS_DURATION_MAX = 500; // 5s
 
 static void pwrOnHaptic()
 {
@@ -1542,11 +1539,22 @@ static void pwrOnCheck()
     return;
   }
 
+  // Minimum time (ms) for animation to play
+#if defined(COLORLCD)
+  uint32_t minAnimTime = 100;
+#else
+  uint32_t minAnimTime = 50;
+#endif
+  // Elapsed time since radio started
+  uint32_t timeSinceStart = pwrOnDuration();
+  // Time remaining for power on animation to play
   uint32_t delay = pwrOnDelayTime();
+  if (delay > 0)
+    delay = (delay > timeSinceStart + minAnimTime) ? delay - timeSinceStart : minAnimTime;
 
   // Still pressed: the press has lasted since the power was latched
   while (pwrDelayHoldActive()) {
-    uint32_t duration = pwrOnDuration() / 10;
+    uint32_t duration = pwrOnDuration() - timeSinceStart;
     if (duration >= delay) {
       if (delay > 0) {
         drawStartupAnimation(delay, delay);
@@ -1981,6 +1989,9 @@ static bool pwrStartPressCheck()
 
 static bool pwrStartPressTooLong()
 {
+  // Holding the button that long cancels the power on (e.g. pressed in a bag)
+  constexpr uint32_t PWR_PRESS_DURATION_MAX = 500; // 5s
+
   return pwrOnByButton() && !WAS_RESET_BY_WATCHDOG_OR_SOFTWARE() &&
          pwrOnDuration() / 10 >= PWR_PRESS_DURATION_MAX;
 }
