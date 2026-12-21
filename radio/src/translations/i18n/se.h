@@ -994,6 +994,7 @@
 #define TR_STATISTICS                   "Statistik"
 #define TR_ABOUT_US                     "Om EdgeTX"
 #define TR_USB_JOYSTICK                 "USB-joystick (HID)"
+#define TR_USB_GAMEPAD                 "USB Gamepad"
 #define TR_USB_MASS_STORAGE             "USB-lagring (SD)"
 #define TR_USB_SERIAL                   "USB Seriell (Debug)"
 #define TR_AND_SWITCH                   "AND-brytare"

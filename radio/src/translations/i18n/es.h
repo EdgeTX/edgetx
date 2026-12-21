@@ -994,6 +994,7 @@
 #define TR_STATISTICS                  "Estadísticas"
 #define TR_ABOUT_US                    "Acerca de"
 #define TR_USB_JOYSTICK                "Joystick USB (HID)"
+#define TR_USB_GAMEPAD                 "USB Gamepad"
 #define TR_USB_MASS_STORAGE            "Almaz. USB (SD)"
 #define TR_USB_SERIAL                  "Serie USB (VCP)"
 #define TR_AND_SWITCH                  TR("Inter. AND", "Interruptor AND")

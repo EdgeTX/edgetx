@@ -998,6 +998,7 @@
 #define TR_STATISTICS                  "Statistik"
 #define TR_ABOUT_US                    "Om"
 #define TR_USB_JOYSTICK                "USB joystick (HID)"
+#define TR_USB_GAMEPAD                 "USB Gamepad"
 #define TR_USB_MASS_STORAGE            "USB lager (SD)"
 #define TR_USB_SERIAL                  "USB seriel (VCP)"
 #define TR_AND_SWITCH                  "OG kontakt"

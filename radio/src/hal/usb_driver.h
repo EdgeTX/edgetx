@@ -34,6 +34,7 @@ enum usbMode {
   USB_MASS_STORAGE_MODE,
   USB_SERIAL_MODE,
   USB_DFU_MODE,
+  USB_GAMEPAD_MODE, // only from the connect menu: does not fit into g_eeGeneral.USBMode
 #if defined(USB_SERIAL)
   USB_MAX_MODE=USB_SERIAL_MODE,
 #else
@@ -71,6 +72,10 @@ extern const etx_serial_port_t UsbSerialPort;
 void usbJoystickRestart();
 #endif
 void usbJoystickUpdate();
+
+// USB gamepad (wired Xbox 360 controller / XInput protocol)
+void usbGamepadUpdate(const int16_t* channels, bool leftTriggerUsed,
+                   bool rightTriggerUsed);
 
 // USB DFU
 int usbRegisterDFUMedia(const void* dfu_media);

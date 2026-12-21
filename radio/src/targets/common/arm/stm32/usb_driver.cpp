@@ -33,6 +33,7 @@ extern "C" {
   #include "usbd_msc.h"
   #include "usbd_desc.h"
   #include "usbd_hid.h"
+  #include "usbd_gamepad.h"
   #include "usbd_cdc.h"
   #include "usbd_dfu.h"
 }
@@ -44,6 +45,7 @@ extern "C" {
 
 #include "hal/gpio.h"
 #include "hal/usb_driver.h"
+#include "usb_gamepad.h"
 
 #include "hal.h"
 #include "debug.h"
@@ -201,6 +203,11 @@ void usbStart()
 #endif
       USBD_RegisterClass(&hUsbDevice, &USBD_HID);
       break;
+
+    case USB_GAMEPAD_MODE:
+      USBD_RegisterClass(&hUsbDevice, &USBD_GAMEPAD);
+      break;
+
 #if defined(USB_SERIAL)
     case USB_SERIAL_MODE:
       // initialize USB as CDC device (virtual serial port)
@@ -260,6 +267,18 @@ void usbJoystickRestart()
 }
 #endif
 
+
+void usbGamepadUpdate(const int16_t* channels, bool leftTriggerUsed,
+                   bool rightTriggerUsed)
+{
+  static uint8_t report[USB_GAMEPAD_REPORT_SIZE];
+
+  // The mode is selected slightly before the class is started
+  if (!usbDriverStarted) return;
+
+  usbGamepadPackReport(channels, leftTriggerUsed, rightTriggerUsed, report);
+  USBD_GAMEPAD_SendReport(&hUsbDevice, report, sizeof(report));
+}
 
 /*
   Prepare and send new USB data packet

@@ -198,6 +198,8 @@ void mixerTask()
 #if defined(STM32) && !defined(SIMU)
       if (getSelectedUsbMode() == USB_JOYSTICK_MODE) {
         usbJoystickUpdate();
+      } else if (getSelectedUsbMode() == USB_GAMEPAD_MODE) {
+        usbGamepadUpdate(channelOutputs, isChannelUsed(5), isChannelUsed(6));
       }
 #endif
 

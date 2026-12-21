@@ -992,6 +992,7 @@
 #define TR_STATISTICS                  "統計情報"
 #define TR_ABOUT_US                    "概要"
 #define TR_USB_JOYSTICK                "USB Joystick (HID)"
+#define TR_USB_GAMEPAD                 "USB Gamepad"
 #define TR_USB_MASS_STORAGE            "USB ストレージ (SD)"
 #define TR_USB_SERIAL                  "USB シリアル (VCP)"
 #define TR_AND_SWITCH                  "＆スイッチ"

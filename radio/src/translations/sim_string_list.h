@@ -1011,6 +1011,7 @@
 #define STR_US currentLangStrings->STR_US
 #define STR_USB_CHARGE currentLangStrings->STR_USB_CHARGE
 #define STR_USB_JOYSTICK currentLangStrings->STR_USB_JOYSTICK
+#define STR_USB_GAMEPAD currentLangStrings->STR_USB_GAMEPAD
 #define STR_USB_MASS_STORAGE currentLangStrings->STR_USB_MASS_STORAGE
 #define STR_USB_SERIAL currentLangStrings->STR_USB_SERIAL
 #define STR_USB_STILL_CONNECTED currentLangStrings->STR_USB_STILL_CONNECTED

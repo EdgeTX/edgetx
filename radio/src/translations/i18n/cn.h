@@ -993,6 +993,7 @@
 #define TR_STATISTICS                  "统计"
 #define TR_ABOUT_US                    "关于"
 #define TR_USB_JOYSTICK                "USB 游戏柄 (HID)"
+#define TR_USB_GAMEPAD                 "USB Gamepad"
 #define TR_USB_MASS_STORAGE            "USB 存储器 (SD)"
 #define TR_USB_SERIAL                  "USB 串口 (VCP)"
 #define TR_AND_SWITCH                  "与开关"
