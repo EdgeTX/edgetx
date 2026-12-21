@@ -35,6 +35,7 @@
 #include "model_heli.h"
 #include "module_setup.h"
 #include "preflight_checks.h"
+#include "quick_menu_favorites.h"
 #include "sourcechoice.h"
 #include "storage/modelslist.h"
 #include "textedit.h"
@@ -473,6 +474,7 @@ const static PageButtonDef modelSetupButtons[] = {
 #if defined(HELI)
   {STR_DEF(STR_MENUHELISETUP), []() { return new ModelHeliPage(); }, nullptr, modelHeliEnabled},
 #endif
+  {STR_DEF(STR_QUICK_MENU_FAVORITES), []() { new QMModelFavoritesPage(); }, nullptr},
   {nullptr},
 };
 

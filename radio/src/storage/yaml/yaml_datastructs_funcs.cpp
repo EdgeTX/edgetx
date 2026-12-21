@@ -1066,6 +1066,35 @@ bool w_qmFavorite(void* user, uint8_t* data, uint32_t bitoffs,
 
   return wf(opaque, str, strlen(str));
 }
+
+void r_qmModelFavorite(void* user, uint8_t* data, uint32_t bitoffs,
+                 const char* val, uint8_t val_len)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  int idx = tw->getElmts(1);
+  bool isApp = (strncmp(val, "APP,", 4) == 0);
+  QMPage pg = isApp ? QM_APP : (QMPage)yaml_parse_enum(enum_QMPage, val, val_len);
+  g_model.qmFavorites[idx].shortcut = pg;
+  if (isApp)
+    g_model.setFavoriteToolName(idx, val+4);
+}
+
+bool w_qmModelFavorite(void* user, uint8_t* data, uint32_t bitoffs,
+                 yaml_writer_func wf, void* opaque)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  int idx = tw->getElmts(1);
+  QMPage pg = (QMPage)g_model.qmFavorites[idx].shortcut;
+
+  const char* str = yaml_output_enum(pg, enum_QMPage);
+
+  if (pg == QM_APP) {
+    auto s = std::string(str) + "," + g_model.getFavoriteToolName(idx);
+    return yaml_output_string(s.c_str(), s.size(), wf, opaque);
+  }
+
+  return wf(opaque, str, strlen(str));
+}
 #endif
 
 static uint8_t select_mod_type(void* user, uint8_t* data, uint32_t bitoffs)

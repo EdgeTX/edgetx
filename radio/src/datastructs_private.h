@@ -848,6 +848,23 @@ struct UserData {
 #endif
 };
 
+#if defined(COLORLCD)
+#define MAX_KEY_SHORTCUTS 6
+#define MAX_QM_FAVORITES 12
+PACK(struct KeyShortcut {
+  CUST_ATTR(shortcut, r_keyShortcut, w_keyShortcut);
+  uint8_t shortcut ENUM(QMPage) SKIP;
+});
+PACK(struct QMFavorite {
+  CUST_ATTR(shortcut, r_qmFavorite, w_qmFavorite);
+  uint8_t shortcut ENUM(QMPage) SKIP;
+});
+PACK(struct QMModelFavorite {
+  CUST_ATTR(shortcut, r_qmModelFavorite, w_qmModelFavorite);
+  uint8_t shortcut ENUM(QMPage) SKIP;
+});
+#endif
+
 PACK(struct ModelData {
   // Must match start of PartialModel
   CUST_ATTR(semver,nullptr,w_semver);
@@ -1000,6 +1017,10 @@ PACK(struct ModelData {
   uint8_t   spare1:4 SKIP;  // padding to 8-bit aligment
 #endif
 
+#if defined(COLORLCD)
+  NOBACKUP(QMModelFavorite qmFavorites[MAX_QM_FAVORITES]);
+#endif
+
   SwitchConfig getSwitchType(uint8_t n);
   void setSwitchType(uint8_t n, SwitchConfig v);
   char* getSwitchCustomName(uint8_t n);
@@ -1059,6 +1080,12 @@ PACK(struct ModelData {
   void deleteUserData(const char* key);
   void clearUserData();
   int getUserDataCount();
+
+#if defined(COLORLCD) && !defined(BACKUP)
+  void setFavoriteToolName(int fav, const std::string name);
+  const std::string getFavoriteToolName(int fav);
+  void clearFavorites();
+#endif
 });
 
 /*
@@ -1120,19 +1147,6 @@ PACK(struct switchDef {
   NOBACKUP(uint8_t spare:5) SKIP;
 #endif
 });
-
-#if defined(COLORLCD)
-#define MAX_KEY_SHORTCUTS 6
-#define MAX_QM_FAVORITES 12
-PACK(struct KeyShortcut {
-  CUST_ATTR(shortcut, r_keyShortcut, w_keyShortcut);
-  uint8_t shortcut ENUM(QMPage) SKIP;
-});
-PACK(struct QMFavorite {
-  CUST_ATTR(shortcut, r_qmFavorite, w_qmFavorite);
-  uint8_t shortcut ENUM(QMPage) SKIP;
-});
-#endif
 
 PACK(struct RadioData {
 
