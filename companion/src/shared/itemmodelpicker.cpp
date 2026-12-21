@@ -49,7 +49,6 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
   });
 
   // find all group buttons with name in format btnxx where xx is 01 to ...
-  // remove non-group buttons from list
   QList<QPushButton *> buttons = findChildren<QPushButton *>();
 
   for (int i = buttons.count() - 1; i > 0; i--) {
@@ -57,20 +56,32 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
       buttons.remove(i);
   }
 
+  int btnindex = 0;
   // set buttons and connect
-  for (int i = 0, j = 0; i < buttons.count(); i++) {
+  for (int i = 0; i < buttons.count(); i++) {
     if (i < groups.count()) {
       if (!groups.at(i).second.isEmpty()) {
-        buttons.at(j)->setText(groups.at(i).second);
-        connect(buttons.at(j), &QPushButton::pressed, [this] () {
-          this->m_filteredModel->setFilterFlags(buttons.at(j).first);
-        });
-        j++;
+        m_filteredModel->setFilterFlags(groups.at(i).first);
+
+        // do not display buttons with no items to list
+        if (m_filteredModel->rowCount() > 0) {
+          buttons.at(btnindex)->setText(groups.at(i).second);
+          connect(buttons.at(btnindex), &QPushButton::pressed, [this, groups, i] () {
+            this->m_filteredModel->setFilterFlags(groups.at(i).first);
+          });
+          btnindex++;
+        }
       }
-    } else {
-      buttons.at(i)->setVisible(false);
     }
   }
+
+  // hide unused buttons
+  for (int i = btnindex; i < buttons.count(); i++)
+    buttons.at(i)->setVisible(false);
+
+  ui->btnAll->click();
+
+  // refresh with timer
 }
 
 ItemModelPicker::~ItemModelPicker()
@@ -80,7 +91,7 @@ ItemModelPicker::~ItemModelPicker()
 
 void ItemModelPicker::accept()
 {
-  //if (m_filteredModel->selection() != m_initialSelect)
+  //if (ui->listView-> != m_initialSelect)
     emit changed(0);  // fix when above fixed
 
   QDialog::accept();
