@@ -91,7 +91,7 @@ void checkTrainerSignalWarning()
 }
 
 static bool trainer_init_aux_sbus();
-static void trainer_init_module_sbus();
+static void trainer_check_module_sbus(bool modeChanged);
 static void trainer_stop_module_sbus();
 
 void stopTrainer()
@@ -131,7 +131,8 @@ void checkTrainerSettings()
 {
   uint8_t requiredTrainerMode = g_model.trainerData.mode;
 
-  if (requiredTrainerMode != currentTrainerMode) {
+  const bool modeChanged = requiredTrainerMode != currentTrainerMode;
+  if (modeChanged) {
     if (currentTrainerMode != 0xFF) {
       stopTrainer();
     }
@@ -152,10 +153,6 @@ void checkTrainerSettings()
       case TRAINER_MODE_MASTER_CPPM_EXTERNAL_MODULE:
         trainer_init_module_cppm();
         break;
-
-      case TRAINER_MODE_MASTER_SBUS_EXTERNAL_MODULE:
-        trainer_init_module_sbus();
-        break;
     }
 
     if (_on_change_cb) {
@@ -170,6 +167,9 @@ void checkTrainerSettings()
     // as soon as it is usable, rather than relying on every caller of
     // serialInit() to notify us.
     trainer_init_aux_sbus();
+  }
+  if (currentTrainerMode == TRAINER_MODE_MASTER_SBUS_EXTERNAL_MODULE) {
+    trainer_check_module_sbus(modeChanged);
   }
 }
 
@@ -201,43 +201,104 @@ static bool trainer_init_aux_sbus()
   return sbusTrainerAcquire(ctx, drv);
 }
 
-// SBUS trainer input from the external module bay
-static void trainer_init_module_sbus()
+struct ModuleSbusProfile {
+  uint8_t port;
+  uint8_t polarity;
+};
+
+// Keep the original preference for the heartbeat UART, followed by S.Port.
+// The module port layer rejects profiles the board cannot receive.
+static constexpr ModuleSbusProfile moduleSbusProfiles[] = {
+    {ETX_MOD_PORT_UART, ETX_Pol_Normal},
+    {ETX_MOD_PORT_SPORT, ETX_Pol_Normal},
+    {ETX_MOD_PORT_UART, ETX_Pol_Inverted},
+    {ETX_MOD_PORT_SPORT, ETX_Pol_Inverted},
+};
+static constexpr unsigned moduleSbusProfileCount =
+    sizeof(moduleSbusProfiles) / sizeof(moduleSbusProfiles[0]);
+static constexpr tmr10ms_t moduleSbusProbeTime = 35;   // 350 ms per profile
+static constexpr tmr10ms_t moduleSbusLossGrace = 100;  // 1 s after input expiry
+static constexpr uint8_t moduleSbusRequiredFrames = 3;
+
+static unsigned moduleSbusNextProfile = 0;
+static bool moduleSbusPowered = false;
+static bool moduleSbusConfirmed = false;
+static tmr10ms_t moduleSbusPhaseAt = 0;
+
+static void trainer_close_module_sbus_rx()
 {
-  if (sbus_trainer_mod_st) return;
-
-  // check if UART with inverter on heartbeat pin is available
-  sbus_trainer_mod_st = modulePortInitSerial(EXTERNAL_MODULE, ETX_MOD_PORT_UART,
-                                             &sbusTrainerParams, false);
-  if(sbus_trainer_mod_st == nullptr) {
-    // otherwise fall back to S.Port pin
-    sbus_trainer_mod_st = modulePortInitSerial(
-        EXTERNAL_MODULE, ETX_MOD_PORT_SPORT, &sbusTrainerParams, false);
-  }
-
   if (!sbus_trainer_mod_st) return;
+  sbusTrainerReleaseCtx(modulePortGetCtx(sbus_trainer_mod_st->rx));
+  modulePortDeInitRxPort(sbus_trainer_mod_st);
+  sbus_trainer_mod_st = nullptr;
+  trainerInputValidityTimer = 0;
+}
 
-  auto drv = modulePortGetSerialDrv(sbus_trainer_mod_st->rx);
-  auto ctx = modulePortGetCtx(sbus_trainer_mod_st->rx);
+static void trainer_probe_module_sbus(tmr10ms_t now)
+{
+  trainer_close_module_sbus_rx();
+  moduleSbusConfirmed = false;
+  moduleSbusPhaseAt = now;
 
-  if (!sbusTrainerAcquire(ctx, drv)) {
-    modulePortDeInit(sbus_trainer_mod_st);
-    sbus_trainer_mod_st = nullptr;
+  for (unsigned attempt = 0; attempt < moduleSbusProfileCount; ++attempt) {
+    const auto& profile = moduleSbusProfiles[moduleSbusNextProfile];
+    moduleSbusNextProfile =
+        (moduleSbusNextProfile + 1) % moduleSbusProfileCount;
+
+#if defined(INTERNAL_MODULE_PXX1)
+    if (profile.port == ETX_MOD_PORT_SPORT &&
+        g_model.moduleData[INTERNAL_MODULE].type == MODULE_TYPE_XJT_PXX1)
+      continue;
+#endif
+
+    auto params = sbusTrainerParams;
+    params.polarity = profile.polarity;
+    sbus_trainer_mod_st =
+        modulePortInitSerial(EXTERNAL_MODULE, profile.port, &params, false);
+    if (!sbus_trainer_mod_st) continue;
+
+    const auto& rx = sbus_trainer_mod_st->rx;
+    if (sbusTrainerAcquire(modulePortGetCtx(rx), modulePortGetSerialDrv(rx),
+                           moduleSbusRequiredFrames)) {
+      // Keep the receiver powered when switching pins or polarity.
+      if (!moduleSbusPowered) modulePortSetPower(EXTERNAL_MODULE, true);
+      moduleSbusPowered = true;
+      return;
+    }
+    trainer_close_module_sbus_rx();
+  }
+}
+
+static void trainer_check_module_sbus(bool modeChanged)
+{
+  // An imported model may have both external RF and bay trainer enabled.
+  if (IS_EXTERNAL_MODULE_ENABLED() ||
+      !modulePortGetModuleDescription(EXTERNAL_MODULE)) {
+    trainer_stop_module_sbus();
     return;
   }
 
-  // switch ON
-  modulePortSetPower(EXTERNAL_MODULE, true);
+  const auto* bay = modulePortGetState(EXTERNAL_MODULE);
+  if (!bay || bay->tx.port) return;
+
+  const auto now = get_tmr10ms();
+  if (isTrainerValid()) {
+    moduleSbusConfirmed = true;
+    moduleSbusPhaseAt = now;
+  } else {
+    const auto dwell =
+        moduleSbusConfirmed ? moduleSbusLossGrace : moduleSbusProbeTime;
+    if (modeChanged || now - moduleSbusPhaseAt >= dwell)
+      trainer_probe_module_sbus(now);
+  }
 }
 
 static void trainer_stop_module_sbus()
 {
-  if (!sbus_trainer_mod_st) return;
-
-  // release before modulePortDeInit() invalidates the driver context
-  sbusTrainerRelease();
-
-  modulePortDeInit(sbus_trainer_mod_st);
-  modulePortSetPower(EXTERNAL_MODULE,false);
-  sbus_trainer_mod_st = nullptr;
+  trainer_close_module_sbus_rx();
+  if (moduleSbusPowered) modulePortSetPower(EXTERNAL_MODULE, false);
+  moduleSbusPowered = false;
+  moduleSbusConfirmed = false;
+  moduleSbusNextProfile = 0;
+  moduleSbusPhaseAt = get_tmr10ms() - moduleSbusProbeTime;
 }
