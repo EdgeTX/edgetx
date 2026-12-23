@@ -568,6 +568,10 @@ void initLoggingTimer();
 
 __attribute__((weak)) void customUIActions() {}
 
+#if defined(AFHDS3_FRM301_EXT)
+namespace afhds3 { void frmBackgroundTask(); }
+#endif
+
 void perMain()
 {
 #if defined(CLI_INPUT_INJECT)
@@ -575,6 +579,12 @@ void perMain()
 #endif
 
   PERF_START(UI_PERIODIC);
+
+#if defined(AFHDS3_FRM301_EXT)
+  // FRM301: store receiver block / module options in the model from the
+  // UI task (allocates memory, not allowed in the mixer task)
+  afhds3::frmBackgroundTask();
+#endif
 
   checkSpeakerVolume();
 
