@@ -295,6 +295,10 @@ void Widget::enableFocus(bool enable)
   if (enable) {
     if (!focusBorder) {
       focusBorder = lv_obj_create(lvobj);
+      // A widget that rebuilds itself (Outputs) clears all it holds, this too.
+      lv_obj_add_event_cb(focusBorder, [](lv_event_t* e) {
+        ((Widget*)lv_event_get_user_data(e))->focusBorder = nullptr;
+      }, LV_EVENT_DELETE, this);
       lv_obj_set_size(focusBorder, width(), height());
       etx_obj_add_style(focusBorder, styles->border, LV_PART_MAIN);
       etx_obj_add_style(focusBorder, styles->border_color[COLOR_THEME_FOCUS_INDEX], LV_PART_MAIN);

@@ -165,6 +165,7 @@ unsigned int findNextFileIndex(char * filename, uint8_t size, const char * direc
   unsigned int index;
   uint8_t extlen;
   char * indexPos = getFileIndex(filename, index);
+  if (!indexPos) return 0;  // no extension, or nothing before it
   char extension[LEN_FILE_EXTENSION_MAX+1] = "\0";
   char * p = (char *)getFileExtension(filename, 0, 0, nullptr, &extlen);
   if (p) strncat(extension, p, sizeof(extension)-1);

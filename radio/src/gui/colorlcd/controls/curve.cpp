@@ -99,7 +99,7 @@ CurveRenderer::CurveRenderer(Window* parent, const rect_t& rect,
 
 CurveRenderer::~CurveRenderer()
 {
-  if (lnPoints) delete lnPoints;
+  delete[] lnPoints;
 }
 
 void CurveRenderer::update()
@@ -213,6 +213,8 @@ void Curve::updatePosition()
 
 void Curve::update()
 {
+  // Closed, but listening for CURVE_UPDATE until it is destroyed.
+  if (deleted()) return;
   base.update();
   updatePosition();
 }

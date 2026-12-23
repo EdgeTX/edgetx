@@ -296,17 +296,15 @@ void ViewMain::enableWidgetSelect(bool enable)
 {
   TRACE("enableWidgetSelect(%d)", enable);
   if (widget_select == enable) return;
+
+  // Not the tile view's active tile: it keeps a pointer to a deleted one
+  // until the view next scrolls.
+  unsigned view = getCurrentMainView();
+  auto cont = view < MAX_CUSTOM_SCREENS ? customScreens[view] : nullptr;
+  if (enable && !cont) return;
   widget_select = enable;
 
-  lv_obj_t* tile = lv_tileview_get_tile_act(tile_view);
-  if (!tile) return;
-
-  auto cont_obj = lv_obj_get_child(tile, 0);
-  if (!cont_obj) return;
-
-  auto cont = (WidgetsContainer*)lv_obj_get_user_data(cont_obj);
-
-  for (uint32_t i = 0; i < cont->getZonesCount(); i++) {
+  for (uint32_t i = 0; cont && i < cont->getZonesCount(); i++) {
     Widget* widget = cont->getWidget(i);
     if (widget)
       widget->enableFocus(enable);

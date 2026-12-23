@@ -114,6 +114,9 @@ ScreenSetupPage::ScreenSetupPage(unsigned index, const PageDef& pageDef) :
 
 void ScreenSetupPage::build(Window* window)
 {
+  // Opened by a favorite or a key: this model may have fewer screens.
+  if (!customScreens[customScreenIndex]) return;
+
   window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
 
   FlexGridLayout grid(line_col_dsc);

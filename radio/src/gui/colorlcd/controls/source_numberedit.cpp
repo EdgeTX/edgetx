@@ -50,7 +50,9 @@ SourceNumberEdit::SourceNumberEdit(Window* parent,
   // Source field
   source_field = new SourceChoice(
       this, {0, 0, EdgeTxStyles::EDIT_FLD_WIDTH_NARROW, 0}, sourceMin, INPUTSRC_LAST,
-      [=]() { return decode(); },
+      // A plain number, 100.0% say, is past the last source: its name would
+      // be read from beyond the model.
+      [=]() { return isSource() ? decode() : (int16_t)MIXSRC_NONE; },
       [=](int newValue) { setValue(encode(newValue, true)); }, true);
 
   num_field = new NumberEdit(

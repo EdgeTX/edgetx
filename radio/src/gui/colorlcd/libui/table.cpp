@@ -103,6 +103,11 @@ void TableField::table_event(const lv_obj_class_t* class_p, lv_event_t* e)
             }
           }
         } break;
+        case LV_EVENT_KEY:
+          // LVGL moves the selection to row 0 of a table with no rows, and
+          // reads its height past the end.
+          if (lv_table_get_row_cnt(obj) == 0) return;
+          break;
         case LV_EVENT_DRAW_PART_BEGIN: {
           lv_obj_draw_part_dsc_t* dsc = lv_event_get_draw_part_dsc(e);
           if (dsc->part == LV_PART_ITEMS) {
@@ -194,6 +199,15 @@ TableField::TableField(Window* parent, const rect_t& rect) :
 
 void TableField::setRowCount(uint16_t rows)
 {
+  // LVGL reads the cells of the rows it drops, and a cell never written is
+  // a null pointer: a new table has one row of them, so an empty list
+  // would crash. On an STM32H7 address 0 is RAM, and it frees what it
+  // finds there.
+  auto table = (lv_table_t*)lvobj;
+  for (uint16_t row = rows; row < table->row_cnt; row++)
+    for (uint16_t col = 0; col < table->col_cnt; col++)
+      if (!table->cell_data[row * table->col_cnt + col])
+        lv_table_set_cell_value(lvobj, row, col, "");
   lv_table_set_row_cnt(lvobj, rows);
 }
 
