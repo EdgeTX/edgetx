@@ -182,13 +182,8 @@ TableField::TableField(Window* parent, const rect_t& rect) :
   lv_table_set_col_cnt(lvobj, 1);
 
   onClosing([=]() {
-    if (autoedit) {
-      lv_group_del(group);
-      if (oldGroup)
-        assignLvGroup(oldGroup, true);
-      else
-        lv_group_set_default(nullptr);
-    }
+    // The keys go to the window on top, if this list had them.
+    if (autoedit) deleteLvGroup(group);
   });
 }
 
@@ -276,7 +271,6 @@ void TableField::setAutoEdit()
 
   autoedit = true;
 
-  oldGroup = lv_group_get_default();
   group = lv_group_create();
   lv_group_add_obj(group, lvobj);
   assignLvGroup(group, true);

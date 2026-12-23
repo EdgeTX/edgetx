@@ -77,7 +77,8 @@ class QuickMenu : public NavWindow
 
   static void setCurrentPage(QMPage newPage, EdgeTxIcon newIcon = EDGETX_ICONS_COUNT);
 
-  PageGroupBase* getPageGroup() const { return pageGroup; }
+  // The one open now: the one the menu opened over may have closed since.
+  PageGroupBase* getPageGroup() const;
   QuickMenuGroup* getTopMenu() const { return mainMenu; }
 
   static void openQuickMenu();
@@ -132,7 +133,6 @@ class QuickMenu : public NavWindow
   bool inSubMenu = false;
   QuickMenuGroup* mainMenu = nullptr;
   std::vector<QuickSubMenu*> subMenus;
-  PageGroupBase* pageGroup = nullptr;
 
   void openQM(PageGroupBase* pageGroup, QMPage curPage);
   void closeQM();

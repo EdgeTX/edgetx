@@ -163,8 +163,7 @@ Widget::Widget(const WidgetFactory* factory, Window* parent, const rect_t& rect,
   widgetGroup = lv_group_create();
 
   onClosing([=]() {
-    if (widgetGroup)
-      lv_group_del(widgetGroup);
+    deleteLvGroup(widgetGroup);
   });
 
   setPressHandler([&]() -> uint8_t {

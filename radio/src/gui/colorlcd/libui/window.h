@@ -191,6 +191,8 @@ class Window
   static PageGroup* pageGroup();
 
   void assignLvGroup(lv_group_t* g, bool setDefault);
+  // For a group a window made for itself: no layer is left to return to it.
+  static void deleteLvGroup(lv_group_t* g);
   void resetGroup();
 
   void closeWindow();

@@ -48,6 +48,7 @@ class Layer
   static void push(Window* window);
   static void pop(Window* window);
   static void resetGroup(Window* window);
+  static void deleteGroup(lv_group_t* g);
 
   static Window* back();
   static Window* walk(std::function<bool(Window* w)> check);
@@ -55,8 +56,38 @@ class Layer
 
 std::list<Layer> Layer::stack;
 
+// Something new covers a finger that is still down (a key opened it): the
+// press is lost, or its release would act on the page underneath, close it
+// say, with a menu of that page's on top. A press that opened the window
+// itself goes on as it was.
+static void losePressUnderneath()
+{
+  for (lv_indev_t* i = lv_indev_get_next(nullptr); i; i = lv_indev_get_next(i))
+    if (lv_indev_get_type(i) == LV_INDEV_TYPE_POINTER &&
+        i != lv_indev_get_act() && i->proc.types.pointer.act_obj)
+      lv_indev_wait_release(i);
+}
+
+// LVGL forgets a pressed object that is deleted, but not a scrolled one,
+// and walks up from it at the finger's release.
+static void forgetScrolled(lv_obj_t* deleted)
+{
+  for (lv_indev_t* i = lv_indev_get_next(nullptr); i; i = lv_indev_get_next(i)) {
+    if (lv_indev_get_type(i) != LV_INDEV_TYPE_POINTER) continue;
+    auto& pointer = i->proc.types.pointer;
+    for (lv_obj_t* o = pointer.scroll_obj; o; o = lv_obj_get_parent(o))
+      if (o == deleted) {
+        pointer.scroll_obj = nullptr;
+        pointer.scroll_dir = LV_DIR_NONE;
+        break;
+      }
+  }
+}
+
 void Layer::push(Window* w)
 {
+  losePressUnderneath();
+
   // save prev group
   auto pg = lv_group_get_default();
 
@@ -88,14 +119,31 @@ void Layer::pop(Window* w)
       lv_group_set_default(NULL);
     }
   } else {
-    for (auto layer = stack.crbegin(); layer != stack.crend(); layer++) {
-      if (layer->window == w) {
-        stack.erase(layer.base());
+    for (auto it = stack.begin(); it != stack.end(); it++) {
+      if (it->window == w) {
+        // Erasing deletes this layer's group: the layer above returns to
+        // the group this one would have returned to. It may have been opened
+        // on another group of this window (the quick menu has several).
+        auto above = std::next(it);
+        if (above != stack.end()) above->prevGroup = it->prevGroup;
+        stack.erase(it);
         return;
       }
     }
     return;
   }
+}
+
+void Layer::deleteGroup(lv_group_t* g)
+{
+  // A layer opened on it returns to the layer below's (pop()).
+  for (auto& layer : stack)
+    if (layer.prevGroup == g) layer.prevGroup = nullptr;
+
+  bool current = lv_group_get_default() == g;
+  lv_group_del(g);
+  if (current && !stack.empty())
+    stack.back().window->assignLvGroup(stack.back().group, true);
 }
 
 Window* Layer::back()
@@ -347,6 +395,11 @@ void Window::assignLvGroup(lv_group_t* g, bool setDefault)
   }
 }
 
+void Window::deleteLvGroup(lv_group_t* g)
+{
+  if (g) Layer::deleteGroup(g);
+}
+
 void Window::resetGroup()
 {
   Layer::resetGroup(this);
@@ -426,6 +479,7 @@ void Window::closeWindow()
       auto obj = lvobj;
       lvobj = nullptr;
       lv_obj_set_user_data(obj, nullptr);
+      forgetScrolled(obj);
       lv_obj_del(obj);
     }
   }

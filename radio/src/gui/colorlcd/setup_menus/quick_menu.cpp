@@ -102,7 +102,9 @@ class QuickSubMenu
                             }
                             if (subMenu)
                               subMenu->show(focus);
-                            if (!focus && quickMenu->getTopMenu())
+                            // Not once closed: the page below would open
+                            // the next one on this menu's focus group.
+                            if (!focus && quickMenu->isVisible() && quickMenu->getTopMenu())
                               quickMenu->getTopMenu()->setGroup();
                           }
                         });
@@ -165,6 +167,8 @@ class QuickSubMenu
 
   uint8_t onPress(int n)
   {
+    // A finger still down as the menu closed: its page group may be gone.
+    if (!quickMenu->isVisible()) return 0;
     if (mainDef->subMenuItems[n].pageAction == PAGE_CREATE) {
       quickMenu->getTopMenu()->clearFocus();
       int pgIdx = getPageNumber(n);
@@ -299,6 +303,20 @@ QuickMenu::QuickMenu() :
   });
 }
 
+static bool pageAvailable(QMPage page)
+{
+  for (int i = 0; qmTopItems[i].icon != EDGETX_ICONS_COUNT; i += 1) {
+    if (qmTopItems[i].pageAction == QM_ACTION) continue;
+    int n = qmTopItems[i].getIndex(page);
+    if (n < 0) continue;
+    auto& enabled = qmTopItems[i].subMenuItems[n].enabled;
+    return !enabled || enabled();
+  }
+  return true;
+}
+
+PageGroupBase* QuickMenu::getPageGroup() const { return Window::pageGroup(); }
+
 void QuickMenu::openQM(PageGroupBase* newPageGroup, QMPage newCurPage)
 {
   pushLayer();
@@ -323,17 +341,19 @@ void QuickMenu::openQM(PageGroupBase* newPageGroup, QMPage newCurPage)
     }
   }
 
+  // The page last used may be a screen the model loaded since does not have:
+  // its tile is hidden, but would take the focus, and Enter.
+  if (!newPageGroup && !pageAvailable(curPage)) curPage = QM_NONE;
+
   show();
   lv_obj_move_foreground(lvobj);
   if (newPageGroup) {
-    pageGroup = newPageGroup;
     curPage = newCurPage;
-    curIcon = pageGroup->getIcon();
+    curIcon = newPageGroup->getIcon();
     mainMenu->setDisabled(false);
     mainMenu->clearFocus();
     setFocus(curPage);
   } else {
-    pageGroup = nullptr;
     mainMenu->clearFocus();
     if (curPage != QM_MANAGE_MODELS && curPage != QM_NONE) {
       mainMenu->setDisabled(false);
@@ -571,8 +591,8 @@ void QuickMenu::onSelect(bool close)
 void QuickMenu::closeQM()
 {
   if (isVisible()) {
-    popLayer();
     hide();
+    popLayer();
   }
 }
 

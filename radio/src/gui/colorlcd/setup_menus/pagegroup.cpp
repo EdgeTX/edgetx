@@ -77,7 +77,9 @@ PageGroupHeaderBase::PageGroupHeaderBase(Window* parent, coord_t height, EdgeTxI
 
   setTitle("");
 
-  onClosing([=]() {
+  // The group's handler, not the header's: the header closes before the
+  // body, whose rows still call their page as they lose the focus.
+  menu->onClosing([=]() {
     for (uint8_t i = 0; i < pages.size(); i += 1)
       delete pages[i];
     pages.clear();

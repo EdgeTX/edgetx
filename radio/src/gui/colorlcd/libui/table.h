@@ -60,7 +60,6 @@ class TableField : public Window
   bool autoedit = false;
   std::function<void()> longPressHandler = nullptr;
   lv_group_t* group = nullptr;
-  lv_group_t* oldGroup = nullptr;
 
   bool onLongPress() override;
 

@@ -108,6 +108,9 @@ void Keyboard::clearField()
 
     lv_obj_move_background(lvobj);
     hide();
+    // A key held down as the keyboard hides still sends its letter: to
+    // nobody, not to a field that may be gone.
+    ((lv_keyboard_t*)lvobj)->ta = nullptr;
 
     if (field) {
       // Field closing: abandon the edit

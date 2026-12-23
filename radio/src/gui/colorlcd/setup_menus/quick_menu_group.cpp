@@ -142,7 +142,7 @@ QuickMenuGroup::QuickMenuGroup(Window* parent) :
   group = lv_group_create();
 
   onClosing([=]() {
-    if (group) lv_group_del(group);
+    deleteLvGroup(group);
   });
 }
 
