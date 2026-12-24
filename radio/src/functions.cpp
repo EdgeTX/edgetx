@@ -194,7 +194,7 @@ static bool isUITaskFunction(uint16_t f, int16_t p)
   return isUIStateFunction(f, p) || isUIActionFunction(f, p);
 }
 
-void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext)
+__IRAM void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext)
 {
   MASK_FUNC_TYPE newActiveFunctions = 0;
   MASK_CFN_TYPE  newActiveSwitches = 0;

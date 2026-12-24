@@ -25,6 +25,7 @@
 
 #include "hal.h"
 #include "hal/watchdog_driver.h"
+#include "memory_sections.h"
 
 static volatile uint32_t _ms_ticks;
 static volatile tmr10ms_t _10ms_ticks;
@@ -62,7 +63,7 @@ tmr10ms_t timersGet10msTick()
   return _10ms_ticks;
 }
 
-uint32_t timersGetUsTick()
+__IRAM uint32_t timersGetUsTick()
 {
   uint32_t ms;
   uint32_t us;
