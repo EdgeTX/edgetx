@@ -201,6 +201,24 @@ Controls the verbosity of popup notifications. Default: `2` (set to `3` for `FRS
 
 ---
 
+## T15 Display Gamma
+
+### `T15_LCD_GAMMA_WAVESHARE`
+
+**Default:** `OFF` · **Applies to:** Jumper T15 (`PCB=X10`, `PCBREV=T15`)
+
+Selects alternative ST7796S positive/negative gamma curves from the
+[Waveshare ESP32-S3-Touch-LCD-3.5 factory example](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.5/blob/c7dc9f7877ae7533a2a2d71d1ad37fb1d87d01e6/examples/esp-idf/01_factory/components/esp_lcd_st7796/esp_lcd_st7796.c).
+With the option disabled, the original T15 curves are used unchanged.
+
+Enable with `-DT15_LCD_GAMMA_WAVESHARE=ON` to compare the alternative on your
+panel. This is an opt-in visual preference, not a measured calibration for all
+T15 display revisions. It changes only registers E0/E1; voltages, inversion,
+scan timing and backlight PWM are unchanged. The same selection applies to
+firmware and bootloader.
+
+---
+
 ## Debug & Tracing
 
 These options are for development and debugging. All default to `OFF`.
