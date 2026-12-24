@@ -178,6 +178,15 @@ static void gyroInit()
 
 #endif
 
+#if defined(POWER_ON_BY_USB) && defined(AUDIO_MUTE_GPIO)
+void boardChargingStart()
+{
+  // Charging can make a buzzing noise
+  gpio_init(AUDIO_MUTE_GPIO, GPIO_OUT, GPIO_PIN_SPEED_LOW);
+  gpio_set(AUDIO_MUTE_GPIO);
+}
+#endif
+
 void boardInit()
 {
   delaysInit();
@@ -191,26 +200,8 @@ void boardInit()
 
   usbInit();
 
-#if defined(MANUFACTURER_JUMPER) && defined(FUNCTION_SWITCHES) && \
-    !defined(DEBUG)
-  // This is needed to prevent radio from starting when usb is plugged to charge
-  if (usbPlugged()) {
-#if defined(AUDIO_MUTE_GPIO)
-    // Charging can make a buzzing noise
-    gpio_init(AUDIO_MUTE_GPIO, GPIO_OUT, GPIO_PIN_SPEED_LOW);
-    gpio_set(AUDIO_MUTE_GPIO);
-#endif
-    while (usbPlugged()) {
-      delay_ms(1000);
-    }
-    pwrOff();
-    // Wait power to drain
-    while (true) {
-    }
-  }
-#endif
-
   pwrInit();
+  pwrChargingMode();
   // Latch the power at once so that a single press starts the radio:
   // pwrOnCheck() checks the press against the power on delay later
   pwrOn();
@@ -313,6 +304,10 @@ void boardOff()
   rtcDisableBackupReg();
   // RTC->BKP0R = SHUTDOWN_REQUEST;
 
+#if !defined(BOOT)
+  // Back to the charging mode while the cable powers the radio
+  pwrOffToChargingMode();
+#endif
   pwrOff();
 
   // We reach here only in forced power situations, such as hw-debugging with external power

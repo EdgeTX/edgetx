@@ -1,6 +1,7 @@
 
 /* Highest address of the user mode stack */
-STACK_ADDRESS = ORIGIN(RAM) + LENGTH(RAM); /* end of RAM */
+/* End of RAM, below the reboot command (.reboot_buffer) */
+STACK_ADDRESS = ORIGIN(RAM) + LENGTH(RAM) - 16;
 
 /* Required amount of stack for interrupt stack (Main stack) */
 MAIN_STACK_SIZE = 1024;

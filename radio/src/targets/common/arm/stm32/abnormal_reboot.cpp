@@ -59,6 +59,8 @@ void _init_reboot_cause()
   if (LL_RCC_IsActiveFlag_IWDGRST()) {
 #endif
     _reboot_cause = ARC_Watchdog;
+  } else if (_reboot_cmd == REBOOT_CMD_CHARGING) {
+    _reboot_cause = ARC_None;
   } else if (LL_RCC_IsActiveFlag_SFTRST() ||
              _reboot_cmd == REBOOT_CMD_POWER_ON) {
     _reboot_cause = ARC_Software;
