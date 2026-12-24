@@ -62,6 +62,7 @@ void menuModelLogicalSwitchOne(event_t event)
   LogicalSwitchData * cs = lswAllocAt(s_currIdx);
   if (!cs) {
     popMenu();
+    POPUP_WARNING(STR_MODEL_MEMORY_FULL);
     return;
   }
 
@@ -243,7 +244,10 @@ void onLogicalSwitchesMenu(const char *result)
     clipboard.data.csw = *cs;
   }
   else if (result == STR_PASTE) {
-    lswStore(sub, clipboard.data.csw);
+    if (!lswStore(sub, clipboard.data.csw)) {
+      POPUP_WARNING(STR_MODEL_MEMORY_FULL);
+      return;
+    }
     storageDirty(EE_MODEL);
   }
   else if (result == STR_CLEAR) {
@@ -254,7 +258,9 @@ void onLogicalSwitchesMenu(const char *result)
 
 void menuModelLogicalSwitches(event_t event)
 {
-  SIMPLE_MENU(STR_MENULOGICALSWITCHES, menuTabModel, MENU_MODEL_LOGICAL_SWITCHES, HEADER_LINE+MAX_LOGICAL_SWITCHES);
+  // Logical switches that exist + one line to create a new one
+  uint8_t lsRows = min<uint8_t>(getLswCount() + 1, MAX_LOGICAL_SWITCHES);
+  SIMPLE_MENU(STR_MENULOGICALSWITCHES, menuTabModel, MENU_MODEL_LOGICAL_SWITCHES, HEADER_LINE+lsRows);
 
   // Reclaim trailing empty slots after returning from edit page
   if (event == EVT_ENTRY_UP)
@@ -290,6 +296,7 @@ void menuModelLogicalSwitches(event_t event)
   for (uint8_t i=0; i<LCD_LINES-1; i++) {
     y = 1 + (i+1)*FH;
     k = i + menuVerticalOffset;
+    if (k >= lsRows) break;
     LogicalSwitchData * cs = lswAddress(k);
 
     // CSW name

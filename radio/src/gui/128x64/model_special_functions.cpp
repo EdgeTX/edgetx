@@ -130,10 +130,13 @@ void onCustomFunctionsMenu(const char * result)
     clipboard.data.cfn = *cfn;
   }
   else if (result == STR_PASTE) {
-    if (eeFlags == EE_MODEL)
-      customFnStore(sub, clipboard.data.cfn);
-    else
-      globalFnStore(sub, clipboard.data.cfn);
+    bool stored = (eeFlags == EE_MODEL)
+                      ? customFnStore(sub, clipboard.data.cfn)
+                      : globalFnStore(sub, clipboard.data.cfn);
+    if (!stored) {
+      POPUP_WARNING(STR_MODEL_MEMORY_FULL);
+      return;
+    }
     storageDirty(eeFlags);
   }
   else if (result == STR_CLEAR) {
@@ -143,10 +146,9 @@ void onCustomFunctionsMenu(const char * result)
       clearGlobalFn(sub);
   }
   else if (result == STR_INSERT) {
-    if (eeFlags == EE_MODEL)
-      insertCustomFn(sub);
-    else
-      insertGlobalFn(sub);
+    bool inserted = (eeFlags == EE_MODEL) ? insertCustomFn(sub)
+                                          : insertGlobalFn(sub);
+    if (!inserted) POPUP_WARNING(STR_MODEL_MEMORY_FULL);
   }
   else if (result == STR_DELETE) {
     if (eeFlags == EE_MODEL) {
@@ -211,12 +213,16 @@ void menuSpecialFunctions(event_t event, CustomFunctionData * functions, CustomF
     // Grow arena on demand when editing
     if (sub==k && s_editMode>0) {
       if (isModelFn) {
-        CustomFunctionData* allocated = customFnAllocAt(k);
-        if (!allocated) continue;  // arena full
+        if (!customFnAllocAt(k)) {  // arena full
+          s_editMode = 0;
+          POPUP_WARNING(STR_MODEL_MEMORY_FULL);
+        }
         functions = customFnAddress(0);  // base may have shifted
       } else {
-        CustomFunctionData* allocated = globalFnAllocAt(k);
-        if (!allocated) continue;  // arena full
+        if (!globalFnAllocAt(k)) {  // arena full
+          s_editMode = 0;
+          POPUP_WARNING(STR_MODEL_MEMORY_FULL);
+        }
         functions = globalFnAddress(0);  // base may have shifted
       }
     }
@@ -241,7 +247,7 @@ void menuSpecialFunctions(event_t event, CustomFunctionData * functions, CustomF
               cfn->swtch = checkIncDecSwitch(event, cfn->swtch, SWMASK_ALL, eeFlags, isSwitchAvailableInCustomFunctions);
             }
           }
-          if (func == FUNC_OVERRIDE_CHANNEL && functions != customFnAddress(0)) {
+          if (func == FUNC_OVERRIDE_CHANNEL && !isModelFn) {
             func = CFN_FUNC(cfn) = func+1;
           }
           break;
