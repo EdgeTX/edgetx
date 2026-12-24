@@ -1191,8 +1191,11 @@ void evalFlightModeMixes(uint8_t mode, uint8_t tick10ms)
 
   } while (++pass < 5 && dirtyChannels);
 
-  for (uint8_t i=0; i<MAX_MIXERS; i++)
-    mixState[i].activeMix = activeMixes[i];
+  // Not set in the other modes, used for the flight modes being faded
+  if (mode == e_perout_mode_normal) {
+    for (uint8_t i=0; i<MAX_MIXERS; i++)
+      mixState[i].activeMix = activeMixes[i];
+  }
 
   mixWarning = lv_mixWarning;
 }
