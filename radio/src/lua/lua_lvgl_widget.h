@@ -439,9 +439,13 @@ class LvglWidgetLine : public LvglSimpleWidgetObject, public LvglRoundedParam, p
   bool callRefs(lua_State *L) override;
   void clearRefs(lua_State *L) override;
 
+  void show() override;
+  void hide() override;
   bool isVisible() override;
 
  protected:
+  // lvobj is not created until there are points, so track visibility here
+  bool hidden = false;
   size_t ptCnt = 0;
   size_t ptAlloc = 0;
   lv_point_t* pts = nullptr;

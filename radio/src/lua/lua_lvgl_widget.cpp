@@ -834,7 +834,7 @@ void LvglSimpleWidgetObject::setFloating(bool isFloating)
 
 void LvglSimpleWidgetObject::show()
 {
-  if (!isVisible()) lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+  if (lvobj && !isVisible()) lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
 }
 
 void LvglSimpleWidgetObject::hide()
@@ -1155,8 +1155,10 @@ void LvglWidgetLine::setSize(coord_t w, coord_t h)
 void LvglWidgetLine::setLine()
 {
   if (pts) {
-    if (!lvobj)
+    if (!lvobj) {
       lvobj = lv_line_create(parent);
+      if (hidden) lv_obj_add_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+    }
 
     x = pts[0].x;
     y = pts[0].y;
@@ -1187,9 +1189,21 @@ void LvglWidgetLine::refresh()
   build(nullptr);
 }
 
+void LvglWidgetLine::show()
+{
+  hidden = false;
+  if (lvobj) lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+}
+
+void LvglWidgetLine::hide()
+{
+  hidden = true;
+  if (lvobj) lv_obj_add_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+}
+
 bool LvglWidgetLine::isVisible()
 {
-  return !lvobj || !lv_obj_has_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+  return !hidden;
 }
 
 //-----------------------------------------------------------------------------
