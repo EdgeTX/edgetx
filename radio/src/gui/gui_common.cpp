@@ -31,6 +31,7 @@
 #endif
 #include "mixes.h"
 #include "os/sleep.h"
+#include "warning_checks.h"
 
 #undef CPN
 #include "MultiSubtypeDefs.h"
@@ -765,115 +766,108 @@ bool isSourceAvailableInResetSpecialFunction(int index)
 
 #if defined(EXTERNAL_ANTENNA)
 
-#if defined(COLORLCD)
-
-#include "menu.h"
-#include "mainwindow.h"
-
-class AntennaSelectionMenu : public Menu
+// Single point where the antenna choice is applied: sets the flag and, on
+// radios with an antenna-select line, drives it. Called from the
+// non-interactive cases below and from every prompt answer (both GUIs), which
+// may come several UI ticks after evalAntennaCheck() asked.
+void setExternalAntennaEnabled(bool enabled)
 {
- public:
-  AntennaSelectionMenu() : Menu()
-  {
-    setTitle(STR_ANTENNA);
-    addLine(STR_USE_INTERNAL_ANTENNA,
-            [] { globalData.externalAntennaEnabled = false; });
-    addLine(STR_USE_EXTERNAL_ANTENNA,
-            [] { globalData.externalAntennaEnabled = true; });
-    setCloseWhenClickOutside(false);
-  }
-
- protected:
-  void onCancel() override {}
-};
-
-static void runAntennaSelectionMenu()
-{
-  auto menu = new AntennaSelectionMenu();
-
-  MainWindow::instance()->blockUntilClose(true, [=]() {
-    return menu->deleted();
-  });
-}
-#else // !COLORLCD
-
-#if defined(EXTERNAL_ANTENNA)
-void onAntennaSelection(const char* result)
-{
-  if (result == STR_USE_INTERNAL_ANTENNA) {
-    globalData.externalAntennaEnabled = false;
-  } else if (result == STR_USE_EXTERNAL_ANTENNA) {
-    globalData.externalAntennaEnabled = true;
+  globalData.externalAntennaEnabled = enabled;
+#if defined(INTMODULE_ANTSEL_GPIO) && !defined(SIMU)
+  if (enabled) {
+    INTMODULE_ANTSEL_EXT();
   } else {
-    checkExternalAntenna();
+    INTMODULE_ANTSEL_INT();
   }
+#endif
 }
 
-void onAntennaSwitchConfirm(const char * result)
+// GUI-agnostic evaluation of the external-antenna configuration for the current
+// model. Applies the choice directly for the non-interactive cases (fixed
+// external, or nothing to ask) and returns ANTENNA_PROMPT_NONE; otherwise
+// returns the prompt the caller must show. For the interactive cases the
+// dialog/menu answer (not this function) applies the choice.
+AntennaPrompt evalAntennaCheck()
 {
-  if (result == STR_OK) {
-    // Switch to external antenna confirmation
-    globalData.externalAntennaEnabled = true;
-  }
-}
-#endif // defined(EXTERNAL_ANTENNA)
-
-#endif // defined(COLORLCD)
-
-void checkExternalAntenna()
-{
-  // Get the per-model antenna mode from the appropriate field
   int8_t modelAntennaMode = g_model.moduleData[INTERNAL_MODULE].antennaMode;
 
 #if !defined(INTMODULE_ANTSEL_GPIO)
   if (!isModuleXJT(INTERNAL_MODULE)) {
-    globalData.externalAntennaEnabled = false;
-    return;
+    setExternalAntennaEnabled(false);
+    return ANTENNA_PROMPT_NONE;
   }
 #endif
 
   if (g_eeGeneral.antennaMode == ANTENNA_MODE_EXTERNAL) {
-    globalData.externalAntennaEnabled = true;
+    setExternalAntennaEnabled(true);
 #if defined(INTMODULE_ANTSEL_GPIO) && !defined(SIMU)
-    INTMODULE_ANTSEL_EXT();
-    LED_ERROR_BEGIN();
     RAISE_ALERT(STR_ANTENNACONFIRM1, STR_ANTENNACONFIRM2, STR_OK, AU_WARNING1);
 #endif
-  } else if (g_eeGeneral.antennaMode == ANTENNA_MODE_PER_MODEL &&
-             modelAntennaMode == ANTENNA_MODE_EXTERNAL) {
-    if (!globalData.externalAntennaEnabled) {
-#if defined(COLORLCD)
-      if (confirmationDialog(STR_ANTENNACONFIRM1, STR_ANTENNACONFIRM2)) {
-        globalData.externalAntennaEnabled = true;
-      }
-#elif defined(EXTERNAL_ANTENNA)
-      POPUP_CONFIRMATION(STR_ANTENNACONFIRM1, onAntennaSwitchConfirm);
-      SET_WARNING_INFO(STR_ANTENNACONFIRM2, strlen(STR_ANTENNACONFIRM2), 0);
-#endif
-    }
-  } else if (g_eeGeneral.antennaMode == ANTENNA_MODE_ASK ||
-             (g_eeGeneral.antennaMode == ANTENNA_MODE_PER_MODEL &&
-              modelAntennaMode == ANTENNA_MODE_ASK)) {
-    globalData.externalAntennaEnabled = false;
-#if defined(COLORLCD)
-    runAntennaSelectionMenu();
-#elif defined(EXTERNAL_ANTENNA)
-    POPUP_MENU_START(onAntennaSelection, 2, STR_USE_INTERNAL_ANTENNA, STR_USE_EXTERNAL_ANTENNA);
-#endif
-  } else {
-    globalData.externalAntennaEnabled = false;
+    return ANTENNA_PROMPT_NONE;
   }
-
-#if defined(INTMODULE_ANTSEL_GPIO) && !defined(SIMU)
-  // Apply hardware GPIO switch based on result
-  if (g_eeGeneral.antennaMode != ANTENNA_MODE_EXTERNAL) {
+  if (g_eeGeneral.antennaMode == ANTENNA_MODE_PER_MODEL &&
+      modelAntennaMode == ANTENNA_MODE_EXTERNAL) {
+    // Switch to external for this model; ask unless it is already enabled.
     if (globalData.externalAntennaEnabled) {
-      INTMODULE_ANTSEL_EXT();
-    } else {
-      INTMODULE_ANTSEL_INT();
+      setExternalAntennaEnabled(true);
+      return ANTENNA_PROMPT_NONE;
     }
+    return ANTENNA_PROMPT_CONFIRM;
   }
-#endif
+  if (g_eeGeneral.antennaMode == ANTENNA_MODE_ASK ||
+      (g_eeGeneral.antennaMode == ANTENNA_MODE_PER_MODEL &&
+       modelAntennaMode == ANTENNA_MODE_ASK)) {
+    // Internal until the pilot answers.
+    setExternalAntennaEnabled(false);
+    return ANTENNA_PROMPT_ASK;
+  }
+  setExternalAntennaEnabled(false);
+  return ANTENNA_PROMPT_NONE;
+}
+
+// Filled when posted: the strings are not compile-time constants in every
+// build (the simulator switches language at run time).
+static const char* antennaChoices[2];
+
+// The answer applies the choice: confirmed or "external" picked -> external.
+// A declined confirmation keeps the internal antenna, as does an unanswered
+// question (evalAntennaCheck() selected it until then).
+static void onAntennaPromptDone(uint8_t result, void*)
+{
+  if (result == PROMPT_OK || result == PROMPT_CHOICE_FIRST + 1) {
+    setExternalAntennaEnabled(true);
+  } else if (result == PROMPT_CHOICE_FIRST) {
+    setExternalAntennaEnabled(false);
+  }
+}
+
+prompt_id_t postAntennaPrompt(AntennaPrompt kind)
+{
+  Prompt p = {};
+  p.level = PROMPT_LEVEL_WARNING;
+  p.sound = PROMPT_NO_SOUND;
+  p.done = onAntennaPromptDone;
+  if (kind == ANTENNA_PROMPT_ASK) {
+    antennaChoices[0] = STR_USE_INTERNAL_ANTENNA;
+    antennaChoices[1] = STR_USE_EXTERNAL_ANTENNA;
+    p.kind = PROMPT_CHOICE;
+    p.title = STR_ANTENNA;
+    p.choices = antennaChoices;
+    p.choicesCount = 2;
+  } else {  // ANTENNA_PROMPT_CONFIRM
+    p.kind = PROMPT_CONFIRM;
+    p.title = STR_ANTENNACONFIRM1;
+    p.msg = STR_ANTENNACONFIRM2;
+  }
+  return promptPost(&p);
+}
+
+// Settings-screen entry point: ask at once (non-blocking) when the user changes
+// the antenna mode. The warning state machine posts the same prompt.
+void checkExternalAntenna()
+{
+  AntennaPrompt prompt = evalAntennaCheck();
+  if (prompt != ANTENNA_PROMPT_NONE) postAntennaPrompt(prompt);
 }
 
 #if defined(COLORLCD)
@@ -889,14 +883,16 @@ void setAntennaModeWithConfirm(int8_t newMode, uint8_t storageId,
       (newMode == ANTENNA_MODE_PER_MODEL && modelAntennaMode == ANTENNA_MODE_EXTERNAL);
 
   if (!isExternalAntennaEnabled() && willEnableExternal) {
-    if (confirmationDialog(STR_ANTENNACONFIRM1, STR_ANTENNACONFIRM2)) {
+    // Non-blocking: the change is applied from the confirm callback, cancel
+    // leaves the setting untouched.
+    uiConfirm(STR_ANTENNACONFIRM1, STR_ANTENNACONFIRM2, [=]() {
       setter(newMode);
       storageDirty(storageId);
-      // Consent already obtained above; mark enabled so checkExternalAntenna()
-      // applies the GPIO instead of asking again.
+      // Consent already obtained; mark enabled so checkExternalAntenna()
+      // applies it instead of asking again.
       globalData.externalAntennaEnabled = true;
       checkExternalAntenna();
-    }
+    });
   } else {
     setter(newMode);
     storageDirty(storageId);
@@ -1323,7 +1319,8 @@ bool modelHasNotes()
 bool confirmModelChange()
 {
   if (TELEMETRY_STREAMING()) {
-    RAISE_ALERT(STR_MODEL, STR_MODEL_STILL_POWERED, STR_PRESS_ENTER_TO_CONFIRM, AU_MODEL_STILL_POWERED);
+    drawBlockingAlert(STR_MODEL, STR_MODEL_STILL_POWERED,
+                      STR_PRESS_ENTER_TO_CONFIRM, AU_MODEL_STILL_POWERED);
     while (TELEMETRY_STREAMING()) {
       sleep_ms(20);
       if (readKeys() == (1 << KEY_ENTER)) {

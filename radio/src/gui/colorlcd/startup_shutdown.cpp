@@ -23,11 +23,61 @@
 
 #include "edgetx.h"
 #include "hal/abnormal_reboot.h"
+#include "hal/watchdog_driver.h"
 #include "inactivity_timer.h"
 #include "mainwindow.h"
 #include "os/sleep.h"
 #include "stamp.h"
 #include "theme_manager.h"
+
+void bootBlockUntilClose(const std::function<bool(void)>& closeCondition,
+                         bool isError)
+{
+  // reset input devices to avoid RELEASED/CLICKED being replayed in a loop
+  lv_indev_reset(nullptr, nullptr);
+
+  if (isError) {
+    // refresh screen and turn backlight on
+    backlightEnable(BACKLIGHT_LEVEL_MAX);
+    // On startup error wait for power button to be released
+    while (pwrPressed()) {
+      WDG_RESET();
+      MainWindow::instance()->run(false);
+      sleep_ms(10);
+    }
+  }
+
+  while (!closeCondition()) {
+    auto check = pwrCheck();
+    if (check == e_power_off) {
+      boardOff();
+#if defined(SIMU)
+      return;
+#endif
+    } else if (check == e_power_press) {
+      WDG_RESET();
+      sleep_ms(1);
+      continue;
+    }
+
+    resetBacklightTimeout();
+    if (isError)
+      backlightEnable(BACKLIGHT_LEVEL_MAX);
+    else
+      checkBacklight();
+
+    WDG_RESET();
+
+    MainWindow::instance()->run(false);
+
+    // state functions only (touch / key lock, backlight, volume)
+    evalUISpecialFunctions(false);
+
+    sleep_ms(10);
+  }
+}
+
+extern void checkSpeakerVolume();
 
 constexpr const char* strip_leading_hyphen(const char* str) {
     return (str[0] == '-') ? str + 1 : str;
@@ -125,7 +175,7 @@ void waitSplash()
     MainWindow::instance()->run();
 #endif
 
-    MainWindow::instance()->blockUntilClose(true, [=]() {
+    bootBlockUntilClose([=]() {
       if (splashStartTime < get_tmr10ms())
         return true;
       auto evt = getEvent();
@@ -275,7 +325,5 @@ void runFatalErrorScreen(const char* message)
 {
   drawFatalErrorScreen(message);
 
-  MainWindow::instance()->blockUntilClose(true, []() {
-    return false;
-  }, true);
+  bootBlockUntilClose([]() { return false; }, true);
 }

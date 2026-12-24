@@ -53,8 +53,6 @@ class MainWindow: public Window
 
   void enableWidgetRefresh(bool state) { widgetRefreshEnable = state; }
 
-  void blockUntilClose(bool checkPwr, std::function<bool(void)> closeCondition, bool isError = false);
-
  protected:
   BitmapBuffer *backgroundBitmap = nullptr;
   bool widgetRefreshEnable = true;

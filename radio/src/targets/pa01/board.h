@@ -149,7 +149,6 @@ bool pwrOffPressed();
 #else
   #define pwrForcePressed() false
 #endif
-uint32_t pwrPressedDuration();;
   
 const etx_serial_port_t* auxSerialGetPort(int port_nr);
 #define AUX_SERIAL_POWER_ON()

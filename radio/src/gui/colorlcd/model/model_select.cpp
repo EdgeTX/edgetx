@@ -69,10 +69,8 @@ const char* modelSelectLoad(ModelCell* model, bool alarms)
   // Pause widget refresh
   MainWindow::instance()->enableWidgetRefresh(false);
 
-  // Delete old main view layout and top bar widgets: loadModel() can
-  // re-enter the UI refresh loop (throttle / switch warnings spin
-  // MainWindow::run()) while g_model is being reset, and a surviving
-  // widget would then read torn-down persistent data.
+  // Delete old main view layout and top bar widgets: a surviving widget
+  // would read torn-down persistent data while g_model is being reset.
   LayoutFactory::deleteCustomScreens();
   LayoutFactory::deleteTopBarWidgets();
 
@@ -382,19 +380,27 @@ class ModelsPageBody : public Window
           TELEMETRY_STREAMING() && !g_eeGeneral.disableRssiPoweroffAlarm;
       if (modelConnected) {
         AUDIO_ERROR_MESSAGE(AU_MODEL_STILL_POWERED);
-        if (!confirmationDialog(STR_MODEL_STILL_POWERED, nullptr, false, []() {
-              tmr10ms_t startTime = getTicks();
-              while (!TELEMETRY_STREAMING()) {
-                if (getTicks() - startTime > TELEMETRY_CHECK_DELAY10ms) break;
-              }
+        // Switching away from a still-powered model: ask first. Non-blocking,
+        // so the switch runs from the confirm callback and cancel just aborts.
+        // The autoResolve predicate auto-confirms once telemetry stops (model
+        // powered off); TELEMETRY_STREAMING() has its own hysteresis, so the
+        // plain per-tick poll is enough.
+        uiConfirm(
+            STR_MODEL_STILL_POWERED, nullptr,
+            [=]() { doSelectModel(model); }, nullptr,
+            []() {
               return !TELEMETRY_STREAMING() ||
                      g_eeGeneral.disableRssiPoweroffAlarm;
-            })) {
-          return;  // stop if connected but not confirmed
-        }
+            });
+        return;  // selection continues asynchronously via the callback
       }
     }
 
+    doSelectModel(model);
+  }
+
+  void doSelectModel(ModelCell *model)
+  {
     Messaging::send(Messaging::ON_CLOSE);
 
     // Skip reloading model if re-selecting the active model

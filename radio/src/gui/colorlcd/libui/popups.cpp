@@ -30,51 +30,28 @@
 #include "os/sleep.h"
 #include "pwr.h"
 
-static void _run_popup_dialog(const char* title, const char* msg,
-                              const char* info = nullptr)
+// Message boxes are prompts (see prompts.h): shown one at a time by the
+// prompt view, never stacked, and they never block.
+static void postMessage(const char* title, const char* msg, const char* info)
 {
-  auto md = new MessageDialog(title, msg, info);
-
-  MainWindow::instance()->blockUntilClose(true, [=]() {
-    return md->deleted();
-  });
+  Prompt p = {};
+  p.kind = PROMPT_MESSAGE;
+  p.level = PROMPT_LEVEL_INFO;
+  p.sound = PROMPT_NO_SOUND;
+  p.title = title;
+  p.msg = msg;
+  p.info = info;
+  promptPost(&p);
 }
 
 void POPUP_INFORMATION(const char* message)
 {
-  _run_popup_dialog("Message", message);
+  postMessage("Message", message, nullptr);
 }
 
 void POPUP_WARNING(const char* message, const char* info)
 {
-  _run_popup_dialog("Warning", message, info);
-}
-
-static const char* ui_popup_title = nullptr;
-static const char* ui_popup_msg = nullptr;
-static const char* ui_popup_info = nullptr;
-static bool ui_popup_active = false;
-
-// Allow UI task to show a popup deferred from another task.
-void show_ui_popup()
-{
-  if (ui_popup_active) {
-    _run_popup_dialog(ui_popup_title, ui_popup_msg, ui_popup_info);
-    ui_popup_active = false;
-  }
-}
-
-bool POPUP_WARNING_ON_UI_TASK(const char* message, const char* info)
-{
-  // if already in a popup, ignore call
-  if (ui_popup_active) return false;
-
-  ui_popup_title = "Warning";
-  ui_popup_msg = message;
-  ui_popup_info = info;
-  ui_popup_active = true;
-
-  return true;
+  postMessage("Warning", message, info);
 }
 
 // Bubble popup style

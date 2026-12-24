@@ -42,6 +42,7 @@
 #include "timers_driver.h"
 
 #include "switches.h"
+#include "warning_checks.h"
 #include "inactivity_timer.h"
 #include "input_mapping.h"
 #include "trainer.h"
@@ -794,301 +795,6 @@ void resetBacklightTimeout()
 }
 
 
-#if defined(MULTIMODULE)
-void checkMultiLowPower()
-{
-  bool low_power_warning = false;
-  for (uint8_t i = 0; i < MAX_MODULES; i++) {
-    if (isModuleMultimodule(i) &&
-        g_model.moduleData[i].multi.lowPowerMode) {
-      low_power_warning = true;
-    }
-  }
-
-  if (low_power_warning) {
-    ALERT("MULTI", STR_WARN_MULTI_LOWPOWER, AU_ERROR);
-  }
-}
-#endif
-
-static void checkRTCBattery()
-{
-  if (!mixerTaskRunning()) getADC();
-  if (getRTCBatteryVoltage() < 200) {
-    ALERT(STR_BATTERY, STR_WARN_RTC_BATTERY_LOW, AU_ERROR);
-  }
-}
-
-void checkSDfreeStorage() {
-  if(sdIsFull()) {
-    ALERT(STR_SD_CARD, STR_SDCARD_FULL, AU_ERROR);
-  }
-}
-
-static void checkFailsafe()
-{
-  for (int i=0; i<NUM_MODULES; i++) {
-#if defined(MULTIMODULE)
-    // use delayed check for MPM
-    if (isModuleMultimodule(i)) continue;
-#endif
-    if (isModuleFailsafeAvailable(i)) {
-      ModuleData & moduleData = g_model.moduleData[i];
-      if (moduleData.failsafeMode == FAILSAFE_NOT_SET) {
-        ALERT(STR_FAILSAFEWARN, STR_NO_FAILSAFE, AU_ERROR);
-        break;
-      }
-    }
-  }
-}
-
-#if defined(GUI)
-void checkAll(bool isBootCheck)
-{
-  checkSDfreeStorage();
-
-  // we don't check the throttle stick if the radio is not calibrated
-  if (g_eeGeneral.chkSum == evalChkSum()) {
-    checkThrottleStick();
-  }
-
-  checkSwitches();
-  checkFailsafe();
-
-  if (isBootCheck && !g_eeGeneral.disableRtcWarning) {
-    // only done once at board start
-    enableVBatBridge();
-    checkRTCBattery();
-  }
-  disableVBatBridge();
-
-  if (g_model.displayChecklist && modelHasNotes()) {
-    cancelSplash();
-#if defined(COLORLCD)
-    readChecklist();
-#else
-    readModelNotes();
-#endif
-  }
-
-#if defined(MULTIMODULE)
-  checkMultiLowPower();
-#endif
-
-#if defined(COLORLCD)
-  if (!waitKeysReleased()) {
-    auto dlg = new FullScreenDialog(WARNING_TYPE_ALERT, STR_KEYSTUCK);
-    LED_ERROR_BEGIN();
-    AUDIO_ERROR_MESSAGE(AU_ERROR);
-
-    tmr10ms_t tgtime = get_tmr10ms() + 500;
-    uint32_t keys = readKeys();
-
-    std::string strKeys;
-    for (int i = 0; i < (int)MAX_KEYS; i++) {
-      if (keys & (1 << i)) {
-        strKeys += std::string(keysGetLabel(EnumKeys(i)));
-      }
-    }
-
-    dlg->setMessage(strKeys.c_str());
-    MainWindow::instance()->blockUntilClose(true, [=]() {
-      if (dlg->deleted()) return true;
-      if ((tgtime < get_tmr10ms()) || !keyDown()) {
-        dlg->closeWindow();
-        return true;
-      }
-      return false;
-    });
-    LED_ERROR_END();
-  }
-#else
-  if (!waitKeysReleased()) {
-    showMessageBox(STR_KEYSTUCK);
-    tmr10ms_t tgtime = get_tmr10ms() + 500;
-    while (tgtime != get_tmr10ms()) {
-      sleep_ms(1);
-      WDG_RESET();
-    }
-  }
-#endif
-
-#if defined(EXTERNAL_ANTENNA)
-  checkExternalAntenna();
-#endif
-
-  START_SILENCE_PERIOD();
-}
-#endif // GUI
-
-bool isThrottleWarningAlertNeeded()
-{
-  if (g_model.disableThrottleWarning) {
-    return false;
-  }
-
-  uint8_t thr_src = throttleSource2Source(g_model.thrTraceSrc);
-
-  // in case an output channel is choosen as throttle source
-  // we assume the throttle stick is the input (no computed channels yet)
-  if (thr_src >= MIXSRC_FIRST_CH) {
-    thr_src = throttleSource2Source(0);
-  }
-
-  if (!mixerTaskRunning()) getADC();
-  evalInputs(e_perout_mode_notrainer); // let do evalInputs do the job
-
-  int16_t v = getValue(thr_src);
-
-  // TODO: this looks fishy....
-  if (g_model.thrTraceSrc && g_model.throttleReversed) {
-    v = -v;
-  }
-
-  if (g_model.enableCustomThrottleWarning) {
-    int16_t idleValue = (int32_t)RESX *
-                        (int32_t)g_model.customThrottleWarningPosition /
-                        (int32_t)100;
-    return abs(v - idleValue) > THRCHK_DEADBAND;
-  } else {
-#if defined(SURFACE_RADIO) // surface radio, stick centered
-    return v > THRCHK_DEADBAND;
-#else
-    return v > THRCHK_DEADBAND - RESX;
-#endif
-  }
-}
-
-#if defined(COLORLCD)
-void checkThrottleStick()
-{
-  char throttleNotIdle[strlen(STR_THROTTLE_NOT_IDLE) + 9];
-  if (isThrottleWarningAlertNeeded()) {
-    if (g_model.enableCustomThrottleWarning) {
-    sprintf(throttleNotIdle, "%s (%d%%)", STR_THROTTLE_NOT_IDLE, g_model.customThrottleWarningPosition);
-    }
-    else {
-      strcpy(throttleNotIdle, STR_THROTTLE_NOT_IDLE);
-    }
-    LED_ERROR_BEGIN();
-    auto dialog = new ThrottleWarnDialog(throttleNotIdle);
-    MainWindow::instance()->blockUntilClose(true, [=]() {
-      return dialog->deleted();
-    });
-    LED_ERROR_END();
-  }
-}
-#else
-void checkThrottleStick()
-{
-  char throttleNotIdle[strlen(STR_THROTTLE_NOT_IDLE) + 9];
-  if (!isThrottleWarningAlertNeeded()) {
-    return;
-  }
-  if (g_model.enableCustomThrottleWarning) {
-    sprintf(throttleNotIdle, "%s (%d%%)", STR_THROTTLE_NOT_IDLE, g_model.customThrottleWarningPosition);
-  }
-  else {
-    strcpy(throttleNotIdle, STR_THROTTLE_NOT_IDLE);
-  }
-  // first - display warning; also deletes inputs if any have been before
-  LED_ERROR_BEGIN();
-  RAISE_ALERT(STR_THROTTLE_UPPERCASE, throttleNotIdle, STR_PRESS_ANY_KEY_TO_SKIP, AU_THROTTLE_ALERT);
-
-#if defined(PWR_BUTTON_PRESS)
-  bool refresh = false;
-#endif
-
-  while (!keyDown()) {
-    if (!isThrottleWarningAlertNeeded()) {
-      return;
-    }
-
-#if defined(PWR_BUTTON_PRESS)
-    uint32_t power = pwrCheck();
-    if (power == e_power_off) {
-      drawSleepBitmap();
-      boardOff();
-      break;
-    }
-    else if (power == e_power_press) {
-      refresh = true;
-    }
-    else if (power == e_power_on && refresh) {
-      RAISE_ALERT(STR_THROTTLE_UPPERCASE, throttleNotIdle, STR_PRESS_ANY_KEY_TO_SKIP, AU_NONE);
-      refresh = false;
-    }
-#else
-    if (pwrCheck() == e_power_off) {
-      break;
-    }
-#endif
-
-    checkBacklight();
-
-    WDG_RESET();
-    sleep_ms(10);
-  }
-
-  LED_ERROR_END();
-}
-#endif
-
-void checkAlarm() // added by Gohst
-{
-  if (g_eeGeneral.disableAlarmWarning) {
-    return;
-  }
-
-  if (IS_SOUND_OFF()) {
-    ALERT(STR_ALARMSWARN, STR_ALARMSDISABLED, AU_ERROR);
-  }
-}
-
-#if !defined(COLORLCD)
-void alert(const char * title, const char * msg , uint8_t sound)
-{
-  LED_ERROR_BEGIN();
-
-  TRACE("ALERT %s: %s", title, msg);
-
-  RAISE_ALERT(title, msg, STR_PRESSANYKEY, sound);
-
-#if defined(PWR_BUTTON_PRESS)
-  bool refresh = false;
-#endif
-
-  while (true) {
-    sleep_ms(10);
-
-    if (getEvent())  // wait for key release
-      break;
-
-    checkBacklight();
-
-    WDG_RESET();
-
-    const uint32_t pwr_check = pwrCheck();
-    if (pwr_check == e_power_off) {
-      drawSleepBitmap();
-      boardOff();
-      return;   // only happens in SIMU, required for proper shutdown
-    }
-#if defined(PWR_BUTTON_PRESS)
-    else if (pwr_check == e_power_press) {
-      refresh = true;
-    }
-    else if (pwr_check == e_power_on && refresh) {
-      RAISE_ALERT(title, msg, STR_PRESSANYKEY, AU_NONE);
-      refresh = false;
-    }
-#endif
-  }
-
-  LED_ERROR_END();
-}
-#endif
-
 #if defined(GVARS)
 #if MAX_TRIMS == 8
   int8_t trimGvar[MAX_TRIMS] = { -1, -1, -1, -1, -1, -1, -1, -1 };
@@ -1267,8 +973,12 @@ void flightReset(uint8_t check)
 
   logicalSwitchesReset();
 
-  if (check) {
-    checkAll();
+  // Run the warning checks through the state machine (pumped by perMain),
+  // non-blocking. Pulses are left running (the WCC_FLIGHT_RESET terminal does
+  // not touch them). A sequence already in progress (boot, model switch) runs
+  // the same checks, so it is not restarted.
+  if (check && warningChecksIdle()) {
+    warningChecksStart(WCC_FLIGHT_RESET);
   }
 }
 
@@ -1350,7 +1060,10 @@ void edgeTxResume()
   luaInitThemesAndWidgets();
 #endif
 
-  storageReadAll();
+  // The model file may have been changed (or replaced) over USB: reload it
+  // like a model switch, so the startup warning checks run again and pulses
+  // stay stopped until they clear.
+  storageReadAll(true);
 
 #if defined(COLORLCD)
   //TODO: needs to go into storageReadAll()
@@ -1492,7 +1205,7 @@ uint32_t pwrDelayTime(int delay)
 // On radios requiring a two-button chord as accidental-activation
 // protection, only the chord itself should start/continue the on/off delay
 // countdown; a single button held alone must not.
-inline bool pwrDelayHoldActive()
+bool pwrDelayHoldActive()
 {
 #if defined(PWR_BUTTON_DUAL)
   return pwrForcePressed();
@@ -1749,6 +1462,10 @@ void edgeTxInit()
     resetBacklightTimeout();
   }
 
+  // Read the inputs once before the main loop starts (the mixer isn't running
+  // yet): the first battery reading must not see the ADC buffer still at 0.
+  getADC();
+
   if (!UNEXPECTED_SHUTDOWN()) {
 
     uint8_t calibration_needed = !(startOptions & OPENTX_START_NO_CALIBRATION) && (g_eeGeneral.chkSum != evalChkSum());
@@ -1794,8 +1511,11 @@ void edgeTxInit()
     }
     else if (!(startOptions & OPENTX_START_NO_CHECKS)) {
       checkAlarm();
-      checkAll(true);
-      PLAY_MODEL_NAME();
+      checkBootSpecificWarnings();
+      // Arm the model-load state machine for the post-load warning sequence; it is
+      // pumped by perMain() once the main loop starts. It announces the model and
+      // starts pulses (WCC_BOOT terminal), so pulses stay held until checks clear.
+      warningChecksStart(WCC_BOOT);
     }
 #endif // defined(GUI)
 
@@ -1814,7 +1534,11 @@ void edgeTxInit()
 
   LED_ERROR_END();
 
-  pulsesStart();
+  // The normal-checks branch armed the model-load state machine (warningChecksIdle()
+  // is then false); it starts pulses at its terminal state once perMain() has
+  // pumped it, keeping RF silent until the boot checks clear. The calibration and
+  // OPENTX_START_NO_CHECKS paths don't arm it, so start pulses immediately here.
+  if (warningChecksIdle()) pulsesStart();
   WDG_ENABLE(WDG_DURATION);
 }
 
@@ -1888,245 +1612,9 @@ int pwrDelayToYaml(int delay)
 }
 #endif
 
-#if !defined(SIMU)
-#if defined(PWR_BUTTON_PRESS)
-
-inline uint32_t PWR_PRESS_SHUTDOWN_DELAY()
-{
-#if defined(PWR_BUTTON_MANAGED)
-  return 0;
-#else
-#if !defined(PWR_BUTTON_DUAL)
-  if (pwrForcePressed())
-    return 0;
-#endif
-  return pwrDelayTime(g_eeGeneral.pwrOffSpeed);
-#endif
-}
-
-uint32_t pwr_press_time = 0;
-
-uint32_t pwrPressedDuration()
-{
-  if (pwr_press_time == 0)
-    return 0;
-
-  return get_tmr10ms() - pwr_press_time;
-}
-
-#if defined(COLORLCD)
-inline tmr10ms_t getTicks() { return g_tmr10ms; }
-#endif
-
-bool pwrOffDueToInactivity()
-{
-  uint8_t inactivityLimit = g_eeGeneral.pwrOffIfInactive;
-  static tmr10ms_t lastConnectedTime = 0;
-
-  tmr10ms_t currentTime = get_tmr10ms();
-
-  if (TELEMETRY_STREAMING() ||
-      (usbPlugged() && getSelectedUsbMode() != USB_UNSELECTED_MODE) ||
-      isTrainerValid())
-    lastConnectedTime = currentTime;
-
-  bool inactivityShutdown =
-      inactivityLimit && inactivity.counter > 60u * inactivityLimit &&
-      (currentTime - lastConnectedTime) / 100u > 60u * inactivityLimit;
-
-  return inactivityShutdown;
-}
-
-uint32_t pwrCheck()
-{
-  const char * message = nullptr;
-
-  enum PwrCheckState {
-    PWR_CHECK_ON,
-    PWR_CHECK_OFF,
-    PWR_CHECK_PAUSED,
-  };
-
-  static uint8_t pwr_check_state = PWR_CHECK_ON;
-
-  bool inactivityShutdown = pwrOffDueToInactivity();
-
-  if (pwr_check_state == PWR_CHECK_OFF) {
-    return e_power_off;
-  }
-
-#if defined(PWR_BUTTON_MANAGED)
-  if (pwrPressed()) {
-    bool needConfirm =
-        (TELEMETRY_STREAMING() && !g_eeGeneral.disableRssiPoweroffAlarm) ||
-        (usbPlugged() && getSelectedUsbMode() != USB_UNSELECTED_MODE) ||
-        (isTrainerConnected() && !g_eeGeneral.disableTrainerPoweroffAlarm);
-    if (!needConfirm) {
-#if defined(HAPTIC)
-      if (!g_eeGeneral.disablePwrOnOffHaptic &&
-          (g_eeGeneral.hapticMode != e_mode_quiet))
-        haptic.play(15, 3, PLAY_NOW);
-#endif
-      pwr_check_state = PWR_CHECK_OFF;
-      return e_power_off;
-    }
-  }
-#endif
-
-  if (pwrDelayHoldActive() || inactivityShutdown) {
-    if (!inactivityShutdown)
-      inactivityTimerReset(ActivitySource::Keys);
-#if defined(PWR_BUTTON_DUAL_KEY1)
-    if (!inactivityShutdown) {
-      killEvents(PWR_BUTTON_DUAL_KEY1);
-#if defined(PWR_BUTTON_DUAL_KEY2)
-      killEvents(PWR_BUTTON_DUAL_KEY2);
-#endif
-    }
-#endif
-    if (TELEMETRY_STREAMING()) {
-      message = STR_MODEL_STILL_POWERED;
-    }
-    if (pwr_check_state == PWR_CHECK_PAUSED) {
-      // nothing
-    }
-    else if (pwr_press_time == 0) {
-      pwr_press_time = get_tmr10ms();
-      if (message && !g_eeGeneral.disableRssiPoweroffAlarm) {
-        audioEvent(AU_MODEL_STILL_POWERED);
-      }
-    }
-    else {
-      if (g_eeGeneral.backlightMode != e_backlight_mode_off) {
-        BACKLIGHT_ENABLE();
-      }
-      if (get_tmr10ms() - pwr_press_time > PWR_PRESS_SHUTDOWN_DELAY()) {
-#if defined(COLORLCD)
-        bool usbConfirmed = !usbPlugged() || getSelectedUsbMode() == USB_UNSELECTED_MODE;
-        bool modelConnectedConfirmed = !TELEMETRY_STREAMING() || g_eeGeneral.disableRssiPoweroffAlarm;
-        bool trainerConfirmed = !isTrainerConnected();
-#endif
-#if defined(SHUTDOWN_CONFIRMATION)
-        while (1)
-#else
-        while (
-            (usbPlugged() && getSelectedUsbMode() != USB_UNSELECTED_MODE) ||
-            (TELEMETRY_STREAMING() && !g_eeGeneral.disableRssiPoweroffAlarm) ||
-            (isTrainerConnected() && !g_eeGeneral.disableTrainerPoweroffAlarm))
-#endif
-        {
-
-#if !defined(COLORLCD)
-
-          lcdRefreshWait();
-          lcdClear();
-
-          POPUP_CONFIRMATION(STR_MODEL_SHUTDOWN, nullptr);
-
-          const char* msg = STR_MODEL_STILL_POWERED;
-          uint8_t msg_len = strlen(STR_MODEL_STILL_POWERED);
-          if (usbPlugged() && getSelectedUsbMode() != USB_UNSELECTED_MODE) {
-            msg = STR_USB_STILL_CONNECTED;
-            msg_len = strlen(STR_USB_STILL_CONNECTED);
-          }
-          else if (isTrainerConnected() && !g_eeGeneral.disableTrainerPoweroffAlarm) {
-            msg = STR_TRAINER_STILL_CONNECTED;
-            msg_len = strlen(STR_TRAINER_STILL_CONNECTED);
-          }
-          event_t evt = getEvent();
-          SET_WARNING_INFO(msg, msg_len, 0);
-          DISPLAY_WARNING(evt);
-          LED_ERROR_BEGIN();
-
-          WDG_RESET();
-          lcdRefresh();
-
-          if (warningResult) {
-            pwr_check_state = PWR_CHECK_OFF;
-            return e_power_off;
-          }
-          else if (!warningText) {
-            // shutdown has been cancelled
-            pwr_check_state = PWR_CHECK_PAUSED;
-            LED_ERROR_END();
-            return e_power_on;
-          }
-#else  // COLORLCD
-
-          cancelShutdownAnimation();
-
-          const char* message = nullptr;
-          std::function<bool(void)> closeCondition = nullptr;
-          if (!usbConfirmed) {
-            message = STR_USB_STILL_CONNECTED;
-            closeCondition = [](){
-              return !usbPlugged();
-            };
-          }
-          else if (!modelConnectedConfirmed) {
-            message = STR_MODEL_STILL_POWERED;
-            closeCondition = []() {
-              tmr10ms_t startTime = getTicks();
-              while (!TELEMETRY_STREAMING()) {
-                if (getTicks() - startTime > TELEMETRY_CHECK_DELAY10ms) break;
-              }
-              return !TELEMETRY_STREAMING() || g_eeGeneral.disableRssiPoweroffAlarm;
-            };
-          }
-          else if (!trainerConfirmed && !g_eeGeneral.disableTrainerPoweroffAlarm) {
-            message = STR_TRAINER_STILL_CONNECTED;
-            closeCondition = [](){
-              return !isTrainerConnected();
-            };
-          }
-
-          // TODO: abort dialog condition (here, RSSI lost / USB connected)
-          if (confirmationDialog(STR_MODEL_SHUTDOWN, message, false, closeCondition)) {
-            if( message == STR_USB_STILL_CONNECTED)
-              usbConfirmed=true;
-            if( message == STR_MODEL_STILL_POWERED)
-              modelConnectedConfirmed = true;
-
-            if(!usbConfirmed || !modelConnectedConfirmed)
-              continue;
-
-            pwr_check_state = PWR_CHECK_OFF;
-            return e_power_off;
-          } else {
-            // shutdown has been cancelled
-            pwr_check_state = PWR_CHECK_PAUSED;
-            LED_ERROR_END();
-            return e_power_on;
-          }
-
-#endif // COLORLCD
-        }
-
-#if defined(HAPTIC)
-        if (!g_eeGeneral.disablePwrOnOffHaptic &&
-            (g_eeGeneral.hapticMode != e_mode_quiet))
-          haptic.play(15, 3, PLAY_NOW);
-#endif
-        pwr_check_state = PWR_CHECK_OFF;
-        return e_power_off;
-      }
-      else {
-        drawShutdownAnimation(pwrPressedDuration(), PWR_PRESS_SHUTDOWN_DELAY(), message);
-        return e_power_press;
-      }
-    }
-  }
-  else {
-#if defined(COLORLCD)
-    cancelShutdownAnimation();
-#endif
-    pwr_check_state = PWR_CHECK_ON;
-    pwr_press_time = 0;
-  }
-
-  return e_power_on;
-}
-#else
+#if !defined(SIMU) && !defined(PWR_BUTTON_PRESS)
+// pwrCheck() for PWR_BUTTON_PRESS boards lives in power_state.cpp (the
+// GUI-agnostic power/shutdown state machine).
 uint32_t pwrCheck()
 {
 #if defined(SOFT_PWR_CTRL)
@@ -2141,7 +1629,8 @@ uint32_t pwrCheck()
 
   if (!g_eeGeneral.disableRssiPoweroffAlarm) {
     if (TELEMETRY_STREAMING()) {
-      RAISE_ALERT(STR_MODEL, STR_MODEL_STILL_POWERED, STR_PRESS_ENTER_TO_CONFIRM, AU_MODEL_STILL_POWERED);
+      drawBlockingAlert(STR_MODEL, STR_MODEL_STILL_POWERED,
+                        STR_PRESS_ENTER_TO_CONFIRM, AU_MODEL_STILL_POWERED);
       while (TELEMETRY_STREAMING()) {
         resetForcePowerOffRequest();
         sleep_ms(20);
@@ -2157,8 +1646,7 @@ uint32_t pwrCheck()
 
   return e_power_off;
 }
-#endif  // defined(PWR_BUTTON_PRESS)
-#endif  // !defined(SIMU)
+#endif  // !defined(SIMU) && !defined(PWR_BUTTON_PRESS)
 
 uint32_t availableMemory()
 {

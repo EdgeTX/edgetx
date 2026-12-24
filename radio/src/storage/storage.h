@@ -47,7 +47,10 @@ extern tmr10ms_t rambackupDirtyTime10ms;
 //
 // Generic storage interface
 //
-void storageReadAll();
+// Read the radio settings and the current model. With alarms, the model load
+// runs the startup warning checks like a model switch (pulses held until they
+// clear); boot passes false as it arms the checks itself.
+void storageReadAll(bool alarms = false);
 void storageCheck(bool immediately);
 
 //
@@ -58,6 +61,11 @@ void storageFlushCurrentModel();
 void postRadioSettingsLoad();
 void preModelLoad();
 void postModelLoad(bool alarms);
+
+// Final part of model load (mixer/pulses start + post-start setup). Run directly
+// for loads without warning checks (alarms=false), or deferred by the model-load
+// state machine (MLC_MODEL_SWITCH terminal) once all warnings have been cleared.
+void postModelLoadFinish();
 
 #if !defined(STORAGE_MODELSLIST)
 extern ModelHeader modelHeaders[MAX_MODELS];

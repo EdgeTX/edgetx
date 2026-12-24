@@ -252,7 +252,7 @@ void logsWrite()
         if (result) {
           if (result != error_displayed) {
             error_displayed = result;
-            POPUP_WARNING_ON_UI_TASK(result, nullptr);
+            promptPostFromTask(STR_WARNING, result, nullptr);
           }
           return;
         }
@@ -357,7 +357,7 @@ void logsWrite()
 
       if (result<0 && !error_displayed) {
         error_displayed = STR_SDCARD_ERROR;
-        POPUP_WARNING_ON_UI_TASK(STR_SDCARD_ERROR, nullptr);
+        promptPostFromTask(STR_WARNING, STR_SDCARD_ERROR, nullptr);
         logsClose();
       }
     }
