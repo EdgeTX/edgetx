@@ -69,7 +69,7 @@ static void menusTask()
   simuInitDone = true;
 #endif
 
-#if defined(COLORLCD) && defined(RTC_BACKUP_RAM)
+#if defined(COLORLCD)
   if (UNEXPECTED_SHUTDOWN())
     drawFatalErrorScreen(STR_EMERGENCY_MODE);
 #endif

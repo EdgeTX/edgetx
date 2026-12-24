@@ -30,7 +30,9 @@
 #define __IRAM
 
 #if defined(SDRAM)
+  #define __PERSIST    __attribute__((section(".persist"), aligned(4)))
   #define __SDRAM      __attribute__((section(".sdram"), aligned(4)))
 #else
+  #define __PERSIST
   #define __SDRAM
 #endif

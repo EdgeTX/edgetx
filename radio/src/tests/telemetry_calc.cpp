@@ -80,6 +80,16 @@ class TelemetryCalcTest : public EdgeTxTest
     return sensor;
   }
 
+  // Evaluates a sensor as telemetry does, with the GVars the mixer last
+  // published
+  static void evalSensor(uint8_t idx, const TelemetrySensor& sensor)
+  {
+#if defined(GVARS)
+    gvarsPublish();
+#endif
+    telemetryItems[idx].eval(sensor);
+  }
+
   // Custom sensor with a fresh value (volts, prec 2)
   static void customSensor(uint8_t idx, int32_t value)
   {
@@ -179,90 +189,90 @@ TEST_F(TelemetryCalcTest, YamlReadInvalidSources)
 TEST_F(TelemetryCalcTest, AddGVars)
 {
   customSensor(0, 1200);                       // 12.00V
-  g_model.flightModeData[0].gvars[1] = 1;      // 1
+  GVAR_VALUE(1, 0) = 1;      // 1
 
   auto& sensor = calcSensor(1, TELEM_FORMULA_ADD);
   sensor.calc.sources[0] = 1;
   sensor.calc.sources[1] = calcSourceFromGVar(1, false);
-  telemetryItems[1].eval(sensor);
+  evalSensor(1, sensor);
   EXPECT_EQ(1300, telemetryItems[1].value);    // 12.00 + 1
 
   sensor.calc.sources[1] = calcSourceFromGVar(1, true);
-  telemetryItems[1].eval(sensor);
+  evalSensor(1, sensor);
   EXPECT_EQ(1100, telemetryItems[1].value);    // 12.00 - 1
 
-  g_model.gvars[1].prec = 1;
-  g_model.flightModeData[0].gvars[1] = 5;      // 0.5
+  gvarDataAddress(1)->prec = 1;
+  GVAR_VALUE(1, 0) = 5;      // 0.5
   sensor.calc.sources[1] = calcSourceFromGVar(1, false);
-  telemetryItems[1].eval(sensor);
+  evalSensor(1, sensor);
   EXPECT_EQ(1250, telemetryItems[1].value);    // 12.00 + 0.5
 
   sensor.prec = 0;
-  telemetryItems[1].eval(sensor);
+  evalSensor(1, sensor);
   EXPECT_EQ(12, telemetryItems[1].value);      // 12 + 0 (0.5 truncated)
 }
 
 TEST_F(TelemetryCalcTest, MinMaxGVarFirst)
 {
   customSensor(0, 1200);                       // 12.00V
-  g_model.flightModeData[0].gvars[0] = 3;      // 3
+  GVAR_VALUE(0, 0) = 3;      // 3
 
   auto& sensor = calcSensor(1, TELEM_FORMULA_MIN);
   sensor.calc.sources[0] = calcSourceFromGVar(0, false);
   sensor.calc.sources[1] = 1;
-  telemetryItems[1].eval(sensor);
+  evalSensor(1, sensor);
   EXPECT_EQ(300, telemetryItems[1].value);
 
   sensor.formula = TELEM_FORMULA_MAX;
-  telemetryItems[1].eval(sensor);
+  evalSensor(1, sensor);
   EXPECT_EQ(1200, telemetryItems[1].value);
 }
 
 TEST_F(TelemetryCalcTest, MultiplyDivideGVar)
 {
   customSensor(0, 1200);                       // 12.00V
-  g_model.flightModeData[0].gvars[0] = 3;      // 3 cells
+  GVAR_VALUE(0, 0) = 3;      // 3 cells
 
   auto& sensor = calcSensor(1, TELEM_FORMULA_MULTIPLY);
   sensor.calc.sources[0] = 1;
   sensor.calc.sources[1] = calcSourceFromGVar(0, true);
-  telemetryItems[1].eval(sensor);
+  evalSensor(1, sensor);
   EXPECT_EQ(400, telemetryItems[1].value);     // 12.00 / 3
 
   sensor.calc.sources[1] = calcSourceFromGVar(0, false);
-  telemetryItems[1].eval(sensor);
+  evalSensor(1, sensor);
   EXPECT_EQ(3600, telemetryItems[1].value);    // 12.00 * 3
 
-  g_model.gvars[0].prec = 1;
-  g_model.flightModeData[0].gvars[0] = 25;     // 2.5
-  telemetryItems[1].eval(sensor);
+  gvarDataAddress(0)->prec = 1;
+  GVAR_VALUE(0, 0) = 25;     // 2.5
+  evalSensor(1, sensor);
   EXPECT_EQ(3000, telemetryItems[1].value);    // 12.00 * 2.5
 
   sensor.calc.sources[1] = calcSourceFromGVar(0, true);
-  telemetryItems[1].eval(sensor);
+  evalSensor(1, sensor);
   EXPECT_EQ(480, telemetryItems[1].value);     // 12.00 / 2.5
 
-  g_model.flightModeData[0].gvars[0] = 0;
-  telemetryItems[1].eval(sensor);
+  GVAR_VALUE(0, 0) = 0;
+  evalSensor(1, sensor);
   EXPECT_EQ(0, telemetryItems[1].value);       // divide by zero
 }
 
 TEST_F(TelemetryCalcTest, DivideByGVarFirst)
 {
   customSensor(0, 1200);                       // 12.00V
-  g_model.flightModeData[0].gvars[0] = 2;
+  GVAR_VALUE(0, 0) = 2;
 
   auto& sensor = calcSensor(1, TELEM_FORMULA_MULTIPLY);
   sensor.calc.sources[0] = calcSourceFromGVar(0, true);
   sensor.calc.sources[1] = 1;
-  telemetryItems[1].eval(sensor);
+  evalSensor(1, sensor);
   EXPECT_EQ(600, telemetryItems[1].value);     // 1 / 2 * 12.00
 }
 
 TEST_F(TelemetryCalcTest, GVarOnlySensorStaysFresh)
 {
-  g_model.flightModeData[0].gvars[0] = 10;
-  g_model.flightModeData[0].gvars[1] = 20;
+  GVAR_VALUE(0, 0) = 10;
+  GVAR_VALUE(1, 0) = 20;
 
   auto& sensor = calcSensor(0, TELEM_FORMULA_ADD);
   EXPECT_FALSE(sensor.isOfflineFresh());
@@ -270,7 +280,7 @@ TEST_F(TelemetryCalcTest, GVarOnlySensorStaysFresh)
   sensor.calc.sources[0] = calcSourceFromGVar(0, false);
   sensor.calc.sources[1] = calcSourceFromGVar(1, false);
   EXPECT_TRUE(sensor.isOfflineFresh());
-  telemetryItems[0].eval(sensor);
+  evalSensor(0, sensor);
   EXPECT_EQ(3000, telemetryItems[0].value);    // 10 + 20, prec 2
 
   sensor.calc.sources[2] = 2;

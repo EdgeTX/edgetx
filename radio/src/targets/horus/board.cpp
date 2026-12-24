@@ -268,7 +268,7 @@ void boardInit()
 
 #if defined(RTCLOCK)
   ledRed();
-  rtcInit(); // RTC must be initialized before rambackupRestore() is called
+  rtcInit();
 #endif
 
   ledBoot();
@@ -278,8 +278,6 @@ void boardInit()
 #endif
 }
 #endif
-
-extern void rtcDisableBackupReg();
 
 void boardOff()
 {
@@ -308,7 +306,6 @@ void boardOff()
   // Shutdown the Haptic
   hapticDone();
 
-  rtcDisableBackupReg();
   // RTC->BKP0R = SHUTDOWN_REQUEST;
 
   pwrOff();

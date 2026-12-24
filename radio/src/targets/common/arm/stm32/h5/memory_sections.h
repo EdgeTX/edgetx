@@ -27,6 +27,7 @@
 #define __DMA          __attribute__((section(".ram"), aligned(4)))
 #define __DMA_NO_CACHE __DMA
 #define __IRAM
+#define __PERSIST      __attribute__((section(".persist"), aligned(4)))
 
 #if defined(SDRAM)
   #define __SDRAM      __attribute__((section(".sdram"), aligned(4)))

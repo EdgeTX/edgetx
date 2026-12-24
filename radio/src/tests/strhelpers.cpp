@@ -69,13 +69,14 @@ TEST(StrHelpers, SwitchPositionNameSpecial)
   MODEL_RESET();
   char s[64];
 
-  EXPECT_STREQ(STR_EMPTY, getSwitchPositionName(s, SWSRC_NONE));
-  EXPECT_STREQ("Act", getSwitchPositionName(s, SWSRC_RADIO_ACTIVITY));
-  EXPECT_STREQ("!Act", getSwitchPositionName(s, -SWSRC_RADIO_ACTIVITY));
-  EXPECT_STREQ("Trn", getSwitchPositionName(s, SWSRC_TRAINER_CONNECTED));
-  EXPECT_STREQ("Tele", getSwitchPositionName(s, SWSRC_TELEMETRY_STREAMING));
-  EXPECT_STREQ("L01", getSwitchPositionName(s, SWSRC_FIRST_LOGICAL_SWITCH));
-  EXPECT_STREQ("!L01", getSwitchPositionName(s, -SWSRC_FIRST_LOGICAL_SWITCH));
+  const uint8_t inv = SWITCH_FLAG_INVERTED;
+  EXPECT_STREQ(STR_EMPTY, getSwitchPositionName(s, SwitchRef{}));
+  EXPECT_STREQ("Act", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_RADIO_ACTIVITY, 0)));
+  EXPECT_STREQ("!Act", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_RADIO_ACTIVITY, 0, inv)));
+  EXPECT_STREQ("Trn", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_TRAINER, 0)));
+  EXPECT_STREQ("Tele", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_TELEMETRY, 0)));
+  EXPECT_STREQ("L01", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_LOGICAL, 0)));
+  EXPECT_STREQ("!L01", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_LOGICAL, 0, inv)));
 }
 
 TEST(StrHelpers, SwitchPositionNameSensor)
@@ -87,9 +88,11 @@ TEST(StrHelpers, SwitchPositionNameSensor)
   strncpy(g_model.telemetrySensors[MAX_TELEMETRY_SENSORS - 1].label, "Lst",
           TELEM_LABEL_LEN);
 
-  EXPECT_STREQ("Tst", getSwitchPositionName(s, SWSRC_FIRST_SENSOR));
-  EXPECT_STREQ("!Tst", getSwitchPositionName(s, -SWSRC_FIRST_SENSOR));
-  EXPECT_STREQ("Lst", getSwitchPositionName(s, SWSRC_LAST_SENSOR));
+  EXPECT_STREQ("Tst", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_SENSOR, 0)));
+  EXPECT_STREQ("!Tst", getSwitchPositionName(
+                           s, SwitchRef_(SWITCH_TYPE_SENSOR, 0, SWITCH_FLAG_INVERTED)));
+  EXPECT_STREQ("Lst", getSwitchPositionName(
+                          s, SwitchRef_(SWITCH_TYPE_SENSOR, MAX_TELEMETRY_SENSORS - 1)));
 }
 
 TEST(StrHelpers, SwitchPositionNameOutOfRange)
@@ -97,9 +100,16 @@ TEST(StrHelpers, SwitchPositionNameOutOfRange)
   MODEL_RESET();
   char s[64];
 
-  for (swsrc_t sw : {SWSRC_LAST + 1, SWSRC_LAST + 100, 511, 100000}) {
-    EXPECT_STREQ("", getSwitchPositionName(s, sw)) << "switch " << sw;
-    EXPECT_STREQ("", getSwitchPositionName(s, -sw)) << "switch " << -sw;
+  const SwitchRef refs[] = {
+      SwitchRef_(SWITCH_TYPE_SENSOR, MAX_TELEMETRY_SENSORS),
+      SwitchRef_(SWITCH_TYPE_SENSOR, 511),
+      SwitchRef_(SWITCH_TYPE_LOGICAL, MAX_LOGICAL_SWITCHES),
+      SwitchRef_(SWITCH_TYPE_LAST, 0),
+  };
+  for (auto ref : refs) {
+    EXPECT_STREQ("", getSwitchPositionName(s, ref)) << (int)ref.type << ":" << ref.index;
+    ref.flags |= SWITCH_FLAG_INVERTED;
+    EXPECT_STREQ("", getSwitchPositionName(s, ref)) << "!" << (int)ref.type << ":" << ref.index;
   }
 }
 
@@ -114,8 +124,8 @@ TEST(StrHelpers, CurveString)
   EXPECT_STREQ("CV32", getCurveString(s, MAX_CURVES));
   EXPECT_STREQ("-CV32", getCurveString(s, -MAX_CURVES));
 
-  memcpy(g_model.curves[0].name, "Abc", LEN_CURVE_NAME);
-  memcpy(g_model.curves[MAX_CURVES - 1].name, "Xyz", LEN_CURVE_NAME);
+  memcpy(curveHeaderAllocAt(0)->name, "Abc", LEN_CURVE_NAME);
+  memcpy(curveHeaderAllocAt(MAX_CURVES - 1)->name, "Xyz", LEN_CURVE_NAME);
   EXPECT_STREQ("Abc", getCurveString(s, 1));
   EXPECT_STREQ("-Abc", getCurveString(s, -1));
   EXPECT_STREQ("Xyz", getCurveString(s, MAX_CURVES));
@@ -135,12 +145,9 @@ TEST(StrHelpers, CurveStringOutOfRange)
 #if defined(COLORLCD)
 static CurveRef makeCurveRef(uint8_t type, int value)
 {
-  SourceNumVal v;
-  v.isSource = false;
-  v.value = value;
-  CurveRef curve;
+  CurveRef curve = {};
   curve.type = type;
-  curve.value = v.rawValue;
+  curve.value.setNumeric(value);
   return curve;
 }
 

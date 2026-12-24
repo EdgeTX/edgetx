@@ -30,18 +30,16 @@
 
 #define SET_DIRTY() storageDirty(EE_MODEL)
 
-// Inverted sources are stored as negative srcRaw values
-static bool isTelemetrySource(int16_t srcRaw)
+static bool isTelemetrySource(const SourceRef& srcRaw)
 {
-  auto src = abs(srcRaw);
-  return src >= MIXSRC_FIRST_TELEM && src <= MIXSRC_LAST_TELEM;
+  return srcRaw.type == SOURCE_TYPE_TELEMETRY;
 }
 
-static LcdFlags getSensorPrec(int16_t srcRaw)
+static LcdFlags getSensorPrec(const SourceRef& srcRaw)
 {
   LcdFlags prec = 0;
   if (isTelemetrySource(srcRaw)) {
-    uint8_t sensorIndex = (abs(srcRaw) - MIXSRC_FIRST_TELEM) / 3;
+    uint8_t sensorIndex = srcRaw.index / 3;
     const TelemetrySensor& sensor = g_model.telemetrySensors[sensorIndex];
     if (sensor.prec > 0) {
       prec |= (sensor.prec == 1 ? PREC1 : PREC2);
@@ -50,10 +48,10 @@ static LcdFlags getSensorPrec(int16_t srcRaw)
   return prec;
 }
 
-static int getMaxScale(int16_t srcRaw)
+static int getMaxScale(const SourceRef& srcRaw)
 {
   if (!isTelemetrySource(srcRaw)) return 0;
-  return maxTelemValue(abs(srcRaw) - MIXSRC_FIRST_TELEM + 1);
+  return maxTelemValue(srcRaw.index + 1);
 }
 
 class SensorValue : public StaticText
@@ -71,7 +69,7 @@ class SensorValue : public StaticText
     bool available = false;
     getvalue_t sensorVal = 0;
     if (isTelemetrySource(input->srcRaw)) {
-      uint8_t sensorIndex = (abs(input->srcRaw) - MIXSRC_FIRST_TELEM) / 3;
+      uint8_t sensorIndex = input->srcRaw.index / 3;
       available = telemetryItems[sensorIndex].isAvailable();
       // Signed source: show the (possibly inverted) value fed to the mixer
       if (available) sensorVal = getValue(input->srcRaw);
@@ -108,13 +106,17 @@ InputSource::InputSource(Window *parent, ExpoData *input) :
   lv_obj_set_flex_flow(lvobj, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_size(lvobj, lv_pct(100), LV_SIZE_CONTENT);
 
-  new SourceChoice(
-      this, rect_t{}, INPUTSRC_FIRST, INPUTSRC_LAST, GET_DEFAULT(input->srcRaw),
-      [=](int32_t newValue) {
-        input->srcRaw = newValue;
+  auto src = new SourceChoice(
+      this, rect_t{},
+      [=]() { return input->srcRaw; },
+      [=](SourceRef ref) {
+        input->srcRaw = ref;
         update();
         SET_DIRTY();
       }, true);
+  src->setAvailableHandler([](SourceRef ref) {
+    return ref.type != SOURCE_TYPE_INPUT && ref.type != SOURCE_TYPE_LUA;
+  });
 
   sensor_form = new Window(this, rect_t{});
   sensor_form->padAll(PAD_TINY);
@@ -145,9 +147,9 @@ InputSource::InputSource(Window *parent, ExpoData *input) :
   // Show the scale with the selected sensor's precision and unit
   scale_edit->setDisplayHandler([=](int value) -> std::string {
     if (!isTelemetrySource(input->srcRaw)) return std::to_string(value);
-    mixsrc_t src = abs(input->srcRaw);
+    SourceRef src = SourceRef_(SOURCE_TYPE_TELEMETRY, input->srcRaw.index);
     return getSourceCustomValueString(
-        src, convertTelemValue(src - MIXSRC_FIRST_TELEM + 1, value), 0);
+        src, convertTelemValue(src.index + 1, value), 0);
   });
 
   update();
@@ -155,7 +157,7 @@ InputSource::InputSource(Window *parent, ExpoData *input) :
 
 void InputSource::update()
 {
-  if (input->srcRaw > MIXSRC_LAST_STICK && input->trimSource == TRIM_ON) {
+  if (input->srcRaw.type != SOURCE_TYPE_STICK && input->trimSource == TRIM_ON) {
     input->trimSource = TRIM_OFF;
   }
 

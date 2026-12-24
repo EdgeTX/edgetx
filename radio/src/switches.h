@@ -26,6 +26,7 @@
 
 #include "edgetx_types.h"
 #include "edgetx_constants.h"
+#include "sourceref.h"
 
 enum LogicalSwitchFamilies {
   LS_FAMILY_OFS,
@@ -58,10 +59,16 @@ uint8_t getSwitchCount();
 uint8_t switchGetMaxRow(uint8_t col);
 
 extern swarnstate_t switches_states;
-swsrc_t getMovedSwitch();
+SwitchRef getMovedSwitch();
 
 #define GETSWITCH_MIDPOS_DELAY   1
-bool getSwitch(swsrc_t swtch, uint8_t flags=0);
+bool getSwitch(const SwitchRef& ref, uint8_t flags=0);
+
+// Number of indices a switch type can store (0 for unknown types)
+uint16_t switchTypeMaxCount(uint8_t type);
+// True when the reference can be stored: known type, flags and index
+bool isSwitchRefInRange(const SwitchRef& ref);
+
 uint8_t getXPotPosition(uint8_t idx);
 
 div_t switchInfo(int switchPosition);
