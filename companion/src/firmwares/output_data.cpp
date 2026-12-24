@@ -61,6 +61,13 @@ QString LimitData::nameToString(int index) const
   return RadioData::getElementName(tr("CH"), index + 1, name);
 }
 
+QString LimitData::srcChToString(const ModelData * model, int index) const
+{
+  if (srcCh < 0)
+    return tr("---");
+  return RawSource(SOURCE_TYPE_CH, srcCh > 0 ? srcCh : index + 1).toString(model);
+}
+
 QString LimitData::offsetToString() const
 {
   if (SourceNumRef(offset).isSource())

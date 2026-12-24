@@ -158,7 +158,8 @@ QString InputsPanel::getInputText(int dest, bool newChan)
 
 bool InputsPanel::gm_insertExpo(int idx)
 {
-  if (idx < 0 || idx >= CPN_MAX_EXPOS || model->expoData[CPN_MAX_EXPOS-1].mode > 0) {
+  const int maxExpos = firmware->getCapability(Expos);
+  if (idx < 0 || idx >= maxExpos || model->expoData[maxExpos - 1].mode > 0) {
     QMessageBox::information(this, CPN_STR_APP_NAME, tr("Not enough available Inputs!"));
     return false;
   }
@@ -210,10 +211,11 @@ void InputsPanel::gm_openExpo(int index)
 
 int InputsPanel::getExpoIndex(unsigned int dch)
 {
+  const unsigned int maxExpos = firmware->getCapability(Expos);
   unsigned int i = 0;
-  while (model->expoData[i].chn <= dch && model->expoData[i].mode && i < CPN_MAX_EXPOS)
+  while (i < maxExpos && model->expoData[i].chn <= dch && model->expoData[i].mode)
     i++;
-  if (i == CPN_MAX_EXPOS)
+  if (i == maxExpos)
     return -1;
   return i;
 }
@@ -468,7 +470,8 @@ void InputsPanel::expolistWidget_KeyPress(QKeyEvent *event)
 
 int InputsPanel::gm_moveExpo(int idx, bool dir) //true=inc=down false=dec=up
 {
-  if (idx >= CPN_MAX_EXPOS || idx < 0 || (dir && idx >= CPN_MAX_EXPOS - 1) || (!dir && !idx))
+  const int maxExpos = firmware->getCapability(Expos);
+  if (idx >= maxExpos || idx < 0 || (dir && idx >= maxExpos - 1) || (!dir && !idx))
     return -1;
 
   const int tdx = dir ? idx + 1 : idx-1;

@@ -37,8 +37,10 @@ namespace Ui {
 class MixerDialog : public QDialog {
     Q_OBJECT
   public:
+    // mixChannelName: name of the mixer channel the line writes, edited here
+    // and kept by the caller when the dialog is accepted
     MixerDialog(QWidget *parent, ModelData & model, MixData *mixdata, int index, GeneralSettings & generalSettings, Firmware * firmware,
-                CompoundItemModelFactory * sharedItemModels);
+                CompoundItemModelFactory * sharedItemModels, QString & mixChannelName);
     ~MixerDialog();
 
   protected:
@@ -57,6 +59,7 @@ class MixerDialog : public QDialog {
     GeneralSettings & generalSettings;
     Firmware * firmware;
     MixData *md;
+    QString & mixChannelName;
     bool lock;
     SourceNumRefEditor * weightEditor;
     SourceNumRefEditor * offsetEditor;

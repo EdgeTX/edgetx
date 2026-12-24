@@ -76,6 +76,7 @@ void ModelData::copy(const ModelData & src)
   memcpy(&flightModeData[0], &src.flightModeData[0], sizeof(flightModeData[0]) * CPN_MAX_FLIGHT_MODES);
   memcpy(&mixData[0], &src.mixData[0], sizeof(mixData[0]) * CPN_MAX_MIXERS);
   memcpy(&limitData[0], &src.limitData[0], sizeof(limitData[0]) * CPN_MAX_CHNOUT);
+  memcpy(&mixChannelNames, &src.mixChannelNames, sizeof(mixChannelNames));
   memcpy(&inputNames, &src.inputNames, sizeof(inputNames));
   memcpy(&expoData[0], &src.expoData[0], sizeof(expoData[0]) * CPN_MAX_EXPOS);
   memcpy(&curves[0], &src.curves[0], sizeof(curves[0]) * CPN_MAX_CURVES);
@@ -259,6 +260,7 @@ void ModelData::clear()
   throttleReversed = false;
   checklistInteractive = false;
   memset(&inputNames, 0, sizeof(inputNames));
+  memset(&mixChannelNames, 0, sizeof(mixChannelNames));
   thrTraceSrc = 0;
   switchWarningStates = 0;
   thrTrimSwitch = 0;
@@ -644,6 +646,31 @@ void ModelData::convert(RadioDataConversionState & cstate)
     expoData[i].convert(cstate.withComponentIndex(i));
   }
 
+  // F4 radios have 64 mix and input lines, the others 128
+  const int maxLines = cstate.toBoard.getCapability(Board::IsF4) ? 64 : 128;
+  int dropped = 0;
+  for (int i = maxLines; i < CPN_MAX_MIXERS; i++) {
+    if (!mixData[i].isEmpty()) {
+      mixData[i].clear();
+      dropped++;
+    }
+  }
+  if (dropped) {
+    cstate.setComponent(tr("Mixes"));
+    cstate.setErr(tr("%1 mix lines past line %2 removed").arg(dropped).arg(maxLines));
+  }
+  dropped = 0;
+  for (int i = maxLines; i < CPN_MAX_EXPOS; i++) {
+    if (!expoData[i].isEmpty()) {
+      expoData[i].clear();
+      dropped++;
+    }
+  }
+  if (dropped) {
+    cstate.setComponent(tr("Inputs"));
+    cstate.setErr(tr("%1 input lines past line %2 removed").arg(dropped).arg(maxLines));
+  }
+
   for (int i = 0; i < CPN_MAX_LOGICAL_SWITCHES; i++) {
     logicalSw[i].convert(cstate.withComponentIndex(i));
   }
@@ -858,6 +885,7 @@ int ModelData::updateReference()
   for (int i = 0; i < CPN_MAX_CHNOUT; i++) {
     LimitData *ld = &limitData[i];
     if (!ld->isEmpty()) {
+      updateOutputSrcCh(ld);
       updateSourceNumRef(ld->min);
       updateSourceNumRef(ld->max);
       updateSourceNumRef(ld->offset);
@@ -1455,6 +1483,42 @@ void ModelData::updateTelemetryRef(unsigned int & curRef)
   }
 }
 
+// An output that takes a given mixer channel (srcCh > 0) keeps taking it
+// when channels are inserted, deleted or moved. A deleted mixer channel
+// leaves the output without one.
+void ModelData::updateOutputSrcCh(LimitData * ld)
+{
+  if (updRefInfo.type != REF_UPD_TYPE_CHANNEL || ld->srcCh <= 0)
+    return;
+
+  int ref = ld->srcCh - 1;
+  switch (updRefInfo.action) {
+    case REF_UPD_ACT_SHIFT:
+      if (ref < updRefInfo.index1)
+        return;
+      ref += updRefInfo.shift;
+      if (ref < updRefInfo.index1 || ref >= updRefInfo.maxindex) {
+        ld->srcCh = -1;
+        updRefInfo.updcnt++;
+        return;
+      }
+      break;
+    case REF_UPD_ACT_SWAP:
+      if (ref == updRefInfo.index1)
+        ref = updRefInfo.index2;
+      else if (ref == updRefInfo.index2)
+        ref = updRefInfo.index1;
+      else
+        return;
+      break;
+    default:
+      // a cleared channel loses its mix lines, not its number
+      return;
+  }
+  ld->srcCh = ref + 1;
+  updRefInfo.updcnt++;
+}
+
 void ModelData::updateModuleFailsafes(ModuleData * md)
 {
   if (updRefInfo.type != REF_UPD_TYPE_CHANNEL)
@@ -1742,7 +1806,8 @@ QString ModelData::thrTraceSrcToString(const GeneralSettings * generalSettings, 
     //return Boards::getInputName(index + Boards::getCapability(board, Board::Sticks) - 1, board);
     return RawSource(SOURCE_TYPE_INPUT, index + Boards::getCapability(board, Board::Sticks)).toString(this, generalSettings, board);
   else if (index <= pscnt + getCurrentFirmware()->getCapability(Outputs))
-    return RawSource(SOURCE_TYPE_CH, index - pscnt).toString(this);
+    // the throttle trace reads an output (after its limits), CHn
+    return limitData[index - pscnt - 1].nameToString(index - pscnt - 1);
 
   return QString(CPN_STR_UNKNOWN_ITEM);
 }
@@ -1774,6 +1839,7 @@ void ModelData::limitsClear(const int index)
 
   if (!limitData[index].isEmpty()) {
     limitData[index].clear();
+    mixChannelNames[index][0] = '\0';
     updateAllReferences(REF_UPD_TYPE_CHANNEL, REF_UPD_ACT_CLEAR, index);
   }
 }
@@ -1792,6 +1858,8 @@ void ModelData::limitsDelete(const int index)
 
   memmove(&limitData[index], &limitData[index + 1], (CPN_MAX_CHNOUT - (index + 1)) * sizeof(LimitData));
   limitData[CPN_MAX_CHNOUT - 1].clear();
+  memmove(&mixChannelNames[index], &mixChannelNames[index + 1], (CPN_MAX_CHNOUT - (index + 1)) * sizeof(mixChannelNames[0]));
+  mixChannelNames[CPN_MAX_CHNOUT - 1][0] = '\0';
   updateAllReferences(REF_UPD_TYPE_CHANNEL, REF_UPD_ACT_SHIFT, index, 0, -1);
 }
 
@@ -1810,6 +1878,8 @@ void ModelData::limitsInsert(const int index)
 
   memmove(&limitData[index + 1], &limitData[index], (CPN_MAX_CHNOUT - (index + 1)) * sizeof(LimitData));
   limitData[index].clear();
+  memmove(&mixChannelNames[index + 1], &mixChannelNames[index], (CPN_MAX_CHNOUT - (index + 1)) * sizeof(mixChannelNames[0]));
+  mixChannelNames[index][0] = '\0';
   updateAllReferences(REF_UPD_TYPE_CHANNEL, REF_UPD_ACT_SHIFT, index, 0, 1);
 }
 
@@ -1830,6 +1900,7 @@ void ModelData::limitsMove(const int index, const int offset)
     LimitData *d2 = &limitData[idx2];
     memcpy(d2, d1, sizeof(LimitData));
     memcpy(d1, &tmp, sizeof(LimitData));
+    std::swap(mixChannelNames[idx1], mixChannelNames[idx2]);
     updateAllReferences(REF_UPD_TYPE_CHANNEL, REF_UPD_ACT_SWAP, idx1, idx2);
     idx1 += direction;
   }

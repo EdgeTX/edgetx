@@ -85,6 +85,7 @@ void YamlValidateLabelsNames(ModelData& model, Board::Type board)
 
   for (int i = 0; i < CPN_MAX_CHNOUT; i++) {
     YamlValidateName(model.limitData[i].name, board);
+    YamlValidateName(model.mixChannelNames[i], board);
   }
 
   for (int i = 0; i < CPN_MAX_MIXERS; i++) {
@@ -565,7 +566,10 @@ struct convert<LimitData> {
     node["offset"] = YamlWriteLimitValue(rhs.offset);
     node["ppmCenter"] = rhs.ppmCenter;
     node["symetrical"] = (int)rhs.symetrical;
-    node["name"] = rhs.name;
+    node["srcCh"] = rhs.srcCh;
+    // "outName": the old "name" is read once and also names the mixer
+    // channel (see the ModelData decoder)
+    node["outName"] = rhs.name;
     node["curve"] = rhs.curve.value;
     // rhs.curve.type is not encoded
     return node;
@@ -585,7 +589,11 @@ struct convert<LimitData> {
     node["revert"] >> rhs.revert;
     node["ppmCenter"] >> rhs.ppmCenter;
     node["symetrical"] >> rhs.symetrical;
-    node["name"] >> rhs.name;
+    node["srcCh"] >> rhs.srcCh;
+    if (node["outName"])
+      node["outName"] >> rhs.name;
+    else
+      node["name"] >> rhs.name;
     node["curve"] >> rhs.curve.value;
     rhs.curve.type = CurveReference::CURVE_REF_CUSTOM;  // this is not encoded but needed internally so force type
     return true;
@@ -1098,6 +1106,12 @@ Node convert<ModelData>::encode(const ModelData& rhs)
     }
   }
 
+  for (int i = 0; i < CPN_MAX_CHNOUT; i++) {
+    if (rhs.mixChannelNames[i][0]) {
+      node["mixChannelNames"][std::to_string(i)]["val"] = rhs.mixChannelNames[i];
+    }
+  }
+
   for (int i = 0; i < CPN_MAX_CURVES; i++) {
     const CurveData& curve = rhs.curves[i];
     if (!curve.isEmpty()) {
@@ -1392,6 +1406,28 @@ bool convert<ModelData>::decode(const Node& node, ModelData& rhs)
   node["flightModeData"] >> rhs.flightModeData;
   node["mixData"] >> rhs.mixData;
   node["limitData"] >> rhs.limitData;
+  node["mixChannelNames"] >> rhs.mixChannelNames;
+
+  // Before mixer channels had names of their own, the output name ("name",
+  // now "outName") also showed on the mixer channel with the same number:
+  // it is copied there, as the radio does when it reads such a file.
+  const YAML::Node limits = node["limitData"];
+  if (limits && limits.IsMap()) {
+    for (const auto& elmt : limits) {
+      int idx = -1;
+      try {
+        idx = std::stoi(elmt.first.Scalar());
+      } catch (...) {
+      }
+      if (idx < 0 || idx >= CPN_MAX_CHNOUT || !elmt.second.IsMap())
+        continue;
+      if (elmt.second["name"] && !elmt.second["outName"] &&
+          !rhs.mixChannelNames[idx][0]) {
+        memcpy(rhs.mixChannelNames[idx], rhs.limitData[idx].name,
+               sizeof(rhs.mixChannelNames[idx]));
+      }
+    }
+  }
 
   node["inputNames"] >> rhs.inputNames;
 
