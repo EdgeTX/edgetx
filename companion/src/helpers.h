@@ -121,6 +121,14 @@ namespace Helpers
   QString concatPath(QString & str1, const QString & str2, bool onlyonesep = true);
   QString getImagesCacheDir();
   QString getImagePath(const QString & filename);
+
+  enum ColorScheme {
+    COLOR_SCHEME_SYSTEM,
+    COLOR_SCHEME_LIGHT,
+    COLOR_SCHEME_DARK,
+    COLOR_SCHEME_COUNT
+  };
+  void applyColorScheme(int scheme);
 }  // namespace Helpers
 
 // TODO : move globals to Helpers namespace
