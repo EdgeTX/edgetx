@@ -22,6 +22,52 @@
 #include "edgetx.h"
 #include "switches.h"
 #include "tasks/mixer_task.h"
+#include "function_shortcuts.h"
+
+#if defined(COLORLCD)
+#include <map>
+
+static std::map<const CustomFunctionData*, std::string> functionToolNames;
+
+const std::string& getFunctionToolName(const CustomFunctionData* function)
+{
+  static const std::string empty;
+  auto entry = functionToolNames.find(function);
+  return entry == functionToolNames.end() ? empty : entry->second;
+}
+
+void setFunctionToolName(const CustomFunctionData* function, const std::string& name)
+{
+  if (name.empty() || name.size() > MAX_FUNCTION_TOOL_NAME)
+    functionToolNames.erase(function);
+  else
+    functionToolNames[function] = name;
+}
+
+void clearFunctionToolNames(const CustomFunctionData* functions)
+{
+  for (int i = 0; i < MAX_SPECIAL_FUNCTIONS; ++i)
+    functionToolNames.erase(functions + i);
+}
+
+void copyFunctionToolName(const CustomFunctionData* destination,
+                         const CustomFunctionData* source)
+{
+  // Copy before erasing: destination may be source.
+  auto name = getFunctionToolName(source);
+  setFunctionToolName(destination, name);
+}
+
+void resetFunctionShortcutTriggers()
+{
+  for (int i = 0; i < MAX_SPECIAL_FUNCTIONS; ++i) {
+    if (g_model.customFn[i].func == FUNC_SHORTCUT)
+      modelFunctionsContext.lastFunctionTime[i] = 0;
+    if (g_eeGeneral.customFn[i].func == FUNC_SHORTCUT)
+      globalFunctionsContext.lastFunctionTime[i] = 0;
+  }
+}
+#endif
 
 #if defined(VOICE_CONTROL_SENSOR)
 #include "drivers/CI1302_voice_integration.h"
@@ -172,6 +218,9 @@ bool isRepeatDelayElapsed(const CustomFunctionData * functions, CustomFunctionsC
 static bool isUIStateFunction(uint16_t f, int16_t p)
 {
   return f == FUNC_LOGS
+#if defined(COLORLCD)
+          || f == FUNC_SHORTCUT
+#endif
 #if defined(AUDIO)
           || f == FUNC_VOLUME
 #endif
@@ -503,7 +552,7 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
 // Flag to call flightReset() after all other SF/GF processing
 static bool doFlightReset = false;
 
-static void evalUIStateFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext)
+static void evalUIStateFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext, [[maybe_unused]] bool runShortcuts)
 {
   MASK_FUNC_TYPE newActiveFunctions = 0;
   MASK_CFN_TYPE  newActiveSwitches = 0;
@@ -523,6 +572,25 @@ static void evalUIStateFunctions(CustomFunctionData * functions, CustomFunctions
       // Handle case where function is disabled while active
       if (CFN_ACTIVE(cfn) == 0)
         active = false;
+
+#if defined(COLORLCD)
+      if (CFN_FUNC(cfn) == FUNC_SHORTCUT) {
+        // A fresh inactive state is required after startup or a model change.
+        auto& armed = functionsContext.lastFunctionTime[i];
+        if (!runShortcuts || !CFN_ACTIVE(cfn) || !IS_SILENCE_PERIOD_ELAPSED() ||
+            !s_mixer_first_run_done || !functionShortcutsAllowed()) {
+          armed = 0;
+        } else if (!active) {
+          armed = 1;
+        } else if (armed) {
+          armed = 0;
+          runFunctionShortcut(cfn);
+        }
+        if (active)
+          newActiveSwitches |= ((MASK_CFN_TYPE)1 << i);
+        continue;
+      }
+#endif
 
 #if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
       // 'No Keys' function checks both switch states
@@ -584,6 +652,15 @@ static void evalUIStateFunctions(CustomFunctionData * functions, CustomFunctions
   functionsContext.activeUIFunctions = newActiveFunctions;
   functionsContext.activeUISwitches  = newActiveSwitches;
 }
+
+#if defined(SIMU) && defined(COLORLCD)
+void evalUIFunctionsForTest(CustomFunctionData* functions,
+                            CustomFunctionsContext& functionsContext,
+                            bool runShortcuts)
+{
+  evalUIStateFunctions(functions, functionsContext, runShortcuts);
+}
+#endif
 
 static void evalUIActionFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext)
 {
@@ -652,8 +729,9 @@ void suspendUISpecialFunctions(bool suspend)
   uiFunctionsSuspended = suspend;
 }
 
-// State functions (touch / key lock, backlight, volume, logs) always run;
-// actions (set screen, screenshot, flight reset) only from the main loop
+// State functions (touch / key lock, backlight, volume, logs) always run.
+// Shortcuts are sampled here to discard blocked edges, but may execute only
+// from the main loop, like set screen, screenshot and flight reset.
 void evalUISpecialFunctions(bool runActions)
 {
   // Not during boot checks, nor while storage is with USB
@@ -664,12 +742,12 @@ void evalUISpecialFunctions(bool runActions)
   doFlightReset = false;
 
   if (radioGFEnabled()) {
-    evalUIStateFunctions(g_eeGeneral.customFn, globalFunctionsContext);
+    evalUIStateFunctions(g_eeGeneral.customFn, globalFunctionsContext, runActions);
     if (runActions)
       evalUIActionFunctions(g_eeGeneral.customFn, globalFunctionsContext);
   }
   if (modelSFEnabled()) {
-    evalUIStateFunctions(g_model.customFn, modelFunctionsContext);
+    evalUIStateFunctions(g_model.customFn, modelFunctionsContext, runActions);
     if (runActions)
       evalUIActionFunctions(g_model.customFn, modelFunctionsContext);
   }
@@ -778,6 +856,8 @@ const char* funcGetLabel(uint8_t func)
 #endif
   case FUNC_SET_SCREEN:
     return STR_SF_SET_SCREEN;
+  case FUNC_SHORTCUT:
+    return STR_SF_SHORTCUT;
 #if defined(AUDIO_MUTE_GPIO)
   case FUNC_DISABLE_AUDIO_AMP:
     return STR_SF_DISABLE_AUDIO_AMP;

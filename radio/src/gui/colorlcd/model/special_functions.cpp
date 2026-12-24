@@ -31,6 +31,10 @@
 #include "timeedit.h"
 #include "toggleswitch.h"
 #include "view_main.h"
+#include "function_shortcuts.h"
+#include "quick_menu.h"
+#include "qmpagechoice.h"
+#include "radio_tools.h"
 
 #define SET_DIRTY() setDirty()
 
@@ -139,6 +143,14 @@ void FunctionLineButton::refresh()
   strcat(s, " - ");
 
   switch (func) {
+    case FUNC_SHORTCUT: {
+      auto pages = QuickMenu::menuPageNames(true);
+      auto destination = CFN_PARAM(cfn);
+      auto label = destination == QM_APP ? getFunctionToolName(cfn) :
+          (destination >= 0 && destination < QM_APP ? pages[destination] : "");
+      strAppend(s + strlen(s), label.c_str(), sizeof(s) - strlen(s) - 1);
+      break;
+    }
     case FUNC_OVERRIDE_CHANNEL:
       sprintf(s + strlen(s), "%s = %s",
               getSourceString(MIXSRC_FIRST_CH + CFN_CH_INDEX(cfn)),
@@ -528,6 +540,24 @@ class FunctionEditPage : public Page
                       ViewMain::instance()->getMainViewsCount());
         break;
 
+      case FUNC_SHORTCUT: {
+        new StaticText(line, rect_t{}, STR_VALUE);
+        auto pages = QuickMenu::menuPageNames(true);
+        auto choice = new QMPageChoice(line, rect_t{}, pages, QM_NONE, pages.size() - 1,
+            [=]() -> int16_t {
+              if (CFN_PARAM(cfn) != QM_APP) return CFN_PARAM(cfn);
+              auto id = getLuaToolId(getFunctionToolName(cfn));
+              return id < 0 ? QM_NONE : QM_APP + id;
+            },
+            [=](int16_t value) {
+              CFN_PARAM(cfn) = value < QM_APP ? value : QM_APP;
+              setFunctionToolName(cfn, value < QM_APP ? "" : getLuaTool(value - QM_APP)->label);
+              SET_DIRTY();
+            }, STR_KEY_SHORTCUTS);
+        choice->setAvailableHandler(QuickMenu::isShortcutAvailable);
+        break;
+      }
+
       case FUNC_ADJUST_GVAR: {
         if (validateSFGV(cfn)) SET_DIRTY();
         new StaticText(line, rect_t{}, STR_GLOBALVAR);
@@ -697,6 +727,7 @@ class FunctionEditPage : public Page
                       if ((CFN_FUNC(cfn) == FUNC_PLAY_SCRIPT || CFN_FUNC(cfn) == FUNC_RGB_LED) && newFunc != FUNC_PLAY_SCRIPT && newFunc != FUNC_RGB_LED)
                         LUA_LOAD_MODEL_SCRIPTS();
                       CFN_FUNC(cfn) = newFunc;
+                      setFunctionToolName(cfn, "");
                       CFN_RESET(cfn);
                       SET_DIRTY();
                       updateSpecialFunctionOneWindow();
@@ -755,9 +786,10 @@ void FunctionsPage::pasteSpecialFunction(Window *window, uint8_t index,
 {
   CustomFunctionData *cfn = customFunctionData(index);
   if (CFN_FUNC(cfn) == FUNC_PLAY_SCRIPT) LUA_LOAD_MODEL_SCRIPTS();
+  copyFunctionToolName(cfn, &clipboard.data.cfn);
   *cfn = clipboard.data.cfn;
   if (CFN_FUNC(cfn) == FUNC_PLAY_SCRIPT) LUA_LOAD_MODEL_SCRIPTS();
-  storageDirty(EE_MODEL);
+  setDirty();
   focusIndex = index;
   if (!button)
     rebuild(window);
@@ -831,6 +863,7 @@ void FunctionsPage::build(Window *window)
           menu->addLine(STR_COPY, [=]() {
             clipboard.type = CLIPBOARD_TYPE_CUSTOM_FUNCTION;
             clipboard.data.cfn = *cfn;
+            copyFunctionToolName(&clipboard.data.cfn, cfn);
           });
         }
         if (clipboard.type == CLIPBOARD_TYPE_CUSTOM_FUNCTION) {
@@ -857,10 +890,14 @@ void FunctionsPage::build(Window *window)
           for (int j = i; j < MAX_SPECIAL_FUNCTIONS; j++) {
             if (!customFunctionData(j)->isEmpty()) {
               menu->addLine(STR_INSERT, [=]() {
+                for (int n = MAX_SPECIAL_FUNCTIONS - 1; n > i; --n)
+                  copyFunctionToolName(customFunctionData(n), customFunctionData(n - 1));
+                setFunctionToolName(cfn, "");
                 memmove(cfn + 1, cfn,
                         (MAX_SPECIAL_FUNCTIONS - i - 1) *
                             sizeof(CustomFunctionData));
                 memset(cfn, 0, sizeof(CustomFunctionData));
+                SET_DIRTY();
                 editSpecialFunction(window, i, nullptr);
               });
               break;
@@ -869,6 +906,7 @@ void FunctionsPage::build(Window *window)
         }
         if (isActive) {
           menu->addLine(STR_CLEAR, [=]() {
+            setFunctionToolName(cfn, "");
             if (CFN_FUNC(cfn) == FUNC_PLAY_SCRIPT) LUA_LOAD_MODEL_SCRIPTS();
             memset(cfn, 0, sizeof(CustomFunctionData));
             SET_DIRTY();
@@ -878,6 +916,9 @@ void FunctionsPage::build(Window *window)
         for (int j = i; j < MAX_SPECIAL_FUNCTIONS; j++) {
           if (!customFunctionData(j)->isEmpty()) {
             menu->addLine(STR_DELETE, [=]() {
+              for (int n = i; n < MAX_SPECIAL_FUNCTIONS - 1; ++n)
+                copyFunctionToolName(customFunctionData(n), customFunctionData(n + 1));
+              setFunctionToolName(customFunctionData(MAX_SPECIAL_FUNCTIONS - 1), "");
               if (CFN_FUNC(cfn) == FUNC_PLAY_SCRIPT) LUA_LOAD_MODEL_SCRIPTS();
               memmove(
                   cfn, cfn + 1,

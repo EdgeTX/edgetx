@@ -49,6 +49,7 @@ constexpr WindowFlags IS_NAV_WINDOW = 1u << 6u;
 constexpr WindowFlags IS_PAGE_GROUP = 1u << 7u;
 constexpr WindowFlags IS_BUBBLE_POPUP = 1u << 8u;
 constexpr WindowFlags IS_EDIT_WINDOW = 1u << 9u;
+constexpr WindowFlags IS_CHANNEL_MONITOR = 1u << 10u;
 
 //-----------------------------------------------------------------------------
 

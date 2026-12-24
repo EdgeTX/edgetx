@@ -257,6 +257,7 @@
 #define TR_SF_DISABLE_KEYS             "بلا أزرار"
 #define TR_SF_DISABLE_AUDIO_AMP        "إيقاف المكبر"
 #define TR_SF_SET_SCREEN               TR_BW_COL("Set Screen", "تعيين الشاشة")
+#define TR_SF_SHORTCUT                "Shortcut"
 #define TR_SF_PUSH_CUST_SWITCH         "ضغط مفتاح"
 #define TR_SF_LCD_TO_VIDEO             "الشاشة للفيديو"
 

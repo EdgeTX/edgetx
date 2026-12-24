@@ -24,6 +24,7 @@
 #include "input_mapping.h"
 #include "lib_file.h"
 #include "mixes.h"
+#include "function_shortcuts.h"
 
 #if defined(COLORLCD)
 #include "layout.h"
@@ -149,6 +150,7 @@ void applyDefaultTemplate()
 #endif
 
 #if defined(COLORLCD)
+  clearFunctionToolNames(g_model.customFn);
   g_model.resetScreenData();
   LayoutFactory::deleteCustomScreens();
   LayoutFactory::deleteTopBarWidgets();

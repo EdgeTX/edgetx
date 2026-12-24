@@ -146,7 +146,7 @@ static const YamlLookupTable statusLedColorLut = {
   {  GeneralSettings::STATUS_LED_COLOR_BLUE, "LED_COLOR_BLUE"  },
 };
 
-static const YamlLookupTable QMPageLut = {
+const YamlLookupTable QMPageLut = {
   {  GeneralSettings::QM_NONE, "NONE" },
   {  GeneralSettings::QM_OPEN_QUICK_MENU, "OPEN_QUICK_MENU" },
   {  GeneralSettings::QM_MANAGE_MODELS, "MANAGE_MODELS" },
