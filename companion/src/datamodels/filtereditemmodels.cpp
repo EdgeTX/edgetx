@@ -32,12 +32,6 @@ FilteredItemModel::FilteredItemModel(AbstractItemModel * sourceModel, int flags)
   setFilterFlags(flags);
   setDynamicSortFilter(true);
   setSourceModel(sourceModel);
-
-  AbstractDynamicItemModel * itemModel = qobject_cast<AbstractDynamicItemModel *>(sourceModel);
-  if (itemModel) {
-    connect(itemModel, &AbstractDynamicItemModel::aboutToBeUpdated, this, &FilteredItemModel::onAboutToBeUpdated);
-    connect(itemModel, &AbstractDynamicItemModel::updateComplete, this, &FilteredItemModel::onUpdateComplete);
-  }
 }
 
 void FilteredItemModel::setFilterFlags(int flags)
@@ -45,6 +39,28 @@ void FilteredItemModel::setFilterFlags(int flags)
   if (filterFlags != flags) {
     filterFlags = flags;
     invalidateFilter();
+  }
+}
+
+void FilteredItemModel::setSourceModel(AbstractItemModel * sourceModel)
+{
+  if (sourceModel) {
+    QSortFilterProxyModel::setSourceModel(sourceModel);
+
+    AbstractDynamicItemModel * itemModel = qobject_cast<AbstractDynamicItemModel *>(sourceModel);
+
+    if (itemModel) {
+      connect(itemModel, &AbstractDynamicItemModel::aboutToBeUpdated, this, &FilteredItemModel::onAboutToBeUpdated);
+      connect(itemModel, &AbstractDynamicItemModel::updateComplete, this, &FilteredItemModel::onUpdateComplete);
+    }
+  }
+}
+
+void FilteredItemModel::setSourceModel(FilteredItemModel * filteredModel)
+{
+  if (filteredModel->sourceModel()) {
+    AbstractItemModel * itemModel = qobject_cast<AbstractItemModel *>(filteredModel->sourceModel());
+    setSourceModel(itemModel);
   }
 }
 

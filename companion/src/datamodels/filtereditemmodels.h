@@ -42,8 +42,9 @@ class FilteredItemModel: public QSortFilterProxyModel
     Q_ENUM(DataFilters)
 
     explicit FilteredItemModel(AbstractItemModel * sourceModel, int flags);
-    explicit FilteredItemModel(AbstractItemModel * sourceModel) :
-      FilteredItemModel(sourceModel, 0) {}
+    explicit FilteredItemModel(AbstractItemModel * sourceModel) : FilteredItemModel(sourceModel, 0) {}
+    explicit FilteredItemModel() : FilteredItemModel(nullptr, 0) {}
+
     virtual ~FilteredItemModel() {};
 
     void setId(int id) { m_id = id; }
@@ -55,6 +56,8 @@ class FilteredItemModel: public QSortFilterProxyModel
 
   public slots:
     void setFilterFlags(int flags);
+    void setSourceModel(AbstractItemModel * sourceModel);
+    void setSourceModel(FilteredItemModel * sourceModel);
     void update() const;
     void onAboutToBeUpdated();
     void onUpdateComplete();

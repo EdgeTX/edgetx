@@ -32,7 +32,7 @@ AutoSource::~AutoSource()
 
 }
 
-void AutoSource::init(RawSource * src, AbstractItemModel * itemModel, RawSource::SourceGroups allGroup)
+void AutoSource::init(RawSource * src, AbstractItemModel * itemModel, int filter)
 {
   AutoSelectWidget::setField(src);
   // order sets button sequence in picker dialog
@@ -51,5 +51,5 @@ void AutoSource::init(RawSource * src, AbstractItemModel * itemModel, RawSource:
     { RawSource::CyclicGroup,      tr("Cyclic") },
     { RawSource::MixScriptsGroup,  tr("Scripts") }
   };
-  AutoSelectWidget::setup(itemModel, (int)allGroup, groups);
+  AutoSelectWidget::setup(itemModel, filter, groups);
 }

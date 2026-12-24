@@ -24,16 +24,19 @@
 
 ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
                                  const int value,
-                                 FilteredItemModel * filteredModel,
-                                 const int allGroup,
+                                 FilteredItemModel * baseModel,
                                  const AutoSelectWidget::SelectGroups groups,
                                  const QString negativeText,
                                  const bool clearButton) :
   QDialog(parent),
   ui(new Ui::ItemModelPicker),
-  m_filteredModel(filteredModel),
+  m_groupedModel(nullptr),
   m_initialValue(value)
 {
+  // create a clone item model to appy group filters against
+  m_groupedModel = new FilteredItemModel();
+  m_groupedModel->setSourceModel(baseModel);
+
   ui->setupUi(this);
 
   setWindowTitle(title);
@@ -44,8 +47,8 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
   else
     ui->btnNegative->setText(negativeText);
 
-  connect(ui->btnAll, &QPushButton::pressed, [this, allGroup] () {
-    this->m_filteredModel->setFilterFlags(allGroup);
+  connect(ui->btnAll, &QPushButton::pressed, [this] () {
+    this->m_groupedModel->setFilterFlags(0);
   });
 
   // find all group buttons with name in format btnxx where xx is 01 to ...
@@ -61,12 +64,12 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
   for (int i = 0; i < buttons.count(); i++) {
     if (i < groups.count()) {
       // do not display buttons with no items to list
-      m_filteredModel->setFilterFlags(groups.at(i).first);
+      m_groupedModel->setFilterFlags(groups.at(i).first);
 
-      if (m_filteredModel->rowCount() > 0) {
+      if (m_groupedModel->rowCount() > 0) {
         buttons.at(btnindex)->setText(groups.at(i).second);
         connect(buttons.at(btnindex), &QPushButton::clicked, [this, groups, i] () {
-          this->m_filteredModel->setFilterFlags(groups.at(i).first);
+          this->m_groupedModel->setFilterFlags(groups.at(i).first);
           this->ui->btnGroupTitle->setText(groups.at(i).second);
         });
         btnindex++;
@@ -81,7 +84,7 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
   ui->btnAll->click();
 
   // select selected to initialSelection
-  QModelIndexList list = m_filteredModel->match(m_filteredModel->index(0, 0),
+  QModelIndexList list = m_groupedModel->match(m_groupedModel->index(0, 0),
                                                 AbstractItemModel::IMDR_Id,
                                                 value, 1, Qt::MatchExactly);
 

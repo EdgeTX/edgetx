@@ -36,8 +36,7 @@ class ItemModelPicker : public QDialog
   public:
     ItemModelPicker(QWidget * parent, const QString title,
                     const int value,
-                    FilteredItemModel * filteredModel,
-                    const int allGroup,
+                    FilteredItemModel * baseModel,
                     const AutoSelectWidget::SelectGroups groups,
                     const QString negativeText = "",
                     const bool clearButton = false);
@@ -52,6 +51,6 @@ class ItemModelPicker : public QDialog
 
   private:
     Ui::ItemModelPicker *ui;
-    FilteredItemModel *m_filteredModel;
+    FilteredItemModel *m_groupedModel;
     const int m_initialValue;
 };
