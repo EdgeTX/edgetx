@@ -19,23 +19,93 @@
  * GNU General Public License for more details.
  */
 
-#include "radio_mic_recorder.h"
+#include "edgetx.h"
 
 #if defined(PDM_CLOCK)
-
-#include <stdio.h>
 
 #include "audio.h"
 #include "button.h"
 #include "dialog.h"
-#include "edgetx.h"
 #include "ff.h"
 #include "form.h"
 #include "hal/rotary_encoder.h"
+#include "page.h"
+#include "pdm_wav_recorder.h"
+#include "radio_tools.h"
 #include "sdcard.h"
 #include "static.h"
 #include "timers_driver.h"
 
+class WaveformView;
+
+class RadioMicRecorder : public Page
+{
+ public:
+  RadioMicRecorder();
+
+ protected:
+  enum class State : uint8_t { IDLE, COUNTDOWN, RECORDING, REVIEW };
+  enum class TrimMode : uint8_t { NONE, START, END };
+
+  static constexpr uint32_t COUNTDOWN_SECONDS = 5;
+  static constexpr int PATH_MAX_LEN = sizeof(SOUNDS_PATH) + 14; // "/lang/rec_00.wav\0"
+
+  State state = State::IDLE;
+  tmr10ms_t stateStart = 0;
+  char filename[PATH_MAX_LEN] = {0};
+  char pendingRename[PATH_MAX_LEN] = {0};
+  PdmWavRecorder recorder;
+
+  bool takeSaved = false;
+  bool playingShown = false;
+  uint32_t lastWaveSamples = 0;
+  uint32_t takeSamples = 0;
+  tmr10ms_t playStart = 0;
+
+  StaticText* bigLabel = nullptr;
+  StaticText* infoLabel = nullptr;
+  TextButton* actionButton = nullptr;
+  TextButton* playButton = nullptr;
+  TextButton* saveButton = nullptr;
+  TextButton* redoButton = nullptr;
+  TextButton* autoTrimButton = nullptr;
+  TextButton* trimStartButton = nullptr;
+  TextButton* trimEndButton = nullptr;
+  TextButton* applyButton = nullptr;
+  TextButton* cancelButton = nullptr;
+  bool built = false;
+
+  TrimMode trimMode = TrimMode::NONE;
+  int trimPermille = 0;
+  WaveformView* waveform = nullptr;
+
+  void buildHeader(Window* window);
+  void buildBody(Window* window);
+  void checkEvents() override;
+
+  void onActionPressed();
+  void onPlayPressed();
+  void onAutoTrim();
+  void enterTrim(TrimMode mode);
+  void exitTrim();
+  void onTrimMoved(int value);
+  void onApplyTrim();
+  void applyTrim(uint32_t from, uint32_t to);
+  uint32_t trimSample() const;
+  void enterIdle();
+  void enterCountdown();
+  void enterRecording();
+  void enterReview();
+  void stopRecording();
+  void discardTake();
+  void askSaveAs();
+  void updateButtons();
+  bool isPlayingTake() const;
+  void processPendingRename();
+  void applyRename();
+  void refreshUI();
+  void pickNextFilename();
+};
 
 static constexpr coord_t MIC_BTN_W = 260;
 static constexpr coord_t MIC_BTN_H = EdgeTxStyles::UI_ELEMENT_HEIGHT * 2 + PAD_LARGE;
@@ -888,5 +958,12 @@ void RadioMicRecorder::pickNextFilename()
   }
   snprintf(filename, sizeof(filename), "%srec.wav", dir);
 }
+
+static void run(const std::string&)
+{
+  new RadioMicRecorder();
+}
+
+const BuiltinTool radioMicRecorder(STR_DEF(STR_MIC_RECORDER), []() { return true; }, run);
 
 #endif  // PDM_CLOCK

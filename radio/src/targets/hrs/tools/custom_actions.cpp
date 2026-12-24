@@ -61,13 +61,3 @@ void customShutdownActions()
 }
 
 #endif
-
-static void run_hrs_tools(const std::string&)
-{
-  v15HrsToolsOpen();
-}
-
-void customUITools(std::list<ToolEntry>& tools)
-{
-  tools.emplace_back(ToolEntry{"HRS Tools", "", run_hrs_tools});
-}
