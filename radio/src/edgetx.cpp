@@ -940,8 +940,9 @@ bool isThrottleWarningAlertNeeded()
 
   int16_t v = getValue(thr_src);
 
-  // TODO: this looks fishy....
-  if (g_model.thrTraceSrc && g_model.throttleReversed) {
+  // the throttle stick is already reversed in evalInputs(),
+  // only a pot or slider source needs it here
+  if (thr_src != throttleSource2Source(0) && g_model.throttleReversed) {
     v = -v;
   }
 
