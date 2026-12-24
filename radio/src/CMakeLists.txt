@@ -509,6 +509,7 @@ set(SRC
   expos.cpp
   customfn.cpp
   model_arena.cpp
+  names.cpp
   mixer.cpp
   mixer_scheduler.cpp
   stamp.cpp

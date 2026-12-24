@@ -88,7 +88,8 @@
 // ARENA_FLIGHT_MODES   ~28         2 (fp_act[]) + MAX_LOGICAL_SWITCHES×4 (lswFm[]) ≈ 258 B
 // ARENA_GVAR_DATA      7           (none)
 // ARENA_GVAR_VALUES    2           (none)
-// ARENA_INPUT_NAMES    3-4         MAX_INPUTS (inputNameIndex[])
+// ARENA_NAMES          1           (none) — object names, see names.h
+//                                  (static arena only, see NAMES_ARENA)
 //
 // Largest runtime cost: MAX_FLIGHT_MODES × lswFm = FM × LS × 4 bytes.
 // With 9 FM × 64 LS × 4 = 2304 bytes.  Raising FM to 16 → 4096 bytes.
@@ -111,7 +112,7 @@ enum {
   ARENA_FLIGHT_MODES,
   ARENA_GVAR_DATA,
   ARENA_GVAR_VALUES,
-  ARENA_INPUT_NAMES,
+  ARENA_NAMES,  // bytes; last, so that names never move other sections
   MODEL_ARENA_NUM_SECTIONS
 };
 
@@ -202,6 +203,10 @@ public:
   void deleteFromSection(uint8_t section, uint32_t indexInSection,
                          uint32_t elementSize);
 
+  // Insert / delete 'n' elements at 'index' (zeroed when inserted)
+  bool insertElements(uint8_t section, uint32_t index, uint32_t n);
+  void deleteElements(uint8_t section, uint32_t index, uint32_t n);
+
   bool ensureSectionCapacity(uint8_t section, uint16_t minCount);
 
   uint16_t trimTrailingEmpty(uint8_t section,
@@ -224,6 +229,27 @@ using ModelArena = Arena;
 
 extern Arena g_modelArena;
 extern Arena g_radioArena;
+
+// Where the object names (names.h) are kept.
+// With a static arena, names are its last section: a name that grows moves
+// nothing. A heap arena moves as a whole when it grows, and the user
+// interface keeps pointers to model objects while a name is being typed, so
+// on those radios the names have a heap block of their own.
+#if ARENA_HEAP_GROWABLE
+  extern Arena g_namesArena;
+  #define NAMES_ARENA    g_namesArena
+  #define NAMES_SECTION  0
+#else
+  #define NAMES_ARENA    g_modelArena
+  #define NAMES_SECTION  ARENA_NAMES
+#endif
+
+#if !defined(NAMES_ARENA_INITIAL_SIZE)
+  #define NAMES_ARENA_INITIAL_SIZE  64
+#endif
+#if !defined(NAMES_ARENA_MAX_SIZE)
+  #define NAMES_ARENA_MAX_SIZE      4096
+#endif
 
 void modelArenaInit();
 void radioArenaInit();

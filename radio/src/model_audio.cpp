@@ -20,6 +20,7 @@
  */
 
 #include "model_audio.h"
+#include "names.h"
 
 #include "edgetx.h"
 #include "switches.h"
@@ -96,7 +97,7 @@ bool matchModeAudioFile(const char* filename, int& index, int& event)
 {
   for (int i = 0; i < getFlightModeCount(); i++) {
     auto* c = filename;
-    auto* fm_name = flightModeAddress(i)->name;
+    auto* fm_name = nameGet(NAME_FLIGHT_MODE, i);
     auto fm_name_len = strnlen(fm_name, LEN_FLIGHT_MODE_NAME);
     if (strncasecmp(c, fm_name, fm_name_len) != 0) continue;
     c += fm_name_len;

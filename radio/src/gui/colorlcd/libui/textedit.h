@@ -20,6 +20,7 @@
 
 #include "form.h"
 #include "button.h"
+#include "names.h"
 
 class TextArea;
 
@@ -65,6 +66,19 @@ class ModelTextEdit : public TextEdit
  public:
   ModelTextEdit(Window* parent, const rect_t& rect, char* value,
                 uint8_t length, std::function<void(void)> updateHandler = nullptr);
+};
+
+// Edits a name of the model names store (names.h). Works on a copy: names
+// live in the model arena, a pointer to one goes stale when any name or
+// arena section changes.
+class NameEdit : public TextEdit
+{
+ public:
+  NameEdit(Window* parent, const rect_t& rect, NameKind kind, uint8_t index,
+           uint8_t length, std::function<void(void)> updateHandler = nullptr);
+
+ protected:
+  char buf[NAME_MAX_LEN + 1] = {};
 };
 
 class ModelStringEdit : public TextEdit

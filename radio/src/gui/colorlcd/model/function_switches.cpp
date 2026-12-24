@@ -95,8 +95,8 @@ class FunctionSwitch : public FunctionSwitchBase
  public:
   FunctionSwitch(Window* parent, uint8_t sw) : FunctionSwitchBase(parent, sw)
   {
-    new ModelTextEdit(this, {NM_X, 0, NM_W, 0},
-                      g_model.cfsName(switchIndex), LEN_SWITCH_NAME);
+    new NameEdit(this, {NM_X, 0, NM_W, 0}, NAME_FUNC_SWITCH,
+                 switchGetCustomSwitchIdx(switchIndex), LEN_SWITCH_NAME);
 
     typeChoice = new Choice(
         this, {TP_X, 0, TP_W, 0}, STR_SWTYPES, SWITCH_NONE, SWITCH_GLOBAL,

@@ -20,6 +20,7 @@
  */
 
 #include "strhelpers.h"
+#include "names.h"
 
 #include <string.h>
 
@@ -242,9 +243,8 @@ char *getCurveString(char *dest, int idx)
     idx = -idx;
   }
 
-  if (idx <= g_modelArena.sectionCount(ARENA_CURVES) &&
-      curveHeaderAddress(idx - 1)->name[0])
-    strAppend(s, curveHeaderAddress(idx - 1)->name, LEN_CURVE_NAME);
+  if (nameIsSet(NAME_CURVE, idx - 1))
+    strAppend(s, nameGet(NAME_CURVE, idx - 1), LEN_CURVE_NAME);
   else
     strAppendStringWithIndex(s, STR_CV, idx);
 
@@ -264,8 +264,8 @@ char *getGVarString(char *dest, int idx)
     return s;
   }
 
-  if (gvarDataAddress(idx)->name[0])
-    strAppend(s, gvarDataAddress(idx)->name, LEN_GVAR_NAME);
+  if (nameIsSet(NAME_GVAR, idx))
+    strAppend(s, nameGet(NAME_GVAR, idx), LEN_GVAR_NAME);
   else
     strAppendStringWithIndex(s, STR_GV, idx + 1);
 
@@ -613,8 +613,8 @@ char *getSourceString(char (&destRef)[L], const SourceRef& ref, bool defaultOnly
       dest_len -= sizeof(CHAR_INPUT) - 1;
       {
         char *pos = strAppend(dest, CHAR_INPUT, sizeof(CHAR_INPUT) - 1);
-        const char* iName = inputName(idx);
-        if (!defaultOnly && iName && iName[0] != '\0' &&
+        const char* iName = nameGet(NAME_INPUT, idx);
+        if (!defaultOnly && iName[0] != '\0' &&
             (dest_len > LEN_INPUT_NAME)) {
           memset(pos, 0, LEN_INPUT_NAME + 1);
           size_t input_len =
@@ -638,8 +638,8 @@ char *getSourceString(char (&destRef)[L], const SourceRef& ref, bool defaultOnly
         dest_len -= sizeof(CHAR_LUA) - 1;
         char *pos = strAppend(dest, CHAR_LUA, sizeof(CHAR_LUA) - 1);
 
-        if (g_model.scriptsData[qr.quot].name[0] != '\0') {
-          pos = strAppend(pos, g_model.scriptsData[qr.quot].name, LEN_SCRIPT_NAME);
+        if (nameIsSet(NAME_SCRIPT, qr.quot)) {
+          pos = strAppend(pos, nameGet(NAME_SCRIPT, qr.quot), LEN_SCRIPT_NAME);
         } else {
           pos = strAppendUnsigned(pos, qr.quot + 1);
           pos = strAppend(pos, "-");
@@ -753,8 +753,8 @@ char *getSourceString(char (&destRef)[L], const SourceRef& ref, bool defaultOnly
       break;
 
     case SOURCE_TYPE_CHANNEL:
-      if (!defaultOnly && g_model.limitData[idx].name[0] != '\0') {
-        strAppend(dest, g_model.limitData[idx].name, LEN_CHANNEL_NAME);
+      if (!defaultOnly && nameIsSet(NAME_OUTPUT, idx)) {
+        strAppend(dest, nameGet(NAME_OUTPUT, idx), LEN_CHANNEL_NAME);
       } else {
         strAppendStringWithIndex(dest, STR_CH, idx + 1);
       }
@@ -764,7 +764,7 @@ char *getSourceString(char (&destRef)[L], const SourceRef& ref, bool defaultOnly
 #if defined(COLORLCD)
     {
       char *s = strAppendStringWithIndex(dest, STR_GV, idx + 1);
-      if (!defaultOnly && gvarDataAddress(idx)->name[0]) {
+      if (!defaultOnly && nameIsSet(NAME_GVAR, idx)) {
         s = strAppend(s, ":");
         getGVarString(s, idx);
       }
@@ -795,8 +795,8 @@ char *getSourceString(char (&destRef)[L], const SourceRef& ref, bool defaultOnly
       break;
 
     case SOURCE_TYPE_TIMER:
-      if (!defaultOnly && g_model.timers[idx].name[0] != '\0') {
-        strAppend(dest, g_model.timers[idx].name, LEN_TIMER_NAME);
+      if (!defaultOnly && nameIsSet(NAME_TIMER, idx)) {
+        strAppend(dest, nameGet(NAME_TIMER, idx), LEN_TIMER_NAME);
       } else {
         strAppendStringWithIndex(dest, STR_SRC_TIMER, idx + 1);
       }

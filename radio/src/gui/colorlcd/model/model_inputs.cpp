@@ -20,6 +20,7 @@
  */
 
 #include "model_inputs.h"
+#include "names.h"
 
 #include <algorithm>
 
@@ -60,9 +61,9 @@ class InputLineButton : public InputMixButtonBase
     char* s = tmp_str;
     *s = '\0';
 
-    if (line.name[0]) {
-      int cnt =
-          lv_snprintf(s, maxlen, "%.*s ", (int)sizeof(line.name), line.name);
+    const char* name = nameGet(NAME_EXPO, index);
+    if (name[0]) {
+      int cnt = lv_snprintf(s, maxlen, "%.*s ", LEN_EXPOMIX_NAME, name);
       if ((size_t)cnt >= maxlen)
         maxlen = 0;
       else {
@@ -272,8 +273,8 @@ void ModelInputsPage::deleteInput(uint8_t index)
   auto expo = expoAddress(index);
   std::string s(getSourceString(group->getSourceRef()));
   s += " - ";
-  if (expo->name[0]) {
-    s += expo->name;
+  if (nameIsSet(NAME_EXPO, index)) {
+    s += nameGet(NAME_EXPO, index);
   } else {
     s += "#";
     s += std::to_string(group->getLineNumber(index));

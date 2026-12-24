@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "names.h"
 #include <math.h>
 
 #include "hal/adc_driver.h"
@@ -548,9 +549,9 @@ void drawSource(coord_t x, coord_t y, const SourceRef& ref, LcdFlags att)
 
     case SOURCE_TYPE_INPUT:
     {
-      const char* iName = inputName(idx);
+      const char* iName = nameGet(NAME_INPUT, idx);
       if (att & RIGHT) {
-        if (iName && iName[0])
+        if (iName[0])
           lcdDrawSizedText(x, y, iName, LEN_INPUT_NAME, att);
         else
           lcdDrawNumber(x, y, idx + 1, att|LEADING0, 2);
@@ -566,7 +567,7 @@ void drawSource(coord_t x, coord_t y, const SourceRef& ref, LcdFlags att)
         }
         lcdDrawText(x+1, y+1, STR_CHR_INPUT, TINSIZE);
         lcdDrawSolidFilledRect(x, y, 5, 7);
-        if (iName && iName[0])
+        if (iName[0])
           lcdDrawSizedText(x+6, y, iName, LEN_INPUT_NAME, att);
         else
           lcdDrawNumber(x+6, y, idx + 1, att|LEADING0, 2);

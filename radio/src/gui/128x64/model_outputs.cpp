@@ -126,8 +126,9 @@ void menuModelLimitsOne(event_t event)
 
     switch (i) {
       case ITEM_OUTPUTONE_CH_NAME:
-        editSingleName(LIMITS_ONE_2ND_COLUMN, y, STR_NAME, ld->name,
-                       sizeof(ld->name), event, attr, old_editMode);
+        editSingleStoredName(LIMITS_ONE_2ND_COLUMN, y, STR_NAME, NAME_OUTPUT,
+                             s_currIdx, LEN_CHANNEL_NAME, event, attr,
+                             old_editMode);
         break;
 
       case ITEM_OUTPUTONE_OFFSET:
@@ -251,10 +252,10 @@ void menuModelLimits(event_t event)
 
     LimitData * ld = limitAddress(k);
 
-    if (ld->name[0] == 0) {
+    if (!nameIsSet(NAME_OUTPUT, k)) {
       putsChn(0, y, k+1, (sub==k) ? INVERS : 0);
     } else {
-      lcdDrawSizedText(0, y, ld->name, sizeof(ld->name), ((sub==k) ? INVERS : 0) | LEFT);
+      lcdDrawSizedText(0, y, nameGet(NAME_OUTPUT, k), LEN_CHANNEL_NAME, ((sub==k) ? INVERS : 0) | LEFT);
     }
 
     int16_t v = (ld->revert) ? -LIMIT_OFS(ld) : LIMIT_OFS(ld);

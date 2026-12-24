@@ -19,6 +19,7 @@
 #include "customfn.h"
 #include "expos.h"
 #include "mixes.h"
+#include "names.h"
 
 // ---- Arena layout found in RAM after a reset ----
 
@@ -36,7 +37,7 @@ class ArenaRestoreTest : public testing::Test
     uint16_t counts[MODEL_ARENA_NUM_SECTIONS] = {};
     counts[ARENA_MIXES] = 3;
     counts[ARENA_LOGICAL_SW] = 2;
-    counts[ARENA_INPUT_NAMES] = 1;
+    counts[ARENA_NAMES] = 6;
     arena.layout(counts);
   }
 };
@@ -122,7 +123,7 @@ TEST_F(PersistentRamTest, ConsistentAfterEdits)
   ASSERT_NE(customFnAllocAt(60), nullptr);
   ASSERT_NE(globalFnAllocAt(5), nullptr);
   ASSERT_NE(mixAllocAt(0), nullptr);
-  ASSERT_TRUE(inputNameSet(2, "Thr"));
+  ASSERT_TRUE(nameSet(NAME_INPUT, 2, "Thr"));
   EXPECT_TRUE(persistentRamDataConsistent());
 }
 
@@ -147,10 +148,11 @@ TEST_F(PersistentRamTest, RejectsNumberOutOfRange)
   EXPECT_FALSE(persistentRamDataConsistent());
 }
 
-TEST_F(PersistentRamTest, RejectsInputNameOutsideSection)
+TEST_F(PersistentRamTest, RejectsBrokenNames)
 {
-  ASSERT_TRUE(inputNameSet(0, "Ail"));
-  g_model.inputNameIndex[1] = g_modelArena.sectionCount(ARENA_INPUT_NAMES);
+  ASSERT_TRUE(nameSet(NAME_INPUT, 0, "Ail"));
+  uint8_t* store = NAMES_ARENA.sectionBase(NAMES_SECTION);
+  store[NAMES_ARENA.sectionCount(NAMES_SECTION) - 1] = 'x';  // no terminator
   EXPECT_FALSE(persistentRamDataConsistent());
 }
 
