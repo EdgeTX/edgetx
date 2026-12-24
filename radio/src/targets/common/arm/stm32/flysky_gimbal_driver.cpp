@@ -92,6 +92,7 @@ static V2_GIMBAL_MODE _fs_gimbal_mode_change;
 static V2_GIMBAL_MODE _fs_gimbal_mode_detected;
 static uint32_t _fs_gimbal_last_mode_change_tick;
 static volatile bool _fs_gimbal_cmd_finished;
+static volatile bool _fs_gimbal_live;
 static uint32_t _fs_gimbal_lastReadTick;
 static uint32_t _fs_gimbal_readTick;
 static uint32_t _fs_gimbal_sync_period;
@@ -150,6 +151,9 @@ static void _fs_handle_msg(STRUCT_HALL* hallBuffer)
       if (hallBuffer->hallID.hall_Id.packetID == FLYSKY_PACKET_CHANNEL_ID) {
         if (length < 4 * 2) break;  // 4 channels of int16_t
         _fs_gimbal_cmd_finished = true;
+        // all centred: maybe the start-up placeholder (see flysky_gimbal_prime())
+        if (p_values[0] | p_values[1] | p_values[2] | p_values[3])
+          _fs_gimbal_live = true;
         uint16_t* adcValues = getAnalogValues();
         for (uint8_t i = 0; i < 4; i++) {
 #if defined(FLYSKY_GIMBAL_INVERT_MASK)
@@ -255,17 +259,21 @@ static int flysky_gimbal_init_uart()
 
 bool flysky_gimbal_init()
 {
+#if defined(HALL_SYNC)
+  gpio_init(HALL_SYNC, GPIO_OUT, GPIO_PIN_SPEED_LOW);
+#endif
+
   if (flysky_gimbal_init_uart() != 0) return false;
 
   _fs_gimbal_detected = false;
 
   // Wait 70ms for serial gimbals to respond
   for (uint16_t i = 0; i < 70; i++) {
-#if defined(HALL_SYNC) && !defined(SIMU)
+#if defined(HALL_SYNC)
     gpio_set(HALL_SYNC);
 #endif
     delay_ms(1);
-#if defined(HALL_SYNC) && !defined(SIMU)
+#if defined(HALL_SYNC)
     gpio_clear(HALL_SYNC);
 #endif
     if (_fs_gimbal_detected) {
@@ -282,9 +290,35 @@ bool flysky_gimbal_init()
   return false;
 }
 
+void flysky_gimbal_prime()
+{
+  if (!_fs_gimbal_detected) return;
+
+  // After power on, the gimbals send all channels centred (0) for a while
+  // (about 30ms on GX12) before the real positions. Wait for these, kicking
+  // like a read does (short pulse, then low; gimbals with a sync line answer
+  // only then), so that the first read does not see centred sticks (100ms at
+  // most: all sticks really centred never look "live", and read right anyway).
+  _fs_gimbal_live = false;
+  for (uint16_t i = 0; i < 100 && !_fs_gimbal_live; i++) {
+#if defined(HALL_SYNC)
+    gpio_set(HALL_SYNC);
+    delay_us(100);
+    gpio_clear(HALL_SYNC);
+#endif
+    delay_ms(1);
+  }
+}
+
 void flysky_gimbal_start_read()
 {
-  if(_fs_gimbal_detected && _fs_gimbal_version > GIMBAL_V1) {
+  if (!_fs_gimbal_detected) return;
+
+#if defined(HALL_SYNC)
+  gpio_set(HALL_SYNC);
+#endif
+
+  if(_fs_gimbal_version > GIMBAL_V1) {
     _fs_gimbal_lastReadTick = _fs_gimbal_readTick;
     _fs_gimbal_readTick = timersGetUsTick();
     if (_fs_gimbal_lastReadTick != 0) {
@@ -318,16 +352,22 @@ void flysky_gimbal_start_read()
 
 void flysky_gimbal_wait_completion()
 {
-  if(_fs_gimbal_detected && _fs_gimbal_version > GIMBAL_V1 && _fs_gimbal_mode != V1_MODE) {
-      auto timeout = timersGetUsTick();
+  if (!_fs_gimbal_detected) return;
+
+  if (_fs_gimbal_version > GIMBAL_V1 && _fs_gimbal_mode != V1_MODE) {
+    auto timeout = timersGetUsTick();
     while(!_fs_gimbal_cmd_finished) {
       // busy wait
       if ((uint32_t)(timersGetUsTick() - timeout) >= SAMPLING_TIMEOUT_US) {
 //        TRACE("Gimbal timeout");
-        return;
+        break;
       }
     }
   }
+
+#if defined(HALL_SYNC)
+  gpio_clear(HALL_SYNC);
+#endif
 }
 
 void flysky_gimbal_force_init()
