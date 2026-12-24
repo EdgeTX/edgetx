@@ -54,6 +54,7 @@ const char* modelSelectLoad(ModelCell* model, bool alarms);
 #endif
 
 #include <ctype.h>
+#include <limits>
 #include <malloc.h>
 #include <new>
 #include <stdarg.h>
@@ -594,12 +595,16 @@ int cliRead(const char ** argv)
 {
   FIL file;
   uint32_t bytesRead = 0;
-  int bufferSize;
-  if (toInt(argv, 2, &bufferSize) == 0 || bufferSize < 0 ) {
+  long long requestedSize = 0;
+  const int parsed = toLongLongInt(argv, 2, &requestedSize);
+  if (parsed < 0) return 0;
+  if (parsed == 0 || requestedSize <= 0 ||
+      requestedSize > std::numeric_limits<UINT>::max()) {
     cliSerialPrint("%s: Invalid buffer size \"%s\"", argv[0], cliArg(argv, 2));
     return 0;
   }
 
+  const UINT bufferSize = static_cast<UINT>(requestedSize);
   uint8_t * buffer = (uint8_t*) malloc(bufferSize);
   if (!buffer) {
     cliSerialPrint("Not enough memory");
@@ -617,21 +622,22 @@ int cliRead(const char ** argv)
 
   while (true) {
     UINT read;
-    result = f_read(&file, buffer, sizeof(buffer), &read);
-    if (result == FR_OK) {
-      if (read == 0) {
-        // end of file
-        f_close(&file);
-        break;
-      }
-      bytesRead += read;
-    }
+    result = f_read(&file, buffer, bufferSize, &read);
+    if (result != FR_OK || read == 0) break;
+    bytesRead += read;
   }
-  uint32_t elapsedTime = (get_tmr10ms() - start) * 10;
+  f_close(&file);
+  const tmr10ms_t end = get_tmr10ms();
+  free(buffer);
+  if (result != FR_OK) {
+    cliSerialPrint("%s: SD read failed (%u)", argv[0], (unsigned)result);
+    return 0;
+  }
+
+  uint32_t elapsedTime = (end - start) * 10;
   if (elapsedTime == 0) elapsedTime = 1;
   uint32_t speed = bytesRead / elapsedTime;
   cliSerialPrint("Read %d bytes in %d ms, speed %d kB/s", bytesRead, elapsedTime, speed);
-  free(buffer);
   return 0;
 }
 
@@ -2567,7 +2573,7 @@ const CliCommand cliCommands[] = {
   { "rm", cliRm, "<path>" },
   { "mkdir", cliMkdir, "<path>" },
 #endif
-  { "read", cliRead, "<filename>" },
+  { "read", cliRead, "<filename> <buffer size (bytes)>" },
   { "readsd", cliReadSD, "<start sector> <sectors count> <read buffer size (sectors)>" },
   { "testsd", cliTestSD, "" },
   { "play", cliPlay, "<filename>" },
