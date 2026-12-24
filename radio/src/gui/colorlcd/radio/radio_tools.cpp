@@ -23,6 +23,7 @@
 
 #include <algorithm>
 
+#include "button.h"
 #include "hal/module_port.h"
 #include "lua/lua_api.h"
 #include "edgetx.h"
@@ -41,8 +42,10 @@ inline bool tool_compare_nocase(const ToolEntry& first, const ToolEntry& second)
   return strcasecmp(first.label.c_str(), second.label.c_str()) < 0;
 }
 
-#if defined(LUA)
+// Stays empty when Lua is not built
 std::vector<ToolEntry> luaTools;
+
+#if defined(LUA)
 static bool luaToolsLoaded = false;
 
 static void run_lua_tool(const std::string& path)
@@ -115,6 +118,9 @@ static void scanLuaTools(std::list<ToolEntry>& scripts)
   for (auto t : luaTools)
     scripts.emplace_back(t);
 }
+#else
+void unloadLuaTools() {}
+void loadLuaTools() {}
 #endif
 
 const ToolEntry* getLuaTool(int n)
