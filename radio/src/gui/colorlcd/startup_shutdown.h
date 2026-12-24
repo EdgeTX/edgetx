@@ -33,3 +33,5 @@ void drawSleepBitmap();
 void drawShutdownAnimation(uint32_t duration, uint32_t totalDuration,
                            const char* message);
 void cancelShutdownAnimation();
+void drawStartupAnimation(uint32_t duration, uint32_t totalDuration);
+void cancelStartupAnimation();

@@ -215,6 +215,10 @@ void boardInit()
   }
 #endif
 
+  // Latch the power at once so that a single press starts the radio:
+  // pwrOnCheck() checks the press against the power on delay later
+  pwrOn();
+
   keysInit();
   switchInit();
 
@@ -249,12 +253,6 @@ void boardInit()
   // Freeze timers & watchdog when core is halted
   DBGMCU->APB1FZ = 0x00E009FF;
   DBGMCU->APB2FZ = 0x00070003;
-#endif
-
-#if defined(PWR_BUTTON_PRESS)
-  if (WAS_RESET_BY_WATCHDOG_OR_SOFTWARE()) {
-    pwrOn();
-  }
 #endif
 
 #if defined(TOPLCD_GPIO)

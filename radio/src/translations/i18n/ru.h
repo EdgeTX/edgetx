@@ -606,6 +606,7 @@
 #define TR_SPLASHSCREEN                "Заставка"
 #define TR_PLAY_HELLO                  "Звук запуска"
 #define TR_PWR_ON_DELAY                "Время включ"
+#define TR_PWR_ON_INSTANT              "Сразу"
 #define TR_PWR_OFF_DELAY               "Время выключ"
 #define TR_PWR_AUTO_OFF                TR("Авто выкл питания","Авто выкл питания")
 #define TR_PWR_ON_OFF_HAPTIC           TR("Тактил Вкл/Выкл питания","Тактил Вкл/Выкл питания")
