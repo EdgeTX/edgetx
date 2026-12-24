@@ -486,6 +486,28 @@ static int luaLcdDrawSource(lua_State *L)
   return 0;
 }
 
+// Returns true if one more bitmap can be loaded.
+// Lua does not count the pixels of its bitmaps, so nothing makes it free those
+// the scripts have dropped: at the limit, run a full collection. An emergency
+// one, luaC_fullgc(L, 1), runs no finalizer and so never frees a bitmap.
+static bool luaBitmapMemoryAvailable(lua_State* L)
+{
+  static bool allInUse = false;
+  static tmr10ms_t lastCollection = 0;
+
+  if (luaExtraMemoryUsage <= LUA_MEM_EXTRA_MAX) return true;
+  if (!G(L)->gcrunning) return false;
+
+  // If the scripts really use that much, do not collect again on every call
+  tmr10ms_t now = get_tmr10ms();
+  if (allInUse && (tmr10ms_t)(now - lastCollection) < 100) return false;
+
+  lua_gc(L, LUA_GCCOLLECT, 0);
+  lastCollection = now;
+  allInUse = luaExtraMemoryUsage > LUA_MEM_EXTRA_MAX;
+  return !allInUse;
+}
+
 /*luadoc
 @function Bitmap.open(name)
 
@@ -515,7 +537,7 @@ static int luaOpenBitmap(lua_State *L)
   BitmapBuffer **b =
       (BitmapBuffer **)lua_newuserdata(L, sizeof(BitmapBuffer *));
 
-  if (luaExtraMemoryUsage > LUA_MEM_EXTRA_MAX) {
+  if (!luaBitmapMemoryAvailable(L)) {
     // already allocated more than max allowed, fail
     TRACE("luaOpenBitmap: Error, using too much memory %u/%u",
           luaExtraMemoryUsage, LUA_MEM_EXTRA_MAX);
@@ -523,7 +545,7 @@ static int luaOpenBitmap(lua_State *L)
   } else {
     *b = BitmapBuffer::loadBitmap(filename);
     if (*b == NULL && G(L)->gcrunning) {
-      luaC_fullgc(L, 1);                       /* try to free some memory... */
+      lua_gc(L, LUA_GCCOLLECT, 0);             /* try to free some memory... */
       *b = BitmapBuffer::loadBitmap(filename); /* try again */
     }
   }
@@ -603,7 +625,7 @@ static int luaBitmapResize(lua_State * L)
 
   BitmapBuffer **n = (BitmapBuffer**)lua_newuserdata(L, sizeof(void*));
 
-  if (luaExtraMemoryUsage > LUA_MEM_EXTRA_MAX) {
+  if (!luaBitmapMemoryAvailable(L)) {
     // already allocated more than max allowed, fail
     TRACE("luaOpenBitmap: Error, using too much memory %u/%u",
           luaExtraMemoryUsage, LUA_MEM_EXTRA_MAX);
