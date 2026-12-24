@@ -23,10 +23,12 @@
 #include "names.h"
 
 #include "button.h"
+#include "dialog.h"
 #include "edgetx.h"
 #include "etx_lv_theme.h"
 #include "getset_helpers.h"
 #include "list_line_button.h"
+#include "menu.h"
 #include "numberedit.h"
 #include "page.h"
 #include "switchchoice.h"
@@ -69,7 +71,8 @@ class TrimEdit : public Window
     padAll(PAD_TINY);
     setFlexLayout(LV_FLEX_FLOW_ROW, PAD_SMALL, LV_SIZE_CONTENT);
 
-    trim_t* tr = &flightModeAddress(fmId)->trim[trimId];
+    // allocated before the editor opens
+    trim_t* tr = &flightModeAllocAt(fmId)->trim[trimId];
 
     lastTrim = tr->value;
 
@@ -150,7 +153,8 @@ class FlightModeEdit : public Page
     FlexGridLayout grid(line_col_dsc, PAD_TINY);
     body->setFlexLayout();
 
-    FlightModeData* p_fm = flightModeAddress(index);
+    // allocated before the editor opens
+    FlightModeData* p_fm = flightModeAllocAt(index);
 
     // Flight mode name
     auto line = body->newLine(grid);
@@ -469,30 +473,96 @@ ModelFlightModesPage::ModelFlightModesPage(const PageDef& pageDef) :
 {
 }
 
+void ModelFlightModesPage::rebuild(Window* form)
+{
+  auto scroll_y = lv_obj_get_scroll_y(form->getLvObj());
+  form->clear();
+  isRebuilding = true;
+  build(form);
+  isRebuilding = false;
+  lv_obj_scroll_to_y(form->getLvObj(), scroll_y, LV_ANIM_OFF);
+}
+
+void ModelFlightModesPage::editFlightMode(Window* form, uint8_t index)
+{
+  if (!flightModeAllocAt(index)) {
+    new MessageDialog(STR_WARNING, STR_MODEL_MEMORY_FULL);
+    return;
+  }
+  (new FlightModeEdit(index))->onClosing([=]() {
+    // a flight mode left at its defaults is freed
+    flightModesGVarsTrimTrailing();
+    focusIndex = (index == 0 || !isFlightModeEmpty(index)) ? index : FOCUS_ADD;
+    rebuild(form);
+  });
+}
+
 void ModelFlightModesPage::build(Window* form)
 {
   form->padAll(PAD_ZERO);
   form->padBottom(PAD_LARGE);
 
+  // opening the page starts on FM0
+  if (!isRebuilding) focusIndex = 0;
+
+  // FM0 always, the other flight modes once set up. They are referenced
+  // by number (trims, GVars), so "+" takes the lowest free one.
+  int row = 0;
+  bool hasFree = false;
+  Window* toFocus = nullptr;
   for (int i = 0; i < getFlightModeCount(); i++) {
+    if (i > 0 && isFlightModeEmpty(i)) {
+      hasFree = true;
+      continue;
+    }
+
     auto btn = new FlightModeBtn(form, i);
-    lv_obj_set_pos(btn->getLvObj(), PAD_SMALL, i * (FlightModeBtn::BTN_H + PAD_THREE) + PAD_SMALL);
+    // the focused flight mode, or the closest one before it if cleared
+    if (focusIndex != FOCUS_ADD && i <= focusIndex) toFocus = btn;
+    lv_obj_set_pos(btn->getLvObj(), PAD_SMALL, row * (FlightModeBtn::BTN_H + PAD_THREE) + PAD_SMALL);
     btn->setWidth(ListLineButton::GRP_W);
+    row += 1;
 
     btn->setPressHandler([=]() {
-      (new FlightModeEdit(i))->onClosing([=]() { btn->refresh(); });
+      if (i == 0) {
+        editFlightMode(form, i);
+      } else {
+        Menu* menu = new Menu();
+        menu->addLine(STR_EDIT, [=]() { editFlightMode(form, i); });
+        menu->addLine(STR_CLEAR, [=]() {
+          flightModeClear(i);
+          SET_DIRTY();
+          focusIndex = i;
+          rebuild(form);
+        });
+      }
       return btn->isActive();
     });
   }
 
+  if (hasFree) {
+    auto addButton = new TextButton(
+        form, rect_t{PAD_SMALL, row * (FlightModeBtn::BTN_H + PAD_THREE) + PAD_SMALL, ListLineButton::GRP_W, FlightModeBtn::BTN_H},
+        LV_SYMBOL_PLUS, [=]() -> uint8_t {
+          uint8_t i = 1;
+          while (i < getFlightModeCount() && !isFlightModeEmpty(i)) i++;
+          if (i < getFlightModeCount()) editFlightMode(form, i);
+          return 0;
+        });
+    if (focusIndex == FOCUS_ADD) toFocus = addButton;
+    row += 1;
+  }
+
   trimCheck = new TextButton(
-      form, rect_t{6, getFlightModeCount() * (FlightModeBtn::BTN_H + PAD_THREE) + PAD_LARGE, ListLineButton::GRP_W, EdgeTxStyles::UI_ELEMENT_HEIGHT}, STR_CHECKTRIMS, [&]() -> uint8_t {
+      form, rect_t{6, row * (FlightModeBtn::BTN_H + PAD_THREE) + PAD_LARGE, ListLineButton::GRP_W, EdgeTxStyles::UI_ELEMENT_HEIGHT}, STR_CHECKTRIMS, [&]() -> uint8_t {
         if (trimsCheckTimer)
           trimsCheckTimer = 0;
         else
           trimsCheckTimer = 200;  // 2 seconds trims cancelled
         return trimsCheckTimer;
       });
+
+  if (toFocus) lv_group_focus_obj(toFocus->getLvObj());
 }
 
 void ModelFlightModesPage::checkEvents()
