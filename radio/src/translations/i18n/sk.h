@@ -51,7 +51,7 @@
 #define TR_QM_TELEM                     "Telemetria"
 #define TR_QM_GLOB_FUNC                 "Globálne\nFunkcie"
 #define TR_QM_TRAINER                   "Tréner"
-#define TR_QM_HARDWARE                  "Hardware"
+#define TR_QM_HARDWARE                  "Hardvér"
 #define TR_QM_ABOUT                     "O\nEdgeTX"
 #define TR_QM_THEMES                    "Témy"
 #define TR_QM_TOP_BAR                   "Horná Lišta"
@@ -68,12 +68,12 @@
 #define TR_QM_ADD_SCREEN                "Pridať\nObrazovku"
 #define TR_QM_APPS                      "Aplikácie"
 #define TR_QM_STORAGE                   "Úložisko"
-#define TR_QM_RESET                     TR_SFC_AIR("Drive\nReset", "Flight\nReset")
+#define TR_QM_RESET                     TR_SFC_AIR("Jazda\nReset", "Let\nReset")
 #define TR_QM_CHAN_MON                  "Kanál\nMonitor"
 #define TR_QM_LS_MON                    "LS\nMonitor"
 #define TR_QM_STATS                     "Štatistiky"
-#define TR_QM_DEBUG                     "Debug"
-#define TR_MAIN_MODEL_SETTINGS           "Hlavné nastavenia"
+#define TR_QM_DEBUG                     "Ladenie"
+#define TR_MAIN_MODEL_SETTINGS          "Hlavné nastavenia"
 #define TR_MAIN_RADIO_SETTINGS          "Nastavenia rádia"
 #define TR_MAIN_MENU_MANAGE_MODELS      "Správa modelov"
 #define TR_MAIN_MENU_MODEL_NOTES        "Poznámky modelu"
@@ -87,12 +87,12 @@
 #define TR_MAIN_VIEW_X                  "Obrazovka "
 #define TR_MAIN_MENU_THEMES             "Motívy"
 #define TR_MAIN_MENU_APPS               "Aplikácie"
-#define TR_MENUHELISETUP                "HELI"
+#define TR_MENUHELISETUP                "Heli"
 #define TR_MENUFLIGHTMODES             TR_SFC_AIR("REŽIM JAZDA", "LETOVÉ REŽIMY")
 #define TR_MENUFLIGHTMODE              TR_SFC_AIR("REŽIM JAZDA", "LETOVÝ REŽIM")
 #define TR_MENUINPUTS                  "Vstupy"
 #define TR_MENULIMITS                  "Servá"
-#define TR_MENUCURVES                  TR_BW_COL("CURVES", "Curves")
+#define TR_MENUCURVES                  TR_BW_COL("Krivky", "Krivky")
 #define TR_MIXES                       "Mixy"
 #define TR_MENU_GLOBAL_VARS            "Globálne Premenné"
 #define TR_MENULOGICALSWITCHES         "Logické Spínače"
@@ -104,7 +104,7 @@
 #define TR_HARDWARE                    "Hardvér"
 #define TR_USER_INTERFACE              "Top Bar"
 #define TR_SD_CARD                     "SD"
-#define TR_DEBUG                       "Debug"
+#define TR_DEBUG                       "Ladenie"
 #define TR_MENU_RADIO_SWITCHES         "DIAG"
 #define TR_MENUCALIBRATION             "Kalibrácia"
 #define TR_FUNCTION_SWITCHES           "Nastaviteľné prepínače"
@@ -143,7 +143,7 @@
 #define TR_AUX_SERIAL_MODES_2          "Telemetria Zrkadlenia"
 #define TR_AUX_SERIAL_MODES_3          "Telemetria Vstup"
 #define TR_AUX_SERIAL_MODES_4          "SBUS Trn Inv."
-#define TR_AUX_SERIAL_MODES_5          "SBUS Trenér"
+#define TR_AUX_SERIAL_MODES_5          "SBUS Tréner"
 #define TR_AUX_SERIAL_MODES_6          "LUA"
 #define TR_AUX_SERIAL_MODES_7          "CLI"
 #define TR_AUX_SERIAL_MODES_8          "GPS"
@@ -159,7 +159,7 @@
 #define TR_POTTYPES_1                  "Žiadny"
 #define TR_POTTYPES_2                  TR("Pot","Potenciometer")
 #define TR_POTTYPES_3                  TR("Pot s aret.","Pot s aretáciou")
-#define TR_POTTYPES_4                  "Slider"
+#define TR_POTTYPES_4                  "Ťah. ovl."
 #define TR_POTTYPES_5                  TR("Viacpol pr.","Viacpolohový prepínač")
 #define TR_POTTYPES_6                  "Os X"
 #define TR_POTTYPES_7                  "Os Y"
@@ -173,7 +173,7 @@
 #define TR_USBMODES_1                  TR("Spýtať","Spýtať sa")
 #define TR_USBMODES_2                  TR("Joyst","Joystick")
 #define TR_USBMODES_3                  TR("SDkarta","Úložisko")
-#define TR_USBMODES_4                  "Serial"
+#define TR_USBMODES_4                  "Sériový"
 #define TR_MODEL_USBMODES_1            TR_GLOBAL
 #define TR_MODEL_USBMODES_2            TR_USBMODES_1
 #define TR_MODEL_USBMODES_3            TR_USBMODES_2
@@ -181,7 +181,7 @@
 #define TR_MODEL_USBMODES_5            TR_USBMODES_4
 #define TR_JACK_MODES_1                "Spýtať"
 #define TR_JACK_MODES_2                "Audio"
-#define TR_JACK_MODES_3                "Trenér"
+#define TR_JACK_MODES_3                "Tréner"
 
 #define TR_SBUS_INVERSION_VALUES_1     "Normál"
 #define TR_SBUS_INVERSION_VALUES_2     "Neinvertované"
@@ -198,8 +198,8 @@
 #define TR_VBEEPCOUNTDOWN_2            "Zvuk"
 #define TR_VBEEPCOUNTDOWN_3            "Hlas"
 #define TR_VBEEPCOUNTDOWN_4            "Vibrácie"
-#define TR_VBEEPCOUNTDOWN_5            TR("Zv & Vib","Zvuk & Vibrace")
-#define TR_VBEEPCOUNTDOWN_6            TR("Hl & Vib", "Hlas & Vibrace")
+#define TR_VBEEPCOUNTDOWN_5            TR("Zv & Vib","Zvuk & Vibrácie")
+#define TR_VBEEPCOUNTDOWN_6            TR("Hl & Vib", "Hlas & Vibrácie")
 #define TR_VVARIOCENTER_1              "Tón"
 #define TR_VVARIOCENTER_2              "Ticho"
 #define TR_CURVE_TYPES_1               "Raster-X"
@@ -254,7 +254,7 @@
 #define TR_SF_PUSH_CUST_SWITCH         "Stlač CS"
 #define TR_SF_LCD_TO_VIDEO             "LCD na video"
 
-#define TR_FSW_RESET_TELEM             TR("Telm","Telemetria")
+#define TR_FSW_RESET_TELEM             TR("Tele","Telemetria")
 
 #define TR_FSW_RESET_TRIMS             "Trimre"
 #define TR_FSW_RESET_TIMERS_1          TR("Čas1", "Stopky1")
@@ -401,15 +401,15 @@
 #define TR_VTMRMODES_5                 "Pln%"
 #define TR_VTMRMODES_6                 "Pln*"
 #define TR_VTRAINER_MASTER_OFF         "OFF"
-#define TR_VTRAINER_MASTER_JACK        "Učiteľ/Jack"
-#define TR_VTRAINER_SLAVE_JACK         "Žiak/Jack"
+#define TR_VTRAINER_MASTER_JACK        "Učiteľ/Kábel"
+#define TR_VTRAINER_SLAVE_JACK         "Žiak/Kábel"
 #define TR_VTRAINER_MASTER_SBUS_MODULE "Učiteľ/SBUS Modul"
 #define TR_VTRAINER_MASTER_CPPM_MODULE "Učiteľ/CPPM Modul"
 #define TR_VTRAINER_MASTER_BATTERY     "Učiteľ/Serial"
 #define TR_VTRAINER_BLUETOOTH_1        TR("Učiteľ/BT","Učiteľ/Bluetooth")
 #define TR_VTRAINER_BLUETOOTH_2        TR("Žiak/BT","Žiak/Bluetooth")
-#define TR_VTRAINER_MULTI              "Master/Multi"
-#define TR_VTRAINER_CRSF               "Master/CRSF"
+#define TR_VTRAINER_MULTI              "Učteľ/Multi"
+#define TR_VTRAINER_CRSF               "Učiteľ/CRSF"
 #define TR_VFAILSAFE_1                 "Nenastavené"
 #define TR_VFAILSAFE_2                 "Držať"
 #define TR_VFAILSAFE_3                 "Vlastný"
@@ -464,7 +464,7 @@
 #define TR_COPYINGMODEL                "Kopírujem model..."
 #define TR_MOVINGMODEL                 "Presúvam model..."
 #define TR_LOADINGMODEL                "Aktivujem model..."
-#define TR_UNLABELEDMODEL              "Bez štítku"
+#define TR_UNLABELEDMODEL              "Bez názvu"
 #define TR_NAME                        "Názov"
 #define TR_MODELNAME                   TR("Model", "Názov modelu")
 #define TR_PHASENAME                   "Názov"
@@ -577,7 +577,7 @@
 #define TR_TRAINER_STILL_CONNECTED     "Tréner stále pripojený"
 #define TR_TRAINER_JACK_MODE           "Trainer lead"
 #define TR_TRAINER_JACK_MODES_1        "Crossover"
-#define TR_TRAINER_JACK_MODES_2        "Standard"
+#define TR_TRAINER_JACK_MODES_2        "Štandard"
 #define TR_USB_STILL_CONNECTED         "USB stále pripojené"
 #define TR_MODEL_SHUTDOWN              "Vypnúť?"
 #define TR_PRESS_ENTER_TO_CONFIRM      "Stlač ENTER pre potvrdenie"
@@ -587,7 +587,7 @@
 #define TR_MINUTEBEEP                  TR("Minúta", "Oznamovať minúty")
 #define TR_BEEPCOUNTDOWN               "Odpočet"
 #define TR_PERSISTENT                  "Trvalé"
-#define TR_BACKLIGHT_LABEL             ""
+#define TR_BACKLIGHT_LABEL             "Podsvietenie"
 #define TR_STATUS_LED                  "Stavová LED"
 #define TR_STATUS_LED_ERROR            "Chyba"
 #define TR_STATUS_LED_READY            "Pripravený"
@@ -601,17 +601,17 @@
 #define TR_KEYS_BACKLIGHT              "Podsvietenie kláves"
 #define TR_BLCOLOR                     "Farba"
 #define TR_ONE_LOG_PER_DAY             "Jeden log denne"
-#define TR_KEY_LOCK_FMT                "Key lock (%s+%s hold)"
-#define TR_KEYS_LOCKED                 "Keys locked"
+#define TR_KEY_LOCK_FMT                "Zámok kláves (podržať %s+%s hold)"
+#define TR_KEYS_LOCKED                 "Klávesy zamknuté"
 #define TR_KEYS_LOCKED_FMT             TR_BW_COL("%s+%s to unlock", "Keys locked (%s+%s to unlock)")
-#define TR_KEYS_UNLOCKED               "Keys unlocked"
-#define TR_TOUCH_ENABLED               "Touch screen enabled"
-#define TR_TOUCH_DISABLED              "Touch screen disabled"
-#define TR_SPLASHSCREEN                TR("úvodné logo", "Zobrazit úvodné logo")
+#define TR_KEYS_UNLOCKED               "Klávesy odomknuté"
+#define TR_TOUCH_ENABLED               "Dotyk aktívny"
+#define TR_TOUCH_DISABLED              "Dotyk neaktívny"
+#define TR_SPLASHSCREEN                TR("úvodné logo", "Zobraziť úvodné logo")
 #define TR_PLAY_HELLO                  "Zvuk pri spustení"
 #define TR_PWR_ON_DELAY                "Opozdenie zapnutia"
 #define TR_PWR_OFF_DELAY               "Opozdenie vypnutia"
-#define TR_PWR_AUTO_OFF                TR("Pwr Auto Off","Power Auto Off")
+#define TR_PWR_AUTO_OFF                TR("Aut. vyp.","Automatické vypnutie")
 #define TR_PWR_ON_OFF_HAPTIC           TR("Zap ON/OFF vibrácie","Zapnutie ON/OFF vibrácie")
 #define TR_THROTTLE_WARNING            TR("* Plyn", "Kontrola plynu")
 #define TR_CUSTOM_THROTTLE_WARNING     TR("Vlas-Poz", "Vlastná pozícia?")
@@ -633,8 +633,8 @@
 #define TR_CALIBRATION                 BUTTON("Kalibrácia")
 #define TR_VTRIM                       "Trim - +"
 #define TR_CALIB_DONE                  "Kalibrácia dokončená"
-#define TR_MENUTOSTART                 TR_ENTER " = START"
-#define TR_MENUWHENDONE                TR_ENTER " > ĎALŠÍ"
+#define TR_MENUTOSTART                 TR_ENTER " = Štart"
+#define TR_MENUWHENDONE                TR_ENTER " > Ďalší"
 #define TR_AXISDIR                     "SMER OSI"
 #define TR_MENUAXISDIR                 "[ENTER LONG] "  TR_AXISDIR
 #define TR_SETMIDPOINT                 TR_BW_COL(TR_SFC_AIR("Nastaviť stred potenciometra", TR("Nastaviť stred osi", "Stred osi/Ťahového ovládača")), "Vycentrovať osi/ťahové ovládače")
@@ -674,16 +674,16 @@
 #define TR_PRESS_ANY_KEY_TO_SKIP       TR("\003Klávesa >>> preskočiť", "Klávesa >>> preskočiť")
 #define TR_THROTTLE_NOT_IDLE           TR("\003Páka plynu je pohnutá", "Páka plynu nie je na nule")
 #define TR_ALARMSDISABLED              "Alarmy sú zakázané"
-#define TR_PRESSANYKEY                 TR("\006Stlač klávesu", "Stač klávesu")
+#define TR_PRESSANYKEY                 TR("\006Stlač klávesu", "Stlač klávesu")
 #define TR_BAD_RADIO_DATA              "Chybajúce alebo poškodené dáta vysielača"
 #define TR_RADIO_DATA_RECOVERED        TR3(" Použitie zálohy dát TX","Použitie zálohy dát vysielača","Nastavenie vysielača bolo obnovené zo zálohy")
 #define TR_RADIO_DATA_UNRECOVERABLE    TR3("Neplatné nastavenie TX","Neplatné nastavenie vysielača", "Nie je možné načítať platné nastavenie vysielača")
 #define TR_STORAGE_FORMAT              "Príprava úložiska"
-#define TR_RADIO_SETUP                 "NASTAVENIE RÁDIA"
+#define TR_RADIO_SETUP                 "Nastavenie rádia"
 #define TR_MENUVERSION                 "Verzie"
-#define TR_MENU_RADIO_ANALOGS_CALIB    "KALIBROVAŤ ANALÓGY"
-#define TR_MENU_RADIO_ANALOGS_RAWLOWFPS "RAW ANALÓGY (5 Hz)"
-#define TR_MENU_FSWITCH                 "NASTAVITEĽNÉ PŘEPÍNAČE"
+#define TR_MENU_RADIO_ANALOGS_CALIB    "Kalibrovať analógy"
+#define TR_MENU_RADIO_ANALOGS_RAWLOWFPS "RAW analógy (5 Hz)"
+#define TR_MENU_FSWITCH                 "Nastaviteľné prepínače"
 #define   TR_TRIMS2OFFSETS              TR_BW_COL("\006Trimy => Subtrimy", "Trimy => Subtrimy")
 #define TR_CHANNELS2FAILSAFE           "Kanály=>Failsafe"
 #define TR_CHANNEL2FAILSAFE            "Kanál=>Failsafe"
@@ -746,14 +746,14 @@
 #define TR_MODULE_SENSOR_CURRENT       "Prúd"
 #define TR_SELECT_MODEL                "Vyber model"
 #define TR_SELECT_MODE                 "Vybrať mód"
-#define TR_CREATE_MODEL                "Nový model"
+#define TR_CREATE_MODEL                "Vytvoriť model"
 #define TR_FAVORITE_LABEL              "Obľúbené"
 #define TR_MODELS_MOVED                "Nepoužívané modely presunuté do"
 #define TR_NEW_MODEL                   "Nový model"
 #define TR_LABEL_MODEL                 "Štítok modelu"
 #define TR_MOVE_UP                     "Posunúť hore"
 #define TR_MOVE_DOWN                   "Posunúť dole"
-#define TR_ENTER_LABEL                 "Vložiť štítok"
+#define TR_ENTER_LABEL                 "Vložiť názov"
 #define TR_LABELS                      "Štítky"
 #define TR_ACTIVE                      "Aktívny"
 #define TR_NEW                         "Nový"
@@ -943,16 +943,16 @@
 #define TR_EXTERNAL_MODULE             "Externý modul"
 #define TR_EXTERNALRF                  "Externý RF modul"
 #define TR_FAILSAFE                    TR("Failsafe", "Mód Failsafe")
-#define TR_FAILSAFESET                 "NASTAVENIE FAILSAFE"
+#define TR_FAILSAFESET                 "Nastavenie Failsafe"
 #define TR_REG_ID                      TR("Reg. ID", "Registračné ID")
 #define TR_OWNER_ID                    "ID vlastníka"
 #define TR_HOLD                        "Držať"
 #define TR_HOLD_UPPERCASE              "DRŽAŤ"
 #define TR_NONE                        "Nič"
 #define TR_NONE_UPPERCASE              "NIČ"
-#define TR_MENUSENSOR                  "SENZOR"
+#define TR_MENUSENSOR                  "Senzor"
 #define TR_POWERMETER_FREQ             "Frek."
-#define TR_MENUTOOLS                   "NÁSTROJE"
+#define TR_MENUTOOLS                   "Nástroje"
 #define TR_MIC_RECORDER                "Záznam mikrofónu"
 #define TR_PUSH_TO_RECORD              "Stlačte pre záznam"
 #define TR_RECORD                      "Nahrať"
@@ -963,17 +963,17 @@
 #define TR_SAVED                       "Uložené:"
 #define TR_SAVE_AS                     "Uložiť ako"
 #define TR_AUTO_TRIM                   "Auto-trim"
-#define TR_TRIM_START                  "Trim start"
-#define TR_TRIM_END                    "Trim end"
+#define TR_TRIM_START                  "Trim štart"
+#define TR_TRIM_END                    "Trim koniec"
 #define TR_OPEN_ERROR                  "Chyba otvorenia"
 #define TR_TURN_OFF_RECEIVER           "Vypnite prijímač"
 #define TR_STOPPING                    "Zastavujem..."
-#define TR_MENU_SPECTRUM_ANALYSER      "SPEKTRÁLNY ANALYZÁTOR"
-#define TR_SENSOR                      "SENZOR"
+#define TR_MENU_SPECTRUM_ANALYSER      "Spektrálny analyzátor"
+#define TR_SENSOR                      "Senzor"
 #define TR_COUNTRY_CODE                "Kód regiónu"
 #define TR_USBMODE                     "Režim USB"
 #define TR_USB_CHARGE                  "Nabíjanie za chodu"
-#define TR_JACK_MODE                   "Režim Jack"
+#define TR_JACK_MODE                   "Režim kábel"
 #define TR_VOICE_LANGUAGE              "Jazyk hlasu"
 #define TR_TEXT_LANGUAGE               "Jazyk textu"
 #define TR_UNITS_SYSTEM                "Jednotky"
@@ -1019,7 +1019,7 @@
 #define TR_RECEIVER_RESET              "Resetovať prijímač?"
 #define TR_SHARE                       "Zdieľať"
 #define TR_BIND                        "Párovať"
-#define TR_PAIRING                     "Pairing"
+#define TR_PAIRING                     "Párovanie"
 #define TR_BTAUDIO                     "BT Audio"
 #define TR_REGISTER                    BUTTON(TR("Reg", "Registrovať"))
 #define TR_MODULE_RANGE                BUTTON(TR("Rng", "Dosah"))
@@ -1029,7 +1029,7 @@
 #define TR_ANALOGS_BTN                 BUTTON(TR("Analog","Analógy"))
 #define TR_FS_BTN                      BUTTON(TR("Vlastný Sw", TR_FUNCTION_SWITCHES))
 #define TR_SET                         BUTTON("Nast")
-#define TR_TRAINER                     "Trenér"
+#define TR_TRAINER                     "Tréner"
 #define TR_CHANS                       "Kanály"
 #define TR_ANTENNAPROBLEM              "Problém s TX anténou!"
 #define TR_MODELIDUSED                 TR("ID už použité","ID modelu je už použité")
@@ -1051,7 +1051,7 @@
 #define TR_AFHDS3_ONE_TO_ONE_TELEMETRY TR("Unicast/Tel.", "Unicast/Telemetria")
 #define TR_AFHDS3_ONE_TO_MANY          "Multicast"
 #define TR_AFHDS3_ACTUAL_POWER         TR("Act. pow", "Aktuálny výkon")
-#define TR_IBUS2_SENSORS_MODE_ONLY     "Only in the iBUS2 mode can the sensors be set."
+#define TR_IBUS2_SENSORS_MODE_ONLY     "Iba v režime iBUS2 môžu byť senzory nastavené."
 #define TR_REGION                      "Oblasť"
 #define TR_ANTENNACONFIRM1             "Skutočne prepnúť?"
 #define TR_ANTENNA_MODES_1           "Interný"
@@ -1084,8 +1084,8 @@
 #define TR_PTS                         "b."
 #define TR_SMOOTH                      "Hladká"
 #define TR_COPY_STICKS_TO_OFS          TR("Kop. osi->subtrim", "Kopírovať osi do subtrimu")
-#define TR_COPY_MIN_MAX_TO_OUTPUTS     TR("Kópia min/max do všetkých",  "Kopírovať min/max/střed do všetkých výstupů")
-#define TR_COPY_TRIMS_TO_OFS           TR("Trimy do subtrimu", "Kopírovať trimy do subtrimů")
+#define TR_COPY_MIN_MAX_TO_OUTPUTS     TR("Kópia min/max do všetkých",  "Kopírovať min/max/stred do všetkých výstupov")
+#define TR_COPY_TRIMS_TO_OFS           TR("Trimy do subtrimu", "Kopírovať trimy do subtrimov")
 #define TR_INCDEC                      "Zvätšiť/Zmenšiť"
 #define TR_GLOBALVAR                   "Glob. premenná"
 #define TR_MIXSOURCE                   "Zdroj (%)"
@@ -1167,7 +1167,7 @@
 
 #define TR_CHR_INPUT                   "I"              // Values between A-I will work
 
-#define TR_BEEP_VOLUME                 "Upozornění"
+#define TR_BEEP_VOLUME                 "Upozornenie"
 #define TR_WAV_VOLUME                  "Zvuky WAV"
 #define TR_BG_VOLUME                   "WAV na pozadie"
 
@@ -1189,7 +1189,7 @@
 #define TR_CELLINDEX                   "Článek"
 #define TR_LOGS                        "Logovať"
 #define TR_OPTIONS                     "Možnosti"
-#define TR_FIRMWARE_OPTIONS            BUTTON("Možnosti firmwaru")
+#define TR_FIRMWARE_OPTIONS            BUTTON("Možnosti firmwéru")
 
 #define TR_ALTSENSOR                   "Senzor výšky"
 #define TR_CELLSENSOR                  "Senzor článkov"
@@ -1219,7 +1219,7 @@
 #define TR_MENU_INPUTS                 CHAR_INPUT "Vstupy"
 #define TR_MENU_LUA                    CHAR_LUA "Lua skripty"
 #define TR_MENU_STICKS                 CHAR_STICK "Os"
-#define TR_MENU_POTS                   CHAR_POT "Potenciometre"
+#define TR_MENU_POTS                   CHAR_POT "Pot"
 #define TR_MENU_MIN                    CHAR_FUNCTION "MIN"
 #define TR_MENU_MAX                    CHAR_FUNCTION "MAX"
 #define TR_MENU_HELI                   CHAR_CYC "Cyklika"
@@ -1230,12 +1230,12 @@
 #define TR_MENU_CHANNELS               CHAR_CHANNEL "Kanály"
 #define TR_MENU_GVARS                  CHAR_SLIDER "Glob.premenné"
 #define TR_MENU_TELEMETRY              CHAR_TELEMETRY "Telemetria"
-#define TR_MENU_DISPLAY                "DISPLAY"
+#define TR_MENU_DISPLAY                "Obrazovka"
 #define TR_MENU_OTHER                  "Ostatné"
 #define TR_MENU_INVERT                 "Invertovať"
 #define TR_AUDIO_MUTE                  TR("Stlmenie zvuku","Stlmenie, pokiaľ nie je počuť zvuk")
-#define TR_PWM_OUTPUT                  "PWM output"
-#define TR_JITTER_FILTER               "ADC Filtr"
+#define TR_PWM_OUTPUT                  "PWM výstup"
+#define TR_JITTER_FILTER               "ADC Filter"
 #define TR_DEAD_ZONE                   "Mŕtva zóna"
 #define TR_RTC_CHECK                   TR("Kontr RTC", "Sledovať RTC napätie")
 #define TR_AUTH_FAILURE                "Auth-zlyhala"
@@ -1247,7 +1247,7 @@
 #define TR_DUPLICATE                    "Duplikovať"
 #define TR_ACTIVATE                     "Aktivovať"
 #define TR_COLOR_PICKER                 "Výber farby"
-#define TR_FIXED                        "Fixed"
+#define TR_FIXED                        "Pevný"
 #define TR_EDIT_THEME_DETAILS           "Editovať motív"
 #define TR_THEME_COLOR_PRIMARY1         "PRIMÁRNE1"
 #define TR_THEME_COLOR_PRIMARY2         "PRIMÁRNE2"
@@ -1274,7 +1274,7 @@
 #define TR_DESCRIPTION                  "Popis"
 #define TR_SAVE                         "Uložiť"
 #define TR_CANCEL                       "Zrušiť"
-#define TR_EDIT_THEME                   "EDITOVAŤ MOTÍV"
+#define TR_EDIT_THEME                   "Editovať motív"
 #define TR_DETAILS                      "Detaily"
 
 // Voice in native language
@@ -1306,7 +1306,7 @@
 #define TR_VUSBJOYSTICK_EXTMODE_1      "Základný"
 #define TR_VUSBJOYSTICK_EXTMODE_2      "Rozšírený"
 #define TR_USBJOYSTICK_SETTINGS        BUTTON("Nastavenie kanálov")
-#define TR_USBJOYSTICK_IF_MODE         TR("If. mode","Interface mód")
+#define TR_USBJOYSTICK_IF_MODE         TR("If. mód","Interface mód")
 #define TR_VUSBJOYSTICK_IF_MODE_1      "Joystick"
 #define TR_VUSBJOYSTICK_IF_MODE_2      "Gamepad"
 #define TR_VUSBJOYSTICK_IF_MODE_3      "MultiAxis"
@@ -1322,16 +1322,16 @@
 #define TR_USBJOYSTICK_CH_BTNMODE      "Tlač.mód"
 #define TR_VUSBJOYSTICK_CH_BTNMODE_1   "Normál"
 #define TR_VUSBJOYSTICK_CH_BTNMODE_2   "Pulz"
-#define TR_VUSBJOYSTICK_CH_BTNMODE_3   "SWEmu"
+#define TR_VUSBJOYSTICK_CH_BTNMODE_3   "Emul"
 #define TR_VUSBJOYSTICK_CH_BTNMODE_4   "Delta"
 #define TR_VUSBJOYSTICK_CH_BTNMODE_5   "Companion"
 #define TR_VUSBJOYSTICK_CH_BTNMODE_S_1 TR("Norm","Normál")
 #define TR_VUSBJOYSTICK_CH_BTNMODE_S_2 TR("Pulz","Pulz")
-#define TR_VUSBJOYSTICK_CH_BTNMODE_S_3 TR("SWEm","SWEmul")
+#define TR_VUSBJOYSTICK_CH_BTNMODE_S_3 TR("Emul","Emulácia")
 #define TR_VUSBJOYSTICK_CH_BTNMODE_S_4 TR("Delt","Delta")
 #define TR_VUSBJOYSTICK_CH_BTNMODE_S_5 TR("CPN","Companion")
 #define TR_USBJOYSTICK_CH_SWPOS        "Pozície"
-#define TR_VUSBJOYSTICK_CH_SWPOS_1     "Push"
+#define TR_VUSBJOYSTICK_CH_SWPOS_1     "Stlač"
 #define TR_VUSBJOYSTICK_CH_SWPOS_2     "2POS"
 #define TR_VUSBJOYSTICK_CH_SWPOS_3     "3POS"
 #define TR_VUSBJOYSTICK_CH_SWPOS_4     "4POS"
@@ -1362,7 +1362,7 @@
 #define TR_USBJOYSTICK_CH_BTNNUM       "Tlačidlo no."
 #define TR_USBJOYSTICK_BTN_COLLISION   "!Tlačidlo no. kolízia!"
 #define TR_USBJOYSTICK_AXIS_COLLISION  "!Os kolízia!"
-#define TR_USBJOYSTICK_CIRC_COUTOUT    TR("Circ. cut", "Circular cutout")
+#define TR_USBJOYSTICK_CIRC_COUTOUT    TR("Kruh. vyr.", "Kruhový výrez")
 #define TR_VUSBJOYSTICK_CIRC_COUTOUT_1 "Žiadny"
 #define TR_VUSBJOYSTICK_CIRC_COUTOUT_2 "X-Y, Z-rX"
 #define TR_VUSBJOYSTICK_CIRC_COUTOUT_3 "X-Y, rX-rY"
