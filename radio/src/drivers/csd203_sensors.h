@@ -19,22 +19,28 @@
  * GNU General Public License for more details.
  */
 
+
 #pragma once
 
 #include <stdint.h>
 
-void IICcsd203init(void);
-void initCSD203(void);
-void readCSD203(void);
+#include "hal/i2c_driver.h"
 
-// CSD203_ExtSensorCFG: device supply battery
-uint16_t getBatteryVoltage();           // 10mV steps
-int16_t getExtModuleCurrent();          // mA
+// CSD203 power sensors on one bus, polled in turn by a timer (one sensor per
+// 10 ms), with their readings low-pass filtered
 
-// CSD203_MainSensorCFG: 2S pack mid-cell tap / system consumption
-uint16_t getBatteryMidVoltage();        // 10mV steps
-int16_t getSystemCurrent();             // mA
+#define CSD203_MAX_SENSORS 4
 
-// CSD203_InSensorCFG: external RF module supply / internal RF module
-uint16_t getExtModuleVoltage();         // 10mV steps
-int16_t getIntModuleCurrent();          // mA
+typedef struct {
+  uint16_t addr;
+  uint16_t rshunt;       // mOhm
+  uint16_t current_lsb;  // 0.1 mA
+} csd203_sensor_t;
+
+// Probes the sensors (before the scheduler starts) and starts polling them
+void csd203_sensors_start(etx_i2c_bus_t bus, const csd203_sensor_t* sensors,
+                          uint8_t count);
+
+// Readings of sensors[idx]: 0 until it answered
+uint16_t csd203_sensors_voltage(uint8_t idx);  // mV
+int16_t csd203_sensors_current(uint8_t idx);   // mA

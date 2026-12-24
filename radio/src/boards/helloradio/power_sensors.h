@@ -19,13 +19,22 @@
  * GNU General Public License for more details.
  */
 
+
 #pragma once
 
-#include "touch.h"
+#include <stdint.h>
 
-extern void touchPanelDeInit();
-extern bool touchPanelInit();
+// Power sensors of the HelloRadioSky V14 and V16 (3 CSD203 on I2C bus 1)
+void powerSensorsInit();
 
-struct TouchState touchPanelRead();
-bool touchPanelEventOccured();
-struct TouchState getInternalTouchState();
+// Device supply battery
+uint16_t getBatteryVoltage();     // 10mV steps
+int16_t getExtModuleCurrent();    // mA
+
+// 2S pack mid-cell tap / system consumption
+uint16_t getBatteryMidVoltage();  // 10mV steps
+int16_t getSystemCurrent();       // mA
+
+// External RF module supply / internal RF module
+uint16_t getExtModuleVoltage();   // 10mV steps
+int16_t getIntModuleCurrent();    // mA

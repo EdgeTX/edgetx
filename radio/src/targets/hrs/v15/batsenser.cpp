@@ -3,7 +3,9 @@
 
 #if defined(MODULE_BATTERY_SENSOR)
 
-#include "csd203_driver.h"
+#include "drivers/csd203.h"
+#include "hal/i2c_driver.h"
+#include "stm32_i2c_driver.h"
 
 #include "board.h"
 #include "debug.h"
@@ -25,6 +27,35 @@
 #include "auto_measure.h"
 
 namespace {
+
+// CSD203 on the EXT battery port, on I2C_Bus_1
+constexpr uint16_t CSD203_I2C_ADDR = 0x44;
+constexpr uint16_t CSD203_RSHUNT = 10;       // mOhm
+constexpr uint16_t CSD203_CURRENT_LSB = 10;  // 1 mA
+// powered with the EXT port only: retry this long after it didn't answer
+constexpr tmr10ms_t CSD203_RETRY_INTERVAL = 100;
+
+csd203_t g_csd203;
+tmr10ms_t g_csd203ProbeTick = 0;
+
+// Bus lock held by the caller
+bool csd203Ready()
+{
+  if (g_csd203.initialized) return true;
+
+  tmr10ms_t now = get_tmr10ms();
+  if (g_csd203ProbeTick != 0 &&
+      (tmr10ms_t)(now - g_csd203ProbeTick) < CSD203_RETRY_INTERVAL)
+    return false;
+  g_csd203ProbeTick = now;
+
+  if (csd203_init(&g_csd203, I2C_Bus_1, CSD203_I2C_ADDR, CSD203_RSHUNT,
+                  CSD203_CURRENT_LSB) < 0)
+    return false;
+
+  TRACE("V15 CSD203: sensor ready at 0x%02X", CSD203_I2C_ADDR);
+  return true;
+}
 
 constexpr uint8_t BATSENSER_CELLS_MAX = 6;
 constexpr uint8_t BATSENSER_SYS_CH = 6;
@@ -92,7 +123,7 @@ static void batterySensorReset(bool armPopup)
     g_cellVoltage[i] = 0;
   }
 
-  csd203DriverInit();
+  v15Csd203Reprobe();
 
   setBatterySensorPath(true);
   selectMuxChannel(0);
@@ -100,6 +131,8 @@ static void batterySensorReset(bool armPopup)
 
 void v15BatterySensorInit(void)
 {
+  // boot only: the bus is shared with the IMU
+  if (i2c_init(I2C_Bus_1) < 0) TRACE("V15 CSD203: I2C_Bus_1 init failed");
   batterySensorReset(true);
 }
 
@@ -127,24 +160,48 @@ void v15BatterySensorResumeAfterExtPort(void)
   g_systemCurrentMa = keepCur;
 }
 
+void v15Csd203Reprobe(void)
+{
+  g_csd203.initialized = false;
+  g_csd203ProbeTick = 0;
+}
+
+bool v15Csd203Ready(void)
+{
+  i2c_lock(I2C_Bus_1);
+  bool ok = csd203Ready();
+  i2c_unlock(I2C_Bus_1);
+  return ok;
+}
+
+bool v15Csd203ReadVoltage(uint16_t* mv)
+{
+  i2c_lock(I2C_Bus_1);
+  bool ok = csd203Ready() && csd203_read_voltage(&g_csd203, mv) == 0;
+  if (!ok) g_csd203.initialized = false;
+  i2c_unlock(I2C_Bus_1);
+  return ok;
+}
+
+bool v15Csd203ReadCurrent(int16_t* ma)
+{
+  i2c_lock(I2C_Bus_1);
+  bool ok = csd203Ready() && csd203_read_current(&g_csd203, ma) == 0;
+  if (!ok) g_csd203.initialized = false;
+  i2c_unlock(I2C_Bus_1);
+  return ok;
+}
+
 uint16_t Getbatsenservol(void) //1-6 for cells, 7 for system voltage
 {
   uint16_t voltageMv = 0;
-  if (!csd203DriverEnsureReady() || !csd203DriverReadVoltage(voltageMv)) {
-    csd203DriverInvalidate();
-    return 0;
-  }
-  return voltageMv;
+  return v15Csd203ReadVoltage(&voltageMv) ? voltageMv : 0;
 }
+
 int16_t Getbatsensercurrent(void) //system current in mA
 {
   int16_t currentMa = 0;
-  if (!csd203DriverEnsureReady() || !csd203DriverReadCurrent(currentMa)) {
-    csd203DriverInvalidate();
-    return 0;
-  }
-
-  return currentMa;
+  return v15Csd203ReadCurrent(&currentMa) ? currentMa : 0;
 }
 
 void v15BatterySensorTask(void)

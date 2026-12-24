@@ -72,9 +72,6 @@
 #include "telemetry/crossfire.h"
 #endif
 
-#if defined(CSD203_SENSOR)
-  #include "csd203_sensor.h"
-#endif
 
 #if !defined(SIMU)
 #include <malloc.h>
@@ -234,9 +231,6 @@ void per10ms()
   }
 #endif
 
-#if defined(CSD203_SENSOR) && !defined(SIMU)
-  readCSD203();
-#endif
 #if defined(VOICE_CONTROL_SENSOR) && !defined(SIMU)
   CI1302_voiceIntegrationPer10ms();
 #endif

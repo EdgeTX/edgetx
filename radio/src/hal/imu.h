@@ -44,8 +44,10 @@ struct etx_imu_t {
   uint16_t addr;
 };
 
-// Generic detection: iterates candidates, returns read fn on success
-imu_read_fn imuDetect(const etx_imu_t* candidates, uint8_t count);
+// Generic detection: iterates candidates, returns the matched IMU on success
+// (or nullptr if none responded). The returned pointer stays valid until the
+// next imuDetect() call.
+const etx_imu_t* imuDetect(const etx_imu_t* candidates, uint8_t count);
 
 // Returns the name of the detected IMU, or nullptr if none
 const char* imuGetName();

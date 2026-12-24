@@ -39,6 +39,7 @@ set(SIMU_DRIVERS
   bt_driver.cpp
   timers_driver.cpp
   abnormal_reboot.cpp
+  i2c_driver.cpp
 )
 
 include_directories(${CMAKE_CURRENT_BINARY_DIR})

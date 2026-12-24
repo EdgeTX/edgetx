@@ -83,7 +83,8 @@ void boardBLInit()
 #endif
 
 #if defined(CSD203_SENSOR)
-  #include "csd203_sensor.h"
+  #include "boards/helloradio/power_sensors.h"
+  #include "stm32_i2c_driver.h"
 #endif
 
 HardwareOptions hardwareOptions;
@@ -175,8 +176,7 @@ void boardInit()
 #endif
 
 #if defined(CSD203_SENSOR)
-  IICcsd203init();
-  initCSD203();
+  powerSensorsInit();
 #endif
 
 // If the radio was powered on by dual use USB, halt the boot process, let battery charge

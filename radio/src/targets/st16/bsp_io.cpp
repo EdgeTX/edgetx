@@ -21,6 +21,7 @@
 
 #include "bsp_io.h"
 
+#include "hal/i2c_driver.h"
 #include "stm32_i2c_driver.h"
 #include "stm32_switch_driver.h"
 
@@ -59,13 +60,16 @@ static void bsp_input_read()
 
   if (!updateInputState && readCount < 50) return;
 
-  uint16_t value=0;
+  // keep the last state while the bus is busy, and retry next time
+  if (!i2c_trylock(input_exp.bus)) return;
 
-  readCount=0;
+  readCount = 0;
   updateInputState = false;
 
-  if (pca95xx_read(&input_exp, BSP_IN_MASK, &value) < 0) return;
-  inputState = value;
+  uint16_t value = 0;
+  int res = pca95xx_read(&input_exp, BSP_IN_MASK, &value);
+  i2c_unlock(input_exp.bus);
+  if (res >= 0) inputState = value;
 }
 
 int bsp_io_init()
@@ -86,9 +90,16 @@ int bsp_io_init()
   return 0;
 }
 
-void bsp_output_set(uint16_t pin) { pca95xx_write(&output_exp, pin, pin); }
+static void bsp_output_write(uint16_t pin, uint16_t value)
+{
+  i2c_lock(output_exp.bus);
+  pca95xx_write(&output_exp, pin, value);
+  i2c_unlock(output_exp.bus);
+}
 
-void bsp_output_clear(uint16_t pin) { pca95xx_write(&output_exp, pin, 0); }
+void bsp_output_set(uint16_t pin) { bsp_output_write(pin, pin); }
+
+void bsp_output_clear(uint16_t pin) { bsp_output_write(pin, 0); }
 
 uint16_t bsp_input_get()
 {

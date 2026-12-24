@@ -33,7 +33,7 @@
 #include "hal/watchdog_driver.h"
 
 #if defined(HARDWARE_TOUCH)
-#include "tp_gt911.h"
+#include "drivers/gt911.h"
 #endif
 
 #define HAS_HARDWARE_OPTIONS

@@ -19,7 +19,7 @@
 #include <cstdio>
 
 #if defined(MODULE_BATTERY_SENSOR)
-#include "csd203_driver.h"
+#include "batsenser.h"
 #endif
 
 namespace {
@@ -82,16 +82,16 @@ bool readSigSenseMv(uint16_t& mv)
 
   // Same cadence as batsenser: a current read helps the ADC refresh bus voltage.
   int16_t dummyMa = 0;
-  (void)csd203DriverReadCurrent(dummyMa);
+  (void)v15Csd203ReadCurrent(&dummyMa);
   delay_us(MUX_SETTLE_US);
 
-  if (!csd203DriverReadVoltage(mv)) return false;
+  if (!v15Csd203ReadVoltage(&mv)) return false;
 
   // Discard first sample after mux change; take a second reading.
   delay_us(MUX_SETTLE_US);
-  (void)csd203DriverReadCurrent(dummyMa);
+  (void)v15Csd203ReadCurrent(&dummyMa);
   delay_us(MUX_SETTLE_US);
-  return csd203DriverReadVoltage(mv);
+  return v15Csd203ReadVoltage(&mv);
 }
 
 }  // namespace
@@ -110,9 +110,9 @@ bool v15ExtPortProbeSignalSafe(uint16_t* voltageMv)
   if (voltageMv) *voltageMv = 0;
   return false;
 #else
-  if (!csd203DriverEnsureReady()) {
-    csd203DriverInit();
-    if (!csd203DriverEnsureReady()) {
+  if (!v15Csd203Ready()) {
+    v15Csd203Reprobe();
+    if (!v15Csd203Ready()) {
       setBlocked(0, true);
       if (voltageMv) *voltageMv = 0;
       return false;
