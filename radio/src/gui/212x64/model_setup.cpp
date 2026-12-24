@@ -1694,9 +1694,9 @@ void menuModelSetup(event_t event)
          if (!title) break;
          lcdDrawTextIndented(y, title);
          if (title == STR_MULTI_RFTUNE) {
-           lcdDrawText(MODEL_SETUP_2ND_COLUMN + 23, y, getRxStatLabels()->label, LEFT);
+           lcdDrawText(MODEL_SETUP_2ND_COLUMN + 23, y, getRxStatLabels(moduleIdx)->label, LEFT);
            lcdDrawText(lcdLastRightPos, y, "(", LEFT);
-           lcdDrawNumber(lcdLastRightPos, y, TELEMETRY_RSSI(), LEFT);
+           lcdDrawNumber(lcdLastRightPos, y, TELEMETRY_RSSI(moduleIdx), LEFT);
            lcdDrawText(lcdLastRightPos, y, ")", LEFT);
          }
 
@@ -2051,9 +2051,10 @@ void menuModelSetup(event_t event)
   }
 
 #if defined(PXX)
-  if (isModuleInRangeCheckMode()) {
-    showMessageBox(getRxStatLabels()->label);
-    lcdDrawNumber(WARNING_LINE_X, 5*FH, TELEMETRY_RSSI(), BOLD | LEFT);
+  uint8_t rangeCheckModule = getRangeCheckModule();
+  if (rangeCheckModule < NUM_MODULES) {
+    showMessageBox(getRxStatLabels(rangeCheckModule)->label);
+    lcdDrawNumber(WARNING_LINE_X, 5*FH, TELEMETRY_RSSI(rangeCheckModule), BOLD | LEFT);
   }
 #endif
 

@@ -124,7 +124,7 @@ void flySkyNv14SetDefault(int index, uint8_t id, uint8_t subId,
 
 inline tmr10ms_t getTicks() { return g_tmr10ms; }
 
-int32_t GetSensorValueFlySkyNv14(const FlyskyNv14Sensor* sensor,
+int32_t GetSensorValueFlySkyNv14(uint8_t module, const FlyskyNv14Sensor* sensor,
                                  const uint8_t* data)
 {
   int32_t value = 0;
@@ -153,10 +153,10 @@ int32_t GetSensorValueFlySkyNv14(const FlyskyNv14Sensor* sensor,
   if (pre_10_0_14_RmFw) {
     if (sensor->id == FLYSKY_SENSOR_RX_RSSI) {
       if (value < -200) value = -200;
-      telemetryData.rssi.set(value * 2 + 220);
+      telemetryData.rssi[module].set(value * 2 + 220);
     }
   } else if (sensor->id == FLYSKY_SENSOR_RX_SIGNAL) {
-    telemetryData.rssi.set(value);
+    telemetryData.rssi[module].set(value);
   }
 
   if (sensor->id == FLYSKY_SENSOR_PRESSURE) {
@@ -263,7 +263,7 @@ void flySkyNv14Sync(int16_t delayValue)
   }
 }
 
-void flySkyNv14ProcessTelemetryPacket(const uint8_t* ptr, uint8_t size)
+void flySkyNv14ProcessTelemetryPacket(uint8_t module, const uint8_t* ptr, uint8_t size)
 {
   uint8_t sensorID = ptr[0];
   uint8_t instnace = ptr[1];
@@ -280,13 +280,13 @@ void flySkyNv14ProcessTelemetryPacket(const uint8_t* ptr, uint8_t size)
     } else if (size != 4) {
       return;
     }
-    processFlySkySensor(ptr, frameType);
+    processFlySkySensor(module, ptr, frameType);
   } else {
     if (sensorID == FLYSKY_SENSOR_RX_VOLTAGE)
       sensorID = FLYSKY_FIXED_RX_VOLTAGE;
     for (const FlyskyNv14Sensor* sensor = Nv14Sensor; sensor->id; sensor++) {
       if (sensor->id == sensorID) {
-        int32_t value = GetSensorValueFlySkyNv14(sensor, ptr + 2);
+        int32_t value = GetSensorValueFlySkyNv14(module, sensor, ptr + 2);
         setTelemetryValue(PROTOCOL_TELEMETRY_FLYSKY_NV14, sensor->id,
                           sensor->subId, instnace, value, sensor->unit,
                           sensor->precision);

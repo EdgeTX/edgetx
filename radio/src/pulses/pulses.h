@@ -206,17 +206,18 @@ inline void SEND_FAILSAFE_1S()
 // for channels not set previously to HOLD or NOPULSE
 void setCustomFailsafe(uint8_t moduleIndex);
 
+// Module in range check mode, NUM_MODULES if none
+inline uint8_t getRangeCheckModule()
+{
+  for (uint8_t i = 0; i < NUM_MODULES; i++) {
+    if (moduleState[i].mode == MODULE_MODE_RANGECHECK) return i;
+  }
+  return NUM_MODULES;
+}
+
 inline bool isModuleInRangeCheckMode()
 {
-  if (moduleState[0].mode == MODULE_MODE_RANGECHECK)
-    return true;
-
-#if NUM_MODULES > 1
-  if (moduleState[1].mode == MODULE_MODE_RANGECHECK)
-    return true;
-#endif
-
-  return false;
+  return getRangeCheckModule() < NUM_MODULES;
 }
 
 inline bool isModuleInBeepMode()

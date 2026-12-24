@@ -161,7 +161,7 @@ static void processSlots(uint8_t first, uint8_t last)
 static tmr10ms_t lastLqTime;
 static bool lqSeen;
 
-void processFutabaPacket(const uint8_t* data, uint8_t len)
+void processFutabaPacket(uint8_t module, const uint8_t* data, uint8_t len)
 {
   if (len < 3) return;
 
@@ -177,7 +177,7 @@ void processFutabaPacket(const uint8_t* data, uint8_t len)
   if (lq != 0xFF) {
     setTelemetryValue(PROTOCOL_TELEMETRY_FUTABA, FUTABA_RX_LQ, 0, 0, lq,
                       UNIT_PERCENT, 0);
-    telemetryData.rssi.set(lq);
+    telemetryData.rssi[module].set(lq);
     lastLqTime = now;
     lqSeen = true;
   }
@@ -193,7 +193,7 @@ void processFutabaPacket(const uint8_t* data, uint8_t len)
                         data[4], UNIT_VOLTS, 1);
     if (!lqSeen || (tmr10ms_t)(now - lastLqTime) > FUTABA_LQ_TIMEOUT) {
       lqSeen = false;
-      telemetryData.rssi.set(bars * 100 / 3);
+      telemetryData.rssi[module].set(bars * 100 / 3);
     }
   }
 

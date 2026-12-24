@@ -33,7 +33,7 @@
 
 class MPMProtoOption : public FormLine {
  public:
-  MPMProtoOption(Window* form, FlexGridLayout& layout) :
+  MPMProtoOption(Window* form, FlexGridLayout& layout, uint8_t moduleIdx) :
       FormLine(form, layout)
   {
     label = new StaticText(this, rect_t{}, "");
@@ -46,8 +46,9 @@ class MPMProtoOption : public FormLine {
     edit = new NumberEdit(box, rect_t{}, 0, 0, nullptr);
     cb = new ToggleSwitch(box, rect_t{}, nullptr, nullptr);
     rssi = new DynamicNumber(DN_UNSIGNED, 
-        box, rect_t{}, [] { return (uint16_t)TELEMETRY_RSSI(); }, COLOR_THEME_PRIMARY1_INDEX, 0,
-        getRxStatLabels()->label, getRxStatLabels()->unit);
+        box, rect_t{}, [=] { return (uint16_t)TELEMETRY_RSSI(moduleIdx); },
+        COLOR_THEME_PRIMARY1_INDEX, 0, getRxStatLabels(moduleIdx)->label,
+        getRxStatLabels(moduleIdx)->unit);
     rssi->padTop(PAD_SMALL);
   }
 
@@ -128,8 +129,8 @@ class MPMProtoOption : public FormLine {
         edit->show();
         edit->update();
         if (title == STR_MULTI_RFTUNE) {
-          rssi->setPrefix(getRxStatLabels()->label);
-          rssi->setSuffix(getRxStatLabels()->unit);
+          rssi->setPrefix(getRxStatLabels(moduleIdx)->label);
+          rssi->setSuffix(getRxStatLabels(moduleIdx)->unit);
           rssi->show();
         }
       }
@@ -357,7 +358,7 @@ MultimoduleSettings::MultimoduleSettings(Window* parent,
   st_line = new MPMSubtype(this, grid, moduleIdx);
 
   cl_line = new MPMDSMCloned(this, grid, moduleIdx);
-  opt_line = new MPMProtoOption(this, grid);
+  opt_line = new MPMProtoOption(this, grid, moduleIdx);
   sr_line = new MPMServoRate(this, grid, moduleIdx);
   ab_line = new MPMAutobind(this, grid, moduleIdx);
 

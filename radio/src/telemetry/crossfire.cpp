@@ -302,13 +302,13 @@ void processCrossfireTelemetryFrame(uint8_t module, uint8_t* rxBuffer,
         processCrossfireTelemetryValue(i, value);
         if (i == RX_QUALITY_INDEX) {
           if (value) {
-            telemetryData.rssi.set(value);
+            telemetryData.rssi[module].set(value);
             telemetryStreaming = TELEMETRY_TIMEOUT10ms;
             telemetryData.telemetryValid |= 1 << module;
           }
           else {
             if (telemetryData.telemetryValid & (1 << module)) {
-              telemetryData.rssi.reset();
+              telemetryData.rssi[module].reset();
               telemetryStreaming = 0;
             }
             telemetryData.telemetryValid &= ~(1 << module);

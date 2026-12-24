@@ -250,7 +250,7 @@ inline int setFlyskyTelemetryValue( int16_t type, uint8_t instance, int32_t valu
   return setTelemetryValue(PROTOCOL_TELEMETRY_FLYSKY_IBUS, type, 0, instance, value, unit, prec );
 }
 
-void processFlySkyAFHDS3Sensor(const uint8_t * packet, uint8_t len )
+void processFlySkyAFHDS3Sensor(uint8_t module, const uint8_t * packet, uint8_t len)
 {
   uint16_t type = (packet[0] << 8) | packet[1];
   type = type ? type : SENSOR_TYPE_RX_VOL;  // Remapped
@@ -284,10 +284,10 @@ void processFlySkyAFHDS3Sensor(const uint8_t * packet, uint8_t len )
 //      uint8_t data4[] = { (uint8_t)(SENSOR_TYPE_RF_MODULE_RAW>>8), (uint8_t)SENSOR_TYPE_RF_MODULE_RAW, id, packet[6] & 0x07};
       sns_RFCurrentPower = (packet[9]<<8)+packet[8];
 
-      processFlySkyAFHDS3Sensor(data1, 1 );
-      processFlySkyAFHDS3Sensor(data2, 2 );
-      processFlySkyAFHDS3Sensor(data3, 2 );
-//      processFlySkyAFHDS3Sensor(data4, 1 );
+      processFlySkyAFHDS3Sensor(module, data1, 1 );
+      processFlySkyAFHDS3Sensor(module, data2, 2 );
+      processFlySkyAFHDS3Sensor(module, data3, 2 );
+//      processFlySkyAFHDS3Sensor(module, data4, 1 );
       return;
     }
     else
@@ -315,7 +315,7 @@ void processFlySkyAFHDS3Sensor(const uint8_t * packet, uint8_t len )
   }
   else if (SENSOR_TYPE_RX_ERR_RATE == type)
   {
-    telemetryData.rssi.set( value );
+    telemetryData.rssi[module].set( value );
     if (value > 0) telemetryStreaming = TELEMETRY_TIMEOUT10ms;
   }
   else if (SENSOR_TYPE_PRES == type)
@@ -325,8 +325,8 @@ void processFlySkyAFHDS3Sensor(const uint8_t * packet, uint8_t len )
 
       uint8_t data1[] = { (uint8_t)(SENSOR_TYPE_ALT>>8), (uint8_t)(SENSOR_TYPE_ALT&0xff), id, (uint8_t)alt, (uint8_t)(alt>>8), (uint8_t)(alt>>16), (uint8_t)(alt>>24) };
       uint8_t data2[] = { (uint8_t)(SENSOR_TYPE_TEMPERATURE>>8), (uint8_t)(SENSOR_TYPE_TEMPERATURE&0xff), id, (uint8_t)temp, (uint8_t)(temp>>8) };
-      processFlySkyAFHDS3Sensor(data1, 4 );
-      processFlySkyAFHDS3Sensor(data2, 2 );
+      processFlySkyAFHDS3Sensor(module, data1, 4 );
+      processFlySkyAFHDS3Sensor(module, data2, 2 );
 
       static FlySkyVSpeed afhds3VSpeed;
       afhds3VSpeed.update(alt, g_tmr10ms);
@@ -354,7 +354,7 @@ void processFlySkyAFHDS3Sensor(const uint8_t * packet, uint8_t len )
 }
 
 
-void processFlySkySensor(const uint8_t * packet, uint8_t type)
+void processFlySkySensor(uint8_t module, const uint8_t * packet, uint8_t type)
 {
   uint8_t buffer[8];
   uint16_t id = packet[0];
@@ -374,11 +374,11 @@ void processFlySkySensor(const uint8_t * packet, uint8_t type)
   }
   else if (id == AFHDS2A_ID_RX_ERR_RATE) {
     value = 100 - value;
-    telemetryData.rssi.set(value);
+    telemetryData.rssi[module].set(value);
     if (value > 0) telemetryStreaming = TELEMETRY_TIMEOUT10ms;
   }
   else if(id == AFHDS2A_ID_RX_SIG_AFHDS3) {
-    telemetryData.rssi.set(value);
+    telemetryData.rssi[module].set(value);
     if(value>0) telemetryStreaming = TELEMETRY_TIMEOUT10ms;
   }
   else if (id == SENSOR_TYPE_PRES && value) {
@@ -410,7 +410,7 @@ void processFlySkySensor(const uint8_t * packet, uint8_t type)
       buffer[1] = instance;
       buffer[2] = 4;
       memcpy(buffer + 3, packet + index, 4);
-      processFlySkySensor(buffer, 0xAC);
+      processFlySkySensor(module, buffer, 0xAC);
     }
 
     return;
@@ -435,7 +435,7 @@ void processFlySkySensor(const uint8_t * packet, uint8_t type)
       buffer[1] = instance;
       buffer[2] = packet[index];
       buffer[3] = packet[index + 1];
-      processFlySkySensor(buffer, 0xAA);
+      processFlySkySensor(module, buffer, 0xAA);
     }
     return;
   } else if (id == AFHDS2A_ID_ACC_FULL) {
@@ -446,7 +446,7 @@ void processFlySkySensor(const uint8_t * packet, uint8_t type)
       buffer[1] = instance;
       buffer[2] = packet[index];
       buffer[3] = packet[index + 1];
-      processFlySkySensor(buffer, 0xAA);
+      processFlySkySensor(module, buffer, 0xAA);
     }
     return;
   }
@@ -461,7 +461,7 @@ void processFlySkySensor(const uint8_t * packet, uint8_t type)
   setTelemetryValue(PROTOCOL_TELEMETRY_FLYSKY_IBUS, id, 0, instance, value, UNIT_RAW, 0);
 }
 
-void processFlySkyPacket(const uint8_t * packet)
+void processFlySkyPacket(uint8_t module, const uint8_t * packet)
 {
   // Set TX RSSI Value, reverse MULTIs scaling
   setFlyskyTelemetryValue(AFHDS2A_ID_TX_RSSI, 0, packet[0], UNIT_RAW, 0);
@@ -470,12 +470,12 @@ void processFlySkyPacket(const uint8_t * packet)
   int sensor = 0;
   while (sensor++ < 7) {
     if (*buffer == SENSOR_TYPE_END) break;
-    processFlySkySensor(buffer, 0xAA);
+    processFlySkySensor(module, buffer, 0xAA);
     buffer += 4;
   }
 }
 
-void processFlySkyPacketAC(const uint8_t * packet)
+void processFlySkyPacketAC(uint8_t module, const uint8_t * packet)
 {
   // Set TX RSSI Value, reverse MULTIs scaling
   setFlyskyTelemetryValue(AFHDS2A_ID_TX_RSSI, 0, packet[0], UNIT_RAW, 0);
@@ -484,46 +484,8 @@ void processFlySkyPacketAC(const uint8_t * packet)
   {
     if (*buffer == SENSOR_TYPE_END) break;
     uint8_t size = buffer[2];
-    processFlySkySensor(buffer, 0xAC);
+    processFlySkySensor(module, buffer, 0xAC);
     buffer += size + 3;
-  }
-}
-
-void processFlySkyTelemetryData(uint8_t data, uint8_t * rxBuffer, uint8_t &rxBufferCount)
-{
-  if (rxBufferCount == 0)
-    return;
-
-  if (data == 2 || data == 4) {
-    TRACE("[IBUS] Packet 0x%02X", data);
-  }
-  else {
-    TRACE("[IBUS] invalid start byte 0x%02X", data);
-    rxBufferCount = 0;
-    return;
-  }
-
-  if (rxBufferCount < TELEMETRY_RX_PACKET_SIZE) {
-    rxBuffer[rxBufferCount++] = data;
-  }
-  else {
-    TRACE("[IBUS] array size %d error", rxBufferCount);
-    rxBufferCount = 0;
-  }
-
-  if (rxBufferCount >= FLYSKY_TELEMETRY_LENGTH) {
-    // debug print the content of the packets
-#if 0
-    debugPrintf(", rssi 0x%02X: ", rxBuffer[1]);
-    for (int i=0; i<7; i++) {
-      debugPrintf("[%02X %02X %02X%02X] ", rxBuffer[i*4+2], rxBuffer[i*4 + 3],
-                  rxBuffer[i*4 + 4], rxBuffer[i*4 + 5]);
-    }
-    debugPrintf(CRLF);
-#endif
-    if (data == 0xAA) processFlySkyPacket(rxBuffer + 1);
-    else if (data == 0xAC) processFlySkyPacketAC(rxBuffer + 1);
-    rxBufferCount = 0;
   }
 }
 
