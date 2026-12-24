@@ -30,6 +30,14 @@
 #include "myeeprom.h"
 #endif
 
+#if defined(RADIO_T15)
+// Keep backlight switching above the audible range. The T15 couples the
+// original 10 kHz PWM into the speaker whenever brightness is below 100%.
+static constexpr uint32_t backlightPwmPeriod = BACKLIGHT_TIMER_FREQ / 48000U;
+static_assert(backlightPwmPeriod >= BACKLIGHT_LEVEL_MAX &&
+              backlightPwmPeriod <= 65536U, "Invalid T15 backlight PWM period");
+#endif
+
 void backlightInit()
 {
   // PIN init
@@ -59,11 +67,20 @@ void backlightInit()
   BACKLIGHT_TIMER->CR1 |= TIM_CR1_CEN; // Counter enable
   BACKLIGHT_TIMER->BDTR |= TIM_BDTR_MOE;
 #elif defined(PCBX10)
+#if defined(RADIO_T15)
+  BACKLIGHT_TIMER->ARR = backlightPwmPeriod - 1;
+  BACKLIGHT_TIMER->PSC = 0;
+#else
   BACKLIGHT_TIMER->ARR = 100;
   BACKLIGHT_TIMER->PSC = BACKLIGHT_TIMER_FREQ / 1000000 - 1; // 10kHz (same as FrOS)
+#endif
   BACKLIGHT_TIMER->CCMR2 = TIM_CCMR2_OC3M_1 | TIM_CCMR2_OC3M_2 | TIM_CCMR2_OC3PE; // PWM mode 1
   BACKLIGHT_TIMER->CCER = TIM_CCER_CC3E | TIM_CCER_CC3NE;
+#if defined(RADIO_T15)
+  BACKLIGHT_TIMER->CCR3 = backlightPwmPeriod;
+#else
   BACKLIGHT_TIMER->CCR3 = 100;
+#endif
   BACKLIGHT_TIMER->EGR = TIM_EGR_UG;
   BACKLIGHT_TIMER->CR1 |= TIM_CR1_CEN; // Counter enable
   BACKLIGHT_TIMER->BDTR |= TIM_BDTR_MOE;
@@ -77,7 +94,15 @@ void backlightEnable(uint8_t dutyCycle)
 #elif defined(PCBX12S)
   BACKLIGHT_TIMER->CCR1 = BACKLIGHT_LEVEL_MAX - dutyCycle;
 #elif defined(PCBX10)
+#if defined(RADIO_T15)
+  const uint32_t level = dutyCycle > BACKLIGHT_LEVEL_MAX
+                            ? BACKLIGHT_LEVEL_MAX : dutyCycle;
+  BACKLIGHT_TIMER->CCR3 =
+      ((BACKLIGHT_LEVEL_MAX - level) * backlightPwmPeriod +
+       BACKLIGHT_LEVEL_MAX / 2) / BACKLIGHT_LEVEL_MAX;
+#else
   BACKLIGHT_TIMER->CCR3 = BACKLIGHT_LEVEL_MAX - dutyCycle;
+#endif
 #endif
 
 #if defined(KEYS_BACKLIGHT_GPIO) && !defined(BOOT)
