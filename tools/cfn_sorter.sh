@@ -89,7 +89,7 @@ cat "${COPYRIGHT_HEADER}" > "${OUTPUT_FILE}"
 cat <<EOF >> "${OUTPUT_FILE}"
 // This file is auto-generated via cfn_sorter.sh. Do not edit.
 
-#include "dataconstants.h"
+#include "datastructs_private.h"
 #include "hal_keys_lock.h"
 
 Functions cfn_sorted[] = {
