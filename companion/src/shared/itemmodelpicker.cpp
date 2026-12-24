@@ -23,29 +23,29 @@
 #include "ui_itemmodelpicker.h"
 
 ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
+                                 const int value,
                                  FilteredItemModel * filteredModel,
-                                 const int initialSelect,
+                                 const int allGroup,
                                  const AutoSelectWidget::SelectGroups groups,
                                  const QString negativeText,
                                  const bool clearButton) :
   QDialog(parent),
   ui(new Ui::ItemModelPicker),
   m_filteredModel(filteredModel),
-  m_initialSelect(initialSelect)
+  m_initialValue(value)
 {
   ui->setupUi(this);
 
   setWindowTitle(title);
+  ui->btnClear->setVisible(clearButton);
 
   if (negativeText.isEmpty())
     ui->btnNegative->setVisible(false);
   else
     ui->btnNegative->setText(negativeText);
 
-  ui->btnClear->setVisible(clearButton);
-
-  connect(ui->btnAll, &QPushButton::pressed, [this] () {
-    this->m_filteredModel->setFilterFlags(0);
+  connect(ui->btnAll, &QPushButton::pressed, [this, allGroup] () {
+    this->m_filteredModel->setFilterFlags(allGroup);
   });
 
   // find all group buttons with name in format btnxx where xx is 01 to ...
@@ -60,28 +60,41 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
   // set buttons and connect
   for (int i = 0; i < buttons.count(); i++) {
     if (i < groups.count()) {
-      if (!groups.at(i).second.isEmpty()) {
-        m_filteredModel->setFilterFlags(groups.at(i).first);
+      // do not display buttons with no items to list
+      m_filteredModel->setFilterFlags(groups.at(i).first);
 
-        // do not display buttons with no items to list
-        if (m_filteredModel->rowCount() > 0) {
-          buttons.at(btnindex)->setText(groups.at(i).second);
-          connect(buttons.at(btnindex), &QPushButton::pressed, [this, groups, i] () {
-            this->m_filteredModel->setFilterFlags(groups.at(i).first);
-          });
-          btnindex++;
-        }
+      if (m_filteredModel->rowCount() > 0) {
+        buttons.at(btnindex)->setText(groups.at(i).second);
+        connect(buttons.at(btnindex), &QPushButton::clicked, [this, groups, i] () {
+          this->m_filteredModel->setFilterFlags(groups.at(i).first);
+          this->ui->btnGroupTitle->setText(groups.at(i).second);
+        });
+        btnindex++;
       }
+    } else {
+      // hide unused buttons
+      buttons.at(i)->setVisible(false);
     }
   }
 
-  // hide unused buttons
-  for (int i = btnindex; i < buttons.count(); i++)
-    buttons.at(i)->setVisible(false);
-
+  // reset filter
   ui->btnAll->click();
 
-  // refresh with timer
+  // select selected to initialSelection
+  QModelIndexList list = m_filteredModel->match(m_filteredModel->index(0, 0),
+                                                AbstractItemModel::IMDR_Id,
+                                                value, 1, Qt::MatchExactly);
+
+  // running adjustSize inline does not give enogh time for widgets to have updated their geometry
+  QTimer::singleShot(0, this, &ItemModelPicker::adjustSize);
+  // need to allow time for adjustSize to complete otherwise this has no effect
+  // this is an abitary delay through trial and error
+  QTimer::singleShot(100, this, [this, list] () {
+    if (list.count() > 0) {
+      this->ui->listView->scrollTo(list.at(0), QAbstractItemView::PositionAtCenter);
+      this->ui->listView->setCurrentIndex(list.at(0));
+    }
+  });
 }
 
 ItemModelPicker::~ItemModelPicker()
@@ -91,8 +104,14 @@ ItemModelPicker::~ItemModelPicker()
 
 void ItemModelPicker::accept()
 {
-  //if (ui->listView-> != m_initialSelect)
-    emit changed(0);  // fix when above fixed
+  QModelIndexList selected = ui->listView->selectionModel()->selectedIndexes();
+
+  if (selected.count() > 0) {
+    int newvalue = selected.at(0).data(AbstractItemModel::IMDR_Id).toInt();
+
+    if (newvalue != m_initialValue)
+      emit changed(newvalue);
+  }
 
   QDialog::accept();
 }

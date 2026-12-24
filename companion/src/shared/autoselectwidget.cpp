@@ -61,11 +61,11 @@ void AutoSelectWidget::setField(RawSwitch * field)
   m_value = m_rawswitch->toValue();
 }
 
-void AutoSelectWidget::setup(AbstractItemModel * itemModel, SelectGroups groups)
+void AutoSelectWidget::setup(AbstractItemModel * itemModel, int allGroup, SelectGroups groups)
 {
   m_filteredModel = new FilteredItemModel(itemModel);
-  connect(m_pushButton, &QPushButton::pressed, [this, groups] () {
-    ItemModelPicker *picker = new ItemModelPicker(this, tr("Sources"), this->m_filteredModel, m_value, groups);
+  connect(m_pushButton, &QPushButton::pressed, [this, allGroup, groups] () {
+    ItemModelPicker *picker = new ItemModelPicker(this, tr("Sources"), m_value, this->m_filteredModel, allGroup, groups);
     picker->show();
     picker->deleteLater();
   });

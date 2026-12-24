@@ -241,29 +241,33 @@ class RawSource {
 
   public:
     enum SourceGroups {
-      NoneGroup       = 1 << 0,
-      NegativeGroup   = 1 << 1,
-      PositiveGroup   = 1 << 2,
-      AxisGroup       = 1 << 3,
-      ChannelsGroup   = 1 << 4,
-      CyclicsGroup    = 1 << 5,
-      FuncSwGroup     = 1 << 6,
-      GVarsGroup      = 1 << 7,
-      InputsGroup     = 1 << 8,
-      LogicalSwGroup  = 1 << 9,
-      OtherGroup      = 1 << 10,
-      ScriptsGroup    = 1 << 11,
-      SpaceMouseGroup = 1 << 12,
-      SwitchesGroup   = 1 << 13,
-      TelemGroup      = 1 << 14,
-      TimersGroup     = 1 << 15,
-      TrainInpsGroup  = 1 << 16,
-      TrimsGroup      = 1 << 17,
+      NoneGroup         = 1 << 0,
+      NegativeGroup     = 1 << 1,
+      PositiveGroup     = 1 << 2,
+      AxisGroup         = 1 << 3,
+      ChannelsGroup     = 1 << 4,
+      CyclicGroup       = 1 << 5,
+      FuncSwGroup       = 1 << 6,
+      GVarsGroup        = 1 << 7,
+      InputsGroup       = 1 << 8,
+      LogicalSwGroup    = 1 << 9,
+      PotsGroup         = 1 << 10,
+      MiscGroup         = 1 << 11,
+      MixScriptsGroup   = 1 << 12,
+      SpaceMouseGroup   = 1 << 13,  // check firmware as might be in Others
+      SpecialsGroup     = 1 << 14,
+      SwitchesGroup     = 1 << 15,
+      TelemGroup        = 1 << 16,
+      TimersGroup       = 1 << 17,  // check firmware as might be telemetry
+      TrainInputsGroup  = 1 << 18,
+      TrimsGroup        = 1 << 19,
 
       AllSwitchesGroup  = FuncSwGroup | LogicalSwGroup | SwitchesGroup,
-      InputSourceGroups = NoneGroup | AllSwitchesGroup | AxisGroup | ChannelsGroup | CyclicsGroup |
-                          InputsGroup | OtherGroup | TrainInpsGroup | TrimsGroup,
-      AllSourceGroups   = InputSourceGroups | GVarsGroup | TelemGroup | TimersGroup | ScriptsGroup
+      OthersGroup       = MiscGroup | SpaceMouseGroup | SpecialsGroup,
+      InputSourceGroups = NoneGroup | AllSwitchesGroup | AxisGroup | ChannelsGroup | CyclicGroup |
+                          InputsGroup | OthersGroup | PotsGroup | TrainInputsGroup | TrimsGroup,
+      AllSourceGroups   = InputSourceGroups | GVarsGroup | MixScriptsGroup | TelemGroup | TimersGroup,
+      AllSrcGrpsExclNoneMxScrpts = AllSourceGroups & ~RawSource::NoneGroup & ~RawSource::MixScriptsGroup,
     };
 
     // flags to refine isAvailable

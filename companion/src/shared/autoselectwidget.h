@@ -42,7 +42,7 @@ class AutoSelectWidget : public QWidget
   protected:
     void setField(RawSource * field);
     void setField(RawSwitch * field);
-    void setup(AbstractItemModel * itemModel, SelectGroups groups);
+    void setup(AbstractItemModel * itemModel, int allGroup, SelectGroups groups);
 
   private:
     AutoLineEdit *m_lineEdit;

@@ -32,19 +32,24 @@ AutoSource::~AutoSource()
 
 }
 
-void AutoSource::init(RawSource * src, AbstractItemModel * itemModel)
+void AutoSource::init(RawSource * src, AbstractItemModel * itemModel, RawSource::SourceGroups allGroup)
 {
   AutoSelectWidget::setField(src);
+  // order sets button sequence in picker dialog
   AutoSelectWidget::SelectGroups groups = {
-    { RawSource::InputsGroup,   tr("Inputs") },
-    { RawSource::InputsGroup,   tr("Axis") },
-    { RawSource::InputsGroup,   tr("Pots") },
-    { RawSource::InputsGroup,   tr("Other") },
-    { RawSource::InputsGroup,   tr("Cyclic") },
-    { RawSource::TrimsGroup,    tr("Trims") },
-    { RawSource::SwitchesGroup, tr("Switches") },
-    { RawSource::InputsGroup,   tr("Channels") },
-    { RawSource::GVarsGroup,    tr("Gvars") }
+    { RawSource::InputsGroup,      tr("Inputs") },
+    { RawSource::AxisGroup,        tr("Axis") },
+    { RawSource::PotsGroup,        tr("Pots") },
+    { RawSource::TrimsGroup,       tr("Trims") },
+    { RawSource::OthersGroup,      tr("Others") },
+    { RawSource::SwitchesGroup,    tr("Switches") },
+    { RawSource::ChannelsGroup,    tr("Channels") },
+    { RawSource::LogicalSwGroup,   tr("Logical Switches") },
+    { RawSource::TelemGroup,       tr("Telemetry") },
+    { RawSource::TimersGroup,      tr("Timers") },
+    { RawSource::TrainInputsGroup, tr("Trainer") },
+    { RawSource::CyclicGroup,      tr("Cyclic") },
+    { RawSource::MixScriptsGroup,  tr("Scripts") }
   };
-  AutoSelectWidget::setup(itemModel, groups);
+  AutoSelectWidget::setup(itemModel, (int)allGroup, groups);
 }

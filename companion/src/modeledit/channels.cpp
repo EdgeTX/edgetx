@@ -174,7 +174,7 @@ ChannelsPanel::ChannelsPanel(QWidget * parent, ModelData & model, GeneralSetting
   connectItemModelEvents(dialogFilteredItemModels->getItemModel(crvid));
 
   int srcid = dialogFilteredItemModels->registerItemModel(new FilteredItemModel(sharedItemModels->getItemModel(AbstractItemModel::IMID_RawSource),
-                                                          (RawSource::AllSourceGroups & ~RawSource::NoneGroup & ~RawSource::ScriptsGroup)),
+                                                          (RawSource::AllSrcGrpsExclNoneMxScrpts)),
                                                           "LimitSource");
   curveRefFilteredItemModels = new CurveRefFilteredFactory(sharedItemModels, 0);
 
