@@ -1288,6 +1288,7 @@
 #define TR_VOICE_SLOVAK               "斯洛伐克语"
 #define TR_VOICE_SWEDISH              "瑞典语"
 #define TR_VOICE_TAIWANESE            "中文-台湾国语"
+#define TR_VOICE_THAI                 "泰语"
 #define TR_VOICE_JAPANESE             "日文"
 #define TR_VOICE_ARABIC               "阿拉伯语"
 #define TR_VOICE_HEBREW               "希伯来语"

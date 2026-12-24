@@ -329,6 +329,7 @@ enum RadioLanguage {
   LANG_RU,
   LANG_SE,
   LANG_SK,
+  LANG_TH,
   LANG_TW,
   LANG_UA,
   LANG_COUNT
@@ -357,6 +358,7 @@ static const char* langStrings[][2] = {
   { "Russian", "ru" },
   { "Swedish", "se" },
   { "Slovak", "sk" },
+  { "Thai", "th" },
   { "Taiwanese", "tw" },
   { "Ukrainian", "ua" },
 };
@@ -397,6 +399,7 @@ void GeneralSetupPanel::populateTextLangCB(QComboBox* b, const char* currLang, b
     LANG_RU,
     LANG_SE,
     // LANG_SK,   // no fonts
+    // LANG_TH,   // no fonts
     // LANG_TW,   // no fonts
     LANG_UA,
     LANG_COUNT
@@ -423,6 +426,7 @@ void GeneralSetupPanel::populateTextLangCB(QComboBox* b, const char* currLang, b
     LANG_RU,
     LANG_SE,
     LANG_SK,
+    LANG_TH,
     LANG_TW,
     LANG_UA,
     LANG_COUNT

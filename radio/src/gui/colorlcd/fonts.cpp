@@ -29,6 +29,7 @@
 #include "lz4/lz4.h"
 #include "lz4_fonts.h"
 #include "translations/tts/tts.h"
+#include "thai_text.h"
 
 #if !defined(BOOT)
 
@@ -96,6 +97,10 @@ FONT_TABLE(ru)
 #elif defined(TRANSLATIONS_UA)
 FONT_TABLE(ua)
 #define ENABLE_FALLBACK
+#elif defined(TRANSLATIONS_TH)
+FONT_TABLE(th)
+#define ENABLE_FALLBACK
+#define THAI_FONTS fontTable
 #else
 FONT_TABLE(en)
 #endif
@@ -219,6 +224,8 @@ FONT_TABLE(ko);
 FONT_TABLE(he);
 FONT_TABLE(ru);
 FONT_TABLE(ua);
+FONT_TABLE(th);
+#define THAI_FONTS th_fontTable
 
 } // extern "C"
 
@@ -244,6 +251,7 @@ etxLvglFont* etxFonts[] = {
   ru_fontTable,   // RU
   en_fontTable,
   en_fontTable,
+  th_fontTable,   // TH
   tw_fontTable,   // TW
   ua_fontTable,   // UA
 };
@@ -320,6 +328,7 @@ void initFontBuffers()
         he_fontTable[i].lvglFont = (lv_font_t*)b;
         ru_fontTable[i].lvglFont = (lv_font_t*)b;
         ua_fontTable[i].lvglFont = (lv_font_t*)b;
+        th_fontTable[i].lvglFont = (lv_font_t*)b;
         b += getMaxFontSize(i);
       }
     }
@@ -337,6 +346,18 @@ void initFontBuffers()
   }
 }
 
+#endif
+
+#if defined(THAI_FONTS)
+// The Thai STD font is not compressed, so it is not built below, and it is
+// const: use a copy whose marks are placed (thai_text.h), made at start-up.
+static lv_font_t thaiStd;
+[[maybe_unused]] static const bool thaiStdMade = [] {
+  thaiStd = *THAI_FONTS[FONT_STD_INDEX].lvglFont;
+  thaiMarks(&thaiStd);
+  THAI_FONTS[FONT_STD_INDEX].lvglFont = &thaiStd;
+  return true;
+}();
 #endif
 
 /*
@@ -446,6 +467,11 @@ void decompressFont(int idx, etxLvglFont* fonts)
     decompressFont(idx, en_fontTable);
     lvglFont->fallback = en_fontTable[idx].lvglFont;
   }
+#endif
+
+#if defined(THAI_FONTS)
+  // LVGL has no Thai shaping: place the marks (thai_text.h)
+  if (fonts == THAI_FONTS) thaiMarks(lvglFont);
 #endif
 
   if (idx == FONT_BOLD_INDEX && fonts[idx].lz4Font == &lv_font_en_bold_STD) {
