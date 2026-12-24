@@ -54,21 +54,21 @@ static inline void check_struct()
   CHKSIZE(CustomFunctionData, 17);
 
 #if defined(PCBX7) || defined(PCBXLITE) || defined(PCBX9LITE) || defined(PCBN14)
-  CHKSIZE(LimitData, 15);
+  CHKSIZE(LimitData, 16);
   CHKSIZE(TimerData, 12);
   CHKSIZE(FrSkyBarData, 8);
   CHKSIZE(FrSkyLineData, 8);
   CHKTYPE(TelemetryScreenData, 32);
   CHKSIZE(ModelHeader, 12);
 #elif defined(PCBTARANIS)
-  CHKSIZE(LimitData, 15);
+  CHKSIZE(LimitData, 16);
   CHKSIZE(TimerData, 12);
   CHKSIZE(FrSkyBarData, 8);
   CHKSIZE(FrSkyLineData, 12);
   CHKTYPE(TelemetryScreenData, 48);
   CHKSIZE(ModelHeader, 24);
 #elif defined(COLORLCD)
-  CHKSIZE(LimitData, 15);
+  CHKSIZE(LimitData, 16);
   CHKSIZE(TimerData, 12);
   CHKSIZE(ModelHeader, 131);
 #else
@@ -107,41 +107,41 @@ static inline void check_struct()
 #endif
 
 #if defined(RADIO_TPRO) || defined(RADIO_TPROV2) || defined(RADIO_BUMBLEBEE)
-  CHKSIZE(ModelData, 1680);
+  CHKSIZE(ModelData, 1712);
 #elif defined(RADIO_FAMILY_T20)
-  CHKSIZE(ModelData, 1680);
+  CHKSIZE(ModelData, 1712);
 #elif defined(RADIO_GX12)
-  CHKSIZE(ModelData, 1738);
+  CHKSIZE(ModelData, 1770);
 #elif defined(PCBX9E)
-  CHKSIZE(ModelData, 2031);
+  CHKSIZE(ModelData, 2063);
 #elif defined(PCBX9D) || defined(PCBX9DP)
-  CHKSIZE(ModelData, 2030);
+  CHKSIZE(ModelData, 2062);
 #elif defined(RADIO_N14)
-  CHKSIZE(ModelData, 1672);
+  CHKSIZE(ModelData, 1704);
 #elif defined(PCBX7) || defined(PCBXLITE) || defined(PCBX9LITE) || defined(RADIO_T14) || defined(RADIO_T12MAX)
-  CHKSIZE(ModelData, 1672);
+  CHKSIZE(ModelData, 1704);
 #elif defined(PCBPL18)
   #if defined(RADIO_NB4P) || defined(RADIO_NV14_FAMILY)
-    CHKSIZE(ModelData, 2015);
+    CHKSIZE(ModelData, 2047);
   #else
-    CHKSIZE(ModelData, 2017);
+    CHKSIZE(ModelData, 2049);
   #endif
 #elif defined(PCBST16) || defined(RADIO_T15PRO) || defined(RADIO_T15H7) || defined(RADIO_T18H7) || defined(RADIO_TX15) || defined(RADIO_GX15) || defined(RADIO_V15) || defined(RADIO_T22)
-  CHKSIZE(ModelData, 2613);
+  CHKSIZE(ModelData, 2645);
 #elif defined(RADIO_V12) || defined(RADIO_GX10)
-  CHKSIZE(ModelData, 2612);
+  CHKSIZE(ModelData, 2644);
 #elif defined(PCBC14) || defined(RADIO_H17)
-  CHKSIZE(ModelData, 2563);
+  CHKSIZE(ModelData, 2595);
 #elif defined(PCBPA01)
-  CHKSIZE(ModelData, 2596);
+  CHKSIZE(ModelData, 2628);
 #elif defined(RADIO_T15)
-  CHKSIZE(ModelData, 2025);
+  CHKSIZE(ModelData, 2057);
 #elif defined(RADIO_TX16SMK3)
-  CHKSIZE(ModelData, 2614);
+  CHKSIZE(ModelData, 2646);
 #elif defined(RADIO_H7RS)
   // CHKSIZE()
 #elif defined(PCBHORUS)
-  CHKSIZE(ModelData, 2017);
+  CHKSIZE(ModelData, 2049);
 #else
   #error CHKSIZE not set up
 #endif

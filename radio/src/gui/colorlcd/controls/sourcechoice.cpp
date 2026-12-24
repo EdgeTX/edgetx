@@ -394,7 +394,7 @@ SourceChoice::SourceChoice(Window *parent, const rect_t &rect,
     if (value < 0 || value >= (int)entries.size()) {
       // Current value not in entries - show raw source string
       SourceRef ref = _getSourceRef();
-      return std::string(getSourceString(ref));
+      return std::string(sourceName ? sourceName(ref) : getSourceString(ref));
     }
 
     SourceRef ref = entries[value];
@@ -403,7 +403,7 @@ SourceChoice::SourceChoice(Window *parent, const rect_t &rect,
       // Outside menu, show the actual stored value (may be inverted)
       ref = _getSourceRef();
     }
-    return std::string(getSourceString(ref));
+    return std::string(sourceName ? sourceName(ref) : getSourceString(ref));
   });
 
   // isValueAvailable always true - pre-filtered via buildEntries

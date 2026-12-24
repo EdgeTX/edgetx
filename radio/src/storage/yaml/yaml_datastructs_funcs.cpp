@@ -3394,6 +3394,20 @@ YAML_NAME_FUNCS(scriptName, NAME_SCRIPT, MAX_SCRIPTS, 1)
 YAML_NAME_FUNCS(funcSwitchName, NAME_FUNC_SWITCH, NUM_FUNCTIONS_SWITCHES, 1)
 #endif
 
+// "limitData: <n>: name:" (now "outName"): the output name, which also
+// showed as the name of mixer channel n. It is copied to that mixer channel
+// so that existing models look the same; "mixChannelNames", read after
+// limitData, replaces the copy.
+static void r_outputNameLegacy(void* user, uint8_t*, uint32_t,
+                               const char* val, uint8_t val_len)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  uint16_t idx = tw->getElmts(1);
+  if (idx >= MAX_OUTPUT_CHANNELS) return;
+  nameSetN(NAME_OUTPUT, idx, val, val_len);
+  if (!nameIsSet(NAME_CHANNEL, idx)) nameSetN(NAME_CHANNEL, idx, val, val_len);
+}
+
 // Objects with only a name are still written
 static bool timer_is_active(void* user, uint8_t* data, uint32_t bitoffs)
 {
@@ -3449,6 +3463,35 @@ static bool w_input_name(void* user, uint8_t* data, uint32_t bitoffs,
 static const struct YamlNode struct_inputNameConfig[] = {
     YAML_IDX,
     YAML_CUSTOM("val", r_input_name, w_input_name),
+    YAML_END
+};
+
+// Mix channel names (names.h): "mixChannelNames: <channel>: val:"
+static bool channel_name_is_active(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  return nameIsSet(NAME_CHANNEL, tw->getElmts());
+}
+
+static void r_channel_name(void* user, uint8_t* data, uint32_t bitoffs,
+                           const char* val, uint8_t val_len)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  uint16_t ch = tw->getElmts(1);
+  if (ch < MAX_OUTPUT_CHANNELS) nameSetN(NAME_CHANNEL, ch, val, val_len);
+}
+
+static bool w_channel_name(void* user, uint8_t* data, uint32_t bitoffs,
+                           yaml_writer_func wf, void* opaque)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  const char* name = nameGet(NAME_CHANNEL, tw->getElmts(1));
+  return yaml_output_string(name, strlen(name), wf, opaque);
+}
+
+static const struct YamlNode struct_channelNameConfig[] = {
+    YAML_IDX,
+    YAML_CUSTOM("val", r_channel_name, w_channel_name),
     YAML_END
 };
 

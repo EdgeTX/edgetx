@@ -146,6 +146,14 @@ template <size_t L>
 char *getSourceString(char (&dest)[L], const SourceRef& ref, bool defaultOnly = false);
 char *getSourceString(const SourceRef& ref, bool defaultOnly = false);
 
+// Output (receiver channel) 'idx': its name, or CHn. A channel used as a
+// source is a mixer channel (MXn, getSourceString()): label each with the
+// value it shows.
+const char *getOutputString(uint8_t idx);
+// Throttle trace source: a channel there is an output (the trace reads
+// channelOutputs, after limits), so it is labelled CHn, not MXn
+const char *getThrottleSourceString(const SourceRef& ref);
+
 
 template <size_t L>
 char *getSourceCustomValueString(char (&dest)[L], const SourceRef& source, int32_t val,

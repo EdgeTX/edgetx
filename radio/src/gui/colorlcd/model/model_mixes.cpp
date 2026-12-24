@@ -120,18 +120,25 @@ class MixGroup : public InputMixGroupBase
 
     lv_obj_set_pos(label, PAD_TINY, -1);
 
-    lv_obj_t* chText = nullptr;
-    if (srcRef.type == SOURCE_TYPE_CHANNEL &&
-        nameIsSet(NAME_OUTPUT, srcRef.index)) {
-      chText = etx_label_create(lvobj, FONT_XS_INDEX);
-      char chanStr[10];
-      char* s = strAppend(chanStr, STR_CH);
-      strAppendUnsigned(s, srcRef.index + 1);
-      lv_label_set_text(chText, chanStr);
-      lv_obj_set_pos(chText, PAD_TINY, CHNUM_Y-1);
-    }
+    // MXn under the name, when the mixer channel has one
+    chText = etx_label_create(lvobj, FONT_XS_INDEX);
+    char chanStr[10];
+    char* s = strAppend(chanStr, STR_MIXCH);
+    strAppendUnsigned(s, srcRef.index + 1);
+    lv_label_set_text(chText, chanStr);
+    lv_obj_set_pos(chText, PAD_TINY, CHNUM_Y-1);
 
+    refreshName();
+  }
+
+  // After the mixer channel name changed
+  void refreshName()
+  {
     refresh();
+    if (nameGet(NAME_CHANNEL, srcRef.index)[0] != '\0')
+      lv_obj_clear_flag(chText, LV_OBJ_FLAG_HIDDEN);
+    else
+      lv_obj_add_flag(chText, LV_OBJ_FLAG_HIDDEN);
   }
 
   void enableMixerMonitor()
@@ -161,6 +168,7 @@ class MixGroup : public InputMixGroupBase
 
  protected:
   MixerChannelBar* monitor = nullptr;
+  lv_obj_t* chText = nullptr;
   bool monitorVisible = false;
 };
 
@@ -292,6 +300,8 @@ void ModelMixesPage::editMix(uint8_t channel, uint8_t index)
       deleteMix(index);
     } else {
       line->refresh();
+      // the editor also names the mixer channel
+      static_cast<MixGroup*>(getGroupByIndex(index))->refreshName();
     }
     (getGroupByIndex(index))->adjustHeight();
   });
