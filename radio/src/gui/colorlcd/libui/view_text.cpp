@@ -521,18 +521,16 @@ void readChecklist()
   }
 }
 
-ModelNotesPage::ModelNotesPage(const PageDef& pageDef) : PageGroupItem(pageDef, PAD_ZERO)
+ModelNotesPage::ModelNotesPage(Window* parent) : PageGroupContent(parent, PAD_ZERO)
 {
+  onClosing([=]() {
+    if (textViewer) delete textViewer;
+    textViewer = nullptr;
+  });
 }
 
-void ModelNotesPage::build(Window* window)
+void ModelNotesPage::build()
 {
   if (!textViewer) textViewer = new TextViewer(MODELS_PATH, getModelNotesFile());
-  if (textViewer) textViewer->build(window);
-}
-
-void ModelNotesPage::cleanup()
-{
-  if (textViewer) delete textViewer;
-  textViewer = nullptr;
+  if (textViewer) textViewer->build(this);
 }

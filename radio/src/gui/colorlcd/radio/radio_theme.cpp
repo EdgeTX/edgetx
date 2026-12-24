@@ -436,8 +436,8 @@ class ThemeEditPage : public Page
   StaticText *_themeName = nullptr;
 };
 
-ThemeSetupPage::ThemeSetupPage(const PageDef& pageDef) :
-    PageGroupItem(pageDef)
+ThemeSetupPage::ThemeSetupPage(Window* parent) :
+    PageGroupContent(parent)
 {
 }
 
@@ -461,12 +461,12 @@ void ThemeSetupPage::setName(ThemeFile *theme)
 
 void ThemeSetupPage::checkEvents()
 {
-  PageGroupItem::checkEvents();
+  PageGroupContent::checkEvents();
 
   if (fileCarosell) fileCarosell->pause(!isVisible());
 }
 
-void ThemeSetupPage::displayThemeMenu(Window *window, ThemePersistance *tp)
+void ThemeSetupPage::displayThemeMenu(ThemePersistance *tp)
 {
   auto menu = new Menu(false);
 
@@ -579,30 +579,30 @@ void ThemeSetupPage::setSelected(ThemePersistance *tp)
   }
 }
 
-void ThemeSetupPage::setupListbox(Window *window, rect_t r,
+void ThemeSetupPage::setupListbox(rect_t r,
                                   ThemePersistance *tp)
 {
-  listBox = new ListBox(window, r, tp->getNames());
+  listBox = new ListBox(this, r, tp->getNames());
   etx_scrollbar(listBox->getLvObj());
   listBox->setAutoEdit();
   listBox->setSelected(currentTheme);
   listBox->setActiveItem(tp->getThemeIndex());
   listBox->setLongPressHandler([=]() {
     setSelected(tp);
-    displayThemeMenu(window, tp);
+    displayThemeMenu(tp);
   });
   listBox->setPressHandler([=]() { setSelected(tp); });
 }
 
-void ThemeSetupPage::build(Window *window)
+void ThemeSetupPage::build()
 {
-  window->padAll(PAD_SMALL);
-  pageWindow = window;
+  padAll(PAD_SMALL);
+  pageWindow = this;
 
 #if LANDSCAPE
-  window->setFlexLayout(LV_FLEX_FLOW_ROW, PAD_SMALL);
+  setFlexLayout(LV_FLEX_FLOW_ROW, PAD_SMALL);
 #else
-  window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_SMALL);
+  setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_SMALL);
 #endif
 
   auto tp = ThemePersistance::instance();
@@ -617,11 +617,11 @@ void ThemeSetupPage::build(Window *window)
 
   // create listbox and setup menus
 #if LANDSCAPE
-  rect_t r = {0, 0, LIST_SIZE, window->height() - 2 * PAD_SMALL};
+  rect_t r = {0, 0, LIST_SIZE, height() - 2 * PAD_SMALL};
 #else
-  rect_t r = {0, 0, window->width() - 2 * PAD_SMALL, LIST_SIZE};
+  rect_t r = {0, 0, width() - 2 * PAD_SMALL, LIST_SIZE};
 #endif
-  setupListbox(window, r, tp);
+  setupListbox(r, tp);
 
 #if LANDSCAPE
   r.w = COLOR_PREVIEW_SIZE;
@@ -632,18 +632,18 @@ void ThemeSetupPage::build(Window *window)
   // setup ThemeColorPreview()
   auto colorList =
       theme != nullptr ? theme->getColorList() : std::vector<ColorEntry>();
-  themeColorPreview = new ThemeColorPreview(window, r, colorList);
+  themeColorPreview = new ThemeColorPreview(this, r, colorList);
   themeColorPreview->setWidth(r.w);
 
 #if LANDSCAPE
-  r.w = window->width() - LIST_SIZE - COLOR_PREVIEW_SIZE - 4 * PAD_SMALL;
-  r.h = window->height() - 2 * PAD_SMALL;
+  r.w = width() - LIST_SIZE - COLOR_PREVIEW_SIZE - 4 * PAD_SMALL;
+  r.h = height() - 2 * PAD_SMALL;
 #else
-  r.w = window->width() - 2 * PAD_SMALL;
-  r.h = window->height() - LIST_SIZE - COLOR_PREVIEW_SIZE - 4 * PAD_SMALL;
+  r.w = width() - 2 * PAD_SMALL;
+  r.h = height() - LIST_SIZE - COLOR_PREVIEW_SIZE - 4 * PAD_SMALL;
 #endif
 
-  auto rw = new Window(window, r);
+  auto rw = new Window(this, r);
   rw->padAll(PAD_ZERO);
   rw->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO, r.w);
 

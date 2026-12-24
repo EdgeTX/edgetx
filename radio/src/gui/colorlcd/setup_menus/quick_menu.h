@@ -22,7 +22,6 @@
 #pragma once
 
 #include "window.h"
-#include "bitmaps.h"
 #include <vector>
 #include "quick_menu_group.h"
 #include "quick_menu_def.h"

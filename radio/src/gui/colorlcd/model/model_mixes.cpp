@@ -160,7 +160,7 @@ class MixGroup : public InputMixGroupBase
   bool monitorVisible = false;
 };
 
-ModelMixesPage::ModelMixesPage(const PageDef& pageDef) : InputMixPageBase(pageDef)
+ModelMixesPage::ModelMixesPage(Window* parent) : InputMixPageBase(parent)
 {
 }
 
@@ -373,14 +373,14 @@ void ModelMixesPage::pasteMixAfter(uint8_t dst_idx)
   pasteMix(dst_idx + 1, channel);
 }
 
-void ModelMixesPage::build(Window * window)
+void ModelMixesPage::build()
 {
-  window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
+  setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
 
-  form = new Window(window, rect_t{0, 0, ListLineButton::GRP_W, LV_SIZE_CONTENT});
+  form = new Window(this, rect_t{0, 0, ListLineButton::GRP_W, LV_SIZE_CONTENT});
   form->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
 
-  auto box = new Window(window, rect_t{});
+  auto box = new Window(this, rect_t{});
   box->padAll(PAD_TINY);
   box->setFlexLayout(LV_FLEX_FLOW_ROW, PAD_SMALL);
   box->padLeft(PAD_MEDIUM);
@@ -393,7 +393,7 @@ void ModelMixesPage::build(Window * window)
       box, rect_t{}, [=]() { return showMonitors; },
       [=](uint8_t val) { enableMonitors(val); });
 
-  auto btn = new TextButton(window, rect_t{}, LV_SYMBOL_PLUS, [=]() {
+  auto btn = new TextButton(this, rect_t{}, LV_SYMBOL_PLUS, [=]() {
     newMix();
     return 0;
   });

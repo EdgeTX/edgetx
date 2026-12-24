@@ -98,7 +98,7 @@ void initPoints(const CurveHeader &curve, int8_t *points)
   }
 }
 
-ModelCurvesPage::ModelCurvesPage(const PageDef& pageDef) : PageGroupItem(pageDef)
+ModelCurvesPage::ModelCurvesPage(Window* parent) : PageGroupContent(parent)
 {
 }
 
@@ -115,19 +115,19 @@ void ModelCurvesPage::pushEditCurve(int index, mixsrc_t source)
   new CurveEditWindow(index, source);
 }
 
-void ModelCurvesPage::rebuild(Window *window)
+void ModelCurvesPage::rebuild()
 {
-  window->clear();
-  build(window);
+  clear();
+  build();
 }
 
-void ModelCurvesPage::editCurve(Window *window, uint8_t curve)
+void ModelCurvesPage::editCurve(uint8_t curve)
 {
   Window *editWindow = new CurveEditWindow(curve);
-  editWindow->onClosing([=]() { rebuild(window); });
+  editWindow->onClosing([=]() { rebuild(); });
 }
 
-void ModelCurvesPage::presetMenu(Window *window, uint8_t index)
+void ModelCurvesPage::presetMenu(uint8_t index)
 {
   Menu *menu = new Menu();
   menu->setTitle(STR_CURVE_PRESET);
@@ -148,13 +148,13 @@ void ModelCurvesPage::presetMenu(Window *window, uint8_t index)
       }
 
       storageDirty(EE_MODEL);
-      rebuild(window);
+      rebuild();
     });
   }
   menu->updateLines();
 }
 
-void ModelCurvesPage::newCV(Window *window, bool presetCV)
+void ModelCurvesPage::newCV(bool presetCV)
 {
   Menu *menu = new Menu();
   menu->setTitle(STR_CURVE);
@@ -167,12 +167,12 @@ void ModelCurvesPage::newCV(Window *window, bool presetCV)
       menu->addLineBuffered(s, [=]() {
         focusIndex = i;
         if (presetCV) {
-          presetMenu(window, i);
+          presetMenu(i);
         } else {
           CurveHeader &curve = g_model.curves[i];
           int8_t *points = curveAddress(i);
           initPoints(curve, points);
-          editCurve(window, i);
+          editCurve(i);
         }
       });
     }
@@ -180,15 +180,15 @@ void ModelCurvesPage::newCV(Window *window, bool presetCV)
   menu->updateLines();
 }
 
-void ModelCurvesPage::plusPopup(Window *window)
+void ModelCurvesPage::plusPopup()
 {
   Menu *menu = new Menu();
   menu->setTitle(STR_NEW);
-  menu->addLine(STR_EDIT, [=]() { newCV(window, false); });
-  menu->addLine(STR_CURVE_PRESET, [=]() { newCV(window, true); });
+  menu->addLine(STR_EDIT, [=]() { newCV(false); });
+  menu->addLine(STR_CURVE_PRESET, [=]() { newCV(true); });
 }
 
-void ModelCurvesPage::build(Window *window)
+void ModelCurvesPage::build()
 {
 #if LANDSCAPE
   static const lv_coord_t col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1),
@@ -198,7 +198,7 @@ void ModelCurvesPage::build(Window *window)
                                        LV_GRID_TEMPLATE_LAST};
 #endif
 
-  window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
+  setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
 
   FlexGridLayout grid(col_dsc, PAD_TINY);
 
@@ -212,7 +212,7 @@ void ModelCurvesPage::build(Window *window)
   for (uint8_t index = 0; index < MAX_CURVES; index++) {
     if (isCurveUsed(index)) {
       if ((curveIndex % PER_ROW) == 0) {
-        line = window->newLine(grid);
+        line = newLine(grid);
         lv_obj_set_grid_align(line->getLvObj(), LV_GRID_ALIGN_SPACE_BETWEEN,
                               LV_GRID_ALIGN_SPACE_BETWEEN);
       }
@@ -223,8 +223,8 @@ void ModelCurvesPage::build(Window *window)
       button->setPressHandler([=]() -> uint8_t {
         Menu *menu = new Menu();
         menu->setTitle(STR_CURVE);
-        menu->addLine(STR_EDIT, [=]() { editCurve(window, index); });
-        menu->addLine(STR_CURVE_PRESET, [=]() { presetMenu(window, index); });
+        menu->addLine(STR_EDIT, [=]() { editCurve(index); });
+        menu->addLine(STR_CURVE_PRESET, [=]() { presetMenu(index); });
         menu->addLine(STR_MIRROR, [=]() {
           curveMirror(index);
           storageDirty(EE_MODEL);
@@ -233,7 +233,7 @@ void ModelCurvesPage::build(Window *window)
         menu->addLine(STR_CLEAR, [=]() {
           curveClear(index);
           storageDirty(EE_MODEL);
-          rebuild(window);
+          rebuild();
         });
         return 0;
       });
@@ -244,7 +244,7 @@ void ModelCurvesPage::build(Window *window)
       button->setLongPressHandler([=]() -> uint8_t {
         if (addButton) {
           lv_group_focus_obj(addButton->getLvObj());
-          plusPopup(window);
+          plusPopup();
         }
         return 0;
       });
@@ -271,14 +271,14 @@ void ModelCurvesPage::build(Window *window)
 
   if (curveIndex < MAX_CURVES) {
     if ((curveIndex % PER_ROW) == 0) {
-      line = window->newLine(grid);
+      line = newLine(grid);
       lv_obj_set_grid_align(line->getLvObj(), LV_GRID_ALIGN_SPACE_BETWEEN,
                             LV_GRID_ALIGN_SPACE_BETWEEN);
     }
 
     addButton = new TextButton(line, rect_t{0, 0, CurveButton::CURVE_BTN_W, CurveButton::CURVE_BTH_H},
                                LV_SYMBOL_PLUS, [=]() {
-                                 plusPopup(window);
+                                 plusPopup();
                                  return 0;
                                });
 

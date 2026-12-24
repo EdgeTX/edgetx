@@ -21,16 +21,14 @@
 
 #include "quick_menu.h"
 
+#include "button.h"
 #include "edgetx.h"
-#include "etx_lv_theme.h"
 #include "mainwindow.h"
-#include "model_select.h"
 #include "quick_menu_group.h"
 #include "radio_tools.h"
-#include "screen_setup.h"
-#include "theme_manager.h"
-#include "view_channels.h"
-#include "view_main.h"
+#include "static.h"
+
+extern PageDef favoritesMenuItems[];
 
 //-----------------------------------------------------------------------------
 
@@ -170,11 +168,11 @@ class QuickSubMenu
       int pgIdx = getPageNumber(n);
       if (quickMenu->getPageGroup() && quickMenu->isInMenu(quickMenu->getPageGroup()->getIcon()) && quickMenu->getPageGroup()->hasSubMenu(mainDef->subMenuItems[n].qmPage)) {
         quickMenu->onSelect(false);
-        quickMenu->getPageGroup()->setCurrentTab(pgIdx);
+        quickMenu->getPageGroup()->setCurrentPage(pgIdx);
       } else {
         quickMenu->onSelect(true);
         auto pg = new PageGroup(mainDef->icon, STR_VAL(mainDef->title), mainDef->subMenuItems);
-        pg->setCurrentTab(pgIdx);
+        pg->setCurrentPage(pgIdx);
       }
     } else {
       quickMenu->getTopMenu()->setCurrent(menuButton);
@@ -240,7 +238,7 @@ void QuickMenu::openQuickMenu()
   QMPage qmPage = QM_NONE;
   PageGroup* p = Window::pageGroup();
   if (p)
-    qmPage = p->getCurrentTab()->pageId();
+    qmPage = p->getCurrentPage()->qmPage;
 
   instance->openQM(p, qmPage);
 }
@@ -381,7 +379,7 @@ void QuickMenu::openPage(QMPage page)
             sub[j].action();
           } else {
             auto pg = new PageGroup(qmTopItems[i].icon, STR_VAL(qmTopItems[i].title), sub);
-            pg->setCurrentTab(k);
+            pg->setCurrentPage(k);
             return;
           }
         } else if (sub[j].pageAction == PAGE_CREATE) {

@@ -254,23 +254,23 @@ class ScriptLineButton : public ListLineButton
   const ScriptInternalData* runtimeData;
 };
 
-ModelMixerScriptsPage::ModelMixerScriptsPage(const PageDef& pageDef) :
-    PageGroupItem(pageDef)
+ModelMixerScriptsPage::ModelMixerScriptsPage(Window* parent) :
+    PageGroupContent(parent)
 {
 }
 
-void ModelMixerScriptsPage::rebuild(Window* window, int8_t focusIdx)
+void ModelMixerScriptsPage::rebuild(int8_t focusIdx)
 {
-  auto scroll_y = lv_obj_get_scroll_y(window->getLvObj());
-  window->clear();
-  build(window, focusIdx);
-  lv_obj_scroll_to_y(window->getLvObj(), scroll_y, LV_ANIM_OFF);
+  auto scroll_y = lv_obj_get_scroll_y(lvobj);
+  clear();
+  build(focusIdx);
+  lv_obj_scroll_to_y(lvobj, scroll_y, LV_ANIM_OFF);
 }
 
-void ModelMixerScriptsPage::build(Window* window, int8_t focusIdx)
+void ModelMixerScriptsPage::build(int8_t focusIdx)
 {
-  window->padBottom(PAD_LARGE);
-  window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
+  padBottom(PAD_LARGE);
+  setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
 
   int8_t scriptIdx = 0;
   for (int8_t idx = 0; idx < MAX_SCRIPTS; idx++) {
@@ -282,11 +282,11 @@ void ModelMixerScriptsPage::build(Window* window, int8_t focusIdx)
       runtimeData = &(scriptInternalData[scriptIdx++]);
     }
 
-    auto button = new ScriptLineButton(window, *sd, runtimeData, idx);
+    auto button = new ScriptLineButton(this, *sd, runtimeData, idx);
 
     button->setPressHandler([=]() -> uint8_t {
       Menu* const menu = new Menu();
-      menu->addLine(STR_EDIT, [=]() { editLine(window, idx); });
+      menu->addLine(STR_EDIT, [=]() { editLine(idx); });
 
       if (runtimeData != nullptr) {
         menu->addLine(STR_DELETE, [=]() {
@@ -294,7 +294,7 @@ void ModelMixerScriptsPage::build(Window* window, int8_t focusIdx)
           clearStruct(*sio);
           LUA_LOAD_MODEL_SCRIPTS();
           storageDirty(EE_MODEL);
-          rebuild(window, idx);
+          rebuild(idx);
         });
         return 0;
       }
@@ -303,8 +303,8 @@ void ModelMixerScriptsPage::build(Window* window, int8_t focusIdx)
   }
 }
 
-void ModelMixerScriptsPage::editLine(Window* window, uint8_t idx)
+void ModelMixerScriptsPage::editLine(uint8_t idx)
 {
   Window* editWindow = new ScriptEditWindow(idx);
-  editWindow->onClosing([=]() { rebuild(window, idx); });
+  editWindow->onClosing([=]() { rebuild(idx); });
 }

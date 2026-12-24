@@ -22,10 +22,8 @@
 #include "key_shortcuts.h"
 
 #include "button.h"
-#include "choice.h"
 #include "edgetx.h"
 #include "getset_helpers.h"
-#include "pagegroup.h"
 #include "qmpagechoice.h"
 #include "radio_tools.h"
 #include "toggleswitch.h"

@@ -223,20 +223,18 @@ struct ToolButton : public TextButton {
 
 //-----------------------------------------------------------------------------
 
-RadioToolsPage::RadioToolsPage(const PageDef& pageDef) : PageGroupItem(pageDef) {}
+RadioToolsPage::RadioToolsPage(Window* parent) : PageGroupContent(parent) {}
 
-void RadioToolsPage::build(Window* window)
+void RadioToolsPage::build()
 {
-  this->window = window;
-
-  rebuild(window);
+  rebuild();
 }
 
 __attribute__((weak)) void customUITools(std::list<ToolEntry>& tools) {}
 
-void RadioToolsPage::rebuild(Window* window)
+void RadioToolsPage::rebuild()
 {
-  window->clear();
+  clear();
 
   std::list<ToolEntry> tools;
 
@@ -291,9 +289,9 @@ void RadioToolsPage::rebuild(Window* window)
 
   tools.sort(tool_compare_nocase);
 
-  window->setFlexLayout(LV_FLEX_FLOW_ROW_WRAP, PAD_MEDIUM);
+  setFlexLayout(LV_FLEX_FLOW_ROW_WRAP, PAD_MEDIUM);
 
   for (const auto& tool : tools) {
-    new ToolButton(window, tool);
+    new ToolButton(this, tool);
   }
 }

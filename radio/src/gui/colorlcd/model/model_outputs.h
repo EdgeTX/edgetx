@@ -27,12 +27,12 @@
 
 class OutputLineButton;
 
-class ModelOutputsPage : public PageGroupItem
+class ModelOutputsPage : public PageGroupContent
 {
  public:
-  ModelOutputsPage(const PageDef& pageDef);
+  ModelOutputsPage(Window* parent);
 
-  void build(Window* window) override;
+  void build() override;
 
   static constexpr coord_t ADD_TRIMS_X = PAD_SMALL;
   static constexpr coord_t ADD_TRIMS_Y = PAD_SMALL;

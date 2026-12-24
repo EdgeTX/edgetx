@@ -204,24 +204,24 @@ class LogicalSwitchDisplayFooter : public Window
   lv_obj_t* lsDelay = nullptr;
 };
 
-LogicalSwitchesViewPage::LogicalSwitchesViewPage(const PageDef& pageDef) :
-    PageGroupItem(pageDef)
+LogicalSwitchesViewPage::LogicalSwitchesViewPage(Window* parent) :
+    PageGroupContent(parent)
 {
 }
 
-void LogicalSwitchesViewPage::build(Window* window)
+void LogicalSwitchesViewPage::build()
 {
-  window->padAll(PAD_ZERO);
+  padAll(PAD_ZERO);
 
   coord_t xo = (LCD_W - (BTN_MATRIX_COL * (BTN_WIDTH + PAD_TINY) - PAD_TINY)) / 2;
   coord_t yo = PAD_TINY;
 
   // Footer
   footer = new LogicalSwitchDisplayFooter(
-      window,
-      {0, window->height() - FOOTER_HEIGHT, window->width(), FOOTER_HEIGHT});
+      this,
+      {0, height() - FOOTER_HEIGHT, width(), FOOTER_HEIGHT});
 
-  int btnHeight = (window->height() - FOOTER_HEIGHT) / ((MAX_LOGICAL_SWITCHES + BTN_MATRIX_COL - 1) / BTN_MATRIX_COL) - PAD_TINY;
+  int btnHeight = (height() - FOOTER_HEIGHT) / ((MAX_LOGICAL_SWITCHES + BTN_MATRIX_COL - 1) / BTN_MATRIX_COL) - PAD_TINY;
 
   // LSW table
   std::string lsString("L64");
@@ -235,13 +235,13 @@ void LogicalSwitchesViewPage::build(Window* window)
     strAppendSigned(&lsString[1], i + 1, 2);
 
     if (isActive) {
-      auto button = new TextButton(window, {x, y, BTN_WIDTH, btnHeight}, lsString);
+      auto button = new TextButton(this, {x, y, BTN_WIDTH, btnHeight}, lsString);
       button->setCheckHandler([=]() { button->check(getSwitch(SWSRC_FIRST_LOGICAL_SWITCH + i)); });
       button->setFocusHandler([=](bool focus) { if (focus) { footer->setIndex(i); } });
     } else {
       if (btnHeight > EdgeTxStyles::STD_FONT_HEIGHT)
         y += (btnHeight - EdgeTxStyles::STD_FONT_HEIGHT) / 2;
-      new StaticText(window, {x, y, BTN_WIDTH, btnHeight}, lsString, COLOR_THEME_DISABLED_INDEX, CENTERED);
+      new StaticText(this, {x, y, BTN_WIDTH, btnHeight}, lsString, COLOR_THEME_DISABLED_INDEX, CENTERED);
     }
   }
 }

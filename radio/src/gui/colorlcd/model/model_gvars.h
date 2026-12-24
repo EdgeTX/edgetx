@@ -24,16 +24,12 @@
 #include "edgetx.h"
 #include "pagegroup.h"
 
-class ModelGVarsPage : public PageGroupItem
+class ModelGVarsPage : public PageGroupContent
 {
  public:
-  ModelGVarsPage(const PageDef& pageDef);
-
-  void cleanup() override;
+  ModelGVarsPage(Window* parent);
 
  protected:
-  Window* hdr = nullptr;
-
-  void build(Window* window) override;
-  void rebuild(Window* window);
+  void build() override;
+  void rebuild();
 };

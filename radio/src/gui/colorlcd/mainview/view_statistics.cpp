@@ -131,20 +131,20 @@ class ThrottleCurveWindow : public Window
   int16_t graphSize = 0;
 };
 
-StatisticsViewPage::StatisticsViewPage(const PageDef& pageDef) :
-    PageGroupItem(pageDef)
+StatisticsViewPage::StatisticsViewPage(Window* parent) :
+    PageGroupContent(parent)
 {
 }
 
-void StatisticsViewPage::build(Window* window)
+void StatisticsViewPage::build()
 {
-  window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
-  window->padLeft(PAD_SMALL);
-  window->padRight(PAD_SMALL);
+  setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
+  padLeft(PAD_SMALL);
+  padRight(PAD_SMALL);
 
   FlexGridLayout grid(col_dsc, PAD_ZERO);
 
-  auto line = window->newLine(grid);
+  auto line = newLine(grid);
   line->padAll(PAD_ZERO);
 
   // Session data
@@ -158,7 +158,7 @@ void StatisticsViewPage::build(Window* window)
       line, rect_t{},
       [] { return getTimerString(g_eeGeneral.globalTimer + sessionTimer); });
 
-  line = window->newLine(grid);
+  line = newLine(grid);
   line->padAll(PAD_ZERO);
 
   // Throttle
@@ -171,7 +171,7 @@ void StatisticsViewPage::build(Window* window)
   new DynamicText(
       line, rect_t{}, [] { return getTimerString(s_timeCum16ThrP / 16); });
 
-  line = window->newLine(grid);
+  line = newLine(grid);
   line->padAll(PAD_ZERO);
 
   // Timers
@@ -180,7 +180,7 @@ void StatisticsViewPage::build(Window* window)
     new DynamicText(
         line, rect_t{}, [=] { return getTimerString(timersStates[i].val); });
 
-  line = window->newLine(grid);
+  line = newLine(grid);
   line->padAll(PAD_ZERO);
   line->padTop(3);
 
@@ -190,7 +190,7 @@ void StatisticsViewPage::build(Window* window)
   lv_obj_set_grid_cell(curve->getLvObj(), LV_GRID_ALIGN_CENTER, 0, 4,
                        LV_GRID_ALIGN_CENTER, 0, 1);
 
-  line = window->newLine(grid);
+  line = newLine(grid);
   line->padAll(PAD_SMALL);
 
   // Reset
@@ -209,14 +209,14 @@ void StatisticsViewPage::build(Window* window)
                        LV_GRID_ALIGN_START, 0, 1);
 }
 
-DebugViewPage::DebugViewPage(const PageDef& pageDef) :
-    PageGroupItem(pageDef)
+DebugViewPage::DebugViewPage(Window* parent) :
+    PageGroupContent(parent)
 {
 }
 
-void DebugViewPage::build(Window* window)
+void DebugViewPage::build()
 {
-  window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
+  setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
 
 #if LANDSCAPE
   FlexGridLayout grid(dbg_4col_dsc, PAD_ZERO);
@@ -226,7 +226,7 @@ void DebugViewPage::build(Window* window)
   FlexGridLayout grid2(dbg_3col_dsc, PAD_ZERO);
 #endif
 
-  auto line = window->newLine(grid);
+  auto line = newLine(grid);
   line->padAll(PAD_TINY);
 
   // Mixer data
@@ -241,7 +241,7 @@ void DebugViewPage::build(Window* window)
           line, rect_t{}, [] { return getMixerSchedulerPeriod() / 1000; },
           COLOR_THEME_PRIMARY1_INDEX, 0, pad_STR_PERIOD.c_str(), pad_STR_MS.c_str());
 
-  line = window->newLine(grid);
+  line = newLine(grid);
   line->padAll(PAD_TINY);
 
   // Free mem
@@ -252,13 +252,13 @@ void DebugViewPage::build(Window* window)
       nullptr, pad_STR_BYTES.c_str());
 
 #if defined(LUA)
-  line = window->newLine(grid);
+  line = newLine(grid);
   line->padAll(PAD_TINY);
 
   // LUA timing data
   new StaticText(line, rect_t{}, STR_LUA_SCRIPTS_LABEL);
 #if PORTRAIT
-  line = window->newLine(grid);
+  line = newLine(grid);
   line->padAll(PAD_ZERO);
   line->padLeft(PAD_LARGE);
 #endif
@@ -269,7 +269,7 @@ void DebugViewPage::build(Window* window)
       line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
       [] { return 10 * maxLuaInterval; }, STR_INTERVAL_MS);
 
-  line = window->newLine(grid);
+  line = newLine(grid);
   line->padAll(PAD_ZERO);
 #if PORTRAIT
   line->padLeft(PAD_LARGE);
@@ -286,7 +286,7 @@ void DebugViewPage::build(Window* window)
       [] { return luaGetMemUsed(lsWidgets); }, STR_MEM_USED_WIDGET);
 
 #if PORTRAIT
-  line = window->newLine(grid);
+  line = newLine(grid);
   line->padAll(PAD_ZERO);
   line->padLeft(PAD_LARGE);
 #endif
@@ -296,13 +296,13 @@ void DebugViewPage::build(Window* window)
       [] { return luaExtraMemoryUsage; }, STR_MEM_USED_EXTRA);
 #endif
 
-  line = window->newLine(grid);
+  line = newLine(grid);
   line->padAll(PAD_TINY);
 
   // Stacks data
   new StaticText(line, rect_t{}, STR_FREE_STACK);
 #if PORTRAIT
-  line = window->newLine(grid2);
+  line = newLine(grid2);
   line->padAll(PAD_ZERO);
   line->padLeft(PAD_LARGE);
 #endif
@@ -319,7 +319,7 @@ void DebugViewPage::build(Window* window)
 #endif
 
 #if defined(DEBUG_LATENCY)
-  line = window->newLine(grid2);
+  line = newLine(grid2);
   line->padAll(PAD_TINY);
 
   new StaticText(line, rect_t{}, STR_HEARTBEAT_LABEL);
@@ -328,17 +328,17 @@ void DebugViewPage::build(Window* window)
         line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
         [] { return heartbeatCapture.count; }, COLOR_THEME_PRIMARY1);
   else
-    new StaticText(window, grid.getFieldSlot(), "---");
+    new StaticText(this, grid.getFieldSlot(), "---");
 #endif
 
 #if defined(INTERNAL_GPS)
   if (serialGetModePort(UART_MODE_GPS) >= 0) {
-    line = window->newLine(grid);
+    line = newLine(grid);
     line->padAll(PAD_TINY);
 
     new StaticText(line, rect_t{}, STR_INT_GPS_LABEL);
 #if PORTRAIT
-    line = window->newLine(grid2);
+    line = newLine(grid2);
     line->padAll(PAD_ZERO);
     line->padLeft(PAD_LARGE);
 #endif
@@ -356,7 +356,7 @@ void DebugViewPage::build(Window* window)
   }
 #endif
 
-  line = window->newLine(grid2);
+  line = newLine(grid2);
   line->padAll(PAD_SMALL);
 
   // Reset

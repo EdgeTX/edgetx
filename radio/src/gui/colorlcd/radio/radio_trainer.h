@@ -24,10 +24,10 @@
 #include "edgetx.h"
 #include "pagegroup.h"
 
-class RadioTrainerPage : public PageGroupItem
+class RadioTrainerPage : public PageGroupContent
 {
  public:
-  RadioTrainerPage(const PageDef& pageDef);
+  RadioTrainerPage(Window* parent);
 
-  void build(Window* window) override;
+  void build() override;
 };
