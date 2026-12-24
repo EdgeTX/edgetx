@@ -35,6 +35,7 @@
 #include <AppDebugMessageHandler>
 
 #include "customdebug.h"
+#include "macoslocale.h"
 #include "mainwindow.h"
 #include "version.h"
 #include "appdata.h"
@@ -138,19 +139,9 @@ void printHelpText()
 
 int main(int argc, char *argv[])
 {
-#ifdef Q_OS_MACOS
-  // QCoreApplication sets the C locale from the environment. On macOS 27 a
-  // decimal-comma LC_NUMERIC (e.g. uk_UA, de_DE) makes AppKit size its symbol
-  // images wrong: native NSAlert aborts in CoreUI and menu checkmarks shrink
-  // to 4x3 points. AppKit caches the checkmark while QApplication starts, so
-  // the numeric locale must be "C" before that. LC_ALL would override it.
-  if (qEnvironmentVariableIsSet("LC_ALL")) {
-    qputenv("LANG", qgetenv("LC_ALL"));
-    qunsetenv("LC_ALL");
-  }
-  qputenv("LC_NUMERIC", "C");
-#endif
+  NumericLocaleEnvGuard localeEnv;
   QApplication app(argc, argv);
+  localeEnv.restore();
   app.setApplicationName(APP_COMPANION);
   app.setOrganizationName(COMPANY);
   app.setOrganizationDomain(COMPANY_DOMAIN);

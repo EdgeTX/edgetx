@@ -20,12 +20,12 @@
  */
 
 #include <QApplication>
-#include <QCommandLineParser>
 #include <QDateTime>
+#include <QCommandLineParser>
 #include <QMessageBox>
-#include <QRegularExpression>
 #include <QString>
 #include <QTextStream>
+#include <QRegularExpression>
 
 #if defined(USE_SDL)
   #include <SDL.h>
@@ -38,6 +38,7 @@
 #include "constants.h"
 #include "customdebug.h"
 #include "eeprominterface.h"
+#include "macoslocale.h"
 #include "simulator.h"
 #include "simulatormainwindow.h"
 #include "simulatorstartupdialog.h"
@@ -255,16 +256,9 @@ CommandLineParseResult cliOptions(SimulatorOptions * simOptions, int * profileId
 
 int main(int argc, char *argv[])
 {
-#ifdef Q_OS_MACOS
-  // See companion.cpp: a decimal-comma LC_NUMERIC breaks native NSAlert and
-  // menu checkmarks on macOS 27
-  if (qEnvironmentVariableIsSet("LC_ALL")) {
-    qputenv("LANG", qgetenv("LC_ALL"));
-    qunsetenv("LC_ALL");
-  }
-  qputenv("LC_NUMERIC", "C");
-#endif
+  NumericLocaleEnvGuard localeEnv;
   QApplication app(argc, argv);
+  localeEnv.restore();
   app.setApplicationName(APP_SIMULATOR);
   app.setApplicationVersion(VERSION);
   app.setOrganizationName(COMPANY);
