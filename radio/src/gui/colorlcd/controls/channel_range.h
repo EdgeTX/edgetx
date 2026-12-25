@@ -36,7 +36,10 @@ class ChannelRange : public Window
   virtual void update();
   void updateStart();
   void updateEnd();
-
+#if defined(PCBPA01) && defined(AFHDS3)
+  NumberEdit* getStartEdit() const { return chStart; }
+  NumberEdit* getEndEdit() const { return chEnd; }
+#endif
   virtual int8_t getChannelsCount() = 0;
   void setPpmFrameLenEditObject(NumberEdit* ppmFrameLenEditObject);
 
