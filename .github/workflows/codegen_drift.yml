@@ -170,6 +170,9 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Ensure Turkish collation is available
+        run: locale -a | grep -qi '^tr_TR.utf8$' || localedef -i tr_TR -f UTF-8 tr_TR.UTF-8
+
       - name: Check for drift
         uses: ./.github/actions/codegen_drift
         with:

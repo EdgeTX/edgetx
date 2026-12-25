@@ -853,6 +853,52 @@ Functions cfn_sorted[] = {
   /* Vypnutie zosilňovača zvuku */ FUNC_DISABLE_AUDIO_AMP,
   /* Zámok */ FUNC_OVERRIDE_CHANNEL,
   /* Zmena */ FUNC_SET_TIMER,
+#elif defined(TRANSLATIONS_TR)
+  /* Amfiyi kapat */ FUNC_DISABLE_AUDIO_AMP,
+  /* Ana ekranı seç */ FUNC_SET_SCREEN,
+  /* Anlık Trim */ FUNC_INSTANT_TRIM,
+#if !OLED_SCREEN
+  /* Arka ışık */ FUNC_BACKLIGHT,
+#endif
+  /* Ayarla */ FUNC_SET_TIMER,
+  /* Değeri oku */ FUNC_PLAY_VALUE,
+  /* Değiştir */ FUNC_ADJUST_GVAR,
+#if defined(COLORLCD)
+  /* Dokunmatiği kapat */ FUNC_DISABLE_TOUCH,
+#endif
+  /* Eğitim */ FUNC_TRAINER,
+  /* Ekran görüntüsü */ FUNC_SCREENSHOT,
+  /* Failsafe ayarla */ FUNC_SET_FAILSAFE,
+  /* Kanala değer ata */ FUNC_OVERRIDE_CHANNEL,
+#if defined(VIDEO_SWITCH)
+  /* LCD'yi aktar */ FUNC_LCD_TO_VIDEO,
+#endif
+  /* Lua betiği */ FUNC_PLAY_SCRIPT,
+  /* Menzil testi */ FUNC_RANGECHECK,
+  /* Modülü eşleştir */ FUNC_BIND,
+  /* Müzik */ FUNC_BACKGND_MUSIC,
+  /* Müzik || */ FUNC_BACKGND_MUSIC_PAUSE,
+#if defined(FUNCTION_SWITCHES)
+  /* Özel anahtara bas */ FUNC_PUSH_CUST_SWITCH,
+#endif
+#if OLED_SCREEN
+  /* Parlaklık */ FUNC_BACKLIGHT,
+#endif
+  /* RGB LED */ FUNC_RGB_LED,
+  /* SD kaydı */ FUNC_LOGS,
+  /* Ses çal */ FUNC_PLAY_SOUND,
+  /* Ses dosyası çal */ FUNC_PLAY_TRACK,
+  /* Ses düzeyi */ FUNC_VOLUME,
+  /* Sıfırla */ FUNC_RESET,
+#if defined(DEBUG)
+  /* Test */ FUNC_TEST,
+#endif
+  /* Titreşim */ FUNC_HAPTIC,
+#if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
+  /* Tuş kilidi */ FUNC_DISABLE_KEYS,
+#endif
+  /* Varyo */ FUNC_VARIO,
+  /* Yarış modu */ FUNC_RACING_MODE,
 #elif defined(TRANSLATIONS_TW)
   /* Lua腳本 */ FUNC_PLAY_SCRIPT,
 #if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)

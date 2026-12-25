@@ -74,6 +74,7 @@ extern const LangStrings ptLangStrings;
 extern const LangStrings ruLangStrings;
 extern const LangStrings seLangStrings;
 extern const LangStrings skLangStrings;
+extern const LangStrings trLangStrings;
 extern const LangStrings twLangStrings;
 extern const LangStrings uaLangStrings;
 
