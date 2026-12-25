@@ -410,6 +410,9 @@
 #define TR_VFAILSAFE_3                 "Корист."
 #define TR_VFAILSAFE_4                 "Немає імпульсу"
 #define TR_VFAILSAFE_5                 "Приймач"
+#define TR_AFHDS3_FS_NOT_SET           TR_VFAILSAFE_1
+#define TR_AFHDS3_FS_NOPULSES          TR_VFAILSAFE_4
+#define TR_AFHDS3_FS_NO_OUTPUT         TR_VFAILSAFE_4
 #define TR_VSENSORTYPES_1              "Корист."
 #define TR_VSENSORTYPES_2              "Обчислено"
 #define TR_VFORMULAS_1                 "Дод."
