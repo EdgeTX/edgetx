@@ -80,6 +80,9 @@ bool DiskCacheBlock::read(BYTE * buff, DWORD sector, UINT count)
 DRESULT DiskCacheBlock::fill(const diskio_driver_t* drv, BYTE lun, BYTE * buff,
 			     DWORD sector, UINT count)
 {
+  // A failed read may have overwritten part of the data
+  free();
+
   DRESULT res = drv->read(lun, data, sector, DISK_CACHE_BLOCK_SECTORS);
   if (res != RES_OK) {
     return res;
@@ -109,7 +112,8 @@ bool DiskCacheBlock::empty() const
   return (endSector == 0);
 }
 
-DiskCache::DiskCache() : lastBlock(0), blocks(nullptr), diskDrv(nullptr)
+DiskCache::DiskCache() :
+    lastBlock(0), blocks(nullptr), diskDrv(nullptr), sectors(0)
 {
   stats.noHits = 0;
   stats.noMisses = 0;
@@ -127,6 +131,7 @@ void DiskCache::initialize(const diskio_driver_t* drv)
 void DiskCache::clear()
 {
   lastBlock = 0;
+  sectors = 0;  // the next card may have another size
   stats.noHits = 0;
   stats.noMisses = 0;
   stats.noWrites = 0;
