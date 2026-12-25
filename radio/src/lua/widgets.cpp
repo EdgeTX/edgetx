@@ -47,6 +47,13 @@ extern int custom_lua_atpanic(lua_State *L);
   (LEN_FILE_PATH_MAX + LEN_SCRIPT_FILENAME + \
    LEN_FILE_EXTENSION_MAX)
 
+#if !defined(DEBUG)
+static void luaInstructionLimitExceeded(lua_State *L, lua_Debug *)
+{
+  luaL_error(L, "CPU limit");
+}
+#endif
+
 static void luaHook(lua_State *L, lua_Debug *ar)
 {
   if (ar->event == LUA_HOOKCOUNT) {
@@ -65,10 +72,10 @@ static void luaHook(lua_State *L, lua_Debug *ar)
     }
 #else
     if (instructionsPercent > 100) {
-      // From now on, as soon as a line is executed, error
-      // keep erroring until you're script reaches the top
-      lua_sethook(L, luaHook, LUA_MASKLINE, 0);
-      luaL_error(L, "CPU limit");
+      // Keep the budget exhausted until the host starts the next callback.
+      // Count instructions so enforcement also works without line metadata.
+      lua_sethook(L, luaInstructionLimitExceeded, LUA_MASKCOUNT, 1);
+      luaInstructionLimitExceeded(L, ar);
     }
 #endif
   }
