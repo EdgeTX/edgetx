@@ -24,10 +24,10 @@
 
 #include <QHBoxLayout>
 
-AutoSelectWidget::AutoSelectWidget(QWidget * parent) :
+template <typename T>
+AutoSelectWidget<T>::AutoSelectWidget(QWidget * parent) :
   QWidget(parent),
-  m_rawsource(nullptr),
-  m_rawswitch(nullptr),
+  m_field(nullptr),
   m_filteredModel(nullptr),
   m_modelData(nullptr),
   m_generalSettings(nullptr),
@@ -48,15 +48,17 @@ AutoSelectWidget::AutoSelectWidget(QWidget * parent) :
   layout->addWidget(m_pushButton);
 }
 
-AutoSelectWidget::~AutoSelectWidget()
+template <typename T>
+AutoSelectWidget<T>::~AutoSelectWidget()
 {
   if (m_filteredModel)
     delete m_filteredModel;
 }
 
-void AutoSelectWidget::init(ModelData * modelData, GeneralSettings * generalSettings,
+template <typename T>
+void AutoSelectWidget<T>::init(ModelData * modelData, GeneralSettings * generalSettings,
                             Firmware * firmware, AbstractItemModel * itemModel,
-                            int filter, SelectGroups groups)
+                            int filter, AutoSelectGroups groups)
 {
   m_modelData = modelData;
   m_generalSettings = generalSettings;
@@ -69,16 +71,14 @@ void AutoSelectWidget::init(ModelData * modelData, GeneralSettings * generalSett
   });
 }
 
-void AutoSelectWidget::setField(RawSource & field)
+template <typename T>
+void AutoSelectWidget<T>::setField(T & field)
 {
-  m_rawsource = &field;
-  m_value = m_rawsource->toValue();
-  m_lineEdit->setText(m_rawsource->toString(m_modelData, m_generalSettings));
+  m_field = &field;
+  m_value = m_field->toValue();
+  m_lineEdit->setText(m_field->toString(m_modelData, m_generalSettings));
 }
 
-void AutoSelectWidget::setField(RawSwitch & field)
-{
-  m_rawswitch = &field;
-  m_value = m_rawswitch->toValue();
-  m_lineEdit->setText(m_rawswitch->toString(m_firmware->getBoard(), m_generalSettings, m_modelData));
-}
+// Explicitly instantiate the exact types used:
+template class AutoSelectWidget<RawSource>;
+template class AutoSelectWidget<RawSwitch>;

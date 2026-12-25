@@ -118,7 +118,8 @@ QString LogicalSwitchData::nameToString(int index) const
 void LogicalSwitchData::convert(RadioDataConversionState & cstate)
 {
   cstate.setComponent(tr("LSW"), 7);
-  cstate.setSubComp(RawSwitch(SWITCH_TYPE_VIRTUAL, cstate.subCompIdx + 1).toString(cstate.fromType, cstate.fromGS(), cstate.fromModel()));
+  cstate.setSubComp(RawSwitch(SWITCH_TYPE_VIRTUAL, cstate.subCompIdx + 1)
+                    .toString(cstate.fromModel(), cstate.fromGS(), cstate.fromType));
   CSFunctionFamily family = getFunctionFamily();
   switch(family) {
     case LS_FAMILY_VOFS:

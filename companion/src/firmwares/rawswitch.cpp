@@ -25,7 +25,9 @@
 #include "radiodata.h"
 #include "radiodataconversionstate.h"
 
-QString RawSwitch::toString(Board::Type board, const GeneralSettings * const generalSettings, const ModelData * const modelData, bool prefixCustomName) const
+QString RawSwitch::toString(const ModelData * const modelData,
+                            const GeneralSettings * const generalSettings,
+                            Board::Type board, bool prefixCustomName) const
 {
   if (board == Board::BOARD_UNKNOWN) {
     board = getCurrentBoard();
@@ -79,7 +81,7 @@ QString RawSwitch::toString(Board::Type board, const GeneralSettings * const gen
       << CPN_STR_SW_INDICATOR_DN;
 
   if (index < 0) {
-    return CPN_STR_SW_INDICATOR_REV % RawSwitch(type, -index).toString(board, generalSettings, modelData);
+    return CPN_STR_SW_INDICATOR_REV % RawSwitch(type, -index).toString(modelData, generalSettings, board);
   }
   else {
     QString swName;
@@ -216,7 +218,7 @@ RawSwitch RawSwitch::convert(RadioDataConversionState & cstate)
     return *this;
 
   cstate.setItemType(tr("Switch"), 2);
-  RadioDataConversionState::LogField oldData(index, toString(cstate.fromType, cstate.fromGS(), cstate.fromModel()));
+  RadioDataConversionState::LogField oldData(index, toString(cstate.fromModel(), cstate.fromGS(), cstate.fromType));
 
   int newIdx = 0;
 

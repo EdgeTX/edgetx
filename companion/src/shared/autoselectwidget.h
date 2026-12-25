@@ -33,26 +33,25 @@
 #include <QWidget>
 #include <QString>
 
+typedef QPair<unsigned int, QString> AutoSelectGroup;
+typedef QList<AutoSelectGroup> AutoSelectGroups;
+
+template <typename T>
 class AutoSelectWidget : public QWidget
 {
   public:
-    typedef QPair<unsigned int, QString> SelectGroup;
-    typedef QList<SelectGroup> SelectGroups;
-
     explicit AutoSelectWidget(QWidget * parent = nullptr);
     virtual ~AutoSelectWidget();
 
   protected:
-    void setField(RawSource & field);
-    void setField(RawSwitch & field);
+    void setField(T & field);
     void init(ModelData * model, GeneralSettings * generalSettings, Firmware * firmware,
-              AbstractItemModel * itemModel, int filter, SelectGroups groups);
+              AbstractItemModel * itemModel, int filter, AutoSelectGroups groups);
 
   private:
     AutoLineEdit *m_lineEdit;
     AutoPushButton *m_pushButton;
-    RawSource *m_rawsource;
-    RawSwitch *m_rawswitch;
+    T *m_field;
     int m_value;
     FilteredItemModel *m_filteredModel;
     ModelData *m_modelData;

@@ -237,7 +237,7 @@ RawSwitchItemModel::RawSwitchItemModel(const GeneralSettings * const generalSett
 
 void RawSwitchItemModel::setDynamicItemData(QStandardItem * item, const RawSwitch & rsw) const
 {
-  item->setText(rsw.toString(boardType, generalSettings, modelData));
+  item->setText(rsw.toString(modelData, generalSettings, boardType));
   item->setData(rsw.isAvailable(modelData, generalSettings, boardType), IMDR_Available);
 }
 

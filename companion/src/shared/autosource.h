@@ -23,7 +23,7 @@
 
 #include "autoselectwidget.h"
 
-class AutoSource : public AutoSelectWidget
+class AutoSource : public AutoSelectWidget<RawSource>
 {
   public:
     explicit AutoSource(QWidget * parent = nullptr);

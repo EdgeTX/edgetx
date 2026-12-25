@@ -22,14 +22,12 @@
 #include "autosource.h"
 
 AutoSource::AutoSource(QWidget * parent) :
-  AutoSelectWidget(parent)
+  AutoSelectWidget<RawSource>(parent)
 {
-
 }
 
 AutoSource::~AutoSource()
 {
-
 }
 
 void AutoSource::init(RawSource & src, ModelData * model, GeneralSettings * generalSettings,
@@ -37,7 +35,7 @@ void AutoSource::init(RawSource & src, ModelData * model, GeneralSettings * gene
                       RawSource::FilterGroups filter)
 {
   // order sets button sequence in picker dialog
-  AutoSelectWidget::SelectGroups groups = {
+  AutoSelectGroups groups = {
     { RawSource::InputsGroup,      tr("Inputs") },
     { RawSource::AxisGroup,        tr("Axis") },
     { RawSource::PotsGroup,        tr("Pots") },
@@ -53,6 +51,6 @@ void AutoSource::init(RawSource & src, ModelData * model, GeneralSettings * gene
     { RawSource::MixScriptsGroup,  tr("Scripts") }
   };
 
-  AutoSelectWidget::setup(model, generalSettings, firmware, itemModel, (int)filter, groups);
+  AutoSelectWidget::init(model, generalSettings, firmware, itemModel, (int)filter, groups);
   AutoSelectWidget::setField(src);
 }

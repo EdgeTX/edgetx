@@ -25,7 +25,7 @@
 ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
                                  const int value,
                                  FilteredItemModel * baseModel,
-                                 const AutoSelectWidget::SelectGroups groups,
+                                 const AutoSelectGroups groups,
                                  const QString negativeText,
                                  const bool clearButton) :
   QDialog(parent),

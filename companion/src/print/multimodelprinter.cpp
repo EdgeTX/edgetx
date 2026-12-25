@@ -706,7 +706,7 @@ QString MultiModelPrinter::printSpecialFunctions()
     if (!sfEmpty) {
       count++;
       columns.appendRowStart(tr("SF%1").arg(i + 1), 20);
-      COMPARECELLWIDTH(!model->customFn[i].isEmpty() ? model->customFn[i].swtch.toString(getCurrentBoard(), &defaultSettings, model) : "", 10);
+      COMPARECELLWIDTH(!model->customFn[i].isEmpty() ? model->customFn[i].swtch.toString(model, &defaultSettings, getCurrentBoard()) : "", 10);
       COMPARECELLWIDTH(!model->customFn[i].isEmpty() ? model->customFn[i].funcToString(model) : "", 20);
       COMPARECELLWIDTH(!model->customFn[i].isEmpty() ? model->customFn[i].paramToString(model) : "", 20);
       COMPARECELLWIDTH(!model->customFn[i].isEmpty() ? model->customFn[i].repeatToString(true) : "", 10);
@@ -874,7 +874,7 @@ QString MultiModelPrinter::printGlobalFunctions()
       if (!generalSettings->customFn[i].isEmpty()) {
         count++;
         columns.appendRowStart(tr("GF%1").arg(i + 1), 20);
-        COMPARECELLWIDTH(generalSettings->customFn[i].swtch.toString(getCurrentBoard(), &defaultSettings), 10);
+        COMPARECELLWIDTH(generalSettings->customFn[i].swtch.toString(nullptr, &defaultSettings, getCurrentBoard()), 10);
         COMPARECELLWIDTH(generalSettings->customFn[i].funcToString(), 20);
         COMPARECELLWIDTH(generalSettings->customFn[i].paramToString(), 20);
         COMPARECELLWIDTH(generalSettings->customFn[i].repeatToString(true), 10);
