@@ -144,6 +144,7 @@
 #define TR_AUX_SERIAL_MODES_9          "Debug"
 #define TR_AUX_SERIAL_MODES_10         "SpaceMouse"
 #define TR_AUX_SERIAL_MODES_11         "外置发射"
+#define TR_AUX_SERIAL_MODES_12         "XF Headtracker"
 #define TR_GLOBAL                      "全局"
 #define TR_SWTYPES_1                   "禁用"
 #define TR_SWTYPES_2                   "回弹"
