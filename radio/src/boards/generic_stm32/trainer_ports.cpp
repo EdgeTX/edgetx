@@ -31,6 +31,11 @@
 #include "hal.h"
 #include "myeeprom.h"
 
+#if defined(PCBPA01) && !defined(SIMU)
+#include "os/time.h"
+#include "trainer.h"
+#endif
+
 __WEAK void board_trainer_init()
 {
 #if defined(TRAINER_DETECT_GPIO)
@@ -97,8 +102,35 @@ void trainer_init_dsc_out()
   trainer_init_output(&trainerOutputTimer);
 }
 
+#if defined(PCBPA01) && !defined(SIMU)
+static_assert(__IS_TRAINER_TIMER_IN_CHANNEL_SUPPORTED(TRAINER_OUT_TIMER_Channel),
+              "Unsupported trainer timer channel for alternate input");
+static constexpr uint32_t DSC_POLL_INTERVAL_MS = 100;
+static uint32_t dscLastPoll;
+static bool dscOnOutputPin;
+
+void trainer_poll_dsc_input()
+{
+  const uint32_t now = time_get_ms();
+  if (isTrainerValid()) {
+    dscLastPoll = now;
+    return;
+  }
+  if (now - dscLastPoll < DSC_POLL_INTERVAL_MS) return;
+
+  trainer_stop();
+  dscOnOutputPin = !dscOnOutputPin;
+  trainer_init_capture(dscOnOutputPin ? &trainerOutputTimer : &trainerInputTimer);
+  dscLastPoll = now;
+}
+#endif
+
 void trainer_init_dsc_in()
 {
+#if defined(PCBPA01) && !defined(SIMU)
+  dscOnOutputPin = false;
+  dscLastPoll = time_get_ms();
+#endif
   trainer_init_capture(&trainerInputTimer);
 }
 

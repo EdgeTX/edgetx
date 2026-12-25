@@ -171,6 +171,11 @@ void checkTrainerSettings()
     // serialInit() to notify us.
     trainer_init_aux_sbus();
   }
+#if defined(PCBPA01) && !defined(SIMU)
+  else if (currentTrainerMode == TRAINER_MODE_MASTER_TRAINER_JACK) {
+    trainer_poll_dsc_input();
+  }
+#endif
 }
 
 void trainerSetChangeCb(void (*changeCb)(uint8_t, uint8_t))
