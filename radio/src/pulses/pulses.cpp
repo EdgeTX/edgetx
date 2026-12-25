@@ -561,17 +561,27 @@ void pulsesSendChannels()
   }
 }
 
+int16_t* getModuleFailsafeChannels(uint8_t moduleIndex)
+{
+#if defined(PCBPA01) && defined(AFHDS3)
+  if (moduleIndex == INTERNAL_MODULE && isModuleAFHDS3(moduleIndex))
+    return g_model.internalFailsafeChannels;
+#endif
+  return g_model.failsafeChannels;
+}
+
 // set the failsafe channel values to the current output values
 void setCustomFailsafe(uint8_t moduleIndex)
 {
   if (moduleIndex < NUM_MODULES) {
+    auto failsafe = getModuleFailsafeChannels(moduleIndex);
     for (int ch = 0; ch < MAX_OUTPUT_CHANNELS; ch++) {
       if (ch < g_model.moduleData[moduleIndex].channelsStart ||
           ch >= sentModuleChannels(moduleIndex) +
                     g_model.moduleData[moduleIndex].channelsStart) {
-        g_model.failsafeChannels[ch] = 0;
-      } else if (g_model.failsafeChannels[ch] < FAILSAFE_CHANNEL_HOLD) {
-        g_model.failsafeChannels[ch] = channelOutputs[ch];
+        failsafe[ch] = 0;
+      } else if (failsafe[ch] < FAILSAFE_CHANNEL_HOLD) {
+        failsafe[ch] = channelOutputs[ch];
       }
     }
     storageDirty(EE_MODEL);
