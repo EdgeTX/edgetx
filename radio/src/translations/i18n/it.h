@@ -409,6 +409,9 @@
 #define TR_VFAILSAFE_3                    "Personali"
 #define TR_VFAILSAFE_4                    "No impulsi"
 #define TR_VFAILSAFE_5                    "Ricevente"
+#define TR_AFHDS3_FS_NOT_SET           TR_VFAILSAFE_1
+#define TR_AFHDS3_FS_NOPULSES          TR_VFAILSAFE_4
+#define TR_AFHDS3_FS_NO_OUTPUT         TR_VFAILSAFE_4
 #define TR_VSENSORTYPES_1                 "Person."
 #define TR_VSENSORTYPES_2                 "Calcolato"
 #define TR_VFORMULAS_1                    "Somma"

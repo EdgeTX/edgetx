@@ -63,6 +63,7 @@ class ChannelFailsafeBargraph : public Window
 class ChannelFailsafeEdit : public NumberEdit
 {
   uint8_t channel;
+  uint8_t moduleIdx;
 
   std::string getString()
   {
@@ -70,6 +71,10 @@ class ChannelFailsafeEdit : public NumberEdit
     if (value == FAILSAFE_CHANNEL_HOLD) {
       return STR_HOLD;
     } else if (value == FAILSAFE_CHANNEL_NOPULSE) {
+#if defined(PCBPA01) && defined(AFHDS3)
+      if (isModuleAFHDS3(moduleIdx))
+        return STR_AFHDS3_FS_NO_OUTPUT;
+#endif
       return STR_NONE;
     } else {
       if (g_eeGeneral.ppmunit == PPM_US) {
@@ -86,7 +91,7 @@ class ChannelFailsafeEdit : public NumberEdit
   }
 
  public:
-  ChannelFailsafeEdit(Window* parent, uint8_t ch, int vmin, int vmax) :
+  ChannelFailsafeEdit(Window* parent, uint8_t ch, int vmin, int vmax, uint8_t moduleIdx) :
       NumberEdit(parent, rect_t{0, 0, EdgeTxStyles::EDIT_FLD_WIDTH_NARROW, 0}, vmin, vmax,
                 [=]() {
                   return calcRESXto1000(g_model.failsafeChannels[ch]);
@@ -98,7 +103,8 @@ class ChannelFailsafeEdit : public NumberEdit
                     SET_DIRTY();
                   }
                 }),
-      channel(ch)
+      channel(ch),
+      moduleIdx(moduleIdx)
   {
     setDisplayHandler([=](int) -> std::string { return getString(); });
     update();
@@ -142,7 +148,7 @@ class ChannelFSCombo : public Window
   ChannelFailsafeEdit* edit = nullptr;
 
  public:
-  ChannelFSCombo(Window* parent, uint8_t ch, int vmin, int vmax) :
+  ChannelFSCombo(Window* parent, uint8_t ch, int vmin, int vmax, uint8_t moduleIdx) :
       Window(parent, rect_t{})
   {
     padAll(PAD_TINY);
@@ -152,7 +158,7 @@ class ChannelFSCombo : public Window
     lv_obj_set_style_pad_column(lvobj, PAD_TINY, 0);
     lv_obj_set_style_flex_cross_place(lvobj, LV_FLEX_ALIGN_CENTER, 0);
 
-    edit = new ChannelFailsafeEdit(this, ch, vmin, vmax);
+    edit = new ChannelFailsafeEdit(this, ch, vmin, vmax, moduleIdx);
     new TextButton(this, rect_t{}, LV_SYMBOL_SETTINGS, [=]() {
       edit->toggle();
       return 0;
@@ -204,7 +210,7 @@ FailSafePage::FailSafePage(uint8_t moduleIdx) : Page(ICON_STATS_ANALOGS)
     new StaticText(line, rect_t{}, ch_label);
 
     // Channel value
-    new ChannelFSCombo(line, ch, -lim, lim);
+    new ChannelFSCombo(line, ch, -lim, lim, moduleIdx);
 
     // Channel bargraph
     auto bar = new ChannelFailsafeBargraph(

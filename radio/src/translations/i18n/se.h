@@ -412,6 +412,9 @@
 #define TR_VFAILSAFE_3                  TR("Eget","Egna värden")
 #define TR_VFAILSAFE_4                  "Inga pulser"
 #define TR_VFAILSAFE_5                  "Mottagare"
+#define TR_AFHDS3_FS_NOT_SET           TR_VFAILSAFE_1
+#define TR_AFHDS3_FS_NOPULSES          TR_VFAILSAFE_4
+#define TR_AFHDS3_FS_NO_OUTPUT         TR_VFAILSAFE_4
 #define TR_VSENSORTYPES_1               "Anpassad"
 #define TR_VSENSORTYPES_2               "Beräknad"
 #define TR_VFORMULAS_1                  "Addera"

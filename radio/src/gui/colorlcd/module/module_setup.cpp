@@ -92,12 +92,45 @@ struct FailsafeChoice : public Window {
     setFlexLayout(LV_FLEX_FLOW_ROW, PAD_SMALL, LV_SIZE_CONTENT);
 
     auto md = &g_model.moduleData[moduleIdx];
-    new Choice(this, rect_t{}, STR_VFAILSAFE, 0, FAILSAFE_LAST,
-              GET_DEFAULT(md->failsafeMode), [=](int32_t newValue) {
-                md->failsafeMode = newValue;
-                optsBtn->show(newValue == FAILSAFE_CUSTOM);
-                SET_DIRTY();
-              });
+
+#if defined(PCBPA01) && defined(AFHDS3)
+    if (isModuleAFHDS3(moduleIdx)) {
+      static constexpr FailsafeModes failsafeModes[] = {
+          FAILSAFE_NOT_SET, FAILSAFE_NOPULSES,
+          FAILSAFE_HOLD, FAILSAFE_CUSTOM};
+
+      const char* const failsafeLabels[] = {
+          STR_AFHDS3_FS_NOT_SET,
+          STR_AFHDS3_FS_NOPULSES,
+          STR_HOLD,
+          STR_VFAILSAFE[FAILSAFE_CUSTOM]};
+
+      new Choice(this, rect_t{}, failsafeLabels, 0,
+                 DIM(failsafeModes) - 1,
+                 [=]() -> int {
+                   for (unsigned index = 0;
+                        index < DIM(failsafeModes); index++) {
+                     if (md->failsafeMode == failsafeModes[index])
+                       return index;
+                   }
+                   return 0;
+                 },
+                 [=](int32_t newValue) {
+                   const auto mode = failsafeModes[newValue];
+                   md->failsafeMode = mode;
+                   optsBtn->show(mode == FAILSAFE_CUSTOM);
+                   SET_DIRTY();
+                 });
+    } else
+#endif
+    {
+      new Choice(this, rect_t{}, STR_VFAILSAFE, 0, FAILSAFE_LAST,
+                 GET_DEFAULT(md->failsafeMode), [=](int32_t newValue) {
+                   md->failsafeMode = newValue;
+                   optsBtn->show(newValue == FAILSAFE_CUSTOM);
+                   SET_DIRTY();
+                 });
+    }
 
     optsBtn = new TextButton(this, rect_t{}, STR_SET, [=]() -> uint8_t {
       new FailSafePage(moduleIdx);
