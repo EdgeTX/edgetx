@@ -154,7 +154,9 @@ class FlightModeEdit : public Page
     // Flight mode name
     auto line = body->newLine(grid);
     new StaticText(line, rect_t{}, STR_NAME);
-    new ModelTextEdit(line, rect_t{}, p_fm->name, LEN_FLIGHT_MODE_NAME);
+    // the sound files are named after the flight mode
+    new ModelTextEdit(line, rect_t{}, p_fm->name, LEN_FLIGHT_MODE_NAME,
+                      []() { referenceModelAudioFiles(); });
 
     if (index > 0) {
       // Switch
