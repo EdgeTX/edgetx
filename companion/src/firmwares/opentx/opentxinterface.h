@@ -60,6 +60,7 @@ class OpenTxFirmware: public Firmware
       addLanguage("ru");
       addLanguage("se");
       addLanguage("sk");
+      addLanguage("tr");
       addLanguage("tw");
       addLanguage("ua");
     }

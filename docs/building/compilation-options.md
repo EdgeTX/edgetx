@@ -96,7 +96,7 @@ Selects a specific variant within a `PCB` target. Valid values depend on the sel
 
 Firmware language. Default: `EN`
 
-Valid values: `CN` `CZ` `DA` `DE` `EN` `ES` `FI` `FR` `HE` `HU` `IT` `JP` `KO` `NL` `PL` `PT` `RU` `SE` `SK` `TW` `UA`
+Valid values: `CN` `CZ` `DA` `DE` `EN` `ES` `FI` `FR` `HE` `HU` `IT` `JP` `KO` `NL` `PL` `PT` `RU` `SE` `SK` `TR` `TW` `UA`
 
 ---
 

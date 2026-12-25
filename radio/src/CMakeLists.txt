@@ -2,8 +2,8 @@ include(CMakeForceCompiler)
 include(Bitmaps)
 
 set(PCB_TYPES X9LITE X9LITES X7 XLITE XLITES X9D X9D+ X9E X10 X12S PL18 T15PRO T15H7 T18H7 ST16 PA01 TX15 GX15 GX10 TX16SMK3 T22 V12 H17 V15 N14)
-set(RADIO_LANGUAGES AR CN CZ DA DE EN ES FI FR HE IT JP KO NL PL PT RU SE SK TW UA)
-set(TTS_LANGUAGES AR CN CZ DA DE EN ES FI FR HE HU IT JP KO NL PL PT RU SE SK TW UA)
+set(RADIO_LANGUAGES AR CN CZ DA DE EN ES FI FR HE IT JP KO NL PL PT RU SE SK TR TW UA)
+set(TTS_LANGUAGES AR CN CZ DA DE EN ES FI FR HE HU IT JP KO NL PL PT RU SE SK TR TW UA)
 
 set(PCB "X9D+" CACHE STRING "Radio type, one of: ${PCB_TYPES}")
 set_property(CACHE PCB PROPERTY STRINGS ${PCB_TYPES})
@@ -577,6 +577,7 @@ if(ALL_LANGUAGES)
     translations/sim/lang_ru.cpp
     translations/sim/lang_se.cpp
     translations/sim/lang_sk.cpp
+    translations/sim/lang_tr.cpp
     translations/sim/lang_tw.cpp
     translations/sim/lang_ua.cpp
   )

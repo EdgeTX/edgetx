@@ -91,6 +91,8 @@ const uint8_t font_5x7[] = {
 #include "font_ru_05x07.lbm"
 #elif defined(TRANSLATIONS_SE)
 #include "font_se_05x07.lbm"
+#elif defined(TRANSLATIONS_TR)
+#include "font_tr_05x07.lbm"
 #elif defined(TRANSLATIONS_UA) && !defined(BOOT)
 #include "font_ua_05x07.lbm"
 #endif
@@ -123,6 +125,8 @@ const uint8_t font_10x14[] = {
 #include "font_ru_10x14.lbm"
 #elif defined(TRANSLATIONS_SE)
 #include "font_se_10x14.lbm"
+#elif defined(TRANSLATIONS_TR)
+#include "font_tr_10x14.lbm"
 #elif defined(TRANSLATIONS_UA)
 #include "font_ua_10x14.lbm"
 #endif
@@ -153,6 +157,8 @@ const uint8_t font_4x6[] = {
 #include "font_ru_04x06.lbm"
 #elif defined(TRANSLATIONS_SE)
 #include "font_se_04x06.lbm"
+#elif defined(TRANSLATIONS_TR)
+#include "font_tr_04x06.lbm"
 #elif defined(TRANSLATIONS_UA)
 #include "font_ua_04x06.lbm"
 #endif
@@ -182,6 +188,8 @@ const uint8_t font_8x10[] = {
 #include "font_ru_08x10.lbm"
 #elif defined(TRANSLATIONS_SE)
 #include "font_se_08x10.lbm"
+#elif defined(TRANSLATIONS_TR)
+#include "font_tr_08x10.lbm"
 #elif defined(TRANSLATIONS_UA)
 #include "font_ua_08x10.lbm"
 #endif
@@ -427,6 +435,26 @@ const uint8_t se_font_10x14[] = {
 #include "font_se_10x14.lbm"
 };
 
+const uint8_t tr_font_4x6[] = {
+#include "font_04x06.lbm"
+#include "font_04x06_extra.lbm"
+#include "font_tr_04x06.lbm"
+};
+const uint8_t tr_font_5x7[] = {
+#include "font_05x07.lbm"
+#include "font_05x07_extra.lbm"
+#include "font_tr_05x07.lbm"
+};
+const uint8_t tr_font_8x10[] = {
+#include "font_08x10.lbm"
+#include "font_tr_08x10.lbm"
+};
+const uint8_t tr_font_10x14[] = {
+#include "font_10x14_compressed.lbm"
+#include "font_10x14_extra.lbm"
+#include "font_tr_10x14.lbm"
+};
+
 const uint8_t ua_font_4x6[] = {
 #include "font_04x06.lbm"
 #include "font_04x06_extra.lbm"
@@ -449,6 +477,7 @@ const uint8_t ua_font_10x14[] = {
 
 const uint8_t* const font4x6table[] = {
   en_font_4x6,
+  en_font_4x6,
   cz_font_4x6,
   da_font_4x6,
   de_font_4x6,
@@ -467,11 +496,13 @@ const uint8_t* const font4x6table[] = {
   ru_font_4x6,
   se_font_4x6,
   en_font_4x6,
+  tr_font_4x6,
   en_font_4x6,
   ua_font_4x6,
 };
 
 const uint8_t* const font5x7table[] = {
+  en_font_5x7,
   en_font_5x7,
   cz_font_5x7,
   da_font_5x7,
@@ -491,11 +522,13 @@ const uint8_t* const font5x7table[] = {
   ru_font_5x7,
   se_font_5x7,
   en_font_5x7,
+  tr_font_5x7,
   en_font_5x7,
   ua_font_5x7,
 };
 
 const uint8_t* const font8x10table[] = {
+  en_font_8x10,
   en_font_8x10,
   cz_font_8x10,
   da_font_8x10,
@@ -515,11 +548,13 @@ const uint8_t* const font8x10table[] = {
   ru_font_8x10,
   se_font_8x10,
   en_font_8x10,
+  tr_font_8x10,
   en_font_8x10,
   ua_font_8x10,
 };
 
 const uint8_t* const font10x14table[] = {
+  en_font_10x14,
   en_font_10x14,
   cz_font_10x14,
   da_font_10x14,
@@ -539,6 +574,7 @@ const uint8_t* const font10x14table[] = {
   ru_font_10x14,
   se_font_10x14,
   en_font_10x14,
+  tr_font_10x14,
   en_font_10x14,
   ua_font_10x14,
 };
