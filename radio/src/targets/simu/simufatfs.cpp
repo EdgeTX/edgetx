@@ -27,6 +27,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <climits>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -44,6 +45,9 @@ using ftime_type = fs::file_time_type;
 
 // path to the root of the SD card image
 static fs::path simuSdDirectory;
+static unsigned int simuFreeBytes = UINT_MAX;  // UINT_MAX: no limit
+
+void simuFatfsSetFreeBytes(unsigned int bytes) { simuFreeBytes = bytes; }
 
 // path to the root of the models and settings
 static fs::path simuSettingsDirectory;
@@ -345,6 +349,10 @@ FRESULT f_read(FIL* fil, void* data, UINT size, UINT* read)
 FRESULT f_write(FIL* fil, const void* data, UINT size, UINT* written)
 {
   *written = 0;
+  if (simuFreeBytes != UINT_MAX) {
+    size = std::min(size, simuFreeBytes);
+    simuFreeBytes -= size;
+  }
   if (fil && fil->obj.fs) {
     _simu_FIL* sf = reinterpret_cast<_simu_FIL*>(fil->obj.fs);
     if (sf->stream && sf->stream->is_open()) {
