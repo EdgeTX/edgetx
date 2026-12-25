@@ -26,16 +26,29 @@
 
 static const char* const _suffixes[] = {"-off", "-on"};
 
-char* getModelAudioPath(char* path, bool trailingSlash)
+// Spaces in the model name are replaced with '_' in the directory name,
+// unless there is no such directory.
+static bool _dirNameWithSpaces = false;
+
+static char* buildModelAudioPath(char* path, bool dirNameWithSpaces)
 {
   strcpy(path, SOUNDS_PATH "/");
   strncpy(path + SOUNDS_PATH_LNG_OFS, currentLanguagePack->id, 2);
-  char* buf = strcat_currentmodelname(path + sizeof(SOUNDS_PATH), ' ');
+  return strcat_currentmodelname(path + sizeof(SOUNDS_PATH),
+                                 dirNameWithSpaces ? 0 : ' ');
+}
 
-  if (!isFileAvailable(path)) {
-    buf = strcat_currentmodelname(path + sizeof(SOUNDS_PATH), 0);
-  }
+void findModelAudioDir()
+{
+  char path[AUDIO_FILENAME_MAXLEN + 1];
+  buildModelAudioPath(path, false);
+  _dirNameWithSpaces = !isFileAvailable(path);
+}
 
+// Called from the mixer task: must not access the storage
+char* getModelAudioPath(char* path, bool trailingSlash)
+{
+  char* buf = buildModelAudioPath(path, _dirNameWithSpaces);
   if (trailingSlash)
     *buf++ = '/';
   *buf = '\0';

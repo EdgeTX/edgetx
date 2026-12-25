@@ -734,6 +734,8 @@ void menuRadioSetup(event_t event)
           if (checkIncDec_Ret) {
             currentLanguagePack = languagePacks[currentLanguagePackIdx];
             strncpy(g_eeGeneral.ttsLanguage, currentLanguagePack->id, 2);
+            referenceSystemAudioFiles();
+            referenceModelAudioFiles();
           }
         }
         break;

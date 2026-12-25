@@ -21,7 +21,13 @@
 
 #include "model_audio.h"
 
+#include <filesystem>
+#include <fstream>
+
 #include "gtests.h"
+#include "location.h"
+
+namespace fs = std::filesystem;
 
 TEST(ModelAudio, flightModes)
 {
@@ -99,4 +105,111 @@ TEST(ModelAudio, logicalSwitches)
   EXPECT_FALSE(matchLogicalSwitchAudioFile("1L20", idx, event));
   EXPECT_FALSE(matchLogicalSwitchAudioFile("l24", idx, event));
   EXPECT_FALSE(matchLogicalSwitchAudioFile("l24-o.wav", idx, event));
+}
+
+class ModelAudioFsTest : public ::testing::Test
+{
+ protected:
+  fs::path scratchDir;
+
+  void SetUp() override
+  {
+    SYSTEM_RESET();
+    MODEL_RESET();
+    setModelName("My Model");
+
+    scratchDir = fs::temp_directory_path() / fs::path("edgetx-gtest-model-audio");
+    std::error_code ec;
+    fs::remove_all(scratchDir, ec);
+    fs::create_directories(scratchDir / "SOUNDS" / "en", ec);
+    ASSERT_FALSE(ec) << "could not create scratch SOUNDS directory";
+    simuFatfsSetPaths(scratchDir.string().c_str(), nullptr);
+  }
+
+  void TearDown() override
+  {
+    // clear the index and the directory found for the other tests
+    std::error_code ec;
+    fs::remove_all(scratchDir / "SOUNDS", ec);
+    MODEL_RESET();
+    referenceModelAudioFiles();
+
+    simuFatfsSetPaths(TESTS_PATH, nullptr);
+    fs::remove_all(scratchDir, ec);
+  }
+
+  void setModelName(const char* name)
+  {
+    strncpy(g_model.header.name, name, LEN_MODEL_NAME);
+#if !defined(STORAGE_MODELSLIST)
+    strncpy(modelHeaders[g_eeGeneral.currModel].name, name, LEN_MODEL_NAME);
+#endif
+  }
+
+  void addSound(const char* dir, const char* file)
+  {
+    fs::path path = scratchDir / "SOUNDS" / "en" / dir;
+    std::error_code ec;
+    fs::create_directories(path, ec);
+    ASSERT_FALSE(ec);
+    std::ofstream(path / file) << "wav";
+  }
+
+  bool logicalSwitchOn(int idx, char* path)
+  {
+    return isAudioFileReferenced((LOGICAL_SWITCH_AUDIO_CATEGORY << 24) +
+                                     (idx << 16) + AUDIO_EVENT_ON,
+                                 path);
+  }
+};
+
+TEST_F(ModelAudioFsTest, dirNameWithUnderscores)
+{
+  char path[AUDIO_FILENAME_MAXLEN + 1];
+  addSound("My_Model", "L1-on.wav");
+  addSound("My Model", "L2-on.wav");
+  referenceModelAudioFiles();
+
+  EXPECT_TRUE(logicalSwitchOn(0, path));
+  EXPECT_STREQ("/SOUNDS/en/My_Model/L1-on.wav", path);
+  EXPECT_FALSE(logicalSwitchOn(1, path));
+}
+
+TEST_F(ModelAudioFsTest, dirNameWithSpaces)
+{
+  char path[AUDIO_FILENAME_MAXLEN + 1];
+  addSound("My Model", "L1-on.wav");
+  referenceModelAudioFiles();
+
+  EXPECT_TRUE(logicalSwitchOn(0, path));
+  EXPECT_STREQ("/SOUNDS/en/My Model/L1-on.wav", path);
+}
+
+// The path is built in the mixer task: the storage must not be accessed
+TEST_F(ModelAudioFsTest, noStorageAccessAfterIndexing)
+{
+  char path[AUDIO_FILENAME_MAXLEN + 1];
+  addSound("My_Model", "L1-on.wav");
+  referenceModelAudioFiles();
+
+  std::error_code ec;
+  fs::remove_all(scratchDir / "SOUNDS", ec);
+
+  EXPECT_TRUE(logicalSwitchOn(0, path));
+  EXPECT_STREQ("/SOUNDS/en/My_Model/L1-on.wav", path);
+}
+
+TEST_F(ModelAudioFsTest, indexFollowsModelName)
+{
+  char path[AUDIO_FILENAME_MAXLEN + 1];
+  addSound("My_Model", "L1-on.wav");
+  addSound("Other Name", "L2-on.wav");
+  referenceModelAudioFiles();
+  EXPECT_TRUE(logicalSwitchOn(0, path));
+
+  setModelName("Other Name");
+  referenceModelAudioFiles();
+  EXPECT_FALSE(logicalSwitchOn(0, path));
+  EXPECT_TRUE(logicalSwitchOn(1, path));
+  EXPECT_STREQ("/SOUNDS/en/Other Name/L2-on.wav", path);
 }
