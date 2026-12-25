@@ -117,6 +117,8 @@ void MainWindow::shutdown()
   clear();
   emptyTrash();
 
+  // clear() has deleted the canvas that shows it
+  delete backgroundBitmap;
   backgroundBitmap = nullptr;
 }
 
