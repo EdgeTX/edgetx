@@ -1589,12 +1589,20 @@ static DWORD create_chain (	/* 0:No free cluster, 1:Internal error, 0xFFFFFFFF:D
 				ncl++;							/* Next cluster */
 				if (ncl >= fs->n_fatent) {		/* Check wrap-around */
 					ncl = 2;
-					if (ncl > scl) return 0;	/* No free cluster found? */
+					if (ncl > scl) {			/* No free cluster found? */
+						fs->free_clst = 0;		/* FSINFO was wrong: do not search the whole FAT again */
+						fs->fsi_flag |= 1;
+						return 0;
+					}
 				}
 				cs = get_fat(obj, ncl);			/* Get the cluster status */
 				if (cs == 0) break;				/* Found a free cluster? */
 				if (cs == 1 || cs == 0xFFFFFFFF) return cs;	/* Test for error */
-				if (ncl == scl) return 0;		/* No free cluster found? */
+				if (ncl == scl) {				/* No free cluster found? */
+					fs->free_clst = 0;			/* FSINFO was wrong: do not search the whole FAT again */
+					fs->fsi_flag |= 1;
+					return 0;
+				}
 			}
 		}
 		res = put_fat(fs, ncl, 0xFFFFFFFF);		/* Mark the new cluster 'EOC' */
