@@ -55,6 +55,8 @@ MixerDialog::MixerDialog(QWidget *parent, ModelData & model, MixData * mixdata, 
                                                          (RawSource::AllSourceGroups & ~RawSource::NoneGroup)),
                                                          "RawSource");
 
+  ui->newAutoSource->init(md->srcRaw, &model, &generalSettings, firmware, sharedItemModels->getItemModel(AbstractItemModel::IMID_RawSource), RawSource::AllSrcGrpsExclNone);
+
   ui->sourceCB->setSizeAdjustPolicy(QComboBox::AdjustToContents);
   ui->sourceCB->setModel(dialogFilteredItemModels->getItemModel(imId));
   ui->sourceCB->setCurrentIndex(ui->sourceCB->findData(md->srcRaw.toValue()));

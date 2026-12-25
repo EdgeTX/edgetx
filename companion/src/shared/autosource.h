@@ -29,7 +29,9 @@ class AutoSource : public AutoSelectWidget
     explicit AutoSource(QWidget * parent = nullptr);
     virtual ~AutoSource();
 
-    void init(RawSource * src, AbstractItemModel * itemModel, int filter);
+    void init(RawSource & src, ModelData * model, GeneralSettings * generalSettings,
+              Firmware * firmware, AbstractItemModel * itemModel,
+              RawSource::FilterGroups filter);
 
   private:
 };

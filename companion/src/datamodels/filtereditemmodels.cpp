@@ -22,16 +22,28 @@
 #include "filtereditemmodels.h"
 
 FilteredItemModel::FilteredItemModel(AbstractItemModel * sourceModel, int flags) :
-  QSortFilterProxyModel(nullptr),
-  filterFlags(0),
-  m_id(0),
-  m_name("")
+  QSortFilterProxyModel(nullptr)
 {
+  init(flags);
+  setSourceModel(sourceModel);
+}
+
+FilteredItemModel::FilteredItemModel(FilteredItemModel * filteredModel, int flags) :
+  QSortFilterProxyModel(nullptr)
+{
+  init(flags);
+  setSourceModel(filteredModel);
+}
+
+void FilteredItemModel::init(int flags)
+{
+  filterFlags = 0;
+  m_id = 0;
+  m_name = "";
   setFilterRole(AbstractItemModel::IMDR_Available);
   setFilterKeyColumn(0);
   setFilterFlags(flags);
   setDynamicSortFilter(true);
-  setSourceModel(sourceModel);
 }
 
 void FilteredItemModel::setFilterFlags(int flags)

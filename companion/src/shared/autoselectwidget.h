@@ -26,6 +26,9 @@
 #include "filtereditemmodels.h"
 #include "rawsource.h"
 #include "rawswitch.h"
+#include "generalsettings.h"
+#include "modeldata.h"
+#include "eeprominterface.h"
 
 #include <QWidget>
 #include <QString>
@@ -40,9 +43,10 @@ class AutoSelectWidget : public QWidget
     virtual ~AutoSelectWidget();
 
   protected:
-    void setField(RawSource * field);
-    void setField(RawSwitch * field);
-    void setup(AbstractItemModel * itemModel, int filter, SelectGroups groups);
+    void setField(RawSource & field);
+    void setField(RawSwitch & field);
+    void init(ModelData * model, GeneralSettings * generalSettings, Firmware * firmware,
+              AbstractItemModel * itemModel, int filter, SelectGroups groups);
 
   private:
     AutoLineEdit *m_lineEdit;
@@ -51,4 +55,7 @@ class AutoSelectWidget : public QWidget
     RawSwitch *m_rawswitch;
     int m_value;
     FilteredItemModel *m_filteredModel;
+    ModelData *m_modelData;
+    GeneralSettings *m_generalSettings;
+    Firmware *m_firmware;
 };

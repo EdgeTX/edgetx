@@ -43,7 +43,9 @@ class FilteredItemModel: public QSortFilterProxyModel
 
     explicit FilteredItemModel(AbstractItemModel * sourceModel, int flags);
     explicit FilteredItemModel(AbstractItemModel * sourceModel) : FilteredItemModel(sourceModel, 0) {}
-    explicit FilteredItemModel() : FilteredItemModel(nullptr, 0) {}
+
+    explicit FilteredItemModel(FilteredItemModel * filteredModel, int flags);
+    explicit FilteredItemModel(FilteredItemModel * filteredModel) : FilteredItemModel(filteredModel, 0) {}
 
     virtual ~FilteredItemModel() {};
 
@@ -56,8 +58,6 @@ class FilteredItemModel: public QSortFilterProxyModel
 
   public slots:
     void setFilterFlags(int flags);
-    void setSourceModel(AbstractItemModel * sourceModel);
-    void setSourceModel(FilteredItemModel * sourceModel);
     void update() const;
     void onAboutToBeUpdated();
     void onUpdateComplete();
@@ -74,6 +74,10 @@ class FilteredItemModel: public QSortFilterProxyModel
   private:
     int m_id = 0;
     QString m_name = "";
+
+    void init(int flags);
+    void setSourceModel(AbstractItemModel * sourceModel);
+    void setSourceModel(FilteredItemModel * sourceModel);
 };
 
 class FilteredItemModelFactory

@@ -34,8 +34,7 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
   m_initialValue(value)
 {
   // create a clone item model to appy group filters against
-  m_groupedModel = new FilteredItemModel();
-  m_groupedModel->setSourceModel(baseModel);
+  m_groupedModel = new FilteredItemModel(baseModel);
 
   ui->setupUi(this);
 

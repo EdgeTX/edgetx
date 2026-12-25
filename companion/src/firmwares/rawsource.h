@@ -240,7 +240,7 @@ class RawSource {
   Q_DECLARE_TR_FUNCTIONS(RawSource)
 
   public:
-    enum SourceGroups {
+    enum FilterGroups {
       NoneGroup         = 1 << 0,
       NegativeGroup     = 1 << 1,
       PositiveGroup     = 1 << 2,
@@ -267,7 +267,8 @@ class RawSource {
       InputSourceGroups = NoneGroup | AllSwitchesGroup | AxisGroup | ChannelsGroup | CyclicGroup |
                           InputsGroup | OthersGroup | PotsGroup | TrainInputsGroup | TrimsGroup,
       AllSourceGroups   = InputSourceGroups | GVarsGroup | MixScriptsGroup | TelemGroup | TimersGroup,
-      AllSrcGrpsExclNoneMxScrpts = AllSourceGroups & ~RawSource::NoneGroup & ~RawSource::MixScriptsGroup,
+      AllSrcGrpsExclNone = AllSourceGroups & ~RawSource::NoneGroup,
+      AllSrcGrpsExclNoneMxScrpts = AllSrcGrpsExclNone & ~RawSource::MixScriptsGroup,
     };
 
     // flags to refine isAvailable
