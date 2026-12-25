@@ -31,8 +31,8 @@
 class ChannelFailsafeBargraph : public Window
 {
  public:
-  ChannelFailsafeBargraph(Window* parent, const rect_t& rect, uint8_t channel) :
-      Window(parent, rect), channel(channel)
+  ChannelFailsafeBargraph(Window* parent, const rect_t& rect, uint8_t channel, uint8_t moduleIdx) :
+      Window(parent, rect), channel(channel), moduleIdx(moduleIdx)
   {
     etx_obj_add_style(lvobj, styles->border_thin, LV_PART_MAIN);
     etx_obj_add_style(lvobj, styles->border_color[COLOR_BLACK_INDEX], LV_PART_MAIN);
@@ -42,7 +42,7 @@ class ChannelFailsafeBargraph : public Window
 
     new ChannelBar(
         this, {0, ChannelBar::BAR_HEIGHT + PAD_THREE, width() - 2, ChannelBar::BAR_HEIGHT}, channel,
-        [=] { return g_model.failsafeChannels[channel]; },
+        [=] { return getModuleFailsafeChannels(moduleIdx)[channel]; },
         COLOR_THEME_WARNING_INDEX);
 
     hide();
@@ -50,23 +50,25 @@ class ChannelFailsafeBargraph : public Window
 
  protected:
   uint8_t channel;
+  uint8_t moduleIdx;
 
   void checkEvents() override
   {
     Window::checkEvents();
 
-    show(g_model.failsafeChannels[channel] != FAILSAFE_CHANNEL_HOLD &&
-         g_model.failsafeChannels[channel] != FAILSAFE_CHANNEL_NOPULSE);
+    show(getModuleFailsafeChannels(moduleIdx)[channel] != FAILSAFE_CHANNEL_HOLD &&
+         getModuleFailsafeChannels(moduleIdx)[channel] != FAILSAFE_CHANNEL_NOPULSE);
   }
 };
 
 class ChannelFailsafeEdit : public NumberEdit
 {
   uint8_t channel;
+  uint8_t moduleIdx;
 
   std::string getString()
   {
-    auto value = g_model.failsafeChannels[channel];
+    auto value = getModuleFailsafeChannels(moduleIdx)[channel];
     if (value == FAILSAFE_CHANNEL_HOLD) {
       return STR_HOLD;
     } else if (value == FAILSAFE_CHANNEL_NOPULSE) {
@@ -86,19 +88,20 @@ class ChannelFailsafeEdit : public NumberEdit
   }
 
  public:
-  ChannelFailsafeEdit(Window* parent, uint8_t ch, int vmin, int vmax) :
+  ChannelFailsafeEdit(Window* parent, uint8_t ch, int vmin, int vmax, uint8_t moduleIdx) :
       NumberEdit(parent, rect_t{0, 0, EdgeTxStyles::EDIT_FLD_WIDTH_NARROW, 0}, vmin, vmax,
                 [=]() {
-                  return calcRESXto1000(g_model.failsafeChannels[ch]);
+                  return calcRESXto1000(getModuleFailsafeChannels(moduleIdx)[ch]);
                 },
                 [=](int newValue) {
-                  auto value = g_model.failsafeChannels[channel];
+                  auto value = getModuleFailsafeChannels(moduleIdx)[channel];
                   if (value != FAILSAFE_CHANNEL_HOLD && value != FAILSAFE_CHANNEL_NOPULSE) {
-                    g_model.failsafeChannels[channel] = calc1000toRESX(newValue);
+                    getModuleFailsafeChannels(moduleIdx)[channel] = calc1000toRESX(newValue);
                     SET_DIRTY();
                   }
                 }),
-      channel(ch)
+      channel(ch),
+      moduleIdx(moduleIdx)
   {
     setDisplayHandler([=](int) -> std::string { return getString(); });
     update();
@@ -106,7 +109,7 @@ class ChannelFailsafeEdit : public NumberEdit
 
   void update() override
   {
-    auto value = g_model.failsafeChannels[channel];
+    auto value = getModuleFailsafeChannels(moduleIdx)[channel];
     if (value == FAILSAFE_CHANNEL_HOLD || value == FAILSAFE_CHANNEL_NOPULSE)
       disable();
     else
@@ -116,7 +119,7 @@ class ChannelFailsafeEdit : public NumberEdit
 
   void toggle()
   {
-    int16_t value = g_model.failsafeChannels[channel];
+    int16_t value = getModuleFailsafeChannels(moduleIdx)[channel];
     if (value == FAILSAFE_CHANNEL_HOLD) {
       value = FAILSAFE_CHANNEL_NOPULSE;
     } else if (value == FAILSAFE_CHANNEL_NOPULSE) {
@@ -124,14 +127,14 @@ class ChannelFailsafeEdit : public NumberEdit
     } else {
       value = FAILSAFE_CHANNEL_HOLD;
     }
-    g_model.failsafeChannels[channel] = value;
+    getModuleFailsafeChannels(moduleIdx)[channel] = value;
     SET_DIRTY();
     update();
   }
 
   void copyChannel()
   {
-    g_model.failsafeChannels[channel] = channelOutputs[channel];
+    getModuleFailsafeChannels(moduleIdx)[channel] = channelOutputs[channel];
     SET_DIRTY();
     update();
   }
@@ -142,7 +145,7 @@ class ChannelFSCombo : public Window
   ChannelFailsafeEdit* edit = nullptr;
 
  public:
-  ChannelFSCombo(Window* parent, uint8_t ch, int vmin, int vmax) :
+  ChannelFSCombo(Window* parent, uint8_t ch, int vmin, int vmax, uint8_t moduleIdx) :
       Window(parent, rect_t{})
   {
     padAll(PAD_TINY);
@@ -152,7 +155,7 @@ class ChannelFSCombo : public Window
     lv_obj_set_style_pad_column(lvobj, PAD_TINY, 0);
     lv_obj_set_style_flex_cross_place(lvobj, LV_FLEX_ALIGN_CENTER, 0);
 
-    edit = new ChannelFailsafeEdit(this, ch, vmin, vmax);
+    edit = new ChannelFailsafeEdit(this, ch, vmin, vmax, moduleIdx);
     new TextButton(this, rect_t{}, LV_SYMBOL_SETTINGS, [=]() {
       edit->toggle();
       return 0;
@@ -204,11 +207,12 @@ FailSafePage::FailSafePage(uint8_t moduleIdx) : Page(ICON_STATS_ANALOGS)
     new StaticText(line, rect_t{}, ch_label);
 
     // Channel value
-    new ChannelFSCombo(line, ch, -lim, lim);
+    new ChannelFSCombo(line, ch, -lim, lim, moduleIdx);
 
     // Channel bargraph
     auto bar = new ChannelFailsafeBargraph(
-        line, rect_t{0, 0, FS_BARGRAPH_WIDTH, EdgeTxStyles::UI_ELEMENT_HEIGHT}, ch);
+        line, rect_t{0, 0, FS_BARGRAPH_WIDTH, EdgeTxStyles::UI_ELEMENT_HEIGHT},
+        ch, moduleIdx);
     lv_obj_set_style_grid_cell_x_align(bar->getLvObj(), LV_GRID_ALIGN_END, 0);
   }
 }

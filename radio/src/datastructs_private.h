@@ -910,6 +910,10 @@ PACK(struct ModelData {
 
   ModuleData moduleData[NUM_MODULES];
   int16_t failsafeChannels[MAX_OUTPUT_CHANNELS];
+#if defined(PCBPA01)
+  int16_t internalFailsafeChannels[MAX_OUTPUT_CHANNELS];
+  uint8_t internalFailsafeInitialized;
+#endif
   TrainerModuleData trainerData;
 
   SCRIPT_DATA

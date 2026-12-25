@@ -172,6 +172,14 @@ static void sanitizeMixerLines()
 
 void postModelLoad(bool alarms)
 {
+#if defined(PCBPA01)
+  if (!g_model.internalFailsafeInitialized) {
+    memcpy(g_model.internalFailsafeChannels, g_model.failsafeChannels,
+           sizeof(g_model.internalFailsafeChannels));
+    g_model.internalFailsafeInitialized = 1;
+    storageDirty(EE_MODEL);
+  }
+#endif
 #if defined(COLORLCD)
   if (!g_model.hasScreenData(0))
     LayoutFactory::loadDefaultLayout();

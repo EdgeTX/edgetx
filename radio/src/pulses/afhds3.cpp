@@ -1200,19 +1200,19 @@ inline int16_t ProtoState::convert(int channelValue)
 uint8_t ProtoState::setFailSafe(int16_t* target, uint8_t rfchannelsCount )
 {
   int16_t pulseValue = 0;
+  const auto* failsafe = getModuleFailsafeChannels(module_index);
   uint8_t channels_start = moduleData->channelsStart;
   uint8_t channelsCount = 8 + moduleData->channelsCount;
   uint8_t channels_last = channels_start + channelsCount;
   std::memset(target, 0, 2*rfchannelsCount );
   for (uint8_t channel = channels_start, i=0; i<rfchannelsCount && channel < channels_last; channel++, i++) {
     if (moduleData->failsafeMode == FAILSAFE_CUSTOM) {
-      if(FAILSAFE_CHANNEL_HOLD==g_model.failsafeChannels[channel]){
+      if (failsafe[channel] == FAILSAFE_CHANNEL_HOLD) {
         pulseValue = FAILSAFE_HOLD_VALUE;
-      }else if(FAILSAFE_CHANNEL_NOPULSE==g_model.failsafeChannels[channel]){
+      } else if (failsafe[channel] == FAILSAFE_CHANNEL_NOPULSE) {
         pulseValue = FAILSAFE_NOPULSES_VALUE;
-      }
-      else{
-        pulseValue = convert(g_model.failsafeChannels[channel]);
+      } else {
+        pulseValue = convert(failsafe[channel]);
       }
     }
     else if (moduleData->failsafeMode == FAILSAFE_HOLD) {
