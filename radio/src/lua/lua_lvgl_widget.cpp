@@ -1138,8 +1138,8 @@ void LvglWidgetLine::setOpacity(uint8_t newOpa)
 void LvglWidgetLine::setPos(coord_t x, coord_t y)
 {
   if (pts) {
-    coord_t dx = this->x - x;
-    coord_t dy = this->y - y;
+    coord_t dx = x - this->x;
+    coord_t dy = y - this->y;
     for (size_t i = 0; i < ptCnt; i += 1) {
       pts[i].x += dx;
       pts[i].y += dy;
