@@ -173,9 +173,22 @@ void RadioCalibrationPage::buildBody(Window *window)
 
   nxtBtn = new TextButton(window, {NXT_X, PAD_LARGE, NXT_W, 0}, "",
                  [=]() -> uint8_t {
+#if defined(PCBPA01)
+                   if (lv_indev_get_type(lv_indev_get_act()) == LV_INDEV_TYPE_KEYPAD)
+                     return 0;
+#endif
                    nextStep();
                    return 0;
                  });
+
+#if defined(PCBPA01)
+  lv_obj_add_event_cb(nxtBtn->getLvObj(), [](lv_event_t* event) {
+    if (lv_indev_get_type(lv_indev_get_act()) == LV_INDEV_TYPE_KEYPAD) {
+      auto page = static_cast<RadioCalibrationPage*>(lv_event_get_user_data(event));
+      page->nextStep();
+    }
+  }, LV_EVENT_PRESSED, this);
+#endif
 
   setState();
 }
