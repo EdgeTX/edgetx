@@ -19,9 +19,8 @@
  * GNU General Public License for more details.
  */
 
-#if defined(USBJ_EX)
 #include "usb_joystick.h"
-#else
+#if !defined(USBJ_EX)
 #include "edgetx_helpers.h"
 #include "dataconstants.h"
 #include "globals.h"
@@ -33,6 +32,7 @@ extern "C" {
   #include "usbd_msc.h"
   #include "usbd_desc.h"
   #include "usbd_hid.h"
+  #include "usbd_gamepad.h"
   #include "usbd_cdc.h"
   #include "usbd_dfu.h"
 }
@@ -171,6 +171,23 @@ extern "C" USBD_StorageTypeDef USBD_Storage_Interface_fops;
 extern USBD_CDC_ItfTypeDef USBD_Interface_fops;
 extern USBD_DFU_MediaTypeDef USBD_DFU_MEDIA_fops;
 
+#if !defined(BOOT)
+static bool _usbGamepadActive = false;
+
+bool usbGamepadActive()
+{
+  return _usbGamepadActive;
+}
+
+static void registerJoystickClass()
+{
+  // The model can change while connected: keep what the host has been told
+  _usbGamepadActive = usbJoystickGamepadMode();
+  USBD_RegisterClass(&hUsbDevice,
+                     _usbGamepadActive ? &USBD_GAMEPAD : &USBD_HID);
+}
+#endif
+
 void usbStart()
 {
   USBD_Init(&hUsbDevice, &FS_Desc, DEVICE_ID);
@@ -195,11 +212,11 @@ void usbStart()
 #endif // !defined(STM32H7) && !defined(STM32H7RS)
 #else
     case USB_JOYSTICK_MODE:
-      // initialize USB as HID device
+      // initialize USB as HID device or gamepad
 #if defined(USBJ_EX)
       setupUSBJoystick();
 #endif
-      USBD_RegisterClass(&hUsbDevice, &USBD_HID);
+      registerJoystickClass();
       break;
 #if defined(USB_SERIAL)
     case USB_SERIAL_MODE:
@@ -246,7 +263,6 @@ int usbRegisterDFUMedia(const void* dfu_media)
 #endif // FIRMWARE_QSPI || BOOTLOADER_DFU
 #else // !BOOT
 
-#if defined(USBJ_EX)
 extern "C" void delay_ms(uint32_t count);
 void usbJoystickRestart()
 {
@@ -255,11 +271,9 @@ void usbJoystickRestart()
   USBD_DeInit(&hUsbDevice);
   delay_ms(100);
   USBD_Init(&hUsbDevice, &FS_Desc, DEVICE_ID);
-  USBD_RegisterClass(&hUsbDevice, &USBD_HID);
+  registerJoystickClass();
   USBD_Start(&hUsbDevice);
 }
-#endif
-
 
 /*
   Prepare and send new USB data packet
@@ -270,6 +284,14 @@ void usbJoystickRestart()
 */
 void usbJoystickUpdate()
 {
+  if (_usbGamepadActive) {
+    // The mode is selected slightly before the class is started
+    if (!usbDriverStarted) return;
+    usbReport_t report = usbGamepadReport();
+    USBD_GAMEPAD_SendReport(&hUsbDevice, report.ptr, report.size);
+    return;
+  }
+
 #if !defined(USBJ_EX)
    static uint8_t HID_Buffer[HID_IN_PACKET];
 

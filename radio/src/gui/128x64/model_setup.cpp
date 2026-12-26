@@ -33,9 +33,7 @@
 #include "pulses/afhds3_config.h"
 #endif
 
-#if defined(USBJ_EX)
 #include "usb_joystick.h"
-#endif
 
 #include "storage/sdcard_common.h"
 #include "storage/modelslist.h"
@@ -254,9 +252,9 @@ enum MenuModelSetupItems {
 #endif
   ITEM_VIEW_OPTIONS_TELEMETRY,
 
-#if defined(USBJ_EX)
   ITEM_MODEL_SETUP_USBJOYSTICK_LABEL,
   ITEM_MODEL_SETUP_USBJOYSTICK_MODE,
+#if defined(USBJ_EX)
   ITEM_MODEL_SETUP_USBJOYSTICK_IF_MODE,
   ITEM_MODEL_SETUP_USBJOYSTICK_CIRC_CUTOUT,
   ITEM_MODEL_SETUP_USBJOYSTICK_CH_BUTTON,
@@ -588,12 +586,12 @@ void editTimerCountdown(int timerIdx, coord_t y, LcdFlags attr, event_t event)
 #if defined(USBJ_EX)
 inline uint8_t USB_JOYSTICK_EXTROW()
 {
-  return (usbJoystickExtMode() ? (uint8_t)0 : HIDDEN_ROW);
+  return (usbJoystickAdvancedMode() ? (uint8_t)0 : HIDDEN_ROW);
 }
 
 inline uint8_t USB_JOYSTICK_APPLYROW()
 {
-  if(!usbJoystickExtMode()) return HIDDEN_ROW;
+  if(!usbJoystickAdvancedMode()) return HIDDEN_ROW;
   if(usbJoystickSettingsChanged()) return (uint8_t)0;
   return READONLY_ROW;
 }
@@ -601,7 +599,13 @@ inline uint8_t USB_JOYSTICK_APPLYROW()
 #define USB_JOYSTICK_ROWS                LABEL(USBJoystick), (uint8_t)0, USB_JOYSTICK_EXTROW(), \
                                          USB_JOYSTICK_EXTROW(), USB_JOYSTICK_EXTROW(), USB_JOYSTICK_APPLYROW()
 #else
-#define USB_JOYSTICK_ROWS
+// Advanced mode is not available
+static bool isUSBJoystickModeAvailable(int mode)
+{
+  return mode != USBJOYS_EXTMODE_ADVANCED;
+}
+
+#define USB_JOYSTICK_ROWS                LABEL(USBJoystick), (uint8_t)0
 #endif
 
 uint8_t viewOptChoice(coord_t y, const char* title, uint8_t value, uint8_t attr, event_t event)
@@ -2589,15 +2593,25 @@ void menuModelSetup(event_t event)
         g_model.modelTelemetryDisabled = viewOptChoice(y, STR_MENUTELEMETRY, g_model.modelTelemetryDisabled, attr, event);
         break;
 
-#if defined(USBJ_EX)
       case ITEM_MODEL_SETUP_USBJOYSTICK_LABEL:
         lcdDrawTextAlignedLeft(y, STR_USBJOYSTICK_LABEL);
         break;
 
       case ITEM_MODEL_SETUP_USBJOYSTICK_MODE:
-        g_model.usbJoystickExtMode = editChoice(MODEL_SETUP_2ND_COLUMN, y, STR_USBJOYSTICK_EXTMODE, STR_VUSBJOYSTICK_EXTMODE, g_model.usbJoystickExtMode, 0, 1, attr, event, INDENT_WIDTH);
+#if defined(USBJ_EX)
+        g_model.usbJoystickExtMode = editChoice(MODEL_SETUP_2ND_COLUMN, y, STR_USBJOYSTICK_EXTMODE, STR_VUSBJOYSTICK_EXTMODE, g_model.usbJoystickExtMode, 0, USBJOYS_EXTMODE_LAST, attr, event, INDENT_WIDTH);
+#else
+        {
+          // A model from another radio can be set to advanced, which acts as
+          // classic here: leave it alone unless the user changes the mode
+          uint8_t mode = usbJoystickGamepadMode() ? USBJOYS_EXTMODE_GAMEPAD : USBJOYS_EXTMODE_CLASSIC;
+          uint8_t newMode = editChoice(MODEL_SETUP_2ND_COLUMN, y, STR_USBJOYSTICK_EXTMODE, STR_VUSBJOYSTICK_EXTMODE, mode, 0, USBJOYS_EXTMODE_LAST, attr, event, INDENT_WIDTH, isUSBJoystickModeAvailable);
+          if (newMode != mode) g_model.usbJoystickExtMode = newMode;
+        }
+#endif
         break;
 
+#if defined(USBJ_EX)
       case ITEM_MODEL_SETUP_USBJOYSTICK_IF_MODE:
         g_model.usbJoystickIfMode = editChoice(MODEL_SETUP_2ND_COLUMN, y, STR_USBJOYSTICK_IF_MODE, STR_VUSBJOYSTICK_IF_MODE, g_model.usbJoystickIfMode, 0, USBJOYS_LAST, attr, event, INDENT_WIDTH);
         break;
@@ -2647,6 +2661,14 @@ void menuModelSetup(event_t event)
           checkModelIdUnique(g_eeGeneral.currModel, EXTERNAL_MODULE);
         break;
 #endif
+
+      case ITEM_MODEL_SETUP_USBJOYSTICK_MODE:
+#if defined(USBJ_EX)
+        // advanced mode is applied by the user, once it is set up
+        if (usbJoystickAdvancedMode()) break;
+#endif
+        onUSBJoystickModelChanged();
+        break;
     }
   }
 }

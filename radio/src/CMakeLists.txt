@@ -584,10 +584,12 @@ endif()
 
 if(USBJ_EX)
   add_definitions(-DUSBJ_EX)
-  set(SRC ${SRC}
-    usb_joystick.cpp
-  )
 endif()
+
+set(SRC ${SRC}
+  usb_gamepad.cpp
+  usb_joystick.cpp
+)
 
 
 foreach(FILE ${TARGET_SRC})

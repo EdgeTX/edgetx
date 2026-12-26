@@ -34,9 +34,7 @@
 #include "view_main.h"
 #endif
 
-#if defined(USBJ_EX)
 #include "usb_joystick.h"
-#endif
 
 #if defined(MULTIMODULE)
   #include "pulses/multi.h"
@@ -361,9 +359,7 @@ void selectModel(uint8_t idx)
   storageDirty(EE_GENERAL);
   loadModel(idx);
 
-#if defined(USBJ_EX)
   onUSBJoystickModelChanged();
-#endif
 }
 
 uint8_t findEmptyModel(uint8_t id, bool down)
