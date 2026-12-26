@@ -739,6 +739,9 @@ class AppData: public CompStoreObj
     void saveNamedJS(int i);
     void loadNamedJS(int i);
 
+    //! Selects the components that are updated if the user doesn't choose others.
+    void setDefaultUpdateComponents();
+
   private:
 
     PROPERTY_META(int, sessionId, 0)    // currently active radio profile ID, NOT saved to persistent storage -- Initialize before profileId!
