@@ -3011,6 +3011,9 @@ void LvglWidgetMenu::build(lua_State *L)
   auto menu = new Menu();
   if (!title.txt.empty()) menu->setTitle(title.txt);
 
+  // Pre-allocate table and show message on empty table
+  menu->setRowCount(values.size());
+
   for (size_t i = 0; i < values.size(); i += 1) {
     menu->addLine(values[i], [=]() {
       pcallSetIntVal(L, setFunction, i + 1);

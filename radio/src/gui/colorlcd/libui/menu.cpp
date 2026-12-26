@@ -169,7 +169,7 @@ class MenuBody : public TableField
   void removeLines()
   {
     clearLines();
-    setRowCount(0);
+    clearCells();
     selectedIndex = 0;
 
     // reset vertical scroll
@@ -321,6 +321,7 @@ class MenuWindowContent : public NavWindow
   int count() { return body->count(); }
   int selection() { return body->selection(); }
   void setIndex(int index) { body->setIndex(index); }
+  void setRowCount(uint16_t rows) { body->setRowCount(rows); }
 
   void addLine(const MaskBitmap* icon_mask, const std::string& text,
                std::function<void()> onPress, std::function<bool()> isChecked,
@@ -403,6 +404,11 @@ void Menu::addLineBuffered(const std::string &text, std::function<void()> onPres
                            std::function<bool()> isChecked)
 {
   content->addLine(nullptr, text, std::move(onPress), std::move(isChecked), false);
+}
+
+void Menu::setRowCount(uint16_t rows)
+{
+  content->setRowCount(rows);
 }
 
 void Menu::updateLines()

@@ -68,6 +68,8 @@ class Menu : public ModalWindow
 
   bool isMultiple() const { return multiple; }
 
+  void setRowCount(uint16_t rows);
+
  protected:
   bool multiple;
   MenuWindowContent *content;
