@@ -25,11 +25,11 @@
 
 class TextButton;
 
-class ModelSetupPage: public PageGroupItem {
+class ModelSetupPage: public PageGroupContent {
  public:
-  ModelSetupPage(const PageDef& pageDef);
+  ModelSetupPage(Window* parent);
 
-  void build(Window * window) override;
+  void build() override;
 
   static LAYOUT_SIZE(BTN_COLS, 3, 3)
   static LAYOUT_VAL_SCALED(BTN_H, 62)

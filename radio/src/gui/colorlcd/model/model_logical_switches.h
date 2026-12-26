@@ -24,12 +24,12 @@
 #include "edgetx.h"
 #include "pagegroup.h"
 
-class ModelLogicalSwitchesPage : public PageGroupItem
+class ModelLogicalSwitchesPage : public PageGroupContent
 {
  public:
-  ModelLogicalSwitchesPage(const PageDef& pageDef);
+  ModelLogicalSwitchesPage(Window* parent);
 
-  virtual void build(Window* window) override;
+  virtual void build() override;
 
  protected:
   int8_t focusIndex = -1;
@@ -37,7 +37,7 @@ class ModelLogicalSwitchesPage : public PageGroupItem
   bool isRebuilding = false;
   ButtonBase* addButton = nullptr;
 
-  void rebuild(Window* window);
-  void newLS(Window* window, bool pasteLS);
-  void plusPopup(Window* window);
+  void rebuild();
+  void newLS(bool pasteLS);
+  void plusPopup();
 };

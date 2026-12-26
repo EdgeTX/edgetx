@@ -23,14 +23,14 @@
 
 #include "pagegroup.h"
 
-class RadioHardwarePage : public PageGroupItem
+class RadioHardwarePage : public PageGroupContent
 {
   void checkEvents() override;
 
  public:
-  RadioHardwarePage(const PageDef& pageDef);
+  RadioHardwarePage(Window* parent);
 
-  void build(Window* window) override;
+  void build() override;
 
 #if defined(FUNCTION_SWITCHES)
   static LAYOUT_SIZE(BTN_COLS, 2, 2)
@@ -40,5 +40,4 @@ class RadioHardwarePage : public PageGroupItem
   static LAYOUT_SIZE(FS_BTN_COLS, 2, 2)
 
  protected:
-  void cleanup() override;
 };

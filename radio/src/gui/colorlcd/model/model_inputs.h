@@ -27,9 +27,9 @@
 class ModelInputsPage : public InputMixPageBase
 {
  public:
-  ModelInputsPage(const PageDef& pageDef);
+  ModelInputsPage(Window* parent);
 
-  void build(Window *window) override;
+  void build() override;
 
  protected:
   InputMixGroupBase* getGroupByIndex(uint8_t index) override;

@@ -27,9 +27,9 @@
 class ModelMixesPage : public InputMixPageBase
 {
  public:
-  ModelMixesPage(const PageDef& pageDef);
+  ModelMixesPage(Window* parent);
 
-  void build(Window* window) override;
+  void build() override;
 
  protected:
   bool showMonitors = false;

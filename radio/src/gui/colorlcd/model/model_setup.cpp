@@ -52,11 +52,6 @@
 
 #define SET_DIRTY() storageDirty(EE_MODEL)
 
-ModelSetupPage::ModelSetupPage(const PageDef& pageDef) :
-    PageGroupItem(pageDef)
-{
-}
-
 static void viewOption(Window* parent, coord_t x, coord_t y,
                 std::function<uint8_t()> getValue,
                 std::function<void(uint8_t)> setValue, bool globalState)
@@ -476,11 +471,16 @@ const static PageButtonDef modelSetupButtons[] = {
   {nullptr},
 };
 
-void ModelSetupPage::build(Window * window)
+ModelSetupPage::ModelSetupPage(Window* parent) :
+    PageGroupContent(parent)
 {
-  window->padBottom(PAD_LARGE);
+}
 
-  coord_t y = SetupLine::showLines(window, 0, SubPage::EDT_X, padding, setupLines);
+void ModelSetupPage::build()
+{
+  padBottom(PAD_LARGE);
 
-  new SetupButtonGroup(window, {0, y, LCD_W - padding * 2, 0}, BTN_COLS, modelSetupButtons, BTN_H);
+  coord_t y = SetupLine::showLines(this, 0, SubPage::EDT_X, PAD_SMALL, setupLines);
+
+  new SetupButtonGroup(this, {0, y, LCD_W - PAD_SMALL * 2, 0}, BTN_COLS, modelSetupButtons, BTN_H);
 }

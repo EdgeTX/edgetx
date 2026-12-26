@@ -23,20 +23,20 @@
 
 #include "pagegroup.h"
 
-class StatisticsViewPage : public PageGroupItem
+class StatisticsViewPage : public PageGroupContent
 {
  public:
-  StatisticsViewPage(const PageDef& pageDef);
+  StatisticsViewPage(Window* parent);
 
  protected:
-  void build(Window* window) override;
+  void build() override;
 };
 
-class DebugViewPage : public PageGroupItem
+class DebugViewPage : public PageGroupContent
 {
  public:
-  DebugViewPage(const PageDef& pageDef);
+  DebugViewPage(Window* parent);
 
  protected:
-  void build(Window* window) override;
+  void build() override;
 };

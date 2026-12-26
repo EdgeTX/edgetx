@@ -126,10 +126,10 @@ class InputMixGroupBase : public Window
   void _adjustHeight(coord_t y);
 };
 
-class InputMixPageBase : public PageGroupItem
+class InputMixPageBase : public PageGroupContent
 {
  public:
-  InputMixPageBase(const PageDef& pageDef) : PageGroupItem(pageDef) {}
+  InputMixPageBase(Window* parent) : PageGroupContent(parent) {}
 
  protected:
   std::list<InputMixButtonBase*> lines;

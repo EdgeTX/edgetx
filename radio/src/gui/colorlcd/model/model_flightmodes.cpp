@@ -462,18 +462,18 @@ const lv_obj_class_t FlightModeBtn::fm_trim_value_class = {
     .instance_size = sizeof(lv_label_t),
 };
 
-ModelFlightModesPage::ModelFlightModesPage(const PageDef& pageDef) :
-    PageGroupItem(pageDef)
+ModelFlightModesPage::ModelFlightModesPage(Window* parent) :
+    PageGroupContent(parent)
 {
 }
 
-void ModelFlightModesPage::build(Window* form)
+void ModelFlightModesPage::build()
 {
-  form->padAll(PAD_ZERO);
-  form->padBottom(PAD_LARGE);
+  padAll(PAD_ZERO);
+  padBottom(PAD_LARGE);
 
   for (int i = 0; i < MAX_FLIGHT_MODES; i++) {
-    auto btn = new FlightModeBtn(form, i);
+    auto btn = new FlightModeBtn(this, i);
     lv_obj_set_pos(btn->getLvObj(), PAD_SMALL, i * (FlightModeBtn::BTN_H + PAD_THREE) + PAD_SMALL);
     btn->setWidth(ListLineButton::GRP_W);
 
@@ -484,7 +484,7 @@ void ModelFlightModesPage::build(Window* form)
   }
 
   trimCheck = new TextButton(
-      form, rect_t{6, MAX_FLIGHT_MODES * (FlightModeBtn::BTN_H + PAD_THREE) + PAD_LARGE, ListLineButton::GRP_W, EdgeTxStyles::UI_ELEMENT_HEIGHT}, STR_CHECKTRIMS, [&]() -> uint8_t {
+      this, rect_t{6, MAX_FLIGHT_MODES * (FlightModeBtn::BTN_H + PAD_THREE) + PAD_LARGE, ListLineButton::GRP_W, EdgeTxStyles::UI_ELEMENT_HEIGHT}, STR_CHECKTRIMS, [&]() -> uint8_t {
         if (trimsCheckTimer)
           trimsCheckTimer = 0;
         else
@@ -495,5 +495,7 @@ void ModelFlightModesPage::build(Window* form)
 
 void ModelFlightModesPage::checkEvents()
 {
+  PageGroupContent::checkEvents();
+
   trimCheck->check(trimsCheckTimer > 0);
 }

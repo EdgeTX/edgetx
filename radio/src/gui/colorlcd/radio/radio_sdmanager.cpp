@@ -42,8 +42,8 @@ constexpr int WARN_FILE_LENGTH = 40 * 1024;
 #define CELL_CTRL_DIR  LV_TABLE_CELL_CTRL_CUSTOM_1
 #define CELL_CTRL_FILE LV_TABLE_CELL_CTRL_CUSTOM_2
 
-RadioSdManagerPage::RadioSdManagerPage(const PageDef& pageDef) :
-  PageGroupItem(pageDef)
+RadioSdManagerPage::RadioSdManagerPage(Window* parent) :
+  PageGroupContent(parent)
 {
 }
 
@@ -195,22 +195,22 @@ ModuleCallback onUpdateStateChangedCallbackFor(FrskyOtaFlashDialog* dialog) {
 
 #endif  // PXX2
 
-void RadioSdManagerPage::build(Window * window)
+void RadioSdManagerPage::build()
 {
-  window->padAll(PAD_ZERO);
+  padAll(PAD_ZERO);
 
-  coord_t browserWidth = LANDSCAPE ? window->width() * 3 / 5 : window->width();
-  coord_t browserHeight = LANDSCAPE ? window->height() : window->height() * 2 / 3;
+  coord_t browserWidth = LANDSCAPE ? width() * 3 / 5 : width();
+  coord_t browserHeight = LANDSCAPE ? height() : height() * 2 / 3;
 
-  browser = new FileBrowser(window, {0, 0, browserWidth, browserHeight}, ROOT_PATH);
+  browser = new FileBrowser(this, {0, 0, browserWidth, browserHeight}, ROOT_PATH);
   browser->adjustWidth();
 
   coord_t previewX = (LANDSCAPE ? browserWidth : 0) + PAD_TINY;
   coord_t previewY = (LANDSCAPE ? 0 : browserHeight) + PAD_TINY;
-  coord_t previewWidth = (LANDSCAPE ? window->width() - browserWidth : window->width()) - PAD_TINY * 2;
-  coord_t previewHeight = (LANDSCAPE ? window->height() : window->height() - browserHeight) - PAD_TINY * 2;
+  coord_t previewWidth = (LANDSCAPE ? width() - browserWidth : width()) - PAD_TINY * 2;
+  coord_t previewHeight = (LANDSCAPE ? height() : height() - browserHeight) - PAD_TINY * 2;
 
-  auto box = new Window(window, {previewX, previewY, previewWidth, previewHeight});
+  auto box = new Window(this, {previewX, previewY, previewWidth, previewHeight});
 
   loading = new StaticText(box, {0, 0, LV_SIZE_CONTENT, LV_SIZE_CONTENT}, STR_LOADING);
   loading->hide();
@@ -244,7 +244,7 @@ void RadioSdManagerPage::build(Window * window)
 
 void RadioSdManagerPage::checkEvents()
 {
-  PageGroupItem::checkEvents();
+  PageGroupContent::checkEvents();
 
   if (loadPreview) {
     loadPreview -= 1;

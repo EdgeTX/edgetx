@@ -21,16 +21,10 @@
 
 #include "pagegroup.h"
 
-#include "etx_lv_theme.h"
-#include "keyboard_base.h"
 #include "mainwindow.h"
 #include "model_select.h"
-#include "os/time.h"
 #include "radio_tools.h"
-#include "screen_setup.h"
 #include "theme_manager.h"
-#include "topbar.h"
-#include "view_channels.h"
 #include "view_main.h"
 
 #if defined(DEBUG)
@@ -54,8 +48,8 @@ static void on_draw_end(lv_event_t* e)
 
 //-----------------------------------------------------------------------------
 
-PageGroupHeaderBase::PageGroupHeaderBase(Window* parent, coord_t height, EdgeTxIcon icon, const char* parentTitle, PageGroupBase* menu) :
-    Window(parent, {0, 0, LCD_W, height}), menu(menu)
+PageGroupHeaderBase::PageGroupHeaderBase(Window* parent, coord_t height, EdgeTxIcon icon, const char* parentTitle) :
+    Window(parent, {0, 0, LCD_W, height})
 {
   etx_solid_bg(lvobj, COLOR_THEME_SECONDARY1_INDEX);
 
@@ -76,38 +70,18 @@ PageGroupHeaderBase::PageGroupHeaderBase(Window* parent, coord_t height, EdgeTxI
   lv_obj_set_size(titleLabel, LCD_W - PageHeader::PAGE_TITLE_LEFT - PageGroup::PAGE_GROUP_BACK_BTN_W * 2 - PAD_LARGE * 2, EdgeTxStyles::STD_FONT_HEIGHT);
 
   setTitle("");
-
-  onClosing([=]() {
-    for (uint8_t i = 0; i < pages.size(); i += 1)
-      delete pages[i];
-    pages.clear();
-  });
 }
 
 void PageGroupHeaderBase::setTitle(const char* title)
 {
-  if (titleLabel) {
+  if (titleLabel)
     lv_label_set_text(titleLabel, title);
-  }
 }
 
 void PageGroupHeaderBase::setIcon(EdgeTxIcon newIcon)
 {
-  if (hdrIcon) hdrIcon->setIcon(newIcon);
-}
-
-void PageGroupHeaderBase::addTab(PageGroupItem* page)
-{
-  pages.emplace_back(page);
-}
-
-bool PageGroupHeaderBase::hasSubMenu(QMPage qmPage)
-{
-  for (uint8_t i = 0; i < pages.size(); i += 1) {
-    if (pages[i]->pageId() == qmPage)
-      return true;
-  }
-  return false;
+  if (hdrIcon)
+    hdrIcon->setIcon(newIcon);
 }
 
 //-----------------------------------------------------------------------------
@@ -116,7 +90,7 @@ class PageGroupHeader : public PageGroupHeaderBase
 {
  public:
   PageGroupHeader(PageGroup* menu, EdgeTxIcon icon, const char* parentTitle) :
-      PageGroupHeaderBase(menu, PageGroup::PAGE_GROUP_BODY_Y, icon, parentTitle, menu)
+      PageGroupHeaderBase(menu, PageGroup::PAGE_GROUP_BODY_Y, icon, parentTitle)
   {
   }
 
@@ -124,33 +98,18 @@ class PageGroupHeader : public PageGroupHeaderBase
   std::string getName() const override { return "PageGroupHeader"; }
 #endif
 
-  void chgTab(int dir) override
-  {
-    int idx = currentIndex;
-    do {
-      idx += dir;
-      if (idx < 0) idx = pages.size() - 1;
-      if (idx >= (int)pages.size()) idx = 0;
-    } while (!pages[idx]->isVisible());
-    menu->setCurrentTab(idx);
-  }
-
  protected:
 };
 
 //-----------------------------------------------------------------------------
 
 PageGroupBase::PageGroupBase(coord_t bodyY, EdgeTxIcon icon) :
-    NavWindow(MainWindow::instance(), {0, 0, LCD_W, LCD_H}), icon(icon)
+    NavWindow(MainWindow::instance(), {0, 0, LCD_W, LCD_H}),
+    bodyY(bodyY), icon(icon)
 {
   etx_solid_bg(lvobj);
 
   pushLayer(true);
-
-  body = new Window(this, {0, bodyY, LCD_W, LCD_H - bodyY});
-  body->setWindowFlag(NO_FOCUS);
-  lv_obj_set_style_max_height(body->getLvObj(), LCD_H - bodyY, LV_PART_MAIN);
-  etx_scrollbar(body->getLvObj());
 
 #if defined(DEBUG)
   lv_obj_add_event_cb(lvobj, on_draw_begin, LV_EVENT_COVER_CHECK, nullptr);
@@ -164,77 +123,58 @@ PageGroupBase::PageGroupBase(coord_t bodyY, EdgeTxIcon icon) :
       });
 }
 
-void PageGroupBase::checkEvents()
-{
-  if (deleted()) return;
-
-  NavWindow::checkEvents();
-  if (currentTab) {
-    currentTab->checkEvents();
-  }
-}
-
 void PageGroupBase::onCancel()
 {
   closeWindow();
 }
 
-uint8_t PageGroupBase::tabCount() const
+void PageGroupBase::addPage(const PageDef* page)
 {
-  return header->tabCount();
+  pages.emplace_back(page);
 }
 
-void PageGroupBase::addTab(PageGroupItem* page)
-{
-  header->addTab(page);
-}
-
-void PageGroupBase::setCurrentTab(unsigned index)
+void PageGroupBase::setCurrentPage(unsigned index)
 {
   if (deleted()) return;
+  if (currentIndex == index) return;
 
-  header->setCurrentIndex(index);
+  currentIndex = index;
 
-  PageGroupItem* tab = header->pageTab(index);
+  const PageDef* pageDef = pages[index];
 
-  if (tab != currentTab) {
-    header->setTitle(tab->getTitle().c_str());
-    header->setIcon(tab->getIcon());
-
-    if (isPageGroup())
-      QuickMenu::setCurrentPage(tab->pageId(), icon);
-
-    lv_obj_enable_style_refresh(false);
-
-    body->clear();
-    if (currentTab)
-      currentTab->cleanup();
-    currentTab = tab;
+  if (isPageGroup())
+    QuickMenu::setCurrentPage(pageDef->qmPage, icon);
 
 #if defined(DEBUG)
-    start_ms = time_get_ms();
-    timepg = true;
+  start_ms = time_get_ms();
+  timepg = true;
 #endif
 
-    static lv_style_prop_t remStyles[] = {
-        LV_STYLE_FLEX_FLOW,  LV_STYLE_LAYOUT,    LV_STYLE_PAD_ROW,
-        LV_STYLE_PAD_COLUMN, LV_STYLE_PAD_LEFT,  LV_STYLE_PAD_RIGHT,
-        LV_STYLE_PAD_TOP,    LV_STYLE_PAD_BOTTOM};
-    for (uint8_t i = 0; i < DIM(remStyles); i += 1)
-      lv_obj_remove_local_style_prop(body->getLvObj(), remStyles[i],
-                                     LV_PART_MAIN);
+  lv_obj_enable_style_refresh(false);
 
-    body->padAll(tab->getPadding());
+  // Delete old content
+  if (body)
+    body->closeWindow();
 
-    tab->build(body);
+  // Create, size and build new content
+  body = pageDef->create(this);
+  body->setRect({0, bodyY, LCD_W, LCD_H - bodyY});
+  body->setWindowFlag(NO_FOCUS);
+  lv_obj_set_style_max_height(body->getLvObj(), LCD_H - bodyY, LV_PART_MAIN);
+  etx_scrollbar(body->getLvObj());
+  body->build();
 
-    lv_obj_enable_style_refresh(true);
-    lv_obj_refresh_style(body->getLvObj(), LV_PART_ANY, LV_STYLE_PROP_ANY);
+  const char* s = body->getTitle();
+  if (!s) s = STR_VAL(pageDef->title);
+  header->setTitle(s);
+  header->setIcon(pageDef->icon);
+
+  lv_obj_enable_style_refresh(true);
+  lv_obj_refresh_style(body->getLvObj(), LV_PART_ANY, LV_STYLE_PROP_ANY);
 
 #if defined(DEBUG)
-    end_ms = time_get_ms();
+  end_ms = time_get_ms();
 #endif
-  }
 }
 
 #if defined(HARDWARE_KEYS)
@@ -248,7 +188,7 @@ void PageGroupBase::doKeyShortcut(event_t event)
     QuickMenu::openQuickMenu();
   } else {
     if (QuickMenu::subMenuIcon(pg) == icon) {
-      setCurrentTab(QuickMenu::pageIndex(pg));
+      setCurrentPage(QuickMenu::pageIndex(pg));
     } else {
       onCancel();
       QuickMenu::openPage(pg);
@@ -256,16 +196,20 @@ void PageGroupBase::doKeyShortcut(event_t event)
   }
 }
 
-void PageGroupBase::onPressPGUP() { header->prevTab(); }
-void PageGroupBase::onPressPGDN() { header->nextTab(); }
-void PageGroupBase::onLongPressPGUP() { header->prevTab(); }
-void PageGroupBase::onLongPressPGDN() { header->nextTab(); }
+void PageGroupBase::onPressPGUP() { prevPage(); }
+void PageGroupBase::onPressPGDN() { nextPage(); }
+void PageGroupBase::onLongPressPGUP() { prevPage(); }
+void PageGroupBase::onLongPressPGDN() { nextPage(); }
 void PageGroupBase::onLongPressRTN() { onCancel(); }
 #endif
 
 bool PageGroupBase::hasSubMenu(QMPage qmPage)
 {
-  return header->hasSubMenu(qmPage);
+  for (uint8_t i = 0; i < pages.size(); i += 1) {
+    if (pages[i]->qmPage == qmPage)
+      return true;
+  }
+  return false;
 }
 
 coord_t PageGroupBase::getScrollY()
@@ -278,9 +222,20 @@ void PageGroupBase::setScrollY(coord_t y)
   lv_obj_scroll_to_y(body->getLvObj(), y, LV_ANIM_OFF);
 }
 
+void PageGroupBase::chgPage(int dir)
+{
+  int idx = currentIndex;
+  do {
+    idx += dir;
+    if (idx < 0) idx = pages.size() - 1;
+    if (idx >= (int)pages.size()) idx = 0;
+  } while (pages[idx]->enabled && !pages[idx]->enabled());
+  setCurrentPage(idx);
+}
+
 //-----------------------------------------------------------------------------
 
-PageGroup::PageGroup(EdgeTxIcon icon, const char* title, const PageDef* pages) :
+PageGroup::PageGroup(EdgeTxIcon icon, const char* title, const PageDef pages[]) :
     PageGroupBase(PAGE_GROUP_BODY_Y, icon)
 {
   setWindowFlag(IS_PAGE_GROUP);
@@ -289,7 +244,7 @@ PageGroup::PageGroup(EdgeTxIcon icon, const char* title, const PageDef* pages) :
 
   for (int i = 0; pages[i].icon < EDGETX_ICONS_COUNT; i += 1) {
     if (pages[i].create)
-      addTab(pages[i].create(pages[i]));
+      addPage(&pages[i]);
   }
 
 #if defined(HARDWARE_TOUCH)
@@ -309,7 +264,7 @@ class TabsGroupHeader : public PageGroupHeaderBase
 {
  public:
   TabsGroupHeader(TabsGroup* menu, EdgeTxIcon icon, const char* parentTitle) :
-      PageGroupHeaderBase(menu, TabsGroup::TABS_GROUP_BODY_Y, icon, parentTitle, menu)
+      PageGroupHeaderBase(menu, TabsGroup::TABS_GROUP_BODY_Y, icon, parentTitle)
   {
 #if PORTRAIT
     lv_obj_set_pos(parentLabel, PageGroup::PAGE_GROUP_TOP_BAR_H + PAD_LARGE, PAD_MEDIUM * 2);
@@ -327,12 +282,12 @@ class TabsGroupHeader : public PageGroupHeaderBase
 #endif
 
     prevBtn = new IconButton(this, ICON_BTN_PREV, LCD_W - PageGroup::PAGE_GROUP_BACK_BTN_W * 3, PAD_MEDIUM, [=]() {
-      prevTab();
+      menu->prevPage();
       return 0;
     });
 
     nextBtn = new IconButton(this, ICON_BTN_NEXT, LCD_W - PageGroup::PAGE_GROUP_BACK_BTN_W * 2, PAD_MEDIUM, [=]() {
-      nextTab();
+      menu->nextPage();
       return 0;
     });
   }
@@ -340,21 +295,6 @@ class TabsGroupHeader : public PageGroupHeaderBase
 #if defined(DEBUG_WINDOWS)
   std::string getName() const override { return "TabsGroupHeader"; }
 #endif
-
-  void chgTab(int dir) override
-  {
-    int idx = currentIndex;
-    idx += dir;
-    if (idx < 0) idx = pages.size() - 1;
-    else if (idx >= (int)pages.size()) idx = 0;
-    menu->setCurrentTab(idx);
-  }
-
-  void hidePageButtons()
-  {
-    if (prevBtn) prevBtn->hide();
-    if (nextBtn) nextBtn->hide();
-  }
 
  protected:
   IconButton* nextBtn = nullptr;
@@ -372,9 +312,4 @@ TabsGroup::TabsGroup(EdgeTxIcon icon, const char* parentLabel) :
   header->addCustomButton(0, 0, [=]() { QuickMenu::openQuickMenu(); });
   header->addCustomButton(LCD_W - EdgeTxStyles::MENU_HEADER_HEIGHT, 0, [=]() { onCancel(); });
 #endif
-}
-
-void TabsGroup::hidePageButtons()
-{
-  ((TabsGroupHeader*)header)->hidePageButtons();
 }

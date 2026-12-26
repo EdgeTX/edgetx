@@ -187,7 +187,7 @@ class InputGroup : public InputMixGroupBase
   }
 };
 
-ModelInputsPage::ModelInputsPage(const PageDef& pageDef) : InputMixPageBase(pageDef)
+ModelInputsPage::ModelInputsPage(Window* parent) : InputMixPageBase(parent)
 {
 }
 
@@ -399,17 +399,17 @@ void ModelInputsPage::pasteInputAfter(uint8_t dst_idx)
   pasteInput(dst_idx + 1, input);
 }
 
-void ModelInputsPage::build(Window* window)
+void ModelInputsPage::build()
 {
   // reset clipboard
   _copyMode = 0;
 
-  window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
+  setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
 
-  form = new Window(window, rect_t{});
+  form = new Window(this, rect_t{});
   form->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
 
-  auto btn = new TextButton(window, rect_t{}, LV_SYMBOL_PLUS, [=]() {
+  auto btn = new TextButton(this, rect_t{}, LV_SYMBOL_PLUS, [=]() {
     newInput();
     return 0;
   });

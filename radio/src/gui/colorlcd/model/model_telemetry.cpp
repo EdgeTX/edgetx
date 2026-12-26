@@ -802,8 +802,8 @@ class SensorEditWindow : public SubPage
   static LAYOUT_SIZE(NUM_EDIT_W, EdgeTxStyles::EDIT_FLD_WIDTH_NARROW, LAYOUT_SCALE(80))
 };
 
-ModelTelemetryPage::ModelTelemetryPage(const PageDef& pageDef) :
-    PageGroupItem(pageDef)
+ModelTelemetryPage::ModelTelemetryPage(Window* parent) :
+    PageGroupContent(parent)
 {
   tsStyle.init();
 }
@@ -824,7 +824,7 @@ void ModelTelemetryPage::checkEvents()
     lastKnownIndex = _lastKnownIndex;
   }
 
-  PageGroupItem::checkEvents();
+  PageGroupContent::checkEvents();
 }
 
 void ModelTelemetryPage::editSensor(uint8_t index)
@@ -906,23 +906,23 @@ void ModelTelemetryPage::buildSensorList(int8_t focusSensorIndex)
     lastKnownIndex = MAX_TELEMETRY_SENSORS;
 }
 
-void ModelTelemetryPage::build(Window* window)
+void ModelTelemetryPage::build()
 {
-  window->padAll(PAD_TINY);
-  window->padBottom(PAD_LARGE);
-  window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
+  padAll(PAD_TINY);
+  padBottom(PAD_LARGE);
+  setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
 
   // Sensors
-  new Subtitle(window, STR_TELEMETRY_SENSORS);
+  new Subtitle(this, STR_TELEMETRY_SENSORS);
 
-  sensorWindow = new Window(window, rect_t{});
+  sensorWindow = new Window(this, rect_t{});
   sensorWindow->padAll(PAD_TINY);
   sensorWindow->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
 
   FlexGridLayout grid4(col_dsc4);
 
   // Autodiscover button
-  auto line = window->newLine(grid4);
+  auto line = newLine(grid4);
   discover = new TextButton(
       line, rect_t{},
       (allowNewSensors) ? STR_STOP_DISCOVER_SENSORS : STR_DISCOVER_SENSORS);
@@ -954,7 +954,7 @@ void ModelTelemetryPage::build(Window* window)
                        LV_GRID_ALIGN_CENTER, 0, 1);
 
 #if TWOCOLBUTTONS
-  line = window->newLine(grid4);
+  line = newLine(grid4);
 #endif
   // Delete all sensors button
   deleteAll =
@@ -979,44 +979,44 @@ void ModelTelemetryPage::build(Window* window)
   FlexGridLayout grid(col_dsc, PAD_TINY);
 
   // Show instance IDs button
-  line = window->newLine(grid);
+  line = newLine(grid);
   line->padLeft(PAD_LARGE);
   new StaticText(line, rect_t{}, STR_SHOW_INSTANCE_ID);
   new ToggleSwitch(line, rect_t{}, GET_SET_DEFAULT(g_model.showInstanceIds));
 
   // Ignore instance button
-  line = window->newLine(grid);
+  line = newLine(grid);
   line->padLeft(PAD_LARGE);
   new StaticText(line, rect_t{}, STR_IGNORE_INSTANCE);
   new ToggleSwitch(line, rect_t{}, GET_SET_DEFAULT(g_model.ignoreSensorIds));
 
   // RX stat
-  new Subtitle(window, getRxStatLabels()->label);
+  new Subtitle(this, getRxStatLabels()->label);
 
-  line = window->newLine(grid);
+  line = newLine(grid);
   line->padLeft(PAD_LARGE);
   new StaticText(line, rect_t{}, STR_LOWALARM);
   new NumberEdit(line, {0, 0, NUM_EDIT_W, 0}, 0, 100,
                  GET_SET_DEFAULT(g_model.rfAlarms.warning));
 
-  line = window->newLine(grid);
+  line = newLine(grid);
   line->padLeft(PAD_LARGE);
   new StaticText(line, rect_t{}, STR_CRITICALALARM);
   new NumberEdit(line, {0, 0, NUM_EDIT_W, 0}, 0, 100,
                  GET_SET_DEFAULT(g_model.rfAlarms.critical));
 
-  line = window->newLine(grid);
+  line = newLine(grid);
   line->padLeft(PAD_LARGE);
   new StaticText(line, rect_t{}, STR_DISABLE_ALARM);
   new ToggleSwitch(line, rect_t{},
                    GET_SET_DEFAULT(g_model.disableTelemetryWarning));
 
   // Vario
-  new Subtitle(window, STR_VARIO);
+  new Subtitle(this, STR_VARIO);
 
   FlexGridLayout grid5(col_dsc5);
 
-  line = window->newLine(grid5);
+  line = newLine(grid5);
   line->padLeft(PAD_LARGE);
   new StaticText(line, rect_t{}, STR_SOURCE);
   auto choice = new SourceChoice(
@@ -1035,7 +1035,7 @@ void ModelTelemetryPage::build(Window* window)
     return qr.rem == 0 && isVarioSensorAvailable(qr.quot + 1);
   });
 
-  line = window->newLine(grid5);
+  line = newLine(grid5);
   line->padLeft(PAD_LARGE);
   new StaticText(line, rect_t{}, STR_RANGE);
 
@@ -1049,7 +1049,7 @@ void ModelTelemetryPage::build(Window* window)
   vMax->setAvailableHandler(
       [](int val) { return g_model.varioData.min - 10 < val; });
 
-  line = window->newLine(grid5);
+  line = newLine(grid5);
   line->padLeft(PAD_LARGE);
   new StaticText(line, rect_t{}, STR_CENTER);
 

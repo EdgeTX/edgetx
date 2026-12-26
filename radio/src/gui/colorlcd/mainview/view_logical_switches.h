@@ -25,17 +25,17 @@
 
 class LogicalSwitchDisplayFooter;
 
-class LogicalSwitchesViewPage : public PageGroupItem
+class LogicalSwitchesViewPage : public PageGroupContent
 {
  public:
-  LogicalSwitchesViewPage(const PageDef& pageDef);
+  LogicalSwitchesViewPage(Window* parent);
 
   static LAYOUT_ORIENTATION_SCALED(FOOTER_HEIGHT, 20, 40)
   static LAYOUT_ORIENTATION(BTN_MATRIX_COL, 8, 6)
   static constexpr coord_t BTN_WIDTH = (LCD_W - PAD_OUTLINE * 2) / BTN_MATRIX_COL - PAD_OUTLINE;
 
  protected:
-  void build(Window* window) override;
+  void build() override;
 
   LogicalSwitchDisplayFooter* footer = nullptr;
 };
