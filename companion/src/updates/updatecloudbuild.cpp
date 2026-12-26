@@ -33,6 +33,9 @@ constexpr char CLOUD_BUILD_IN_PROGRESS[]   {"BUILD_IN_PROGRESS"};
 constexpr char CLOUD_BUILD_SUCCESS[]       {"BUILD_SUCCESS"};
 constexpr char CLOUD_BUILD_ERROR[]         {"BUILD_ERROR"};
 
+// the server gives up on a build after 15 minutes
+constexpr qint64 BUILD_TIMEOUT_MS          {16 * 60 * 1000};
+
 UpdateCloudBuild::UpdateCloudBuild(QWidget * parent) :
   UpdateInterface(parent, CID_CloudBuild, tr("CloudBuild"), Repo::REPO_TYPE_BUILD,
                   QString("https://cloudbuild.edgetx.org/api"), "nightly"),
@@ -48,6 +51,25 @@ UpdateCloudBuild::~UpdateCloudBuild()
     delete m_objBody;
   if (m_docResp)
     delete m_docResp;
+}
+
+QString UpdateCloudBuild::buildErrorToString(const QJsonObject & response)
+{
+  const QString type = response.value("error_type").toString();
+
+  if (type == "too_big")
+    return tr("The firmware is too big for this radio. Try fewer options or another language.");
+  else if (type == "compile_error" || type == "link_error")
+    return tr("This release can't be built for this radio with these options. Try other options or another release.");
+  else if (type == "timeout")
+    return tr("The build took too long. Try again later.");
+  else if (type == "source_missing" || type == "download" || type == "disk_full" ||
+           type == "out_of_memory" || type == "storage" || type == "internal")
+    return tr("The build failed because of a problem on the server. Try again later.");
+
+  // the server explains the types not known here, but only in English
+  const QString text = response.value("error").toString();
+  return text.isEmpty() ? tr("The build failed. Try again later.") : text;
 }
 
 QString UpdateCloudBuild::statusToString(const int status)
@@ -336,7 +358,7 @@ bool UpdateCloudBuild::buildFlaggedAsset(const int row)
 
   m_docResp = new QJsonDocument();
 
-  m_buildStartTime = QTime::currentTime();
+  m_buildTimer.start();
 
   if (params()->logLevel == QtDebugMsg)
     network()->saveJsonDocToFile(docBody, QString("%1/%2_body.txt").arg(m_logDir).arg(m_radio));
@@ -362,7 +384,7 @@ bool UpdateCloudBuild::buildFlaggedAsset(const int row)
   const QJsonObject &obj = m_docResp->object();
 
   if (stringExists(obj, "error")) {
-    status()->reportProgress(tr("Build error: %1").arg(obj.value("error").toString()), QtCriticalMsg);
+    status()->reportProgress(tr("Build error: %1").arg(buildErrorToString(obj)), QtCriticalMsg);
     return false;
   }
   else if (obj.value("target").toString() != m_radio || obj.value("release").toString() != params()->releaseUpdate) {
@@ -377,6 +399,9 @@ bool UpdateCloudBuild::buildFlaggedAsset(const int row)
     waitForBuildFinish();
 
   status()->reportProgress(tr("Build finish status: %1").arg(statusToString(m_jobStatus)));
+
+  if (m_jobStatus == STATUS_ERROR)
+    status()->reportProgress(tr("Build error: %1").arg(buildErrorToString(m_docResp->object())), QtCriticalMsg);
 
   // ensure progress bar not in wait state
   status()->setMaximum(100);
@@ -397,7 +422,7 @@ void UpdateCloudBuild::cancel()
 
 void UpdateCloudBuild::checkStatus()
 {
-  if (m_buildStartTime.secsTo(QTime::currentTime()) > 180) {
+  if (m_buildTimer.hasExpired(BUILD_TIMEOUT_MS)) {
     status()->reportProgress(tr("Build timeout. Retry later."), QtWarningMsg);
     m_jobStatus = STATUS_TIMEOUT;
     cleanup();
