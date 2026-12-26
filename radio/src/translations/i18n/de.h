@@ -993,7 +993,6 @@
 #define TR_STATISTICS                  "Statistik Timer Gas"
 #define TR_ABOUT_US                    "Die Programmierer"
 #define TR_USB_JOYSTICK                "USB Joystick (HID)"
-#define TR_USB_GAMEPAD                 "USB Gamepad"
 #define TR_USB_MASS_STORAGE            "USB Speicher (SD)"
 #define TR_USB_SERIAL                  "USB Seriell (VCP)"
 #define TR_AND_SWITCH                  TR("UND Schalt", "UND Schalter") // UND mit weiterem Schaltern
@@ -1298,6 +1297,7 @@
 #define TR_USBJOYSTICK_EXTMODE         "Modus"
 #define TR_VUSBJOYSTICK_EXTMODE_1      "Klassisch"
 #define TR_VUSBJOYSTICK_EXTMODE_2      "Erweitert"
+#define TR_VUSBJOYSTICK_EXTMODE_3      "Gamepad"
 #define TR_USBJOYSTICK_SETTINGS        BUTTON("Kanal Einstellungen")
 #define TR_USBJOYSTICK_IF_MODE         TR("If.Modus","Interface Modus")
 #define TR_VUSBJOYSTICK_IF_MODE_1      "Joystick"

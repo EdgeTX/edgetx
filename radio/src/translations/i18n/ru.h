@@ -995,7 +995,6 @@
 #define TR_STATISTICS                  "Статистика"
 #define TR_ABOUT_US                    "Информация"
 #define TR_USB_JOYSTICK                "USB Джойс (HID)"
-#define TR_USB_GAMEPAD                 "USB Gamepad"
 #define TR_USB_MASS_STORAGE            "USB Карта SD (SD)"
 #define TR_USB_SERIAL                  "USB Serial (VCP)"
 #define TR_AND_SWITCH                  "AND Тумблер"
@@ -1299,6 +1298,7 @@
 #define TR_USBJOYSTICK_EXTMODE         "Режим"
 #define TR_VUSBJOYSTICK_EXTMODE_1      "Обычный"
 #define TR_VUSBJOYSTICK_EXTMODE_2      "Расшир"
+#define TR_VUSBJOYSTICK_EXTMODE_3      "Геймпад"
 #define TR_USBJOYSTICK_SETTINGS        BUTTON("Настр канала")
 #define TR_USBJOYSTICK_IF_MODE         TR("Интерф","Интерф")
 #define TR_VUSBJOYSTICK_IF_MODE_1      "Джойс"

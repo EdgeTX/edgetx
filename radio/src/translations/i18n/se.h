@@ -994,7 +994,6 @@
 #define TR_STATISTICS                   "Statistik"
 #define TR_ABOUT_US                     "Om EdgeTX"
 #define TR_USB_JOYSTICK                 "USB-joystick (HID)"
-#define TR_USB_GAMEPAD                 "USB Gamepad"
 #define TR_USB_MASS_STORAGE             "USB-lagring (SD)"
 #define TR_USB_SERIAL                   "USB Seriell (Debug)"
 #define TR_AND_SWITCH                   "AND-brytare"
@@ -1311,6 +1310,7 @@
 #define TR_USBJOYSTICK_EXTMODE          "Läge"
 #define TR_VUSBJOYSTICK_EXTMODE_1       "Klassisk"
 #define TR_VUSBJOYSTICK_EXTMODE_2       "Avancerad"
+#define TR_VUSBJOYSTICK_EXTMODE_3       "Gamepad"
 #define TR_USBJOYSTICK_SETTINGS         BUTTON("Kanalinställningar")
 #define TR_USBJOYSTICK_IF_MODE          TR("Interface","Typ av interface")
 #define TR_VUSBJOYSTICK_IF_MODE_1       "Joystick"

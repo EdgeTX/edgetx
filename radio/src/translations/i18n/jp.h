@@ -992,7 +992,6 @@
 #define TR_STATISTICS                  "統計情報"
 #define TR_ABOUT_US                    "概要"
 #define TR_USB_JOYSTICK                "USB Joystick (HID)"
-#define TR_USB_GAMEPAD                 "USB Gamepad"
 #define TR_USB_MASS_STORAGE            "USB ストレージ (SD)"
 #define TR_USB_SERIAL                  "USB シリアル (VCP)"
 #define TR_AND_SWITCH                  "＆スイッチ"
@@ -1296,6 +1295,7 @@
 #define TR_USBJOYSTICK_EXTMODE         "モード"
 #define TR_VUSBJOYSTICK_EXTMODE_1      "標準"
 #define TR_VUSBJOYSTICK_EXTMODE_2      "詳細"
+#define TR_VUSBJOYSTICK_EXTMODE_3      "ゲームPad"
 #define TR_USBJOYSTICK_SETTINGS        BUTTON("チャンネル設定")
 #define TR_USBJOYSTICK_IF_MODE         TR("If. mode","Interface mode")
 #define TR_VUSBJOYSTICK_IF_MODE_1      "Joystick"

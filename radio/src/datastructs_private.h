@@ -974,7 +974,7 @@ PACK(struct ModelData {
     }
   }
 
-  NOBACKUP(uint8_t usbJoystickExtMode:1);
+  NOBACKUP(uint8_t spareUsbJoystick:1 SKIP);
   NOBACKUP(uint8_t usbJoystickIfMode:3 ENUM(USBJoystickIfMode));
   NOBACKUP(uint8_t usbJoystickCircularCut:4);
   NOBACKUP(USBJoystickChData usbJoystickCh[USBJ_MAX_JOYSTICK_CHANNELS]);
@@ -994,10 +994,10 @@ PACK(struct ModelData {
   uint8_t modelSFDisabled:2 ENUM(ModelOverridableEnable);
   uint8_t modelCustomScriptsDisabled:2 ENUM(ModelOverridableEnable);
   uint8_t modelTelemetryDisabled:2 ENUM(ModelOverridableEnable);
-#if defined(COLORLCD)
+
+  NOBACKUP(uint8_t usbJoystickExtMode:2);  // USBJoystickExtMode
+#if !defined(COLORLCD)
   uint8_t   spare1:2 SKIP;  // padding to 8-bit aligment
-#else
-  uint8_t   spare1:4 SKIP;  // padding to 8-bit aligment
 #endif
 
   SwitchConfig getSwitchType(uint8_t n);

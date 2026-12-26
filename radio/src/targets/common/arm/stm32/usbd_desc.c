@@ -310,22 +310,22 @@ uint8_t * USBD_FS_DeviceDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
 
   switch (getSelectedUsbMode()) {
     case USB_JOYSTICK_MODE:
+#if !defined(BOOT)
+      if (usbGamepadActive()) {
+        vid = GAMEPAD_VID;
+        pid = GAMEPAD_PID;
+        // vendor-specific at device level, as on a wired Xbox 360 controller
+        device_class = 0xFF;
+        device_subclass = 0xFF;
+        device_protocol = 0xFF;
+        version_major = 0x02;
+        version_minor = 0x00;
+        break;
+      }
+#endif
       vid = USBD_HID_VID;
       pid = USBD_HID_PID;
       break;
-
-#if !defined(BOOT)
-    case USB_GAMEPAD_MODE:
-      vid = GAMEPAD_VID;
-      pid = GAMEPAD_PID;
-      // vendor-specific at device level, as on a wired Xbox 360 controller
-      device_class = 0xFF;
-      device_subclass = 0xFF;
-      device_protocol = 0xFF;
-      version_major = 0x02;
-      version_minor = 0x00;
-      break;
-#endif
 
     case USB_SERIAL_MODE:
       vid = USBD_CDC_VID;
@@ -408,13 +408,14 @@ uint8_t * USBD_FS_ProductStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length
 {
   switch (getSelectedUsbMode()) {
     case USB_JOYSTICK_MODE:
+#if !defined(BOOT)
+      if (usbGamepadActive()) {
+        USBD_GetString ((uint8_t*)USBD_GAMEPAD_PRODUCT_FS_STRING, USBD_StrDesc, length);
+        break;
+      }
+#endif
       USBD_GetString ((uint8_t*)USBD_HID_PRODUCT_FS_STRING, USBD_StrDesc, length);
       break;
-#if !defined(BOOT)
-    case USB_GAMEPAD_MODE:
-      USBD_GetString ((uint8_t*)USBD_GAMEPAD_PRODUCT_FS_STRING, USBD_StrDesc, length);
-      break;
-#endif
     case USB_SERIAL_MODE:
       USBD_GetString ((uint8_t*)USBD_CDC_PRODUCT_FS_STRING, USBD_StrDesc, length);
       break;

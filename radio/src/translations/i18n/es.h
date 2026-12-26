@@ -994,7 +994,6 @@
 #define TR_STATISTICS                  "Estadísticas"
 #define TR_ABOUT_US                    "Acerca de"
 #define TR_USB_JOYSTICK                "Joystick USB (HID)"
-#define TR_USB_GAMEPAD                 "USB Gamepad"
 #define TR_USB_MASS_STORAGE            "Almaz. USB (SD)"
 #define TR_USB_SERIAL                  "Serie USB (VCP)"
 #define TR_AND_SWITCH                  TR("Inter. AND", "Interruptor AND")
@@ -1298,6 +1297,7 @@
 #define TR_USBJOYSTICK_EXTMODE         "Modo"
 #define TR_VUSBJOYSTICK_EXTMODE_1      "Clásico"
 #define TR_VUSBJOYSTICK_EXTMODE_2      "Avanzado"
+#define TR_VUSBJOYSTICK_EXTMODE_3      "Gamepad"
 #define TR_USBJOYSTICK_SETTINGS        BUTTON("Ajuste de Canales")
 #define TR_USBJOYSTICK_IF_MODE         TR("Modo Int.","Modo interface")
 #define TR_VUSBJOYSTICK_IF_MODE_1      "Joystick"

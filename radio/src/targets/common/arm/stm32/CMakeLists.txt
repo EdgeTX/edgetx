@@ -68,7 +68,6 @@ if(NOT NATIVE_BUILD)
     ${STM32_DRIVER_DIR}/usbd_cdc.cpp
     ${STM32_DRIVER_DIR}/usbd_hid_joystick.c
     ${STM32_DRIVER_DIR}/usbd_gamepad.c
-    usb_gamepad.cpp
   )
 
   if(DEBUG OR CLI OR USB_SERIAL)

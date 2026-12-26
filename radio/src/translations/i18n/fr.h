@@ -991,7 +991,6 @@
 #define TR_STATISTICS                  "Statistiques"
 #define TR_ABOUT_US                    "A propos"
 #define TR_USB_JOYSTICK                "Joystick USB (HID)"
-#define TR_USB_GAMEPAD                 "USB Gamepad"
 #define TR_USB_MASS_STORAGE            "Stockage USB (SD)"
 #define TR_USB_SERIAL                  "Port série (VCP)"
 #define TR_AND_SWITCH                  "ET suppl."
@@ -1303,6 +1302,7 @@
 #define TR_USBJOYSTICK_EXTMODE         "Mode"
 #define TR_VUSBJOYSTICK_EXTMODE_1      "Classique"
 #define TR_VUSBJOYSTICK_EXTMODE_2      "Avancé"
+#define TR_VUSBJOYSTICK_EXTMODE_3      "Gamepad"
 #define TR_USBJOYSTICK_SETTINGS        BUTTON("Paramètre voies")
 #define TR_USBJOYSTICK_IF_MODE         TR("If. mode","Mode interface")
 #define TR_VUSBJOYSTICK_IF_MODE_1      "Joystick"

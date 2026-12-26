@@ -25,8 +25,32 @@
 
 #include "hal/usb_driver.h"
 #include "edgetx.h"
+#include "usb_gamepad.h"
 
 #include <cmath>
+
+bool usbJoystickGamepadMode()
+{
+  return g_model.usbJoystickExtMode == USBJOYS_EXTMODE_GAMEPAD;
+}
+
+int usbJoystickActive()
+{
+  return (usbPlugged() && getSelectedUsbMode() == USB_JOYSTICK_MODE);
+}
+
+struct usbReport_t usbGamepadReport()
+{
+  static uint8_t report[USB_GAMEPAD_REPORT_SIZE];
+
+  usbGamepadPackReport(channelOutputs, isChannelUsed(5), isChannelUsed(6),
+                       report);
+
+  usbReport_t res = {report, sizeof(report)};
+  return res;
+}
+
+#if defined(USBJ_EX)
 
 #define MAX_HID_REPORTDESC 160
 #define MAX_HID_REPORT 80
@@ -48,6 +72,7 @@ static struct _usbJSData* _usbJS = nullptr;
 
 static uint8_t _buttonState[(USBJ_BUTTON_SIZE + 7) >> 3] = {};
 
+static uint8_t _usbJoystickExtMode = USBJOYS_EXTMODE_CLASSIC;
 static uint8_t _usbJoystickIfMode = 0;
 static uint8_t _usbJoystickCircularCut = 0;
 
@@ -196,11 +221,9 @@ static const uint8_t HID_JOYSTICK_DpadDesc[] =
 static bool isUniqueAxisType(int type) { return type < 6; }
 static bool isUniqueSimType(int type) { return true; }
 
-int usbJoystickExtMode() { return g_model.usbJoystickExtMode; }
-
-int usbJoystickActive()
+bool usbJoystickAdvancedMode()
 {
-  return (usbPlugged() && getSelectedUsbMode() == USB_JOYSTICK_MODE);
+  return g_model.usbJoystickExtMode == USBJOYS_EXTMODE_ADVANCED;
 }
 
 int usbJoystickSettingsChanged()
@@ -209,7 +232,8 @@ int usbJoystickSettingsChanged()
 
   if (!usbJoystickActive()) return false;
 
-  if ((_usbJoystickIfMode != g_model.usbJoystickIfMode) ||
+  if ((_usbJoystickExtMode != g_model.usbJoystickExtMode) ||
+      (_usbJoystickIfMode != g_model.usbJoystickIfMode) ||
       (_usbJoystickCircularCut != g_model.usbJoystickCircularCut))
     return true;
 
@@ -247,7 +271,13 @@ int setupUSBJoystick()
   memset(_hidReport, 0, MAX_HID_REPORT);
   _hidReportSize = 0;
 
-  if (!usbJoystickExtMode()) {
+  _usbJoystickExtMode = g_model.usbJoystickExtMode;
+
+  if (usbJoystickGamepadMode()) {
+    // Not a HID device: the empty report description makes switching from or
+    // to one of the HID modes count as a change
+
+  } else if (!usbJoystickAdvancedMode()) {
     // Classic USB Joystick report description
     memcpy(_hidReportDesc, HID_JOYSTICK_ClassicReportDesc,
            sizeof(HID_JOYSTICK_ClassicReportDesc));
@@ -811,7 +841,7 @@ uint8_t usbReportSize() { return _hidReportSize; }
 
 struct usbReport_t usbReport()
 {
-  if (!usbJoystickExtMode()) {
+  if (!usbJoystickAdvancedMode()) {
     // Classic USB Joystick report
     usbClassicStateUpdate();
   } else {
@@ -913,3 +943,16 @@ int isUSBBtnNumCollision(uint8_t chIdx)
 
   return false;
 }
+
+#else // !USBJ_EX
+
+void onUSBJoystickModelChanged()
+{
+  if (!usbJoystickActive()) return;
+
+#if defined(STM32) && !defined(SIMU)
+  if (usbJoystickGamepadMode() != usbGamepadActive()) usbJoystickRestart();
+#endif
+}
+
+#endif // USBJ_EX

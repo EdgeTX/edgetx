@@ -100,8 +100,7 @@ uint16_t getMixerSchedulerPeriod()
   }
 #endif
 #if defined(STM32) && !defined(SIMU)
-  if (getSelectedUsbMode() == USB_JOYSTICK_MODE ||
-      getSelectedUsbMode() == USB_GAMEPAD_MODE) {
+  if (getSelectedUsbMode() == USB_JOYSTICK_MODE) {
     return MIXER_SCHEDULER_JOYSTICK_PERIOD_US;
   }
 #endif

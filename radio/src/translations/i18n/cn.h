@@ -993,7 +993,6 @@
 #define TR_STATISTICS                  "统计"
 #define TR_ABOUT_US                    "关于"
 #define TR_USB_JOYSTICK                "USB 游戏柄 (HID)"
-#define TR_USB_GAMEPAD                 "USB Gamepad"
 #define TR_USB_MASS_STORAGE            "USB 存储器 (SD)"
 #define TR_USB_SERIAL                  "USB 串口 (VCP)"
 #define TR_AND_SWITCH                  "与开关"
@@ -1299,6 +1298,7 @@
 #define TR_USBJOYSTICK_EXTMODE         "模式"
 #define TR_VUSBJOYSTICK_EXTMODE_1      "常规"
 #define TR_VUSBJOYSTICK_EXTMODE_2      "高级"
+#define TR_VUSBJOYSTICK_EXTMODE_3      "游戏手柄"
 #define TR_USBJOYSTICK_SETTINGS        BUTTON("通道设置")
 #define TR_USBJOYSTICK_IF_MODE         TR("接口模式","接口模式")
 #define TR_VUSBJOYSTICK_IF_MODE_1      "操纵杆"

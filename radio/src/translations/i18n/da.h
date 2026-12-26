@@ -998,7 +998,6 @@
 #define TR_STATISTICS                  "Statistik"
 #define TR_ABOUT_US                    "Om"
 #define TR_USB_JOYSTICK                "USB joystick (HID)"
-#define TR_USB_GAMEPAD                 "USB Gamepad"
 #define TR_USB_MASS_STORAGE            "USB lager (SD)"
 #define TR_USB_SERIAL                  "USB seriel (VCP)"
 #define TR_AND_SWITCH                  "OG kontakt"
@@ -1306,6 +1305,7 @@
 #define TR_USBJOYSTICK_EXTMODE         "Tilstand"
 #define TR_VUSBJOYSTICK_EXTMODE_1      "Klassisk"
 #define TR_VUSBJOYSTICK_EXTMODE_2      "Advanceret"
+#define TR_VUSBJOYSTICK_EXTMODE_3      "Gamepad"
 #define TR_USBJOYSTICK_SETTINGS        BUTTON("Kanal indstillinger")
 #define TR_USBJOYSTICK_IF_MODE         TR("Intf. tils.","Interface tilstand")
 #define TR_VUSBJOYSTICK_IF_MODE_1      "Joystik"

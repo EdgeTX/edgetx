@@ -995,7 +995,6 @@
 #define TR_STATISTICS                  "סטטיסטיקות"
 #define TR_ABOUT_US                    "מידע על"
 #define TR_USB_JOYSTICK                "חיבור משחק (HID)"
-#define TR_USB_GAMEPAD                 "USB Gamepad"
 #define TR_USB_MASS_STORAGE            "חיבור העברת נתונים (SD)"
 #define TR_USB_SERIAL                  "חיבור סריילי (VCP)"
 #define TR_AND_SWITCH                  "מתג AND"
@@ -1299,6 +1298,7 @@
 #define TR_USBJOYSTICK_EXTMODE          "מצב"
 #define TR_VUSBJOYSTICK_EXTMODE_1       "רגיל"
 #define TR_VUSBJOYSTICK_EXTMODE_2       "מתקדם"
+#define TR_VUSBJOYSTICK_EXTMODE_3       "Gamepad"
 #define TR_USBJOYSTICK_SETTINGS         BUTTON("הגדרות ערוץ")
 #define TR_USBJOYSTICK_IF_MODE          TR("If. mode","Interface mode")
 #define TR_VUSBJOYSTICK_IF_MODE_1       "Joystick"
