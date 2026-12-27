@@ -1087,26 +1087,35 @@ void LvglWidgetLine::parseParam(lua_State *L, const char *key)
 
 bool LvglWidgetLine::callRefs(lua_State *L)
 {
-  if (!LvglSimpleWidgetObject::callRefs(L)) return false;
+  if (lvglManager->isDisabled())
+    return false;
+
+  // Call 'pts' callback first so the values are set before 'pos' is called
+  bool firstPts = (pts == nullptr);
+  uint32_t oldHash = ptsHash;
 
   if (isVisible()) {
-    int t = lua_gettop(L);
     if (canCall(getPointsFunction)) {
+      int t = lua_gettop(L);
       if (getPointsFunction.pcallFunc(L, 1)) {
-        bool firstPts = (pts == nullptr);
-        uint32_t h = getPts(L);
-        if (h != ptsHash) {
-          ptsHash = h;
-          setLine();
-        }
-        if (firstPts) {
-          setColor(color.flags);
-          setOpacity(opacity.value);
-        }
+        ptsHash = getPts(L);
+        calcPos();
         lua_settop(L, t);
       } else {
         return false;
       }
+    }
+  }
+
+  if (!LvglSimpleWidgetObject::callRefs(L)) return false;
+
+  if (pts) {
+    // Update line if any points changed
+    if (oldHash != ptsHash)
+      setLine();
+    if (firstPts) {
+      setColor(color.flags);
+      setOpacity(opacity.value);
     }
   }
 
@@ -1138,13 +1147,19 @@ void LvglWidgetLine::setOpacity(uint8_t newOpa)
 void LvglWidgetLine::setPos(coord_t x, coord_t y)
 {
   if (pts) {
-    coord_t dx = this->x - x;
-    coord_t dy = this->y - y;
-    for (size_t i = 0; i < ptCnt; i += 1) {
-      pts[i].x += dx;
-      pts[i].y += dy;
+    coord_t dx = x - this->x;
+    coord_t dy = y - this->y;
+    if (dx != 0 || dy != 0) {
+      for (size_t i = 0; i < ptCnt; i += 1) {
+        pts[i].x += dx;
+        pts[i].y += dy;
+      }
+      ptsHash = hash(pts, ptCnt * sizeof(lv_point_t));
+      calcPos();
     }
-    setLine();
+  } else {
+    this->x = x;
+    this->y = y;
   }
 }
 
@@ -1152,19 +1167,24 @@ void LvglWidgetLine::setSize(coord_t w, coord_t h)
 {
 }
 
-void LvglWidgetLine::setLine()
+void LvglWidgetLine::calcPos()
 {
-  if (pts) {
-    if (!lvobj)
-      lvobj = lv_line_create(parent);
-
+  // Find base X,Y position from points
+  if (pts && ptCnt > 0) {
     x = pts[0].x;
     y = pts[0].y;
     for (size_t i = 1; i < ptCnt; i += 1) {
       if (pts[i].x < x) x = pts[i].x;
       if (pts[i].y < y) y = pts[i].y;
     }
+  } else {
+    x = y = 0;
+  }
+}
 
+void LvglWidgetLine::setLine()
+{
+  if (pts) {
     lv_line_set_points(lvobj, pts, ptCnt);
     lv_obj_set_style_line_width(lvobj, thickness, LV_PART_MAIN);
     lv_obj_set_style_line_rounded(lvobj, rounded, LV_PART_MAIN);
@@ -1173,6 +1193,9 @@ void LvglWidgetLine::setLine()
 
 void LvglWidgetLine::build(lua_State *L)
 {
+  if (!lvobj)
+    lvobj = lv_line_create(parent);
+
   if (pts) {
     setLine();
     setColor(color.flags);

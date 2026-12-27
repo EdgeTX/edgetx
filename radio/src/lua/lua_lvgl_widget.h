@@ -450,6 +450,7 @@ class LvglWidgetLine : public LvglSimpleWidgetObject, public LvglRoundedParam, p
   LvglFuncRef getPointsFunction;
 
   void setLine();
+  void calcPos();
 
   uint32_t getPts(lua_State* L);
   void getPt(lua_State* L, int n);
