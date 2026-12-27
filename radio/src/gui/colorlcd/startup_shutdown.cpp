@@ -151,6 +151,24 @@ static Window* shutdownWindow = nullptr;
 static lv_obj_t* shutdownAnim[4] = {nullptr};
 static BitmapBuffer* shutdownSplashImg = nullptr;
 
+static bool createShutdownWindow()
+{
+  if (shutdownWindow) return false;
+
+  shutdownWindow = new Window(MainWindow::instance(), {0, 0, LCD_W, LCD_H});
+  shutdownWindow->setWindowFlag(OPAQUE);
+  etx_solid_bg(shutdownWindow->getLvObj(), COLOR_THEME_PRIMARY1_INDEX);
+
+  shutdownWindow->onClosing([=]() {
+    // Detach before the parent deletes the canvas
+    if (shutdownSplashImg) shutdownSplashImg->removeCanvas();
+    shutdownWindow = nullptr;
+    for (int i = 0; i < 4; i += 1) shutdownAnim[i] = nullptr;
+  });
+
+  return true;
+}
+
 lv_obj_t* createArc(lv_obj_t* parent, uint16_t pw, uint16_t ph, 
                     uint16_t rotation, uint16_t size, uint16_t startAngle, uint16_t endAngle,
                     uint16_t thickness, LcdColorIndex color)
@@ -203,11 +221,8 @@ void drawSleepBitmap()
 {
   cancelShutdownAnimation();
 
-  shutdownWindow = new Window(MainWindow::instance(), {0, 0, LCD_W, LCD_H});
-  shutdownWindow->setWindowFlag(OPAQUE);
-  etx_solid_bg(shutdownWindow->getLvObj(), COLOR_THEME_PRIMARY1_INDEX);
-
-  shutdownIcon();
+  if (createShutdownWindow())
+    shutdownIcon();
 
   // Force screen refresh
   lv_refr_now(nullptr);
@@ -224,12 +239,7 @@ void drawShutdownAnimation(uint32_t duration, uint32_t totalDuration,
 {
   if (totalDuration == 0) return;
 
-  if (shutdownWindow == nullptr) {
-    shutdownWindow =
-        new Window(MainWindow::instance(), {0, 0, LCD_W, LCD_H});
-    shutdownWindow->setWindowFlag(OPAQUE);
-    etx_solid_bg(shutdownWindow->getLvObj(), COLOR_THEME_PRIMARY1_INDEX);
-
+  if (createShutdownWindow()) {
     if (sdMounted() && !shutdownSplashImg)
       shutdownSplashImg = BitmapBuffer::loadBitmap(
           BITMAPS_PATH "/" SHUTDOWN_SPLASH_FILE, BMP_RGB565);
@@ -242,13 +252,6 @@ void drawShutdownAnimation(uint32_t duration, uint32_t totalDuration,
     shutdownAnim[1] = shutdownArc(0);
     shutdownAnim[2] = shutdownArc(90);
     shutdownAnim[3] = shutdownArc(180);
-
-    shutdownWindow->onClosing([=]() {
-      // Detach before the parent deletes the canvas
-      if (shutdownSplashImg) shutdownSplashImg->removeCanvas();
-      shutdownWindow = nullptr;
-      for (int i = 0; i < 4; i += 1) shutdownAnim[i] = nullptr;
-    });
   }
 
   int quarter = 4 - (duration * 5) / totalDuration;

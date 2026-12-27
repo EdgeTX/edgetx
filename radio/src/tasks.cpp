@@ -108,10 +108,11 @@ static void menusTask()
 #if !defined(PWR_BUTTON_MANAGED)
   drawSleepBitmap();
 #endif
-  edgeTxClose();
 
   // Radio specific shutdown actions
   customShutdownActions();
+
+  edgeTxClose();
 
   boardOff();
 }

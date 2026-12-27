@@ -883,10 +883,6 @@ void shutdownChargeWait()
     checkBacklight();
   }
 
-  // Cover the charge UI with the sleep screen (drawn on top and refreshed
-  // immediately) rather than exposing the empty MainWindow background.
-  drawSleepBitmap();
-
   if (s_chargeDlg) {
     s_chargeDlg->closeWindow();
     s_chargeDlg = nullptr;
