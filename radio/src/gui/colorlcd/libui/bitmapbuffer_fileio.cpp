@@ -163,127 +163,63 @@ BitmapBuffer *BitmapBuffer::loadBitmap(const char *filename, BitmapFormats fmt)
 
 //-----------------------------------------------------------------------------
 
-static lv_res_t decoder_info(struct _lv_img_decoder_t *decoder, const void *src,
-                             lv_img_header_t *header)
+static lv_result_t decoder_info(lv_image_decoder_t*, lv_image_decoder_dsc_t* dsc,
+                                lv_image_header_t* header)
 {
-  LV_UNUSED(decoder); /*Unused*/
-
-  lv_img_src_t src_type = lv_img_src_get_type(src); /*Get the source type*/
-
-  /*If it's a file...*/
-  if (src_type == LV_IMG_SRC_FILE) {
-    const char *fn = ((const char *)src) + 1;
-    FIL imgFile;
-
-    FRESULT result = f_open(&imgFile, fn, FA_OPEN_EXISTING | FA_READ);
-    if (result == FR_OK) {
-      int x, y, nn;
-      int res = stbi_info_from_callbacks(&stbCallbacks, &imgFile, &x, &y, &nn);
-      f_close(&imgFile);
-
-      if (res == LV_RES_INV) {
-        TRACE_ERROR("decoder_info(%s) failed: %s\n", fn, stbi_failure_reason());
-        return LV_RES_INV;
-      }
-
-      header->always_zero = 0;
-      header->cf =
-          (nn == 4) ? LV_IMG_CF_TRUE_COLOR_ALPHA : LV_IMG_CF_TRUE_COLOR;
-      header->w = x;
-      header->h = y;
-
-      return LV_RES_OK;
-    } else {
-      TRACE_ERROR("decoder_info(%s) failed to open image file\n", fn);
-    }
-  }
-  /*If it's a file in a C array...*/
-  else if (src_type == LV_IMG_SRC_VARIABLE) {
-    // Not implemented...
-  }
-
-  return LV_RES_INV;
+  if (dsc->src_type != LV_IMAGE_SRC_FILE) return LV_RESULT_INVALID;
+  FIL file;
+  if (f_open(&file, (const char*)dsc->src + 1, FA_READ) != FR_OK)
+    return LV_RESULT_INVALID;
+  int w, h, n;
+  int ok = stbi_info_from_callbacks(&stbCallbacks, &file, &w, &h, &n);
+  f_close(&file);
+  // LVGL uses a 16-bit stride for this 4-byte pixel format.
+  if (!ok || w <= 0 || h <= 0 || w > UINT16_MAX / 4 || h > UINT16_MAX)
+    return LV_RESULT_INVALID;
+  header->magic = LV_IMAGE_HEADER_MAGIC;
+  header->w = w;
+  header->h = h;
+  header->cf = LV_COLOR_FORMAT_ARGB8888;
+  header->stride = 4 * w;
+  return LV_RESULT_OK;
 }
 
-static uint8_t *convert_bitmap(uint8_t *img, int w, int h, int n)
+static lv_result_t decoder_open(lv_image_decoder_t*, lv_image_decoder_dsc_t* dsc)
 {
-  uint8_t *bmp = (uint8_t *)lv_mem_alloc(((n == 4) ? 3 : 2) * w * h);
-  if (bmp == nullptr) {
-    TRACE_ERROR("convert_bitmap: lv_mem_alloc failed\n");
-    return nullptr;
+  if (dsc->src_type != LV_IMAGE_SRC_FILE) return LV_RESULT_INVALID;
+  FIL file;
+  if (f_open(&file, (const char*)dsc->src + 1, FA_READ) != FR_OK)
+    return LV_RESULT_INVALID;
+  int w, h, n;
+  auto img = stbi_load_from_callbacks(&stbCallbacks, &file, &w, &h, &n, 4);
+  f_close(&file);
+  if (!img) return LV_RESULT_INVALID;
+  if (w != dsc->header.w || h != dsc->header.h || w > UINT16_MAX / 4) {
+    stbi_image_free(img);
+    return LV_RESULT_INVALID;
   }
-
-  const uint8_t *p = img;
-  if (n == 4) {
-    uint8_t *dest = bmp;
-    for (int row = 0; row < h; ++row) {
-      for (int col = 0; col < w; ++col) {
-        uint16_t c = RGB(p[0], p[1], p[2]);
-        *dest++ = c & 0xFF;
-        *dest++ = c >> 8;
-        *dest++ = p[3];
-        p += 4;
-      }
-    }
-  } else {
-    pixel_t *dest = (pixel_t *)bmp;
-    for (int row = 0; row < h; ++row) {
-      for (int col = 0; col < w; ++col) {
-        *dest = RGB(p[0], p[1], p[2]);
-        MOVE_TO_NEXT_RIGHT_PIXEL(dest);
-        p += 4;
+  auto buf = lv_draw_buf_create(w, h, LV_COLOR_FORMAT_ARGB8888, 0);
+  if (buf) {
+    for (int y = 0; y < h; ++y) {
+      auto dst = buf->data + y * buf->header.stride;
+      for (int x = 0; x < w; ++x) {
+        auto src = img + 4 * (y * w + x);
+        *dst++ = src[2];
+        *dst++ = src[1];
+        *dst++ = src[0];
+        *dst++ = src[3];
       }
     }
   }
-
-  return bmp;
+  stbi_image_free(img);
+  dsc->decoded = buf;
+  return buf ? LV_RESULT_OK : LV_RESULT_INVALID;
 }
 
-static lv_res_t decoder_open(lv_img_decoder_t *decoder,
-                             lv_img_decoder_dsc_t *dsc)
+static void decoder_close(lv_image_decoder_t*, lv_image_decoder_dsc_t* dsc)
 {
-  LV_UNUSED(decoder); /*Unused*/
-
-  /*If it's a file...*/
-  if (dsc->src_type == LV_IMG_SRC_FILE) {
-    const char *fn = ((const char *)dsc->src) + 1;
-    FIL imgFile;
-
-    FRESULT result = f_open(&imgFile, fn, FA_OPEN_EXISTING | FA_READ);
-    if (result == FR_OK) {
-      int w, h, n;
-      unsigned char *img =
-          stbi_load_from_callbacks(&stbCallbacks, &imgFile, &w, &h, &n, 4);
-      f_close(&imgFile);
-
-      if (!img) {
-        TRACE_ERROR("decoder_open(%s) failed: %s\n", fn, stbi_failure_reason());
-        return LV_RES_INV;
-      }
-
-      dsc->img_data = convert_bitmap(img, w, h, n);
-      stbi_image_free(img);
-
-      return dsc->img_data ? LV_RES_OK : LV_RES_INV;
-    } else {
-      TRACE_ERROR("decoder_open(%s) failed to open image file\n", fn);
-    }
-  }
-  /*If it's a file in a C array...*/
-  else if (dsc->src_type == LV_IMG_SRC_VARIABLE) {
-    // Not implemented...
-  }
-
-  return LV_RES_INV;
-}
-
-static void decoder_close(lv_img_decoder_t *decoder, lv_img_decoder_dsc_t *dsc)
-{
-  LV_UNUSED(decoder); /*Unused*/
-  if (dsc->img_data) {
-    lv_mem_free((uint8_t *)dsc->img_data);
-    dsc->img_data = NULL;
-  }
+  if (dsc->decoded) lv_draw_buf_destroy(const_cast<lv_draw_buf_t*>(dsc->decoded));
+  dsc->decoded = nullptr;
 }
 
 /**
@@ -291,8 +227,8 @@ static void decoder_close(lv_img_decoder_t *decoder, lv_img_decoder_dsc_t *dsc)
  */
 void lv_stb_init(void)
 {
-  lv_img_decoder_t *dec = lv_img_decoder_create();
-  lv_img_decoder_set_info_cb(dec, decoder_info);
-  lv_img_decoder_set_open_cb(dec, decoder_open);
-  lv_img_decoder_set_close_cb(dec, decoder_close);
+  lv_image_decoder_t *dec = lv_image_decoder_create();
+  lv_image_decoder_set_info_cb(dec, decoder_info);
+  lv_image_decoder_set_open_cb(dec, decoder_open);
+  lv_image_decoder_set_close_cb(dec, decoder_close);
 }

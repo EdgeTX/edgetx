@@ -54,52 +54,10 @@ void lcdRefresh()
 
 #include <lvgl/lvgl.h>
 
-#if LCD_VERTICAL_INVERT
-static pixel_t _LCD_BUF1[DISPLAY_BUFFER_SIZE] __SDRAM;
-static pixel_t _LCD_BUF2[DISPLAY_BUFFER_SIZE] __SDRAM;
-
-pixel_t* simuLcdBuf = _LCD_BUF1;
-pixel_t* simuLcdBackBuf = _LCD_BUF2;
-
-static void _copy_screen_area(uint16_t* dst, uint16_t* src, const lv_area_t& copy_area)
-{
-  lv_coord_t x1 = copy_area.x1;
-  lv_coord_t y1 = copy_area.y1;
-  lv_coord_t area_w = copy_area.x2 - copy_area.x1 + 1;
-
-  auto offset = y1 * LCD_W + x1;
-  auto px_src = src + offset;
-  auto px_dst = dst + offset;
-
-  for (auto line = copy_area.y1; line <= copy_area.y2; line++) {
-    memcpy(px_dst, px_src, area_w * sizeof(uint16_t));
-    px_dst += LCD_W;
-    px_src += LCD_W;
-  }
-}
-
-static void _copy_area(uint16_t* dst, uint16_t* src, const rect_t& copy_area)
-{
-  lv_coord_t x1 = copy_area.x;
-  lv_coord_t y1 = copy_area.y;
-
-  auto offset = y1 * LCD_W + x1;
-  auto px_src = src;
-  auto px_dst = dst + offset;
-
-  for (auto line = 0; line < copy_area.h; line++) {
-    memcpy(px_dst, px_src, copy_area.w * sizeof(uint16_t));
-    px_dst += LCD_W;
-    px_src += copy_area.w;
-  }
-}
-#else
 pixel_t* simuLcdBuf = nullptr;
-#endif
 
 static void simuRefreshLcd(lv_disp_drv_t * disp_drv, uint16_t *buffer, const rect_t& copy_area)
 {
-#if !LCD_VERTICAL_INVERT // rename into "Use direct mode" ???
   // Direct mode: driver flush is called on final LVGL flush
 
   // simply set LVGL's buffer as our current frame buffer
@@ -109,45 +67,6 @@ static void simuRefreshLcd(lv_disp_drv_t * disp_drv, uint16_t *buffer, const rec
   simuLcdRefresh = true;
   simuLcdNotify();
 
-#else
-  _copy_area(simuLcdBackBuf, buffer, copy_area);
-  
-  if (lv_disp_flush_is_last(disp_drv)) {
-    // swap back/front
-    if (simuLcdBuf == _LCD_BUF1) {
-      simuLcdBuf = _LCD_BUF2;
-      simuLcdBackBuf = _LCD_BUF1;
-    } else {
-      simuLcdBuf = _LCD_BUF1;
-      simuLcdBackBuf = _LCD_BUF2;
-    }
-
-    // Trigger async refresh and notify host
-    simuLcdRefresh = true;
-    simuLcdNotify();
-
-    // Copy refreshed & rotated areas into new back buffer
-    uint16_t* src = simuLcdBuf;
-    uint16_t* dst = simuLcdBackBuf;
-
-    lv_disp_t* disp = _lv_refr_get_disp_refreshing();
-    for(int i = 0; i < disp->inv_p; i++) {
-      if(disp->inv_area_joined[i]) continue;
-
-      lv_area_t refr_area;
-      lv_area_copy(&refr_area, &disp->inv_areas[i]);
-
-      // TRACE("{%d,%d,%d,%d}", refr_area.x1,
-      //       refr_area.y1, refr_area.x2, refr_area.y2);
-
-      // _rotate_area_180(refr_area);
-      _copy_screen_area(dst, src, refr_area);
-    }
-    
-  } else {
-    lv_disp_flush_ready(disp_drv);
-  }  
-#endif    
 }
 
 extern bool simu_shutdown;
@@ -163,10 +82,6 @@ void lcdSetInitalFrameBuffer(void*) {}
 
 void lcdInit()
 {
-#if LCD_VERTICAL_INVERT
-  memset(_LCD_BUF1, 0, sizeof(_LCD_BUF1));
-  memset(_LCD_BUF2, 0, sizeof(_LCD_BUF2));
-#endif
 
   lcdSetWaitCb(simuLcdExitHandler);
   lcdSetFlushCb(simuRefreshLcd);

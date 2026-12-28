@@ -118,7 +118,8 @@ class USBChannelButtonSel : public ButtonMatrix
 
     etx_obj_add_style(lvobj, styles->circle, LV_PART_ITEMS);
 
-    lv_obj_add_event_cb(lvobj, btnsel_event_cb, LV_EVENT_DRAW_PART_BEGIN, this);
+    lv_obj_add_flag(lvobj, LV_OBJ_FLAG_SEND_DRAW_TASK_EVENTS);
+    lv_obj_add_event_cb(lvobj, btnsel_event_cb, LV_EVENT_DRAW_TASK_ADDED, this);
 
     memset(m_btns, 0, USBJ_BUTTON_SIZE);
     for (uint8_t ch = 0; ch < USBJ_MAX_JOYSTICK_CHANNELS; ch++) {
@@ -163,11 +164,11 @@ class USBChannelButtonSel : public ButtonMatrix
     for (i = cch->btn_num; i <= last; i++) m_btns[i] |= 2;
   }
 
-  void setColor(lv_obj_draw_part_dsc_t* dsc)
-  {
-    uint8_t state = getBtnState((uint8_t)dsc->id);
-    dsc->rect_dsc->bg_color = bg_color[state];
-    dsc->label_dsc->color = fg_color[state];
+  void setTaskColor(lv_draw_task_t* task,unsigned id) {
+    if (id >= USBJ_BUTTON_SIZE) return;
+    auto state = getBtnState(id);
+    if (auto fill = lv_draw_task_get_fill_dsc(task)) fill->color = bg_color[state];
+    if (auto label = lv_draw_task_get_label_dsc(task)) label->color = fg_color[state];
   }
 
  protected:
@@ -182,14 +183,12 @@ static void btnsel_event_cb(lv_event_t* e)
 {
   lv_event_code_t code = lv_event_get_code(e);
 
-  if (code == LV_EVENT_DRAW_PART_BEGIN) {
-    lv_obj_draw_part_dsc_t* dsc = lv_event_get_draw_part_dsc(e);
-
-    if (dsc->class_p == &lv_btnmatrix_class &&
-        dsc->type == LV_BTNMATRIX_DRAW_PART_BTN) {
-      auto btsel = (USBChannelButtonSel*)lv_event_get_user_data(e);
-      btsel->setColor(dsc);
-    }
+  if (code == LV_EVENT_DRAW_TASK_ADDED) {
+    auto task = lv_event_get_draw_task(e);
+    auto base = (lv_draw_dsc_base_t*)lv_draw_task_get_draw_dsc(task);
+    if (base->part != LV_PART_ITEMS) return;
+    auto sel = (USBChannelButtonSel*)lv_event_get_user_data(e);
+    sel->setTaskColor(task, base->id1);
   }
 }
 

@@ -322,7 +322,7 @@ void emitWidget(JsonWriter& w, lv_obj_t* obj)
     uint16_t cols = lv_table_get_col_cnt(obj);
     w.keyNum("rows", rows);
     w.keyNum("cols", cols);
-    uint16_t row, col;
+    uint32_t row = LV_TABLE_CELL_NONE, col = LV_TABLE_CELL_NONE;
     lv_table_get_selected_cell(obj, &row, &col);
     if (row != LV_TABLE_CELL_NONE && col != LV_TABLE_CELL_NONE) {
       w.keyNum("row", row);

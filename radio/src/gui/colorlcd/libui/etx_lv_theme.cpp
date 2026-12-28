@@ -698,7 +698,6 @@ static const lv_obj_class_t textarea_class = {
     .base_class = &lv_textarea_class,
     .constructor_cb = textarea_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = 0,
     .height_def = EdgeTxStyles::UI_ELEMENT_HEIGHT,

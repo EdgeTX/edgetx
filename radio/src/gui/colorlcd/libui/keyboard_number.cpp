@@ -43,8 +43,8 @@ static const char* number_kb_map[] = {
   "MIN", "DEF", "+/-", "MAX", ""
 };
 
-#define LV_KB_BTN(width) LV_BTNMATRIX_CTRL_POPOVER | width
-#define LV_KB_CTRL(width) LV_KEYBOARD_CTRL_BTN_FLAGS | width
+#define LV_KB_BTN(width) static_cast<lv_btnmatrix_ctrl_t>(LV_BTNMATRIX_CTRL_POPOVER | width)
+#define LV_KB_CTRL(width) static_cast<lv_btnmatrix_ctrl_t>(LV_KEYBOARD_CTRL_BTN_FLAGS | width)
 
 // Index of the '+/-' control map value.
 static constexpr int CHG_SIGN_IDX = 6;

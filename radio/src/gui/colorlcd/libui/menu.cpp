@@ -136,7 +136,7 @@ class MenuBody : public TableField
 
       lv_coord_t w = icon_mask->width;
       lv_coord_t h = icon_mask->height;
-      lv_canvas_set_buffer(canvas, (void*)&icon_mask->data[0], w, h, LV_IMG_CF_ALPHA_4BIT);
+      lv_canvas_set_buffer(canvas, (void*)&icon_mask->data[0], w, h, LV_COLOR_FORMAT_A8);
     }
 
     auto l = new MenuLine(text, onPress, isChecked, canvas);
@@ -270,7 +270,6 @@ static const lv_obj_class_t menu_content_class = {
     .base_class = &window_base_class,
     .constructor_cb = menu_content_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = 0,
     .height_def = 0,

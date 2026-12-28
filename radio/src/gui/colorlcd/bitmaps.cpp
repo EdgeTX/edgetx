@@ -60,13 +60,27 @@ MaskBitmap* _decompressed_mask(const uint8_t* lz4_compressed)
   // skip 8 bytes header
   lz4_compressed += 8;
 
-  uint32_t size = mask4BitSize(width, height);
+  uint32_t size = iconMaskSize(width, height);
   MaskBitmap* raw = (MaskBitmap*)malloc(align32(size + 4));
 
+  if (!raw) return nullptr;
   raw->width = width;
   raw->height = height;
 
-  LZ4_decompress_safe((const char*)lz4_compressed, (char*)&raw->data, len, size);
+  const uint32_t stride = (width + 1u) / 2;
+  const int packed = stride * height;
+  if (LZ4_decompress_safe((const char*)lz4_compressed, (char*)raw->data,
+                          len, packed) != packed) {
+    free(raw);
+    return nullptr;
+  }
+  // Expand backwards in place, skipping the padding nibble on odd rows.
+  for (int y = height - 1; y >= 0; --y) {
+    for (int x = width - 1; x >= 0; --x) {
+      const auto pair = raw->data[y * stride + x / 2];
+      raw->data[y * width + x] = ((x & 1) ? pair & 15 : pair >> 4) * 17;
+    }
+  }
 
   return raw;
 }
@@ -438,7 +452,7 @@ static MaskBitmap* _screen_icon_mask(EdgeTxIcon id)
   LAYOUT_VAL_SCALED(SZ, 30)
   LAYOUT_VAL_SCALED(PAD, 1)
 
-  uint32_t size = mask4BitSize(SZ, SZ);
+  uint32_t size = iconMaskSize(SZ, SZ);
   MaskBitmap* mask = (MaskBitmap*)malloc(align32(size + 4));
   if (!mask) return nullptr;
 
@@ -449,7 +463,7 @@ static MaskBitmap* _screen_icon_mask(EdgeTxIcon id)
   // Draw straight into the mask: on an alpha canvas LVGL stores the
   // brightness of the drawn colour as the alpha value.
   lv_obj_t* canvas = lv_canvas_create(nullptr);
-  lv_canvas_set_buffer(canvas, mask->data, SZ, SZ, LV_IMG_CF_ALPHA_4BIT);
+  lv_canvas_set_buffer(canvas, mask->data, SZ, SZ, LV_COLOR_FORMAT_A8);
 
   // Rounded outline, matching the other menu icons
   lv_draw_rect_dsc_t rect;

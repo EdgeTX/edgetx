@@ -64,7 +64,6 @@ static const lv_obj_class_t sf_enable_state = {
     .base_class = &lv_obj_class,
     .constructor_cb = sf_enable_state_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = FunctionLineButton::EN_SZ,
     .height_def = FunctionLineButton::EN_SZ,

@@ -30,7 +30,10 @@
 #if !defined(BOOT)
 #include "window.h"
 
-#include "lvgl/src/misc/lv_txt_ap.h"
+#include "src/misc/lv_text_ap.h"
+#define _lv_txt_ap_calc_bytes_cnt lv_text_ap_strlen
+#define _lv_txt_ap_proc lv_text_ap_proc
+
 
 // Shape Arabic text drawn through BitmapBuffer. Not needed in the bootloader
 // (its strings are never Arabic, and lv_txt_ap.c is not linked there).
@@ -321,6 +324,15 @@ void BitmapBuffer::drawHorizontalLine(coord_t x, coord_t y, coord_t w,
   drawHorizontalLineAbs(x, y, w, pat, flags, opacity);
 }
 
+static const lv_area_t& bufferArea(const lv_draw_ctx_t* ctx)
+{
+#if defined(BOOT)
+  return *ctx->buf_area;
+#else
+  return ctx->buf_area;
+#endif
+}
+
 void BitmapBuffer::drawHorizontalLineAbs(coord_t x, coord_t y, coord_t w,
                                          uint8_t pat, LcdFlags flags,
                                          uint8_t opacity)
@@ -328,8 +340,9 @@ void BitmapBuffer::drawHorizontalLineAbs(coord_t x, coord_t y, coord_t w,
   if (opacity == OPACITY_MAX) return;
 
   if (draw_ctx) {
-    x += draw_ctx->buf_area->x1;
-    y += draw_ctx->buf_area->y1;
+    const auto& area = bufferArea(draw_ctx);
+    x += area.x1;
+    y += area.y1;
   }
 
   lv_draw_line_dsc_t line_dsc;
@@ -372,8 +385,9 @@ void BitmapBuffer::drawVerticalLine(coord_t x, coord_t y, coord_t h,
   if (!applyClippingRect(x, y, w, h)) return;
 
   if (draw_ctx) {
-    x += draw_ctx->buf_area->x1;
-    y += draw_ctx->buf_area->y1;
+    const auto& area = bufferArea(draw_ctx);
+    x += area.x1;
+    y += area.y1;
   }
 
   lv_draw_line_dsc_t line_dsc;
@@ -448,8 +462,9 @@ void BitmapBuffer::drawFilledRect(coord_t x, coord_t y, coord_t w, coord_t h,
   rect_dsc.bg_color = makeLvColor(flags);
 
   if (draw_ctx) {
-    x += draw_ctx->buf_area->x1;
-    y += draw_ctx->buf_area->y1;
+    const auto& area = bufferArea(draw_ctx);
+    x += area.x1;
+    y += area.y1;
   }
 
   lv_area_t coords = {
@@ -464,6 +479,28 @@ void BitmapBuffer::drawFilledRect(coord_t x, coord_t y, coord_t w, coord_t h,
   }
 #if !defined(BOOT)
   else if (canvas) {
+    // LVGL 9 rounds RGB565 blends differently. Keep the existing canvas
+    // rounding so overlapping translucent rectangles retain their colors.
+    auto* buf = lv_canvas_get_draw_buf(canvas);
+    if (opacity && opacity < OPACITY_MAX && buf &&
+        buf->header.cf == LV_COLOR_FORMAT_RGB565) {
+      const unsigned alpha = (rect_dsc.bg_opa + 4u) & ~7u;
+      const unsigned inv = 255u - alpha;
+      const uint16_t fg = COLOR_VAL(flags);
+      RGB_SPLIT(fg, r, g, b);
+      for (int row = y; row < y + h; ++row) {
+        auto* line = buf->data + row * buf->header.stride;
+        auto* dst = reinterpret_cast<uint16_t*>(line) + x;
+        for (int col = 0; col < w; ++col) {
+          RGB_SPLIT(dst[col], br, bg, bb);
+          dst[col] = RGB_JOIN((r * alpha + br * inv) / 255u,
+                              (g * alpha + bg * inv) / 255u,
+                              (b * alpha + bb * inv) / 255u);
+        }
+      }
+      lv_obj_invalidate(canvas);
+      return;
+    }
     lv_canvas_draw_rect(canvas, coords.x1, coords.y1, coords.x2 - coords.x1 + 1,
                         coords.y2 - coords.y1 + 1, &rect_dsc);
   }
@@ -526,13 +563,14 @@ coord_t BitmapBuffer::drawSizedText(coord_t x, coord_t y, const char *s,
       lv_color_make(GET_RED(color), GET_GREEN(color), GET_BLUE(color));
 
   if (draw_ctx) {
-    x += draw_ctx->buf_area->x1;
-    y += draw_ctx->buf_area->y1;
+    const auto& area = bufferArea(draw_ctx);
+    x += area.x1;
+    y += area.y1;
   }
 
   lv_point_t p;
   lv_txt_get_size(&p, buffer, font, label_draw_dsc.letter_space,
-                  label_draw_dsc.line_space, LV_COORD_MAX, 0);
+                  label_draw_dsc.line_space, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
 
   lv_coord_t lv_x = (lv_coord_t)x;
   lv_coord_t lv_y = (lv_coord_t)y;
@@ -582,16 +620,8 @@ coord_t BitmapBuffer::drawText(coord_t x, coord_t y, const char* s, LcdFlags fla
 
 // Resize and convert to LVGL image data format with alpha blending to
 // background color
-void BitmapBuffer::resizeToLVGL(coord_t w, coord_t h)
+bool BitmapBuffer::resizeToLVGL(coord_t w, coord_t h)
 {
-  // Scale values from ARGB4444 to RGB565 with alpha
-  static uint8_t rbcnv[16] = {0,  2,  4,  6,  8,  10, 12, 14,
-                              17, 19, 21, 23, 25, 27, 29, 31};
-  static uint8_t gcnv[16] = {0,  4,  8,  13, 17, 21, 25, 29,
-                             34, 38, 42, 46, 50, 55, 59, 63};
-  static uint8_t alpha[16] = {0, 17, 34, 51, 68, 85, 102, 119,
-                              136, 153, 170, 187, 204, 221, 238, 255};
-
   float vscale = float(h) / (float)height();
   float hscale = float(w) / (float)width();
   float scale;
@@ -606,26 +636,29 @@ void BitmapBuffer::resizeToLVGL(coord_t w, coord_t h)
     scaledh = height() * scale;
   }
 
+  if (!scaledw || !scaledh) return false;
+  constexpr int pixelBytes = 4;
   uint8_t *ndata =
-      (uint8_t *)malloc(align32(scaledw * scaledh * 3));
+      (uint8_t *)malloc(align32(scaledw * scaledh * pixelBytes));
 
-  if (ndata) {
-    uint8_t *dst = ndata;
-    for (int i = 0; i < scaledh; i += 1) {
-      pixel_t *src = &data[(coord_t)(i / scale) * width()];
-      for (int j = 0; j < scaledw; j += 1) {
-        ARGB_SPLIT(src[(coord_t)(j / scale)], a, r, g, b);
-        auto c = RGB_JOIN(rbcnv[r], gcnv[g], rbcnv[b]);
-        *dst++ = c & 0xFF;
-        *dst++ = c >> 8;
-        *dst++ = alpha[a];
-      }
+  if (!ndata) return false;
+
+  uint8_t *dst = ndata;
+  for (int i = 0; i < scaledh; i += 1) {
+    pixel_t *src = &data[(coord_t)(i / scale) * width()];
+    for (int j = 0; j < scaledw; j += 1) {
+      ARGB_SPLIT(src[(coord_t)(j / scale)], a, r, g, b);
+      *dst++ = b * 17;
+      *dst++ = g * 17;
+      *dst++ = r * 17;
+      *dst++ = a * 17;
     }
-
-    delete data;
-    data = (pixel_t*)ndata;
-    _width = scaledw;
-    _height = scaledh;
-    data_end = data + ((scaledw * scaledh * 3 + 1) / 2);
   }
+
+  free(data);
+  data = (pixel_t*)ndata;
+  _width = scaledw;
+  _height = scaledh;
+  data_end = data + ((scaledw * scaledh * pixelBytes + 1) / 2);
+  return true;
 }

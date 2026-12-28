@@ -48,7 +48,6 @@ static const lv_obj_class_t keyboard_class = {
     .base_class = &lv_keyboard_class,
     .constructor_cb = keyboard_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = 0,
     .height_def = 0,
@@ -114,6 +113,10 @@ void Keyboard::clearField()
       bool closing = field->deleted();
       bool focused = !closing &&
                      lv_obj_has_state(field->getLvObj(), LV_STATE_FOCUSED);
+
+      // The keyboard outlives the editor. Detach before changeEnd can destroy it.
+      if (lv_keyboard_get_textarea(lvobj))
+        lv_keyboard_set_textarea(lvobj, nullptr);
 
       // restore field's group
       if (fieldGroup) {

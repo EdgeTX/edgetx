@@ -36,7 +36,7 @@ void TextKeyboard::changeMode()
 {
   // Change keyboard mode
   lv_keyboard_mode_t mode = lv_keyboard_get_mode(lvobj);
-  mode = (mode + 1) & 3;
+  mode = static_cast<decltype(mode)>((mode + 1) & 3);
   lv_keyboard_set_mode(lvobj, mode);
 }
 

@@ -32,7 +32,6 @@ static const lv_obj_class_t modal_window_class = {
     .base_class = &window_base_class,
     .constructor_cb = modal_window_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = 0,
     .height_def = 0,

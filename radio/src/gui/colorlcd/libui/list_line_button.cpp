@@ -36,7 +36,6 @@ static const lv_obj_class_t input_mix_line_class = {
     .base_class = &lv_btn_class,
     .constructor_cb = input_mix_line_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = ListLineButton::GRP_W,
     .height_def = ListLineButton::BTN_H,
@@ -145,9 +144,9 @@ void InputMixButtonBase::setFlightModes(uint16_t modes)
 
   if (!fm_canvas) {
     fm_canvas = lv_canvas_create(lvobj);
-    fm_buffer = malloc(mask4BitSize(FM_CANVAS_WIDTH, FM_CANVAS_HEIGHT));
+    fm_buffer = malloc(iconMaskSize(FM_CANVAS_WIDTH, FM_CANVAS_HEIGHT));
     lv_canvas_set_buffer(fm_canvas, fm_buffer, FM_CANVAS_WIDTH,
-                         FM_CANVAS_HEIGHT, LV_IMG_CF_ALPHA_4BIT);
+                         FM_CANVAS_HEIGHT, LV_COLOR_FORMAT_A8);
     lv_obj_set_pos(fm_canvas, FM_X, FM_Y);
 
     lv_obj_set_style_img_recolor(fm_canvas, makeLvColor(COLOR_THEME_SECONDARY1), LV_PART_MAIN);
@@ -162,11 +161,10 @@ void InputMixButtonBase::setFlightModes(uint16_t modes)
   lv_coord_t w = mask->width;
   lv_coord_t h = mask->height;
 
-  // lv_canvas_copy_buf() doesn't support 4-bit images
   uint8_t* dst = (uint8_t*)fm_buffer;
   const uint8_t* src = mask->data;
-  coord_t srcStride = mask4BitStride(w);
-  coord_t dstStride = mask4BitStride(FM_CANVAS_WIDTH);
+  coord_t srcStride = iconMaskStride(w);
+  coord_t dstStride = iconMaskStride(FM_CANVAS_WIDTH);
   coord_t copyBytes = min(srcStride, dstStride);
   for (coord_t y = 0; y < min<coord_t>(h, FM_CANVAS_HEIGHT); y += 1) {
     memcpy(dst, src, copyBytes);
@@ -251,7 +249,6 @@ static const lv_obj_class_t group_class = {
     .base_class = &lv_obj_class,
     .constructor_cb = group_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = ListLineButton::GRP_W,
     .height_def = LV_SIZE_CONTENT,

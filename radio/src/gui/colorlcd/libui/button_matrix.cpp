@@ -41,7 +41,6 @@ static const lv_obj_class_t btnmatrix_class = {
     .base_class = &lv_btnmatrix_class,
     .constructor_cb = btnmatrix_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = 0,
     .height_def = 0,
@@ -150,7 +149,7 @@ void ButtonMatrix::update()
 {
   lv_btnmatrix_set_map(lvobj, (const char**)lv_btnm_map);
   lv_btnmatrix_set_btn_ctrl_all(
-      lvobj, LV_BTNMATRIX_CTRL_CLICK_TRIG | LV_BTNMATRIX_CTRL_NO_REPEAT);
+      lvobj, static_cast<lv_btnmatrix_ctrl_t>(LV_BTNMATRIX_CTRL_CLICK_TRIG | LV_BTNMATRIX_CTRL_NO_REPEAT));
   int btn = 0;
   for (int i = 0; lv_btnm_map[i] != _map_end; i += 1) {
     if (lv_btnm_map[i] == _filler)

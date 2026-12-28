@@ -42,7 +42,6 @@ static const lv_obj_class_t etx_quick_button_class = {
     .base_class = &lv_btn_class,
     .constructor_cb = etx_quick_button_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = QuickMenu::QM_BUTTON_WIDTH,
     .height_def = QuickMenu::QM_BUTTON_HEIGHT,

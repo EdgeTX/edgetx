@@ -151,7 +151,6 @@ const lv_obj_class_t window_base_class = {
     .base_class = &lv_obj_class,
     .constructor_cb = nullptr,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = LV_DPI_DEF,
     .height_def = LV_DPI_DEF,
@@ -184,10 +183,13 @@ void Window::eventHandler(lv_event_t *e)
   switch (code) {
     case LV_EVENT_SCROLL: {
       lv_obj_t *target = lv_event_get_target(e);
+      // LVGL 9 sends LV_EVENT_SCROLL without a delta. Save the position
+      // before a possible nested scroll event.
+      const auto scroll_y = lv_obj_get_scroll_y(target);
+      const auto delta = previousScrollY - scroll_y;
+      previousScrollY = scroll_y;
       // exclude pointer based scrolling (only focus scrolling)
       if (!lv_obj_is_scrolling(target) && ((windowFlags & NO_FORCED_SCROLL) == 0)) {
-        lv_point_t *p = (lv_point_t *)lv_event_get_param(e);
-        lv_coord_t scroll_y = lv_obj_get_scroll_y(target);
         lv_coord_t scroll_bottom = lv_obj_get_scroll_bottom(target);
 
         // Force scroll to top or bottom when near either edge.
@@ -196,13 +198,13 @@ void Window::eventHandler(lv_event_t *e)
         constexpr lv_coord_t NEAR_LIMIT =
             (EdgeTxStyles::STD_FONT_HEIGHT + PAD_TINY * 2 + PAD_OUTLINE * 2) * 2 + PAD_MEDIUM * 2;
 
-        TRACE("SCROLL[x=%d;y=%d;top=%d;bottom=%d,limit=%d]", p->x, p->y, scroll_y,
+        TRACE("SCROLL[y=%d;top=%d;bottom=%d,limit=%d]", delta, scroll_y,
               scroll_bottom,NEAR_LIMIT);
 
         lv_coord_t scroll_by = 0;
-        if (scroll_y > 0 && scroll_y <= NEAR_LIMIT && p->y > 0) {
+        if (scroll_y > 0 && scroll_y <= NEAR_LIMIT && delta > 0) {
           scroll_by = scroll_y;
-        } else if (scroll_bottom > 0 && scroll_bottom <= NEAR_LIMIT && p->y < 0) {
+        } else if (scroll_bottom > 0 && scroll_bottom <= NEAR_LIMIT && delta < 0) {
           scroll_by = -scroll_bottom;
         }
         if (scroll_by != 0) {
@@ -213,7 +215,6 @@ void Window::eventHandler(lv_event_t *e)
       }
 
       lv_coord_t scroll_x = lv_obj_get_scroll_x(target);
-      lv_coord_t scroll_y = lv_obj_get_scroll_y(target);
       if (scrollHandler) scrollHandler(scroll_x, scroll_y);
 
     } break;

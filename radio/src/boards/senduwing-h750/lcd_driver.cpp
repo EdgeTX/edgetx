@@ -31,6 +31,7 @@
 #include "board.h"
 
 #include <lvgl/lvgl.h>
+#include <cstring>
 
 #include "hal/gpio.h"
 #include "stm32_gpio.h"
@@ -152,7 +153,11 @@ static void startLcdRefresh(lv_disp_drv_t *disp_drv, uint16_t *buffer,
     uint16_t* src = _front_buffer;
     uint16_t* dst = _back_buffer;
 
+#if defined(BOOT)
     lv_disp_t* disp = _lv_refr_get_disp_refreshing();
+#else
+    lv_display_t* disp = disp_drv;
+#endif
     for(int i = 0; i < disp->inv_p; i++) {
       if(disp->inv_area_joined[i]) continue;
 

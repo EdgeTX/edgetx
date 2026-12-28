@@ -33,7 +33,6 @@ const lv_obj_class_t button_class = {
     .base_class = &lv_btn_class,
     .constructor_cb = button_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = LV_SIZE_CONTENT,
     .height_def = EdgeTxStyles::UI_ELEMENT_HEIGHT,

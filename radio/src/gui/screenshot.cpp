@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#define lv_snapshot_free lv_draw_buf_destroy
 
 #if defined(COLORLCD)
 // Scaling for RBG565 to RGB888
@@ -87,7 +88,7 @@ static const char* _writeScreenshot()
     return error;
   }
 
-  lv_img_dsc_t* snapshot = lv_snapshot_take(lv_scr_act(), LV_IMG_CF_TRUE_COLOR);
+  auto* snapshot = lv_snapshot_take(lv_scr_act(), LV_IMG_CF_TRUE_COLOR);
   if (!snapshot) {
     return "LVGL error creating snapshot";
   }
@@ -210,7 +211,7 @@ static const char* _writeScreenshot()
   }
 
 #if defined(COLORLCD)
-  lv_img_dsc_t* snapshot = lv_snapshot_take(lv_scr_act(), LV_IMG_CF_TRUE_COLOR);
+  auto* snapshot = lv_snapshot_take(lv_scr_act(), LV_IMG_CF_TRUE_COLOR);
   if (!snapshot) {
     f_close(&bmpFile);
     return "LVGL error creating snapshot";
@@ -227,7 +228,8 @@ static const char* _writeScreenshot()
   for (int y = h - 1; y >= 0; y--) {
     for (uint32_t x = 0; x < w; x++) {
 
-      lv_color_t pixel = lv_img_buf_get_px_color(snapshot, x, y, {});
+      auto raw = ((const uint16_t*)(snapshot->data + y * snapshot->header.stride))[x];
+      struct {struct {int blue,green,red;} ch;} pixel{{raw&31,(raw>>5)&63,raw>>11}};
 
       _bmp_buf[bpos++] = rbScale[pixel.ch.blue];
       _bmp_buf[bpos++] = gScale[pixel.ch.green];

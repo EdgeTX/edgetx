@@ -57,7 +57,7 @@ static void tile_view_deleted_cb(lv_event_t* e)
 static void tile_view_scroll_begin(lv_event_t * e)
 {
 	lv_anim_t* a = (lv_anim_t*)lv_event_get_param(e);
-	if (a) a->time = 0;
+	if (a) lv_anim_set_time(a, 0);
 }
 
 static void tile_view_scroll(lv_event_t* e)

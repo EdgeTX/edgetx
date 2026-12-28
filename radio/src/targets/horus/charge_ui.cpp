@@ -448,10 +448,11 @@ static bool phaseIsCharging(ChargePhase phase)
 
 static void lockNoScroll(lv_obj_t* obj)
 {
-  lv_obj_clear_flag(obj,
-                    LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_SCROLL_CHAIN_HOR |
-                        LV_OBJ_FLAG_SCROLL_CHAIN_VER | LV_OBJ_FLAG_GESTURE_BUBBLE |
-                        LV_OBJ_FLAG_SCROLL_MOMENTUM | LV_OBJ_FLAG_SCROLL_ELASTIC);
+  constexpr auto flags =
+      LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_SCROLL_CHAIN_HOR |
+      LV_OBJ_FLAG_SCROLL_CHAIN_VER | LV_OBJ_FLAG_GESTURE_BUBBLE |
+      LV_OBJ_FLAG_SCROLL_MOMENTUM | LV_OBJ_FLAG_SCROLL_ELASTIC;
+  lv_obj_remove_flag(obj, static_cast<lv_obj_flag_t>(flags));
   lv_obj_set_scrollbar_mode(obj, LV_SCROLLBAR_MODE_OFF);
   lv_obj_set_scroll_dir(obj, LV_DIR_NONE);
 }

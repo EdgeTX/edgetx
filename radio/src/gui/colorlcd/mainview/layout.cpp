@@ -230,7 +230,7 @@ LayoutFactory::~LayoutFactory()
 const MaskBitmap* LayoutFactory::getBitmap() const
 {
   if (!bitmap) {
-    uint32_t size = mask4BitSize(BM_W, BM_H);
+    uint32_t size = iconMaskSize(BM_W, BM_H);
     bitmap = (MaskBitmap*)malloc(align32(size + sizeof(MaskBitmap)));
     if (!bitmap) return nullptr;
     bitmap->width = BM_W;
@@ -238,7 +238,7 @@ const MaskBitmap* LayoutFactory::getBitmap() const
     memset((uint8_t*)bitmap->data, 0, size);
 
     lv_obj_t* canvas = lv_canvas_create(nullptr);
-    lv_canvas_set_buffer(canvas, bitmap->data, BM_W, BM_H, LV_IMG_CF_ALPHA_4BIT);
+    lv_canvas_set_buffer(canvas, bitmap->data, BM_W, BM_H, LV_COLOR_FORMAT_A8);
 
     lv_draw_rect_dsc_t rect;
     lv_draw_rect_dsc_init(&rect);

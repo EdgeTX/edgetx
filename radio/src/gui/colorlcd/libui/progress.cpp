@@ -33,7 +33,6 @@ static const lv_obj_class_t bar_class = {
     .base_class = &lv_bar_class,
     .constructor_cb = etx_bar_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = LV_PCT(100),
     .height_def = EdgeTxStyles::UI_ELEMENT_HEIGHT,

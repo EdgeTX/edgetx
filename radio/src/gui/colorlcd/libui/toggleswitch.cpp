@@ -52,7 +52,6 @@ static const lv_obj_class_t switch_class = {
     .base_class = &lv_switch_class,
     .constructor_cb = switch_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = ToggleSwitch::TOGGLE_W,
     .height_def = EdgeTxStyles::UI_ELEMENT_HEIGHT,
