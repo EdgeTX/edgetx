@@ -133,14 +133,16 @@ void processCrossfireTelemetryValue(const uint8_t index, const int32_t value, co
 
 int32_t getCrossfireTelemetryValue(uint8_t index, uint8_t* rxBuffer, uint8_t size, bool isSigned)
 {
-  uint8_t *byte = &rxBuffer[index];
-  int32_t value = ((*byte & 0x80) && isSigned) ? -1 : 0;
+  const uint8_t *byte = &rxBuffer[index];
+  // Extend short signed fields before shifting, using unsigned arithmetic.
+  uint32_t value = (isSigned && (*byte & 0x80)) ? UINT32_MAX : 0;
 
   for (uint8_t i=0; i<size; i++) {
     value = (value << 8) | *byte++;
   }
 
-  return value;
+  // Convert the two's-complement bit pattern without an out-of-range cast.
+  return value <= INT32_MAX ? int32_t(value) : -1 - int32_t(~value);
 }
 
 void processCrossfireTelemetryFrame(uint8_t module, uint8_t* rxBuffer,

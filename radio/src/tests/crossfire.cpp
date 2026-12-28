@@ -28,6 +28,19 @@
 #if defined(CROSSFIRE)
 
 uint8_t createCrossfireChannelsFrame(uint8_t moduleIdx, uint8_t * frame, int16_t * pulses);
+int32_t getCrossfireTelemetryValue(uint8_t index, uint8_t* rxBuffer,
+                                   uint8_t size, bool isSigned);
+
+TEST(Crossfire, signedTelemetryValues)
+{
+  uint8_t data[] = {0x80, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xF6};
+  EXPECT_EQ(getCrossfireTelemetryValue(0, data, 1, true), -128);
+  EXPECT_EQ(getCrossfireTelemetryValue(0, data, 2, true), -32768);
+  EXPECT_EQ(getCrossfireTelemetryValue(0, data, 3, true), -8388608);
+  EXPECT_EQ(getCrossfireTelemetryValue(0, data, 4, true), INT32_MIN);
+  EXPECT_EQ(getCrossfireTelemetryValue(4, data, 4, true), -10);
+  EXPECT_EQ(getCrossfireTelemetryValue(4, data, 3, false), 0xFFFFFF);
+}
 
 // Spec-defined part of the frame (0x16 RC Channels Packed): sync byte, type,
 // 16 x 11-bit channel packing. Expected bytes computed independently, not
