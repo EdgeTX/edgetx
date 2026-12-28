@@ -1,0 +1,34 @@
+{
+    "basedOn": [
+        "color"
+    ],
+    "flashSize": 2097152,
+    "modules": [
+        {
+            "internal": {
+                "available": [
+                    "xjt",
+                    "isrm",
+                    "crsf",
+                    "multi"
+                ],
+                "default": "multi"
+            }
+        }
+    ],
+    "name": "FlySky NB4+",
+    "trainerModuleSBUS": false,
+    "txBattery": {
+        "vmax": 43,
+        "vmin": 35,
+        "vwarn": 37
+    },
+    "stickDeadZone": {
+        "enabled": true,
+        "default": 2
+    },
+    "vcpSerialMode": true,
+    "backlight": {
+        "min": 1
+    }
+}

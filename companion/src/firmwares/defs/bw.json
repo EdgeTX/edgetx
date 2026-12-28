@@ -1,0 +1,15 @@
+{
+  "hidden": true,
+  "modelName": 10,
+  "modelSlots": 60,
+  "powerOnDelay": true,
+  "timers": {
+    "name": 3
+  },
+  "virtualInputs": {
+    "name": 3
+  },
+  "flightModes": {
+    "name": 6
+  }
+}

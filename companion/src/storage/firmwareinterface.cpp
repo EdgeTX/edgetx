@@ -32,7 +32,6 @@
 #define DATE_MARK   "DATE"
 #define TIME_MARK   "TIME"
 #define EEPR_MARK   "EEPR"
-#define FSIZE_MAX   Boards::getFlashSize(Board::BOARD_UNKNOWN)
 
 #define UF2_HEADER_SIZE                 32
 #define UF2_BLOCK_SIZE                  512
@@ -496,24 +495,17 @@ unsigned int FirmwareInterface::save(const QString & filename)
     return 0;
   }
 
-  uint8_t * binflash  = (uint8_t*)malloc(FSIZE_MAX);
-  if (binflash == NULL) {
-    return -1;
-  }
-  memcpy(binflash, flash.constData(), flashSize);
   QFile file(filename);
 
   if (!file.open(QIODevice::ReadWrite | QIODevice::Truncate)) {
-    free(binflash);
     return -1;
   }
 
-  file.write((char*)binflash, flashSize);
+  int written = file.write(flash.constData(), getCurrentBoard()->getCapability(Capability::FlashSize));
 
   file.close();
 
-  free(binflash);
-  return flashSize;
+  return written;
 }
 
 bool FirmwareInterface::parseBootloaderInfo(const QByteArray &data, QString &flavour,
