@@ -355,6 +355,8 @@ class AudioBufferFifo {
     {
       return empty() ? nullptr : &audioBuffers[slot(readIdx)];
     }
+
+    bool filledAtleast(int noBuffers) const { return used() >= noBuffers; }
 };
 
 class AudioFragmentFifo
@@ -497,6 +499,10 @@ class AudioQueue {
 
 extern uint8_t currentSpeakerVolume;
 extern AudioQueue audioQueue;
+
+#if defined(AUDIO_DAC) && (defined(STM32H5) || defined(STM32H7) || defined(STM32H7RS))
+void audioConsumeCurrentBuffer(bool allowSingleBuffer);
+#endif
 
 enum {
   // IDs for special functions [0:64]
