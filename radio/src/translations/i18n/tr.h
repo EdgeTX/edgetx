@@ -1161,7 +1161,7 @@
 #define TR_CHR_INPUT                   "I"   // Values between A-I will work
 
 #define TR_BEEP_VOLUME                 "Bip düzeyi"
-#define TR_WAV_VOLUME                  "WAV düzeyi"
+#define TR_WAV_VOLUME                  "Konuşma sesi"
 #define TR_BG_VOLUME                   TR("Müzik sesi", "Arka plan sesi")
 
 #define TR_TOP_BAR                     "Üst çubuk"
