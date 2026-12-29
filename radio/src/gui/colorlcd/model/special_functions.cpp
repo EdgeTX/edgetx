@@ -21,6 +21,7 @@
 
 #include "special_functions.h"
 
+#include "dialog.h"
 #include "filechoice.h"
 #include "getset_helpers.h"
 #include "hal/adc_driver.h"
@@ -734,24 +735,20 @@ void FunctionsPage::rebuild(Window *window)
   isRebuilding = false;
 }
 
-void FunctionsPage::newSF(Window *window, bool pasteSF)
+// Functions form an ordered list without gaps: a new function is
+// inserted at 'index' (functionCount() appends) and removed again if it
+// is left without a switch.
+void FunctionsPage::newSF(Window *window, uint8_t index, bool pasteSF)
 {
-  Menu *menu = new Menu();
-  menu->setTitle(title);
-
-  // search for unused switches
-  for (uint8_t i = 0; i < MAX_SPECIAL_FUNCTIONS; i++) {
-    if (customFunctionData(i)->swtch.isNone()) {
-      menu->addLineBuffered(prefix + std::to_string(i + 1), [=]() {
-        if (pasteSF) {
-          pasteSpecialFunction(window, i, nullptr);
-        } else {
-          editSpecialFunction(window, i, nullptr);
-        }
-      });
-    }
+  if (!insertFunction(index)) {
+    new MessageDialog(STR_WARNING, STR_MODEL_MEMORY_FULL);
+    return;
   }
-  menu->updateLines();
+  if (pasteSF) {
+    pasteSpecialFunction(window, index, nullptr);
+  } else {
+    editSpecialFunction(window, index, nullptr);
+  }
 }
 
 void FunctionsPage::pasteSpecialFunction(Window *window, uint8_t index,
@@ -782,7 +779,7 @@ void FunctionsPage::editSpecialFunction(Window *window, uint8_t index,
         return; // Skip full rebuild
       }
     } else {
-      removeEmptyFunctions();
+      deleteFunction(index);
     }
     rebuild(window);
   });
@@ -792,10 +789,10 @@ void FunctionsPage::plusPopup(Window *window)
 {
   if (clipboard.type == CLIPBOARD_TYPE_CUSTOM_FUNCTION) {
     Menu *menu = new Menu();
-    menu->addLine(STR_NEW, [=]() { newSF(window, false); });
-    menu->addLine(STR_PASTE, [=]() { newSF(window, true); });
+    menu->addLine(STR_NEW, [=]() { newSF(window, functionCount(), false); });
+    menu->addLine(STR_PASTE, [=]() { newSF(window, functionCount(), true); });
   } else {
-    newSF(window, false);
+    newSF(window, functionCount(), false);
   }
 }
 
@@ -803,12 +800,10 @@ void FunctionsPage::build(Window *window)
 {
   window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
 
-  bool hasEmptyFunction = false;
-
   // Reset focusIndex after switching tabs
   if (!isRebuilding) focusIndex = prevFocusIndex;
 
-  for (uint8_t i = 0; i < MAX_SPECIAL_FUNCTIONS; i++) {
+  for (uint8_t i = 0; i < functionCount(); i++) {
     CustomFunctionData *cfn = customFunctionData(i);
 
     bool isActive = (!cfn->swtch.isNone());
@@ -861,34 +856,15 @@ void FunctionsPage::build(Window *window)
             rebuild(window);
           });
         }
-        if (customFunctionData(MAX_SPECIAL_FUNCTIONS - 1)->isEmpty()) {
-          for (int j = i; j < MAX_SPECIAL_FUNCTIONS; j++) {
-            if (!customFunctionData(j)->isEmpty()) {
-              menu->addLine(STR_INSERT, [=]() {
-                if (!insertFunction(i)) return;
-                editSpecialFunction(window, i, nullptr);
-              });
-              break;
-            }
-          }
+        if (functionCount() < MAX_SPECIAL_FUNCTIONS) {
+          menu->addLine(STR_INSERT, [=]() { newSF(window, i, false); });
         }
-        if (isActive) {
-          menu->addLine(STR_CLEAR, [=]() {
-            if (CFN_FUNC(cfn) == FUNC_PLAY_SCRIPT) LUA_LOAD_MODEL_SCRIPTS();
-            clearFunction(i);
-            rebuild(window);
-          });
-        }
-        for (int j = i; j < MAX_SPECIAL_FUNCTIONS; j++) {
-          if (!customFunctionData(j)->isEmpty()) {
-            menu->addLine(STR_DELETE, [=]() {
-              if (CFN_FUNC(cfn) == FUNC_PLAY_SCRIPT) LUA_LOAD_MODEL_SCRIPTS();
-              deleteFunction(i);
-              rebuild(window);
-            });
-            break;
-          }
-        }
+        menu->addLine(STR_DELETE, [=]() {
+          bool script = (CFN_FUNC(customFunctionData(i)) == FUNC_PLAY_SCRIPT);
+          deleteFunction(i);
+          if (script) LUA_LOAD_MODEL_SCRIPTS();
+          rebuild(window);
+        });
         return 0;
       });
 
@@ -899,12 +875,10 @@ void FunctionsPage::build(Window *window)
         }
         return 0;
       });
-    } else {
-      hasEmptyFunction = true;
     }
   }
 
-  if (hasEmptyFunction) {
+  if (functionCount() < MAX_SPECIAL_FUNCTIONS) {
     addButton =
         new TextButton(window, rect_t{0, 0, window->width() - PAD_SMALL * 2, SF_BUTTON_H},
                        LV_SYMBOL_PLUS, [=]() {
@@ -1003,9 +977,9 @@ bool SpecialFunctionsPage::storeFunction(uint8_t index,
   return customFnStore(index, src);
 }
 
-void SpecialFunctionsPage::clearFunction(uint8_t index) const
+uint8_t SpecialFunctionsPage::functionCount() const
 {
-  clearCustomFn(index);
+  return getCustomFnCount();
 }
 
 bool SpecialFunctionsPage::insertFunction(uint8_t index) const
@@ -1016,11 +990,6 @@ bool SpecialFunctionsPage::insertFunction(uint8_t index) const
 void SpecialFunctionsPage::deleteFunction(uint8_t index) const
 {
   deleteCustomFn(index);
-}
-
-void SpecialFunctionsPage::removeEmptyFunctions() const
-{
-  customFnRemoveEmpty();
 }
 
 FunctionEditPage *SpecialFunctionsPage::editPage(uint8_t index) const
@@ -1113,9 +1082,9 @@ bool GlobalFunctionsPage::storeFunction(uint8_t index,
   return globalFnStore(index, src);
 }
 
-void GlobalFunctionsPage::clearFunction(uint8_t index) const
+uint8_t GlobalFunctionsPage::functionCount() const
 {
-  clearGlobalFn(index);
+  return getGlobalFnCount();
 }
 
 bool GlobalFunctionsPage::insertFunction(uint8_t index) const
@@ -1126,11 +1095,6 @@ bool GlobalFunctionsPage::insertFunction(uint8_t index) const
 void GlobalFunctionsPage::deleteFunction(uint8_t index) const
 {
   deleteGlobalFn(index);
-}
-
-void GlobalFunctionsPage::removeEmptyFunctions() const
-{
-  globalFnRemoveEmpty();
 }
 
 FunctionEditPage *GlobalFunctionsPage::editPage(uint8_t index) const

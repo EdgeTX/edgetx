@@ -31,9 +31,12 @@
 
 bool reachExposLimit()
 {
-  if (getExpoCount() >= MAX_EXPOS ||
-      g_modelArena.freeBytes() < sizeof(ExpoData)) {
+  if (getExpoCount() >= MAX_EXPOS) {
     POPUP_WARNING(STR_NOFREEEXPO);
+    return true;
+  }
+  if (g_modelArena.freeBytes() < sizeof(ExpoData)) {
+    POPUP_WARNING(STR_MODEL_MEMORY_FULL);
     return true;
   }
   return false;

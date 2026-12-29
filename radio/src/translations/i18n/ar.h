@@ -571,6 +571,8 @@
 #define TR_BATTERYWARNING              "البطارية ضعيفة"
 #define TR_INACTIVITYALARM             "عدم النشاط"
 #define TR_MEMORYWARNING               "الذاكرة قليلة"
+#define TR_MODEL_MEMORY                TR("Model mem.", "Model memory")
+#define TR_MODEL_MEMORY_FULL           "Model memory full"
 #define TR_ALARMWARNING                "الصوت مغلق"
 #define TR_RSSI_SHUTDOWN_ALARM         TR("RSSI عند الإطفاء", "فحص RSSI عند الإطفاء")
 #define TR_TRAINER_SHUTDOWN_ALARM      TR("Trainer عند الإطفاء", "فحص Trainer عند الإطفاء")

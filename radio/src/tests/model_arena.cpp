@@ -359,6 +359,42 @@ TEST_F(ArenaInsertDeleteTest, InsertDeleteCustomFn)
   EXPECT_EQ(customFnAddress(1)->func, FUNC_TRAINER);
 }
 
+TEST_F(ArenaInsertDeleteTest, InsertCustomFnStopsAtMax)
+{
+  // As the functions page does it: insert frees a number, the editor
+  // allocates the function there
+  for (uint8_t i = 0; i < MAX_SPECIAL_FUNCTIONS; i++) {
+    ASSERT_TRUE(insertCustomFn(i)) << "append " << (int)i;
+    customFnAllocAt(i)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, i);
+  }
+  EXPECT_EQ(getCustomFnCount(), MAX_SPECIAL_FUNCTIONS);
+  EXPECT_FALSE(insertCustomFn(0));  // the last number is in use
+  EXPECT_EQ(customFnAddress(MAX_SPECIAL_FUNCTIONS - 1)->swtch.index,
+            MAX_SPECIAL_FUNCTIONS - 1);
+
+  deleteCustomFn(0);
+  EXPECT_EQ(getCustomFnCount(), MAX_SPECIAL_FUNCTIONS - 1);
+  EXPECT_EQ(customFnAddress(0)->swtch.index, 1);
+  EXPECT_TRUE(insertCustomFn(0));
+
+  while (getCustomFnCount()) deleteCustomFn(0);
+}
+
+TEST_F(ArenaInsertDeleteTest, InsertDeleteGlobalFn)
+{
+  uint8_t count = getGlobalFnCount();
+  globalFnAllocAt(count)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 3);
+  ASSERT_TRUE(insertGlobalFn(count));  // insert before it
+  EXPECT_EQ(getGlobalFnCount(), count + 2);
+  EXPECT_TRUE(globalFnAddress(count)->swtch.isNone());
+  EXPECT_EQ(globalFnAddress(count + 1)->swtch, (SwitchRef_(SWITCH_TYPE_SWITCH, 3)));
+
+  deleteGlobalFn(count);  // the empty one: S3 moves back
+  EXPECT_EQ(globalFnAddress(count)->swtch, (SwitchRef_(SWITCH_TYPE_SWITCH, 3)));
+  deleteGlobalFn(count);
+  EXPECT_EQ(getGlobalFnCount(), count);
+}
+
 TEST_F(ArenaInsertDeleteTest, ClearCustomFn)
 {
   customFnAllocAt(3)->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 5);

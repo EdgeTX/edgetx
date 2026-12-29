@@ -120,6 +120,10 @@ void check(event_t event, uint8_t curr, const MenuHandler *menuTab,
   vertpos_t l_posVert = menuVerticalPosition;
   horzpos_t l_posHorz = menuHorizontalPosition;
 
+  // Lists sized by their content (logical switches, curves, functions)
+  // can shrink below the cursor
+  if (rowcount > 0 && l_posVert >= rowcount) l_posVert = rowcount - 1;
+
   uint8_t maxcol = MAXCOL(l_posVert);
 
   if (menuTab) {
