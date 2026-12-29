@@ -23,6 +23,10 @@
 
 #include "edgetx_types.h"
 
+// Looks up the sound directory of the current model on the storage:
+// must be called from the UI task only
+void findModelAudioDir();
+
 char* getModelAudioPath(char* path, bool trailingSlash = true);
 
 void getFlightmodeAudioFile(char* path, int index, unsigned int event);

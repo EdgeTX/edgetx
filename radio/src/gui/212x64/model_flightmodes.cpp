@@ -105,6 +105,9 @@ void menuModelFlightModesAll(event_t event)
       switch (j) {
         case ITEM_FLIGHT_MODES_NAME:
           editName(4*FW-1, y, p->name, sizeof(p->name), event, active, attr, old_editMode);
+          // the sound files are named after the flight mode
+          if (attr && old_editMode > 0 && s_editMode == 0)
+            referenceModelAudioFiles();
           break;
 
         case ITEM_FLIGHT_MODES_SWITCH:

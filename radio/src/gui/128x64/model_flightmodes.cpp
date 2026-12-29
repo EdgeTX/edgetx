@@ -125,6 +125,9 @@ void menuModelFlightModeOne(event_t event)
       case ITEM_MODEL_FLIGHT_MODE_NAME:
         editSingleName(MIXES_2ND_COLUMN, y, STR_PHASENAME, fm->name,
                        sizeof(fm->name), event, attr, old_editMode);
+        // the sound files are named after the flight mode
+        if (attr && old_editMode > 0 && s_editMode == 0)
+          referenceModelAudioFiles();
         break;
 
       case ITEM_MODEL_FLIGHT_MODE_SWITCH:

@@ -400,6 +400,8 @@ const static SetupLineDef setupLines[] = {
                         g_model.header.name, sizeof(g_model.header.name),
                         [=]() {
                           modelCellManager.updateCurrentModelCell();
+                          // the sound directory is named after the model
+                          referenceModelAudioFiles();
                           SET_DIRTY();
                         });
     }

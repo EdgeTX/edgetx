@@ -941,6 +941,9 @@ void menuModelSetup(event_t event)
                        attr, old_editMode);
         memcpy(modelHeaders[g_eeGeneral.currModel].name, g_model.header.name,
                sizeof(g_model.header.name));
+        // the sound directory is named after the model
+        if (attr && old_editMode > 0 && s_editMode == 0)
+          referenceModelAudioFiles();
         break;
 
       case ITEM_MODEL_SETUP_TIMER1:
