@@ -420,49 +420,49 @@ static void processMultiTelemetryPaket(const uint8_t * packet, uint8_t module)
       // processSpektrumPacket expects data[0] to be the telemetry indicator 0xAA but does not check it,
       // just send one byte of our header instead
       if (len >= 17)
-        processSpektrumPacket(data - 1);
+        processSpektrumPacket(module, data - 1);
       else
         TRACE("[MP] Received spektrum telemetry len %d < 17", len);
       break;
 
     case FlyskyIBusTelemetry:
       if (len >= 28)
-        processFlySkyPacket(data);
+        processFlySkyPacket(module, data);
       else
         TRACE("[MP] Received IBUS telemetry len %d < 28", len);
       break;
 
     case FlyskyIBusTelemetryAC:
       if (len >= 28)
-        processFlySkyPacketAC(data);
+        processFlySkyPacketAC(module, data);
       else
         TRACE("[MP] Received IBUS telemetry AC len %d < 28", len);
       break;
 
     case HitecTelemetry:
       if (len >= 8)
-        processHitecPacket(data);
+        processHitecPacket(module, data);
       else
         TRACE("[MP] Received Hitec telemetry len %d < 8", len);
       break;
 
     case HottTelemetry:
       if (len >= 14)
-        processHottPacket(data);
+        processHottPacket(module, data);
       else
         TRACE("[MP] Received HoTT telemetry len %d < 14", len);
       break;
 
     case MLinkTelemetry:
       if (len > 6)
-        processMLinkPacket(data, true);
+        processMLinkPacket(module, data, true);
       else
         TRACE("[MP] Received M-Link telemetry len %d <= 6", len);
       break;
 
     case FutabaTelemetry:
       if (len >= 3)
-        processFutabaPacket(data, len);
+        processFutabaPacket(module, data, len);
       else
         TRACE("[MP] Received Futaba telemetry len %d < 3", len);
       break;

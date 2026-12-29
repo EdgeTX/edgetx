@@ -51,8 +51,7 @@ extern uint16_t  sns_RFCurrentPower;
 
 //get channel value outside of afhds3 namespace
 int32_t getChannelValue(uint8_t channel);
-void processFlySkyAFHDS3Sensor(const uint8_t * packet, uint8_t type);
-void processFlySkySensor(const uint8_t * packet, uint8_t type);
+void processFlySkyAFHDS3Sensor(uint8_t module, const uint8_t * packet, uint8_t len);
 
 namespace afhds3
 {
@@ -783,9 +782,9 @@ void ProtoState::parseData(uint8_t* rxBuffer, uint8_t rxBufferCount)
               }
             }
             if (ibus_version == afhds3::SES_NPT_IBUS2) {
-              ::processFlySkyIbus2AFHDS3Sensor(telemetry, len-3);
+              ::processFlySkyIbus2AFHDS3Sensor(module_index, telemetry, len-3);
             } else {
-              ::processFlySkyAFHDS3Sensor(telemetry, len-3);
+              ::processFlySkyAFHDS3Sensor(module_index, telemetry, len-3);
             }
             telemetry += len;
           }
