@@ -34,6 +34,7 @@
 
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScopedValueRollback>
 
 void YamlValidateNames(GeneralSettings& gs, Board::Type board)
 {
@@ -534,6 +535,11 @@ bool convert<GeneralSettings>::decode(const Node& node, GeneralSettings& rhs)
   //  TODO: do not override here
   rhs.variant = fw->getBoard();
 
+  // Use the radio version for global functions and for the backlight and
+  // volume sources, even when the file has no global functions.
+  QScopedValueRollback<SemanticVersion> version(modelSettingsVersion,
+                                                radioSettingsVersion);
+
   YamlCalibData calib;
   node["calib"] >> calib;
   calib.copy(rhs.inputConfig);
@@ -668,8 +674,6 @@ bool convert<GeneralSettings>::decode(const Node& node, GeneralSettings& rhs)
   node["disablePwrOnOffHaptic"] >> rhs.disablePwrOnOffHaptic;
 
   if (node["customFn"]) {
-    // decode common for radio GF and model SF and conversion test assumes decoding a model
-    modelSettingsVersion = radioSettingsVersion;
     node["customFn"] >> rhs.customFn;
   }
 
