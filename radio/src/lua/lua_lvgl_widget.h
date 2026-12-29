@@ -439,8 +439,6 @@ class LvglWidgetLine : public LvglSimpleWidgetObject, public LvglRoundedParam, p
   bool callRefs(lua_State *L) override;
   void clearRefs(lua_State *L) override;
 
-  bool isVisible() override;
-
  protected:
   coord_t px = 0;
   coord_t py = 0;
