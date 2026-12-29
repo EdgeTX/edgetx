@@ -457,7 +457,7 @@ uint32_t sdGetFreeSectors()
 
 uint32_t sdGetFreeKB()
 {
-  return sdGetFreeSectors() * (1024 / BLOCK_SIZE);
+  return sdGetFreeSectors() / (1024 / BLOCK_SIZE);
 }
 
 bool sdIsFull() { return sdGetFreeKB() < SDCARD_MIN_FREE_SPACE_MB * 1024; }
