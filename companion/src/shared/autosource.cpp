@@ -42,7 +42,8 @@ void AutoSource::init(RawSource & src, AbstractItemModel * itemModel,
   const AutoSelectGroups groups = {
     { RawSource::InputsGroup,      tr("Inputs") },
     { RawSource::AxisGroup,        tr("Axis") },
-    { RawSource::PotsGroup,        tr("Pots") },
+    { RawSource::PotsGroup |
+      RawSource::SlidersGroup,     tr("Pots/Sliders") },
     { RawSource::TrimsGroup,       tr("Trims") },
     { RawSource::OthersGroup,      tr("Others") },
     { RawSource::SwitchesGroup,    tr("Switches") },

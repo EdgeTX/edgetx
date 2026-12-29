@@ -519,15 +519,17 @@ StringTagMappingTable RawSource::getSpecialTypesLookupTable()
 
 RawSource::FilterGroups RawSource::group() const
 {
+  auto board = getCurrentBoard();
+
   switch (type) {
     case SOURCE_TYPE_NONE:
       return NoneGroup;
     case SOURCE_TYPE_VIRTUAL_INPUT:
-      return InputsGroup; // TODO split
+      return InputsGroup;
     case SOURCE_TYPE_LUA_OUTPUT:
       return MixScriptsGroup;
-    case SOURCE_TYPE_INPUT: // TODO split
-      return InputsGroup;
+    case SOURCE_TYPE_INPUT:
+      return (RawSource::FilterGroups)board->getInputGroup(index - 1);
     case SOURCE_TYPE_TRIM:
       return TrimsGroup;
     case SOURCE_TYPE_MIN:

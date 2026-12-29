@@ -255,18 +255,19 @@ class RawSource {
       PotsGroup         = 1 << 10,
       MiscGroup         = 1 << 11,
       MixScriptsGroup   = 1 << 12,
-      SpaceMouseGroup   = 1 << 13,  // check firmware as might be in Others
-      SpecialsGroup     = 1 << 14,
-      SwitchesGroup     = 1 << 15,
-      TelemGroup        = 1 << 16,
-      TimersGroup       = 1 << 17,  // check firmware as might be telemetry
-      TrainerGroup      = 1 << 18,
-      TrimsGroup        = 1 << 19,
+      SlidersGroup      = 1 << 13,
+      SpaceMouseGroup   = 1 << 14,  // check firmware as might be in Others
+      SpecialsGroup     = 1 << 15,
+      SwitchesGroup     = 1 << 16,
+      TelemGroup        = 1 << 17,
+      TimersGroup       = 1 << 18,  // check firmware as might be telemetry
+      TrainerGroup      = 1 << 19,
+      TrimsGroup        = 1 << 20,
 
       AllSwitchesGroup  = FuncSwGroup | LogicalSwGroup | SwitchesGroup,
       OthersGroup       = MiscGroup | SpaceMouseGroup | SpecialsGroup,
       InputSourceGroups = NoneGroup | AllSwitchesGroup | AxisGroup | ChannelsGroup | CyclicGroup |
-                          InputsGroup | OthersGroup | PotsGroup | TrainerGroup | TrimsGroup,
+                          InputsGroup | OthersGroup | PotsGroup | SlidersGroup | TrainerGroup | TrimsGroup,
       AllSourceGroups   = InputSourceGroups | GVarsGroup | MixScriptsGroup | TelemGroup | TimersGroup,
       AllSrcGrpsExclNone = AllSourceGroups & ~RawSource::NoneGroup,
       AllSrcGrpsExclNoneMxScrpts = AllSrcGrpsExclNone & ~RawSource::MixScriptsGroup,

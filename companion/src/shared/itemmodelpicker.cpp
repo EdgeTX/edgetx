@@ -120,29 +120,28 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
   }
 
   // set buttons and connect
-  for (int idx = 0; idx < buttons.count(); idx++) {
+  for (auto button : buttons) {
+    const int idx = button->objectName().mid(3).toInt() - 1;
+
     if (idx < groups.count()) {
+      // buttons are
       m_groupModel->setFilterFlags(groups.at(idx).first);
       // do not display buttons with no items to list
       if (m_groupModel->rowCount() > 0) {
-        buttons.at(idx)->setText(groups.at(idx).second);
+        button->setText(groups.at(idx).second);
 
-        connect(buttons.at(idx), &QPushButton::clicked, [this, posNeg, groups, idx] () {
+        connect(button, &QPushButton::clicked, [this, posNeg, groups, idx] () {
           this->m_group = idx;
           this->m_groupModel->setFilterFlags(groups.at(idx).first);
-          // if qt does not invalidate
-          // this->m_posNegModel->setFilterFlags(m_filterPositive ? posNeg.pos.first : posNeg.neg.first);
-          // or
-          // this->m_posNegModel->invalidate();
           this->ui->btnGroupTitle->setText(groups.at(idx).second);
         });
       } else {
         // hide buttons without entries
-        buttons.at(idx)->setVisible(false);
+        button->setVisible(false);
       }
     } else {
       // hide unused buttons
-      buttons.at(idx)->setVisible(false);
+      button->setVisible(false);
     }
   }
 

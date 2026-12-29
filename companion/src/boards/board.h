@@ -479,6 +479,7 @@ class Board
 
     // inputs
     const int getInputExtIndex(int index) const;
+    const int getInputGroup(int index) const;
     const int getInputIndex(const QString val, Board::LookupValueType lvt) const;
     const InputInfo getInputInfo(int index) const;
     const QString getInputName(int index) const;

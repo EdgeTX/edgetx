@@ -2234,3 +2234,15 @@ void Board::setSwitchCounts()
       m_switchCnt.voice++;
   }
 }
+
+const int Board::getInputGroup(int index) const
+{
+  if (isInputStick(index) || isInputFlexIMUSensor(index))
+    return (int)RawSource::AxisGroup;
+  else if (isInputFlexPot(index))
+    return (int)RawSource::PotsGroup;
+  else if (isInputFlexSlider(index))
+    return (int)RawSource::SlidersGroup;
+
+  return (int)RawSource::MiscGroup;
+}
