@@ -522,13 +522,13 @@ QString MultiModelPrinter::printOutputs()
   QString str = printTitle(tr("Outputs"));
   MultiColumns columns(modelPrinterMap.size());
   columns.appendSectionTableStart();
-  QStringList hd = QStringList() << tr("Channel") << tr("Subtrim") << tr("Min") << tr("Max") << tr("Direct");
+  QStringList hd = QStringList() << tr("Channel") << tr("Source") << tr("Subtrim") << tr("Min") << tr("Max") << tr("Direct");
   hd << tr("Curve");
   if (firmware->getCapability(PPMCenter))
     hd << tr("PPM");
   hd << tr("Linear");
   columns.appendRowHeader(hd);
-  int cols = 4;
+  int cols = 5;
   cols++;
   if (firmware->getCapability(PPMCenter))
     cols++;
@@ -544,6 +544,7 @@ QString MultiModelPrinter::printOutputs()
     columns.appendCellStart(20, true);
     COMPARE(modelPrinter->printChannelName(i));
     columns.appendCellEnd(true);
+    COMPARECELLWIDTH(modelPrinter->printOutputSource(i), wd);
     COMPARECELLWIDTH(modelPrinter->printOutputOffset(i), wd);
     COMPARECELLWIDTH(modelPrinter->printOutputMin(i), wd);
     COMPARECELLWIDTH(modelPrinter->printOutputMax(i), wd);
@@ -603,7 +604,7 @@ QString MultiModelPrinter::printMixers()
     if (count > 0) {
       columns.appendRowStart();
       columns.appendCellStart(20, true);
-      COMPARE(modelPrinter->printChannelName(i));
+      COMPARE(modelPrinter->printMixerChannelName(i));
       columns.appendCellEnd(true);
       columns.appendCellStart(80);
       for (int j=0; j<count; j++) {

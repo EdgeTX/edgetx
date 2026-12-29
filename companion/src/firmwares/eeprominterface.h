@@ -91,6 +91,7 @@ enum Capability {
   LuaScripts,
   MavlinkTelemetry,
   Mixes,
+  Expos,
   ModelImageFilters,
   ModelImageKeepExtn,
   ModelImageNameLen,

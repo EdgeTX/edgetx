@@ -58,6 +58,8 @@ class ModelPrinter: public QObject
     QString printMixerLine(const MixData & md, bool showMultiplex, int highlightedSource = 0);
     QString printLogicalSwitchLine(int idx);
     QString printChannelName(int idx);
+    QString printMixerChannelName(int idx);
+    QString printOutputSource(int idx);
     QString printCurveName(int idx);
     QString printCurve(int idx);
     QString createCurveImage(int idx, QTextDocument * document);

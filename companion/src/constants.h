@@ -25,9 +25,9 @@
 
 #define CPN_MAX_TIMERS                 3
 #define CPN_MAX_FLIGHT_MODES           9
-#define CPN_MAX_MIXERS                 64
+#define CPN_MAX_MIXERS                 128  // lines; 64 on F4 radios (Mixes capability)
 #define CPN_MAX_INPUTS                 32
-#define CPN_MAX_EXPOS                  64
+#define CPN_MAX_EXPOS                  128  // lines; 64 on F4 radios (Expos capability)
 #define CPN_MAX_CURVES                 32
 #define CPN_MAX_POINTS                 17
 #define CPN_MAX_GVARS                  15 // 0, 9, 15

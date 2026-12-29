@@ -166,7 +166,9 @@ void RadioOutputsWidget::setupChannelsDisplay(bool mixes)
   int column = 0;
   for (int i = 0; i < outputs; i++) {
     QLabel * label = new QLabel(channelsWidget);
-    label->setText(" " + RawSource(SOURCE_TYPE_CH, i + 1).toString() + " ");
+    // mixer channels (MXn) or outputs (CHn)
+    label->setText(" " + (mixes ? RawSource(SOURCE_TYPE_CH, i + 1).toString()
+                                : LimitData().nameToString(i)) + " ");
     label->setAlignment(Qt::AlignCenter);
     label->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     channelsLayout->addWidget(label, 0, column, 1, 1);
