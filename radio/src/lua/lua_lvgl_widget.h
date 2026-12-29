@@ -442,6 +442,9 @@ class LvglWidgetLine : public LvglSimpleWidgetObject, public LvglRoundedParam, p
   bool isVisible() override;
 
  protected:
+  coord_t px = 0;
+  coord_t py = 0;
+  bool posChanged = false;
   size_t ptCnt = 0;
   size_t ptAlloc = 0;
   lv_point_t* pts = nullptr;
@@ -450,7 +453,6 @@ class LvglWidgetLine : public LvglSimpleWidgetObject, public LvglRoundedParam, p
   LvglFuncRef getPointsFunction;
 
   void setLine();
-  void calcPos();
 
   uint32_t getPts(lua_State* L);
   void getPt(lua_State* L, int n);
