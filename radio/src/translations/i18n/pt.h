@@ -603,6 +603,7 @@
 #define TR_SPLASHSCREEN                "Tela abertura"
 #define TR_PLAY_HELLO                  "Som ao ligar"
 #define TR_PWR_ON_DELAY                "Delay para LIGA"
+#define TR_PWR_ON_INSTANT              "Imediato"
 #define TR_PWR_OFF_DELAY               "Delay para DESL"
 #define TR_PWR_AUTO_OFF                TR("Auto-deslig.","Auto-desligamento")
 #define TR_PWR_ON_OFF_HAPTIC           TR("Vibra ao LIG/DESL", "Vibrar ao Lig/Desl")

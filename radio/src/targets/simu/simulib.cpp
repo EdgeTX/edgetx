@@ -391,6 +391,9 @@ void boardInit()
 uint32_t pwrCheck() { return simu_shutdown ? e_power_off : e_power_on; }
 
 bool pwrPressed() { return false; }
+#if defined(PWR_EXTRA_SWITCH_GPIO)
+bool pwrForcePressed() { return false; }
+#endif
 bool pwrOffPressed()
 {
 #if defined(PWR_BUTTON_PRESS)
@@ -403,6 +406,10 @@ bool pwrOffPressed()
 void pwrInit() {}
 void pwrOn() {}
 void pwrOff() {}
+
+// Started on purpose: no power on delay
+bool pwrOnByButton() { return false; }
+uint32_t pwrOnDuration() { return 0; }
 
 bool UNEXPECTED_SHUTDOWN() { return false; }
 void SET_POWER_REASON(uint32_t value) {}

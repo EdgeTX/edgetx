@@ -25,6 +25,7 @@
 #include "hal.h"
 #include "hal/serial_port.h"
 #include "hal/watchdog_driver.h"
+#include "hal/pwr_driver.h"
 
 #include "definitions.h"
 #include "edgetx_constants.h"
@@ -54,7 +55,6 @@ extern uint16_t sessionTimer;
 
 // Board driver
 void boardInit();
-void boardOff();
 
 // PCBREV driver
 enum {
@@ -109,21 +109,6 @@ extern HardwareOptions hardwareOptions;
 #if defined(__cplusplus) && !defined(SIMU)
 extern "C" {
 #endif
-
-// Power driver
-#define SOFT_PWR_CTRL
-#if defined(PWR_BUTTON_PRESS) && !defined(RADIO_COMMANDO8)
-#  define STARTUP_ANIMATION
-#endif
-
-void pwrInit();
-uint32_t pwrCheck();
-void pwrOn();
-void pwrOff();
-bool pwrPressed();
-bool pwrOffPressed();
-void pwrResetHandler();
-#define pwrForcePressed()   false
 
 // Backlight driver
 #if OLED_SCREEN

@@ -614,6 +614,7 @@
 #define TR_PLAY_HELLO                   "시작 사운드"
 
 #define TR_PWR_ON_DELAY                 "전원 켜짐 지연"
+#define TR_PWR_ON_INSTANT              "즉시"
 #define TR_PWR_OFF_DELAY                "전원 꺼짐 지연"
 #define TR_PWR_AUTO_OFF                 TR("자동 종료", "전원 자동 끄기")
 #define TR_PWR_ON_OFF_HAPTIC            TR("전원 진동", "전원 ON/OFF 진동")

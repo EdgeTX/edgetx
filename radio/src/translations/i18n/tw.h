@@ -601,6 +601,7 @@
 #define TR_SPLASHSCREEN                "開機圖片"
 #define TR_PLAY_HELLO                  "開機語音"
 #define TR_PWR_ON_DELAY                "開機延遲"
+#define TR_PWR_ON_INSTANT              "立即"
 #define TR_PWR_OFF_DELAY               "關機延遲"
 #define TR_PWR_AUTO_OFF                TR("自動關機","自動關機")
 #define TR_PWR_ON_OFF_HAPTIC           TR("開關機震動","開關機震動提示")

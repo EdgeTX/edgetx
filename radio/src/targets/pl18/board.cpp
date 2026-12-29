@@ -240,9 +240,7 @@ void boardInit()
   uint32_t press_start = 0;
   uint32_t press_end = 0;
 
-  if (UNEXPECTED_SHUTDOWN()) {
-    pwrOn();
-  } else if (isChargerActive()) {
+  if (!UNEXPECTED_SHUTDOWN() && isChargerActive()) {
     while (true) {
       pwrOn();
       uint32_t now = timersGetMsTick();
@@ -269,6 +267,10 @@ void boardInit()
     }
     battery_charge_end();
   }
+
+  // Latch the power at once so that a single press starts the radio:
+  // pwrOnCheck() checks the press against the power on delay later
+  pwrOn();
 
   keysInit();
   switchInit();

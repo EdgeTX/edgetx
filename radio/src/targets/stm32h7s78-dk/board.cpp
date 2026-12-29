@@ -97,6 +97,10 @@ void boardInit()
 
   boardInitModulePorts();
 
+  // Latch the power at once so that a single press starts the radio:
+  // pwrOnCheck() checks the press against the power on delay later
+  pwrOn();
+
   delaysInit();
   timersInit();
 

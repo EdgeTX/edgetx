@@ -605,6 +605,7 @@
 #define TR_SPLASHSCREEN                "Заставка"
 #define TR_PLAY_HELLO                  "Звук запуску"
 #define TR_PWR_ON_DELAY                "Затримка увімкн."
+#define TR_PWR_ON_INSTANT              "Одразу"
 #define TR_PWR_OFF_DELAY               "Затримка вимкн."
 #define TR_PWR_AUTO_OFF                "Автовимкнення"
 #define TR_PWR_ON_OFF_HAPTIC           TR("Вібро на живлення","Вібрація на увімкн./вимкн.")

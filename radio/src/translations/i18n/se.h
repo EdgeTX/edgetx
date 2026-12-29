@@ -606,6 +606,7 @@
 #define TR_SPLASHSCREEN                 "Startbild"
 #define TR_PLAY_HELLO                   "Startljud"
 #define TR_PWR_ON_DELAY                 "Fördröj start"
+#define TR_PWR_ON_INSTANT              "Direkt"
 #define TR_PWR_OFF_DELAY                "Fördröj avslut"
 #define TR_PWR_AUTO_OFF                 TR("Auto avstängn.","Automatisk avstängning")
 #define TR_PWR_ON_OFF_HAPTIC            TR("Tx AV/PÅ vibr.","Radio AV/PÅ vibration")

@@ -94,6 +94,7 @@
 #define TR_FLYSKY_SERIAL_PROTO          "iBUS","SBUS"
 #define TR_PPM_POL                      "-","+"
 #define TR_PWR_OFF_DELAYS               "0s","0.5s","1s","2s","3s"
+#define TR_PWR_ON_DELAYS                TR_PWR_ON_INSTANT,TR_PWR_OFF_DELAYS
 #define TR_SPLASHSCREEN_DELAYS          "1s","2s","3s","4s","6s","8s","10s","15s"
 #define TR_FSGROUPS                     "-","1","2","3","4"
 

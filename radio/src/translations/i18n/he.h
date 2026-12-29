@@ -606,6 +606,7 @@
 #define TR_SPLASHSCREEN                "מסך פתיחה"
 #define TR_PLAY_HELLO                  "צליל אתחול"
 #define TR_PWR_ON_DELAY                "השהיית הדלקה"
+#define TR_PWR_ON_INSTANT              "מיידי"
 #define TR_PWR_OFF_DELAY               "משך לחיצה לכיבוי השלט"
 #define TR_PWR_AUTO_OFF                TR("Pwr Auto Off","כיבוי אוטומטי")
 #define TR_PWR_ON_OFF_HAPTIC           TR("רטט הפ/כב","רטט בהדלקה/כיבוי")
