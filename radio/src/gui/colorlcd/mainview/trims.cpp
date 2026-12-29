@@ -19,7 +19,6 @@
  * GNU General Public License for more details.
  */
 
-#include "LvglWrapper.h"
 #include "trims.h"
 
 #include "bitmaps.h"
@@ -90,7 +89,7 @@ class TrimIcon : public SliderIcon
  protected:
   lv_obj_t* bar1 = nullptr;
   lv_obj_t* bar2 = nullptr;
-  lv_point_t barPoints[4];
+  lv_point_precise_t barPoints[4];
 };
 
 MainViewTrim::MainViewTrim(Window* parent, const rect_t& rect, uint8_t idx,

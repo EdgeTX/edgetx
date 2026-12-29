@@ -19,7 +19,6 @@
  * GNU General Public License for more details.
  */
 
-#include "LvglWrapper.h"
 #include "radio_calibration.h"
 
 #include "hal/adc_driver.h"
@@ -91,7 +90,7 @@ class StickCalibrationWindow : public Window
     checkEvents();
   }
 
-  void addLine(lv_obj_t* parent, LcdColorIndex color, lv_point_t* points)
+  void addLine(lv_obj_t* parent, LcdColorIndex color, lv_point_precise_t* points)
   {
     lv_obj_t* lin = lv_line_create(parent);
     etx_obj_add_style(lin, styles->line_color[color], LV_PART_MAIN);
@@ -121,8 +120,8 @@ class StickCalibrationWindow : public Window
   uint8_t stickX, stickY;
   lv_obj_t* calibStick = nullptr;
   lv_obj_t* calibShadow = nullptr;
-  lv_point_t axis[4];
-  lv_point_t mkr[MKR_CNT * 2];
+  lv_point_precise_t axis[4];
+  lv_point_precise_t mkr[MKR_CNT * 2];
 };
 
 RadioCalibrationPage::RadioCalibrationPage() :

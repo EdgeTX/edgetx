@@ -16,7 +16,6 @@
  * GNU General Public License for more details.
  */
 
-#include "LvglWrapper.h"
 #include "static.h"
 
 #include "bitmaps.h"
@@ -386,7 +385,10 @@ QRCode::QRCode(Window *parent, coord_t x, coord_t y, coord_t sz, std::string dat
 {
   setWindowFlag(NO_CLICK);
 
-  qr = lv_qrcode_create(lvobj, sz, makeLvColor(color), makeLvColor(bgColor));
+  qr = lv_qrcode_create(lvobj);
+  lv_qrcode_set_size(qr, sz);
+  lv_qrcode_set_dark_color(qr, makeLvColor(color));
+  lv_qrcode_set_light_color(qr, makeLvColor(bgColor));
   setData(data);
 }
 

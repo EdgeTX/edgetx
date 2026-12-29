@@ -6,7 +6,6 @@
  * ColorLCD dashboard UI for V15 PPM / CPPM measure.
  */
 
-#include "LvglWrapper.h"
 #include "ppm_measure.h"
 #include "auto_measure.h"
 

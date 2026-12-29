@@ -19,7 +19,6 @@
  * GNU General Public License for more details.
  */
 
-#include "LvglWrapper.h"
 #include "hrs_tool.h"
 
 #include "edgetx.h"

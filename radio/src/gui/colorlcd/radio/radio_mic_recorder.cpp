@@ -19,7 +19,6 @@
  * GNU General Public License for more details.
  */
 
-#include "LvglWrapper.h"
 #include "radio_mic_recorder.h"
 
 #if defined(PDM_CLOCK)
@@ -228,11 +227,11 @@ class WaveformView : public FormField
   uint8_t acc = 0;
   uint8_t cols[MAX_COLS] = {0};
 
-  lv_point_t topPts[MAX_COLS];
-  lv_point_t botPts[MAX_COLS];
-  lv_point_t basePts[2];
-  lv_point_t cursorPts[2];
-  lv_point_t trimPts[2];
+  lv_point_precise_t topPts[MAX_COLS];
+  lv_point_precise_t botPts[MAX_COLS];
+  lv_point_precise_t basePts[2];
+  lv_point_precise_t cursorPts[2];
+  lv_point_precise_t trimPts[2];
   int32_t cursorAt = -1;
   lv_obj_t* cursorLine = nullptr;
   lv_obj_t* topLine = nullptr;

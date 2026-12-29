@@ -19,7 +19,6 @@
  * GNU General Public License for more details.
  */
 
-#include "LvglWrapper.h"
 #include "view_statistics.h"
 
 #include "button.h"
@@ -125,9 +124,9 @@ class ThrottleCurveWindow : public Window
 
  protected:
   unsigned previousTraceWr = 0;
-  lv_point_t graph[MAXTRACE];
-  lv_point_t axis[3];
-  lv_point_t ticks[((MAXTRACE + 3) / 6) * 2];
+  lv_point_precise_t graph[MAXTRACE];
+  lv_point_precise_t axis[3];
+  lv_point_precise_t ticks[((MAXTRACE + 3) / 6) * 2];
   lv_obj_t* line = nullptr;
   int16_t graphSize = 0;
 };

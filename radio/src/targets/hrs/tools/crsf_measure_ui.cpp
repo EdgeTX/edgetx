@@ -6,7 +6,6 @@
  * ColorLCD dashboard UI for V15 CRSF measure.
  */
 
-#include "LvglWrapper.h"
 #include "crsf_measure.h"
 #include "auto_measure.h"
 

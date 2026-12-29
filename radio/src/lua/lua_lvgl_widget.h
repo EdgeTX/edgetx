@@ -392,7 +392,7 @@ class LvglWidgetLineBase : public LvglSimpleWidgetObject, public LvglRoundedPara
  protected:
   int dashGap = 0;
   int dashWidth = 0;
-  lv_point_t pts[2];
+  lv_point_precise_t pts[2];
 
   virtual void setLine() = 0;
 
@@ -444,7 +444,7 @@ class LvglWidgetLine : public LvglSimpleWidgetObject, public LvglRoundedParam, p
  protected:
   size_t ptCnt = 0;
   size_t ptAlloc = 0;
-  lv_point_t* pts = nullptr;
+  lv_point_precise_t* pts = nullptr;
   uint32_t ptsHash = -1;
   lv_obj_t* parent = nullptr;
   LvglFuncRef getPointsFunction;

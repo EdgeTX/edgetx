@@ -6,7 +6,6 @@
  * ColorLCD dashboard UI for V15 SUMD measure.
  */
 
-#include "LvglWrapper.h"
 #include "sumd_measure.h"
 #include "auto_measure.h"
 

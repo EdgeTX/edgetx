@@ -19,7 +19,6 @@
  * GNU General Public License for more details.
  */
 
-#include "LvglWrapper.h"
 #include "widget.h"
 
 #include "edgetx.h"
@@ -152,7 +151,7 @@ class ChannelValue : public Window
   bool chanHasName = false;
   lv_obj_t* valueLabel = nullptr;
   lv_obj_t* chanLabel = nullptr;
-  lv_point_t divPoints[2];
+  lv_point_precise_t divPoints[2];
   lv_obj_t* bar = nullptr;
   Messaging refreshMsg;
 };

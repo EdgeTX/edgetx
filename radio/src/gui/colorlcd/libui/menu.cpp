@@ -220,7 +220,7 @@ class MenuBody : public TableField
       lv_draw_image_dsc_t img_dsc;
       lv_draw_image_dsc_init(&img_dsc);
 
-      lv_img_dsc_t* img = lv_canvas_get_image(icon);
+      lv_image_dsc_t* img = lv_canvas_get_image(icon);
       lv_area_t coords;
 
       lv_coord_t area_h = lv_area_get_height(dsc->draw_area);
@@ -231,7 +231,8 @@ class MenuBody : public TableField
       coords.y1 = dsc->draw_area->y1 + (area_h - img->header.h) / 2;
       coords.y2 = coords.y1 + img->header.h - 1;
 
-      lv_draw_img(dsc->draw_ctx, &img_dsc, &coords, img);
+      img_dsc.src = img;
+      lv_draw_image(dsc->draw_ctx, &img_dsc, &coords);
     }
 
     if (lines[row]->isChecked != nullptr && lines[row]->isChecked()) {

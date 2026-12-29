@@ -19,7 +19,6 @@
  * GNU General Public License for more details.
  */
 
-#include "LvglWrapper.h"
 #include "radio_diaganas.h"
 
 #include "edgetx.h"
@@ -297,7 +296,7 @@ class AnaCalibratedViewWindow : public AnaViewWindow
  protected:
   int16_t column3(int i) override { return anaIn(i); }
 #if defined(HARDWARE_TOUCH)
-  lv_point_t touchPts[4];
+  lv_point_precise_t touchPts[4];
   lv_obj_t* touchLines[2];
 #endif
 };

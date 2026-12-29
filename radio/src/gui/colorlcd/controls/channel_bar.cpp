@@ -19,7 +19,6 @@
  * GNU General Public License for more details.
  */
 
-#include "LvglWrapper.h"
 #include "channel_bar.h"
 
 #include "bitmaps.h"
