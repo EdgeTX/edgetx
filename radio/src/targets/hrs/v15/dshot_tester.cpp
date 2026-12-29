@@ -487,7 +487,7 @@ void v15DshotTesterMixerHook(void)
   if (!g_armed) return;
 
   // Throttle stick only (stick index 2 on Mode 2 = throttle)
-  const int32_t thr = getValue(MIXSRC_FIRST_STICK + 2);
+  const int32_t thr = getValue(SourceRef_(SOURCE_TYPE_STICK, 2));
   int32_t pct = ((thr + RESX) * 100) / (2 * RESX);
   if (pct < 0) pct = 0;
   if (pct > 100) pct = 100;

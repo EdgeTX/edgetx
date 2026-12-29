@@ -125,7 +125,7 @@ class OutputLineButton : public ListLineButton
       lv_obj_add_state(source, ETX_STATE_NAME_FONT_SMALL);
 #endif
       char chanStr[LEN_CHANNEL_NAME + 16];
-      char* s = strAppend(chanStr, getSourceString(MIXSRC_FIRST_CH + index));
+      char* s = strAppend(chanStr, getSourceString(SourceRef_(SOURCE_TYPE_CHANNEL, (uint16_t)index)));
       s = strAppend(s, "\n");
       s = strAppend(s, STR_CH);
       strAppendUnsigned(s, index + 1);
@@ -134,7 +134,7 @@ class OutputLineButton : public ListLineButton
 #if !NARROW_LAYOUT
       lv_obj_clear_state(source, ETX_STATE_NAME_FONT_SMALL);
 #endif
-      lv_label_set_text(source, getSourceString(MIXSRC_FIRST_CH + index));
+      lv_label_set_text(source, getSourceString(SourceRef_(SOURCE_TYPE_CHANNEL, (uint16_t)index)));
     }
     if (output->revert) {
       lv_obj_clear_flag(revert, LV_OBJ_FLAG_HIDDEN);
@@ -256,9 +256,9 @@ void ModelOutputsPage::build(Window* window)
       Menu* menu = new Menu();
       menu->addLine(STR_EDIT, [=]() { editOutput(ch, btn); });
       menu->addLine(STR_RESET, [=]() {
-        output->min = 0;
-        output->max = 0;
-        output->offset = 0;
+        output->min.setNumeric(0);
+        output->max.setNumeric(0);
+        output->offset.setNumeric(0);
         output->ppmCenter = 0;
         output->revert = false;
         output->curve = 0;

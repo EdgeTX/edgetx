@@ -21,6 +21,9 @@
 
 #include <math.h>
 #include "gtests.h"
+#include "mixes.h"
+#include "expos.h"
+#include "curves.h"
 
 #if defined(LUA)
 
@@ -115,17 +118,21 @@ TEST(Lua, testModelInputs)
   luaExecStr("if noInputs > 0 then error('getInputsCount()') end");
 
   // add one line on Input4
+  // switch value is packed SwitchRef: SWITCH_TYPE_SWITCH=1, index=1 → (1<<24)|1 = 0x01000001
 #if defined(SURFACE_RADIO)
-  luaExecStr("model.insertInput(3, 0, {name='test1', source=MIXSRC_TH, weight=56, offset=3, switch=2})");
+  luaExecStr("model.insertInput(3, 0, {name='test1', source=MIXSRC_TH, weight=56, offset=3, switch=0x01000001})");
 #else
-  luaExecStr("model.insertInput(3, 0, {name='test1', source=MIXSRC_Thr, weight=56, offset=3, switch=2})");
+  luaExecStr("model.insertInput(3, 0, {name='test1', source=MIXSRC_Thr, weight=56, offset=3, switch=0x01000001})");
 #endif
-  EXPECT_EQ(3u, g_model.expoData[0].chn);
-  EXPECT_STRNEQ("test1", g_model.expoData[0].name);
-  EXPECT_EQ(MIXSRC_THR, g_model.expoData[0].srcRaw);
-  EXPECT_EQ(56u, g_model.expoData[0].weight);
-  EXPECT_EQ(3u, g_model.expoData[0].offset);
-  EXPECT_EQ(2, g_model.expoData[0].swtch);
+  EXPECT_EQ(3u, (*expoAddress(0)).chn);
+  EXPECT_STRNEQ("test1", (*expoAddress(0)).name);
+  EXPECT_EQ((*expoAddress(0)).srcRaw.type, SOURCE_TYPE_STICK);
+  EXPECT_EQ((*expoAddress(0)).srcRaw.index, (uint16_t)inputMappingGetThrottle());
+  EXPECT_EQ(56, (*expoAddress(0)).weight.numericValue());
+  EXPECT_EQ(3, (*expoAddress(0)).offset.numericValue());
+  // switch=2 is legacy SWSRC value 2 = SWSRC_FIRST_SWITCH + 1 → SWITCH_TYPE_SWITCH index 1
+  EXPECT_EQ((*expoAddress(0)).swtch.type, SWITCH_TYPE_SWITCH);
+  EXPECT_EQ((*expoAddress(0)).swtch.index, 1);
 
   // add another one before existing line on Input4
 #if defined(SURFACE_RADIO)
@@ -133,21 +140,22 @@ TEST(Lua, testModelInputs)
 #else
   luaExecStr("model.insertInput(3, 0, {name='test2', source=MIXSRC_Rud, weight=-56})");
 #endif
-  EXPECT_EQ(3u, g_model.expoData[0].chn);
-  EXPECT_STRNEQ("test2", g_model.expoData[0].name);
-  EXPECT_EQ((short int)MIXSRC_FIRST_STICK, g_model.expoData[0].srcRaw);
-  SourceNumVal v;
-  v.rawValue = g_model.expoData[0].weight;
-  EXPECT_EQ(-56, v.value);
-  EXPECT_EQ(0u, g_model.expoData[0].offset);
-  EXPECT_EQ(0, g_model.expoData[0].swtch);
+  EXPECT_EQ(3u, (*expoAddress(0)).chn);
+  EXPECT_STRNEQ("test2", (*expoAddress(0)).name);
+  EXPECT_EQ((*expoAddress(0)).srcRaw.type, SOURCE_TYPE_STICK);
+  EXPECT_EQ((*expoAddress(0)).srcRaw.index, 0);
+  EXPECT_EQ(-56, (*expoAddress(0)).weight.numericValue());
+  EXPECT_EQ(0, (*expoAddress(0)).offset.numericValue());
+  EXPECT_TRUE((*expoAddress(0)).swtch.isNone());
 
-  EXPECT_EQ(3u, g_model.expoData[1].chn);
-  EXPECT_STRNEQ("test1", g_model.expoData[1].name);
-  EXPECT_EQ(MIXSRC_THR, g_model.expoData[1].srcRaw);
-  EXPECT_EQ(56u, g_model.expoData[1].weight);
-  EXPECT_EQ(3u, g_model.expoData[1].offset);
-  EXPECT_EQ(2, g_model.expoData[1].swtch);
+  EXPECT_EQ(3u, (*expoAddress(1)).chn);
+  EXPECT_STRNEQ("test1", (*expoAddress(1)).name);
+  EXPECT_EQ((*expoAddress(1)).srcRaw.type, SOURCE_TYPE_STICK);
+  EXPECT_EQ((*expoAddress(1)).srcRaw.index, (uint16_t)inputMappingGetThrottle());
+  EXPECT_EQ(56, (*expoAddress(1)).weight.numericValue());
+  EXPECT_EQ(3, (*expoAddress(1)).offset.numericValue());
+  EXPECT_EQ((*expoAddress(1)).swtch.type, SWITCH_TYPE_SWITCH);
+  EXPECT_EQ((*expoAddress(1)).swtch.index, 1);
 
 
   // add another line after existing lines on Input4
@@ -156,31 +164,35 @@ TEST(Lua, testModelInputs)
 #else
   luaExecStr("model.insertInput(3, model.getInputsCount(3), {name='test3', source=MIXSRC_Ail, weight=100})");
 #endif
-  EXPECT_EQ(3u, g_model.expoData[0].chn);
-  EXPECT_STRNEQ("test2", g_model.expoData[0].name);
-  EXPECT_EQ(MIXSRC_FIRST_STICK, g_model.expoData[0].srcRaw);
-  v.rawValue = g_model.expoData[0].weight;
-  EXPECT_EQ(-56, v.value);
-  EXPECT_EQ(0u, g_model.expoData[0].offset);
-  EXPECT_EQ(0, g_model.expoData[0].swtch);
+  EXPECT_EQ(3u, (*expoAddress(0)).chn);
+  EXPECT_STRNEQ("test2", (*expoAddress(0)).name);
+  EXPECT_EQ((*expoAddress(0)).srcRaw.type, SOURCE_TYPE_STICK);
+  EXPECT_EQ((*expoAddress(0)).srcRaw.index, 0);
+  EXPECT_EQ(-56, (*expoAddress(0)).weight.numericValue());
+  EXPECT_EQ(0, (*expoAddress(0)).offset.numericValue());
+  EXPECT_TRUE((*expoAddress(0)).swtch.isNone());
 
-  EXPECT_EQ(3u, g_model.expoData[1].chn);
-  EXPECT_STRNEQ("test1", g_model.expoData[1].name);
-  EXPECT_EQ(MIXSRC_THR, g_model.expoData[1].srcRaw);
-  EXPECT_EQ(56u, g_model.expoData[1].weight);
-  EXPECT_EQ(3u, g_model.expoData[1].offset);
-  EXPECT_EQ(2, g_model.expoData[1].swtch);
+  EXPECT_EQ(3u, (*expoAddress(1)).chn);
+  EXPECT_STRNEQ("test1", (*expoAddress(1)).name);
+  EXPECT_EQ((*expoAddress(1)).srcRaw.type, SOURCE_TYPE_STICK);
+  EXPECT_EQ((*expoAddress(1)).srcRaw.index, (uint16_t)inputMappingGetThrottle());
+  EXPECT_EQ(56, (*expoAddress(1)).weight.numericValue());
+  EXPECT_EQ(3, (*expoAddress(1)).offset.numericValue());
+  EXPECT_EQ((*expoAddress(1)).swtch.type, SWITCH_TYPE_SWITCH);
+  EXPECT_EQ((*expoAddress(1)).swtch.index, 1);
 
-  EXPECT_EQ(3u, g_model.expoData[2].chn);
-  EXPECT_STRNEQ("test3", g_model.expoData[2].name);
+  EXPECT_EQ(3u, (*expoAddress(2)).chn);
+  EXPECT_STRNEQ("test3", (*expoAddress(2)).name);
 #if defined(SURFACE_RADIO)
-  EXPECT_EQ(MIXSRC_THR, g_model.expoData[2].srcRaw);
+  EXPECT_EQ((*expoAddress(2)).srcRaw.type, SOURCE_TYPE_STICK);
+  EXPECT_EQ((*expoAddress(2)).srcRaw.index, (uint16_t)inputMappingGetThrottle());
 #else
-  EXPECT_EQ(MIXSRC_LAST_STICK, g_model.expoData[2].srcRaw);
+  EXPECT_EQ((*expoAddress(2)).srcRaw.type, SOURCE_TYPE_STICK);
+  EXPECT_EQ((*expoAddress(2)).srcRaw.index, 3);  // MIXSRC_Ail = MIXSRC_LAST_STICK = stick index 3
 #endif
-  EXPECT_EQ(100u, g_model.expoData[2].weight);
-  EXPECT_EQ(0u, g_model.expoData[2].offset);
-  EXPECT_EQ(0, g_model.expoData[2].swtch);
+  EXPECT_EQ(100, (*expoAddress(2)).weight.numericValue());
+  EXPECT_EQ(0, (*expoAddress(2)).offset.numericValue());
+  EXPECT_TRUE((*expoAddress(2)).swtch.isNone());
 
   // verify number of lines for Input4
   luaExecStr("noInputs = model.getInputsCount(3)");
@@ -245,21 +257,34 @@ static std::string luaCurveRoundTrips(const char* rt)
   return s;
 }
 
+// Every storable switch, plain and inverted, as packed SwitchRef values
 static std::string luaSwitchRoundTrips(const char* rt)
 {
-  return "for v = " + std::to_string(SWSRC_FIRST) + ", " +
-         std::to_string(SWSRC_LAST) + " do " + rt + "({switch = v}) end\n";
+  std::string list;
+  for (uint8_t t = SWITCH_TYPE_NONE + 1; t < SWITCH_TYPE_LAST; t++) {
+    for (uint16_t i = 0; i < switchTypeMaxCount(t); i++) {
+      for (uint8_t f : {SWITCH_FLAG_NONE, SWITCH_FLAG_INVERTED}) {
+        list += std::to_string(SwitchRef_(t, i, f).toUint32()) + ",";
+      }
+    }
+  }
+  return "for _, v in ipairs({" + list + "}) do " + rt +
+         "({switch = v}) end\n";
 }
 
 static std::string luaInvalidRoundTrips(const char* rt)
 {
   std::string fn(rt);
-  std::string last = std::to_string(SWSRC_LAST);
   std::string s;
   // out of range switches are stored as no switch
-  for (auto sw : {last + " + 1", "-(" + last + " + 1)", std::string("100000"),
-                  std::string("-100000")}) {
-    s += fn + "({switch = " + sw + "}, {switch = 0})\n";
+  for (int64_t sw :
+       {(int64_t)SwitchRef_(SWITCH_TYPE_LOGICAL, MAX_LOGICAL_SWITCHES).toUint32(),
+        (int64_t)SwitchRef_(SWITCH_TYPE_SENSOR, MAX_TELEMETRY_SENSORS).toUint32(),
+        (int64_t)SwitchRef_(SWITCH_TYPE_LAST, 0).toUint32(),
+        (int64_t)SwitchRef_(SWITCH_TYPE_ON, 1).toUint32(),
+        (int64_t)SwitchRef_(SWITCH_TYPE_ON, 0, 0x80).toUint32(),
+        (int64_t)307, (int64_t)-1, (int64_t)100000, (int64_t)-100000}) {
+    s += fn + "({switch = " + std::to_string(sw) + "}, {switch = 0})\n";
   }
   // invalid curve function values are reset to none
   for (auto v : {std::to_string(CURVE_BASE), std::string("-1"),
@@ -280,6 +305,43 @@ static std::string luaInvalidRoundTrips(const char* rt)
          ", curveValue = 5}, {curveType = 0, curveValue = 0})\n";
   }
   return s;
+}
+
+TEST(Lua, deleteMixesKeepsInputs)
+{
+  MODEL_RESET();
+  setModelDefaults();
+  uint8_t expos = getExpoCount();
+  ASSERT_GT(expos, 0);
+  ASSERT_GT(getMixCount(), 0);
+  ExpoData first = *expoAddress(0);
+
+  luaExecStr("model.deleteMixes()");
+  EXPECT_EQ(getMixCount(), 0);
+  EXPECT_EQ(g_modelArena.sectionCount(ARENA_MIXES), 0);
+  EXPECT_EQ(getExpoCount(), expos);
+  EXPECT_EQ(memcmp(expoAddress(0), &first, sizeof(ExpoData)), 0);
+
+  luaExecStr("model.deleteInputs()");
+  EXPECT_EQ(getExpoCount(), 0);
+  EXPECT_EQ(g_modelArena.sectionCount(ARENA_EXPOS), 0);
+}
+
+TEST(Lua, insertMixAfterLastChannel)
+{
+  MODEL_RESET();
+  setModelDefaults();
+  uint8_t mixes = getMixCount();
+  ASSERT_GT(mixes, 0);
+  ASSERT_LT(mixAddress(mixes - 1)->destCh, 9);
+
+  // no mix on CH10 yet: the new line goes after all the others
+  luaExecStr("model.insertMix(9, 0, {name='last', weight=50})");
+  ASSERT_EQ(getMixCount(), mixes + 1);
+  EXPECT_EQ(mixAddress(mixes)->destCh, 9);
+  EXPECT_STRNEQ("last", mixAddress(mixes)->name);
+  luaExecStr("if model.getMixesCount(9) ~= 1 then error('getMixesCount(9)') end");
+  luaExecStr("if model.getMixesCount(10) ~= 0 then error('getMixesCount(10)') end");
 }
 
 TEST(Lua, insertMixValidValues)
@@ -346,12 +408,13 @@ TEST(Lua, getSwitchInfo)
   for (int i = 0; i < switchGetMaxAllSwitches(); i++) {
     getSwitchName(name, i);
     snprintf(lua, sizeof(lua),
-             "local info = getSwitchInfo(%d)\n"
+             "local info = getSwitchInfo(%u)\n"
              "if info == nil then error('nil') end\n"
              "if info.name ~= '%s' then error('name ' .. info.name) end\n"
              "if info.type ~= %d then error('type ' .. info.type) end\n"
              "if info.isCustomisableSwitch ~= %s then error('custom') end",
-             MIXSRC_FIRST_SWITCH + i, name, g_model.getSwitchType(i),
+             (unsigned)SourceRef_(SOURCE_TYPE_SWITCH, (uint16_t)i).toUint32(),
+             name, g_model.getSwitchType(i),
              switchIsCustomSwitch(i) ? "true" : "false");
     EXPECT_TRUE(__luaExecStr(lua)) << "switch " << i << " (" << name << ")";
   }
@@ -379,8 +442,8 @@ TEST(Lua, getFieldInfoSwitches)
     // The lower case name can belong to another field first, e.g. the 'sl'
     // slider on T22, but must never find a different switch
     snprintf(lua, sizeof(lua),
-             "local id = %d\n"
-             "local first, last = %d, %d\n"
+             "local id = %u\n"
+             "local first, last = %u, %u\n"
              "local info = getFieldInfo('%s')\n"
              "if info == nil or info.id ~= id then error('upper') end\n"
              "info = getFieldInfo('%s')\n"
@@ -390,9 +453,12 @@ TEST(Lua, getFieldInfoSwitches)
              "end\n"
              "info = getFieldInfo(id)\n"
              "if info == nil or info.name ~= '%s' then error('by id') end",
-             MIXSRC_FIRST_SWITCH + i, MIXSRC_FIRST_SWITCH,
-             MIXSRC_FIRST_SWITCH + switchGetMaxAllSwitches() - 1, name, lower,
-             name);
+             (unsigned)SourceRef_(SOURCE_TYPE_SWITCH, (uint16_t)i).toUint32(),
+             (unsigned)SourceRef_(SOURCE_TYPE_SWITCH, 0).toUint32(),
+             (unsigned)SourceRef_(SOURCE_TYPE_SWITCH,
+                                  (uint16_t)(switchGetMaxAllSwitches() - 1))
+                 .toUint32(),
+             name, lower, name);
     EXPECT_TRUE(__luaExecStr(lua)) << "switch " << i << " (" << name << ")";
   }
 }
@@ -419,8 +485,8 @@ TEST(Lua, getFieldInfoSensorBeforeSwitch)
   strncpy(g_model.telemetrySensors[0].label, lower, TELEM_LABEL_LEN);
   snprintf(lua, sizeof(lua),
            "local info = getFieldInfo('%s')\n"
-           "if info == nil or info.id ~= %d then error('not sensor') end",
-           lower, MIXSRC_FIRST_TELEM);
+           "if info == nil or info.id ~= %u then error('not sensor') end",
+           lower, (unsigned)SourceRef_(SOURCE_TYPE_TELEMETRY, 0).toUint32());
   EXPECT_TRUE(__luaExecStr(lua)) << lower;
   MODEL_RESET();
 }
@@ -441,13 +507,13 @@ TEST(Lua, getChargingState)
 TEST(Lua, batterySensorFields)
 {
   char lua[256];
-  for (auto f : {std::make_pair("tx-current", (int)MIXSRC_TX_BAT_CURRENT),
-                 std::make_pair("tx-power", (int)MIXSRC_TX_BAT_POWER)}) {
+  for (auto f : {std::make_pair("tx-current", SourceRef_(SOURCE_TYPE_TX_BATTERY, TX_BATTERY_CURRENT).toUint32()),
+                 std::make_pair("tx-power", SourceRef_(SOURCE_TYPE_TX_BATTERY, TX_BATTERY_POWER).toUint32())}) {
     snprintf(lua, sizeof(lua),
              "local info = getFieldInfo('%s')\n"
-             "if info == nil or info.id ~= %d then error('id') end\n"
+             "if info == nil or info.id ~= %u then error('id') end\n"
              "if math.type(getValue('%s')) ~= 'float' then error('float') end",
-             f.first, f.second, f.first);
+             f.first, (unsigned)f.second, f.first);
     EXPECT_TRUE(__luaExecStr(lua)) << f.first;
   }
 }
@@ -457,12 +523,12 @@ TEST(Lua, batterySensorFields)
 TEST(Lua, voiceControlFields)
 {
   char lua[128];
-  for (auto f : {std::make_pair("vgr", (int)MIXSRC_VGR),
-                 std::make_pair("vfl", (int)MIXSRC_VFL)}) {
+  for (auto f : {std::make_pair("vgr", SourceRef_(SOURCE_TYPE_VOICE, VOICE_VGR).toUint32()),
+                 std::make_pair("vfl", SourceRef_(SOURCE_TYPE_VOICE, VOICE_VFL).toUint32())}) {
     snprintf(lua, sizeof(lua),
              "local info = getFieldInfo('%s')\n"
-             "if info == nil or info.id ~= %d then error('id') end",
-             f.first, f.second);
+             "if info == nil or info.id ~= %u then error('id') end",
+             f.first, (unsigned)f.second);
     EXPECT_TRUE(__luaExecStr(lua)) << f.first;
   }
 }
@@ -474,11 +540,15 @@ TEST(Lua, getSwitchInfoOutOfRange)
   MODEL_RESET();
   char lua[128];
 
-  for (int src : {MIXSRC_FIRST_SWITCH - 1, MIXSRC_FIRST_SWITCH - 1000,
-                  MIXSRC_FIRST_SWITCH + MAX_SWITCHES,
-                  MIXSRC_FIRST_SWITCH + SWSRC_COUNT - 1, -100000, 100000}) {
+  for (int64_t src :
+       {(int64_t)SourceRef_(SOURCE_TYPE_SWITCH, MAX_SWITCHES).toUint32(),
+        (int64_t)SourceRef_(SOURCE_TYPE_SWITCH, 0xFFFF).toUint32(),
+        (int64_t)SourceRef_(SOURCE_TYPE_POT, 0).toUint32(),
+        (int64_t)SourceRef_(SOURCE_TYPE_LOGICAL_SWITCH, 0).toUint32(),
+        (int64_t)-1, (int64_t)-100000, (int64_t)100000}) {
     snprintf(lua, sizeof(lua),
-             "if getSwitchInfo(%d) ~= nil then error('not nil') end", src);
+             "if getSwitchInfo(%lld) ~= nil then error('not nil') end",
+             (long long)src);
     EXPECT_TRUE(__luaExecStr(lua)) << "source " << src;
   }
 }
@@ -749,43 +819,38 @@ TEST(Lua, testOutputLimitsAsSources)
   // plain numbers
   luaExecStr("model.setOutput(0, {min=-800, max=1200, offset=-35})");
   LimitData* ld = limitAddress(0);
-  LimitNumVal v;
-  v.rawValue = ld->min;
-  EXPECT_FALSE(v.isSource);
-  EXPECT_EQ(v.value, 200);  // stored relative to -1000
-  v.rawValue = ld->max;
-  EXPECT_FALSE(v.isSource);
-  EXPECT_EQ(v.value, 200);  // stored relative to +1000
-  v.rawValue = ld->offset;
-  EXPECT_EQ(v.value, -35);
+  EXPECT_FALSE(ld->min.isSource);
+  EXPECT_EQ(ld->min.value, 200);  // stored relative to -1000
+  EXPECT_FALSE(ld->max.isSource);
+  EXPECT_EQ(ld->max.value, 200);  // stored relative to +1000
+  EXPECT_FALSE(ld->offset.isSource);
+  EXPECT_EQ(ld->offset.value, -35);
   luaExecStr(
       "o = model.getOutput(0)"
       "if o.min ~= -800 or o.max ~= 1200 or o.offset ~= -35 then error('numbers') end");
 
-  // sources: gvar, inverted gvar and a channel
+  // sources (packed SourceRef): gvar, inverted gvar and a channel
+  const SourceRef gv3 = SourceRef_(SOURCE_TYPE_GVAR, 2);
+  const SourceRef invGv2 = SourceRef_(SOURCE_TYPE_GVAR, 1, SOURCE_FLAG_INVERTED);
+  const SourceRef ch4 = SourceRef_(SOURCE_TYPE_CHANNEL, 3);
   char cmd[256];
-  snprintf(cmd, sizeof(cmd), "model.setOutput(0, {min=%d, max=%d, offset=%d})",
-           LIMIT_LUA_SRC_BASE + MIXSRC_FIRST_GVAR + 2,
-           -(LIMIT_LUA_SRC_BASE + MIXSRC_FIRST_GVAR + 1),
-           LIMIT_LUA_SRC_BASE + MIXSRC_FIRST_CH + 3);
+  snprintf(cmd, sizeof(cmd), "model.setOutput(0, {min=%u, max=%u, offset=%u})",
+           (unsigned)gv3.toUint32(), (unsigned)invGv2.toUint32(),
+           (unsigned)ch4.toUint32());
   luaExecStr(cmd);
   ld = limitAddress(0);
-  v.rawValue = ld->min;
-  EXPECT_TRUE(v.isSource);
-  EXPECT_EQ(v.value, MIXSRC_FIRST_GVAR + 2);
-  v.rawValue = ld->max;
-  EXPECT_TRUE(v.isSource);
-  EXPECT_EQ(v.value, -(MIXSRC_FIRST_GVAR + 1));
-  v.rawValue = ld->offset;
-  EXPECT_TRUE(v.isSource);
-  EXPECT_EQ(v.value, MIXSRC_FIRST_CH + 3);
+  EXPECT_TRUE(ld->min.isSource);
+  EXPECT_EQ(ld->min.toSourceRef(), gv3);
+  EXPECT_TRUE(ld->max.isSource);
+  EXPECT_EQ(ld->max.toSourceRef(), invGv2);
+  EXPECT_TRUE(ld->offset.isSource);
+  EXPECT_EQ(ld->offset.toSourceRef(), ch4);
 
   snprintf(cmd, sizeof(cmd),
            "o = model.getOutput(0)"
-           "if o.min ~= %d or o.max ~= %d or o.offset ~= %d then error('sources') end",
-           LIMIT_LUA_SRC_BASE + MIXSRC_FIRST_GVAR + 2,
-           -(LIMIT_LUA_SRC_BASE + MIXSRC_FIRST_GVAR + 1),
-           LIMIT_LUA_SRC_BASE + MIXSRC_FIRST_CH + 3);
+           "if o.min ~= %u or o.max ~= %u or o.offset ~= %u then error('sources') end",
+           (unsigned)gv3.toUint32(), (unsigned)invGv2.toUint32(),
+           (unsigned)ch4.toUint32());
   luaExecStr(cmd);
 
   // extended range numbers must not be read as sources

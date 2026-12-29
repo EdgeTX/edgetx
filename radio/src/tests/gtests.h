@@ -72,6 +72,7 @@ inline void SYSTEM_RESET()
 #if !defined(STORAGE_MODELSLIST)
   memset(modelHeaders, 0, sizeof(modelHeaders));
 #endif
+  radioArenaInit();
   generalDefault();
   g_eeGeneral.templateSetup = 0;
   for (int i=0; i<switchGetMaxAllSwitches(); i++) {
@@ -83,6 +84,8 @@ inline void MODEL_RESET()
 {
   memset(&g_model, 0, sizeof(g_model));
   g_model.clearUserData();
+  inputNameIndexReset();
+  modelArenaInit();  // empty arena — sections grow on demand
   anaResetFiltered();
   extern uint8_t s_mixer_first_run_done;
   s_mixer_first_run_done = false;

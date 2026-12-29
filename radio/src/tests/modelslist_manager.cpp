@@ -152,6 +152,9 @@ class ModelCellManagerFsTest : public ::testing::Test
     modelCellManager.setSortOrder(DEFAULT_MODEL_SORT);
     memclear(&g_model, sizeof(g_model));
     memclear(g_eeGeneral.currModelFilename, sizeof(g_eeGeneral.currModelFilename));
+    // saving and loading go through the arenas, whatever ran before
+    radioArenaInit();
+    modelArenaInit();
     storageDirtyMsk = 0;
   }
 
