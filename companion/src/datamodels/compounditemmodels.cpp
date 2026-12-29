@@ -143,22 +143,21 @@ void RawSourceItemModel::addItems(const RawSourceType & type, const int count,
     return;
 
   // SOURCE_TYPE_NONE is only type with zero based index
-  const int first = start + 1 + (type == SOURCE_TYPE_NONE ? -1 : 0);
+  const int first = start + (type == SOURCE_TYPE_NONE ? 0 : 1);
   const int last = first + count;
 
   for (int i = first; i < last; ++i) {
-    const int grp = RawSource(type, i).group();
-    if (neg) addItem(RawSource(type, i), grp);
-    if (pos) addItem(RawSource(type, -i), grp);
+    if (pos) addItem(RawSource(type, i), RawSource::PositiveGroup);
+    if (neg) addItem(RawSource(type, -i), RawSource::NegativeGroup);
   }
 }
 
-void RawSourceItemModel::addItem(const RawSource & src, const int group)
+void RawSourceItemModel::addItem(const RawSource & src, const int signGroup)
 {
     QStandardItem * modelItem = new QStandardItem();
     modelItem->setData(src.toValue(), IMDR_Id);
     modelItem->setData(src.type, IMDR_Type);
-    modelItem->setData((group | (src.index < 0 ? RawSource::NegativeGroup : RawSource::PositiveGroup)), IMDR_Flags);
+    modelItem->setData(src.group() | signGroup, IMDR_Flags);
     setDynamicItemData(modelItem, src);
     appendRow(modelItem);
 }
