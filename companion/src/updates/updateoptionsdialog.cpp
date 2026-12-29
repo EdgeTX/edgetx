@@ -93,7 +93,8 @@ UpdateOptionsDialog::UpdateOptionsDialog(QWidget * parent, UpdateInterface * ifa
 
     connect(leAssetFilter, &QLineEdit::editingFinished, [=]() {
       QRegularExpression re(leAssetFilter->text());
-      leAssetFilter->setStyleSheet((re.isValid() ? "QLineEdit { color : black; }" : "QLineEdit { color : red; }"));
+      leAssetFilter->setStyleSheet(
+          (re.isValid() ? "" : "QLineEdit { color : red; }"));
     });
 
     connect(cboAssetFilterType, QOverload<int>::of(&QComboBox::currentIndexChanged), [=](const int index) {
@@ -164,7 +165,8 @@ UpdateOptionsDialog::UpdateOptionsDialog(QWidget * parent, UpdateInterface * ifa
 
     connect(leCopyFilter, &QLineEdit::editingFinished, [=]() {
       QRegularExpression re(leCopyFilter->text());
-      leCopyFilter->setStyleSheet((re.isValid() ? "QLineEdit { color : black; }" : "QLineEdit { color : red; }"));
+      leCopyFilter->setStyleSheet(
+          (re.isValid() ? "" : "QLineEdit { color : red; }"));
     });
 
     connect(cboCopyFilterType, QOverload<int>::of(&QComboBox::currentIndexChanged), [=](const int index) {

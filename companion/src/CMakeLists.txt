@@ -153,6 +153,7 @@ configure_file(${COMPANION_SRC_DIRECTORY}/hwdefs.qrc.in ${HWDEFS_QRC} @ONLY)
 ############# Common lib ###############
 
 set(common_SRCS
+  colorscheme.cpp
   customdebug.cpp
   helpers.cpp
   translations.cpp

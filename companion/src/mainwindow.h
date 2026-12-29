@@ -69,6 +69,8 @@ class MainWindow : public QMainWindow
     void onThemeChanged(QAction * act);
     void setIconThemeSize(int index);
     void onIconSizeChanged(QAction * act);
+    void onColorSchemeChanged(QAction* act);
+    void updateMdiBackground();
     void setTabbedWindows(bool on);
     void onChangeWindowAction(QAction * act);
     void updateWindowActions();
@@ -159,7 +161,7 @@ class MainWindow : public QMainWindow
 
     bool isSDPathValid();
 
-    QMdiArea *mdiArea;
+    QMdiArea* mdiArea = nullptr;
 
     QString installer_fileName;
     UpdateFactories *updateFactories;
@@ -181,6 +183,8 @@ class MainWindow : public QMainWindow
     // sub menus
     QMenu *iconThemeSizeMenu;
     QMenu *themeMenu;
+    QMenu* colorSchemeMenu;
+    QBrush defaultMdiBackground;
     QMenu *recentFilesMenu;
     QMenu *profilesMenu;
 

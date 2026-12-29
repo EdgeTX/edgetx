@@ -220,7 +220,8 @@ void DebugOutput::onFilterStateChanged()
   if (!m_filterEnable || filterRegEx.isValid())
     ui->filterText->setStyleSheet("");
   else if (m_filterEnable)
-    ui->filterText->setStyleSheet("background-color: rgba(255, 205, 185, 200);");
+    ui->filterText->setStyleSheet(
+        "background-color: rgba(255, 205, 185, 200); color: black;");
 
   if (filterRegEx.isValid())
     emit filterChanged(m_filterEnable, m_filterExclude, filterRegEx);

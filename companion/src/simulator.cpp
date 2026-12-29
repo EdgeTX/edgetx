@@ -269,6 +269,7 @@ int main(int argc, char *argv[])
   CustomDebug::setFilterRules();
 
   g.init();  // init settings before installing translations
+  Helpers::applyColorScheme(g.colorScheme());
 
   if (AppDebugMessageHandler::instance() && g.appDebugLog() && !g.appLogsDir().isEmpty() && QDir().mkpath(g.appLogsDir())) {
     QString fn = g.appLogsDir() % "/SimulatorDebug_" % QDateTime::currentDateTime().toString("yy-MM-dd_HH-mm-ss") % ".log";

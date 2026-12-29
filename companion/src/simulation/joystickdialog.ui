@@ -56,7 +56,7 @@
          <bool>false</bool>
         </property>
         <property name="styleSheet">
-         <string notr="true">background:rgb(255, 255, 0);</string>
+         <string notr="true">background:rgb(255, 255, 0); color: black;</string>
         </property>
         <property name="frameShape">
          <enum>QFrame::Box</enum>
