@@ -25,7 +25,7 @@
 #include "edgetx.h"
 #include "etx_lv_theme.h"
 #include "hal/watchdog_driver.h"
-#include <lvgl/lvgl.h>
+#include <lvgl.h>
 #include "mainwindow.h"
 #include "os/sleep.h"
 #include "pwr.h"

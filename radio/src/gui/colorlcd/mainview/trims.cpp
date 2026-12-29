@@ -19,6 +19,7 @@
  * GNU General Public License for more details.
  */
 
+#include "LvglWrapper.h"
 #include "trims.h"
 
 #include "bitmaps.h"
@@ -70,18 +71,18 @@ class TrimIcon : public SliderIcon
       lv_obj_add_state(bar1, LV_STATE_USER_1);
       lv_obj_add_state(bar2, LV_STATE_USER_1);
     } else {
-      lv_obj_clear_state(mask, LV_STATE_USER_1);
-      lv_obj_clear_state(bar1, LV_STATE_USER_1);
-      lv_obj_clear_state(bar2, LV_STATE_USER_1);
+      lv_obj_remove_state(mask, LV_STATE_USER_1);
+      lv_obj_remove_state(bar1, LV_STATE_USER_1);
+      lv_obj_remove_state(bar2, LV_STATE_USER_1);
     }
 
     if (value >= 0)
-      lv_obj_clear_flag(bar1, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_remove_flag(bar1, LV_OBJ_FLAG_HIDDEN);
     else
       lv_obj_add_flag(bar1, LV_OBJ_FLAG_HIDDEN);
 
     if (value <= 0)
-      lv_obj_clear_flag(bar2, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_remove_flag(bar2, LV_OBJ_FLAG_HIDDEN);
     else
       lv_obj_add_flag(bar2, LV_OBJ_FLAG_HIDDEN);
   }

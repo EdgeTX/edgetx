@@ -96,7 +96,7 @@ Keyboard::Keyboard(coord_t height) :
 
   onClosing([=]() {
     hideKeyboard();
-    if (group) lv_group_del(group);
+    if (group) lv_group_delete(group);
   });
 }
 

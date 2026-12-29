@@ -48,6 +48,7 @@ void LZ4BitmapBuffer::load(const LZ4Bitmap* lz4Data)
 }
 
 #if !defined(BOOT)
+#include "LvglWrapper.h"
 
 MaskBitmap* _decompressed_mask(const uint8_t* lz4_compressed)
 {
@@ -490,7 +491,7 @@ static MaskBitmap* _screen_icon_mask(EdgeTxIcon id)
               (label.font->line_height - label.font->base_line);
   lv_canvas_draw_text(canvas, 0, y, SZ - PAD_SMALL - 1, &label, s);
 
-  lv_obj_del(canvas);
+  lv_obj_delete(canvas);
 
   return mask;
 }

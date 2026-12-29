@@ -6,6 +6,7 @@
  * ColorLCD dashboard UI for V15 servo tester (Battery Meter visual language).
  */
 
+#include "LvglWrapper.h"
 #include "servo_tester.h"
 
 #include "edgetx.h"

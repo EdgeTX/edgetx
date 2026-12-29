@@ -19,6 +19,7 @@
  * GNU General Public License for more details.
  */
 
+#include "LvglWrapper.h"
 #include "color_editor.h"
 
 #include "button.h"
@@ -66,7 +67,7 @@ class ColorBar : public FormField
     cursor = lv_obj_create(lvobj);
     lv_obj_set_x(cursor, width() / 2 - PAD_BORDER - CRSR_SZ);
     lv_obj_set_size(cursor, CRSR_SZ * 2, CRSR_SZ);
-    lv_obj_clear_flag(cursor, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(cursor, LV_OBJ_FLAG_CLICKABLE);
     etx_obj_add_style(cursor, styles->rounded, LV_PART_MAIN);
     etx_obj_add_style(cursor, styles->border, LV_PART_MAIN);
     etx_bg_color(cursor, COLOR_THEME_PRIMARY1_INDEX);
@@ -116,7 +117,7 @@ class ColorBar : public FormField
 
   static void pressing(lv_event_t* e)
   {
-    ColorBar* bar = (ColorBar*)lv_obj_get_user_data(lv_event_get_target(e));
+    ColorBar* bar = (ColorBar*)lv_obj_get_user_data(lv_event_get_target_obj(e));
     if (bar) bar->onPressing((lv_indev_t*)lv_event_get_param(e));
   }
 
@@ -141,7 +142,7 @@ class ColorBar : public FormField
 
   static void on_key(lv_event_t* e)
   {
-    ColorBar* bar = (ColorBar*)lv_obj_get_user_data(lv_event_get_target(e));
+    ColorBar* bar = (ColorBar*)lv_obj_get_user_data(lv_event_get_target_obj(e));
     if (bar) bar->onKey(*(uint32_t*)lv_event_get_param(e));
   }
 

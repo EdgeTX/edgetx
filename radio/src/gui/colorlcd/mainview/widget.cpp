@@ -164,7 +164,7 @@ Widget::Widget(const WidgetFactory* factory, Window* parent, const rect_t& rect,
 
   onClosing([=]() {
     if (widgetGroup)
-      lv_group_del(widgetGroup);
+      lv_group_delete(widgetGroup);
   });
 
   setPressHandler([&]() -> uint8_t {
@@ -177,7 +177,7 @@ Widget::Widget(const WidgetFactory* factory, Window* parent, const rect_t& rect,
   setFocusHandler([=](bool hasFocus) {
     if (focusBorder) {
       if (hasFocus) {
-        lv_obj_clear_flag(focusBorder, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(focusBorder, LV_OBJ_FLAG_HIDDEN);
         ViewMain::instance()->refreshWidgetSelectTimer();
       } else {
         lv_obj_add_flag(focusBorder, LV_OBJ_FLAG_HIDDEN);
@@ -262,8 +262,8 @@ void Widget::setFullscreen(bool enable)
       lv_group_add_obj(lv_group_get_default(), lvobj);
 
     // disable scroll chaining (sliding main view)
-    lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_SCROLL_CHAIN_HOR);
-    lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_SCROLL_CHAIN_VER);
+    lv_obj_remove_flag(lvobj, LV_OBJ_FLAG_SCROLL_CHAIN_HOR);
+    lv_obj_remove_flag(lvobj, LV_OBJ_FLAG_SCROLL_CHAIN_VER);
   }
 
   // set group in editing mode (keys LEFT / RIGHT)
@@ -279,7 +279,7 @@ void Widget::setFullscreen(bool enable)
 bool Widget::onLongPress()
 {
   if (!fullscreen) {
-    lv_indev_wait_release(lv_indev_get_act());
+    lv_indev_wait_release(lv_indev_active());
     openMenu();
   }
   return false;
@@ -307,7 +307,7 @@ void Widget::enableFocus(bool enable)
   } else {
     if (focusBorder) {
       lv_group_remove_obj(lvobj);
-      lv_obj_del(focusBorder);
+      lv_obj_delete(focusBorder);
       focusBorder = nullptr;
     }
   }

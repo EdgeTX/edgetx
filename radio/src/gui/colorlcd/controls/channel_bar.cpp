@@ -19,6 +19,7 @@
  * GNU General Public License for more details.
  */
 
+#include "LvglWrapper.h"
 #include "channel_bar.h"
 
 #include "bitmaps.h"
@@ -88,7 +89,7 @@ void ChannelBar::checkEvents()
       lv_label_set_text(valText, s.c_str());
 
       if (s[0] == '-')
-        lv_obj_clear_state(valText, LV_STATE_USER_1);
+        lv_obj_remove_state(valText, LV_STATE_USER_1);
       else
         lv_obj_add_state(valText, LV_STATE_USER_1);
 

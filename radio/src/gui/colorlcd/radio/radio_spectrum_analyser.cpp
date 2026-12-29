@@ -19,6 +19,7 @@
  * GNU General Public License for more details.
  */
 
+#include "LvglWrapper.h"
 #include "radio_spectrum_analyser.h"
 
 #include "edgetx.h"
@@ -291,7 +292,7 @@ class SpectrumWindow : public Window
         vAxisPts[i * 2] = {x, 0};
         vAxisPts[i * 2 + 1] = {x, h};
         lv_line_set_points(vAxisLines[i], &vAxisPts[i * 2], 2);
-        lv_obj_clear_flag(vAxisLines[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(vAxisLines[i], LV_OBJ_FLAG_HIDDEN);
         i += 1;
       }
       for (; i < 8; i += 1) {

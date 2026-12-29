@@ -19,6 +19,7 @@
  * GNU General Public License for more details.
  */
 
+#include "LvglWrapper.h"
 #include "radio_calibration.h"
 
 #include "hal/adc_driver.h"

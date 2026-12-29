@@ -616,7 +616,7 @@ TEST_F(ModelCellManagerFsTest, RenameLabelOntoExistingLabelProgressEndsAt100)
 static lv_obj_t* findProgressBar(lv_obj_t* obj)
 {
   if (lv_obj_has_class(obj, &lv_bar_class)) return obj;
-  for (uint32_t i = 0; i < lv_obj_get_child_cnt(obj); i++) {
+  for (uint32_t i = 0; i < lv_obj_get_child_count(obj); i++) {
     auto bar = findProgressBar(lv_obj_get_child(obj, i));
     if (bar) return bar;
   }
@@ -635,7 +635,7 @@ TEST_F(ModelCellManagerFsTest, RenameLabelOntoExistingLabelWithProgressDialog)
 
   // ProgressDialog forces a refresh, no simulator front end to complete it
   lcdSetFlushCb([](lv_disp_drv_t* disp, uint16_t*, const rect_t&) {
-    lv_disp_flush_ready(disp);
+    lv_display_flush_ready(disp);
   });
 
   // Dialogs are always shown over the main view

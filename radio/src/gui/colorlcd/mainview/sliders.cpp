@@ -19,6 +19,7 @@
  * GNU General Public License for more details.
  */
 
+#include "LvglWrapper.h"
 #include "sliders.h"
 
 #include <cstdlib>
@@ -40,7 +41,7 @@ SliderIcon::SliderIcon(Window* parent) :
   shadow = lv_canvas_create(lvobj);
   lv_canvas_set_buffer(shadow, maskBuffer, SLIDER_MASK_SIZE, SLIDER_MASK_SIZE, LV_COLOR_FORMAT_A8);
   etx_img_color(shadow, COLOR_THEME_PRIMARY1_INDEX);
-  lv_obj_set_style_img_opa(shadow, LV_OPA_40, LV_PART_MAIN);
+  lv_obj_set_style_image_opa(shadow, LV_OPA_40, LV_PART_MAIN);
   lv_obj_set_pos(shadow, 2, 2);
 
   mask = lv_canvas_create(lvobj);
@@ -171,7 +172,7 @@ MaskBitmap* MainViewSlider::getTicksMask()
     }
   }
 
-  lv_obj_del(canvas);
+  lv_obj_delete(canvas);
 
   // TRACE("Created Mask %d %d",w,h);
   tickMasks.emplace_back(mask);

@@ -6,6 +6,7 @@
  * ColorLCD dashboard UI for V15 SBUS measure.
  */
 
+#include "LvglWrapper.h"
 #include "sbus_measure.h"
 #include "auto_measure.h"
 

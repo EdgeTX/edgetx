@@ -16,7 +16,7 @@
  * GNU General Public License for more details.
  */
 
-// #include <math.h>
+#include "LvglWrapper.h"
 
 #include "bitmapbuffer.h"
 #include "bitmaps.h"

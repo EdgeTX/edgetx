@@ -57,6 +57,12 @@ endif()
 add_executable(bootloader EXCLUDE_FROM_ALL ${BOOTLOADER_SRC})
 add_dependencies(bootloader ${BITMAPS_TARGET})
 
+if(GUI_DIR STREQUAL colorlcd)
+  foreach(bl_target bootloader board_bl stm32_drivers_w_dbg_bl)
+    target_include_directories(${bl_target} BEFORE PRIVATE "${RADIO_SRC_DIR}/thirdparty/lvgl")
+  endforeach()
+endif()
+
 target_compile_definitions(stm32_drivers_w_dbg_bl PUBLIC BOOT)
 target_compile_definitions(bootloader PUBLIC BOOT)
 target_compile_definitions(board_bl PUBLIC BOOT)

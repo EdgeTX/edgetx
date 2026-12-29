@@ -252,7 +252,7 @@ EdgeTxStyles::EdgeTxStyles()
     lv_style_init(&bg_color[i]);
     lv_style_init(&txt_color[i]);
     lv_style_init(&img_color[i]);
-    lv_style_set_img_recolor_opa(&img_color[i], LV_OPA_COVER);
+    lv_style_set_image_recolor_opa(&img_color[i], LV_OPA_COVER);
     lv_style_init(&border_color[i]);
     lv_style_init(&arc_color[i]);
     lv_style_init(&line_color[i]);
@@ -340,7 +340,7 @@ void EdgeTxStyles::applyColors()
     auto c = makeLvColor(COLOR(i));
     lv_style_set_bg_color(&bg_color[i], c);
     lv_style_set_text_color(&txt_color[i], c);
-    lv_style_set_img_recolor(&img_color[i], c);
+    lv_style_set_image_recolor(&img_color[i], c);
     lv_style_set_border_color(&border_color[i], c);
     lv_style_set_arc_color(&arc_color[i], c);
     lv_style_set_line_color(&line_color[i], c);

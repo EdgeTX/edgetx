@@ -99,7 +99,7 @@ class ModelBitmapWidget : public Widget
     if (widgetData->options[2].value.boolValue)
       lv_obj_add_state(lvobj, ETX_STATE_BG_FILL);
     else
-      lv_obj_clear_state(lvobj, ETX_STATE_BG_FILL);
+      lv_obj_remove_state(lvobj, ETX_STATE_BG_FILL);
 
     coord_t w = width();
     coord_t h = height() - (isLarge ? LARGE_IMG_H : 0);

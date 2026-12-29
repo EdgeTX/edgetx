@@ -44,7 +44,7 @@ std::vector<std::string> ColorList::getColorListNames(
 }
 
 void ColorList::onDrawEnd(uint16_t row, uint16_t col,
-                          lv_obj_draw_part_dsc_t *dsc)
+                          TableDrawPart *dsc)
 {
   lv_draw_rect_dsc_t rect_dsc;
   lv_draw_rect_dsc_init(&rect_dsc);

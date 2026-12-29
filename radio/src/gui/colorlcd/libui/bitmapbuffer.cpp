@@ -16,6 +16,9 @@
  * GNU General Public License for more details.
  */
 
+#if !defined(BOOT)
+#include "LvglWrapper.h"
+#endif
 #include "bitmapbuffer.h"
 
 #include <math.h>
@@ -31,9 +34,6 @@
 #include "window.h"
 
 #include "src/misc/lv_text_ap.h"
-#define _lv_txt_ap_calc_bytes_cnt lv_text_ap_strlen
-#define _lv_txt_ap_proc lv_text_ap_proc
-
 
 // Shape Arabic text drawn through BitmapBuffer. Not needed in the bootloader
 // (its strings are never Arabic, and lv_txt_ap.c is not linked there).
@@ -85,7 +85,7 @@ BitmapBuffer::~BitmapBuffer()
 }
 
 #if !defined(BOOT)
-lv_obj_t* BitmapBuffer::addCanvas(Window* parent, lv_img_cf_t fmt)
+lv_obj_t* BitmapBuffer::addCanvas(Window* parent, lv_color_format_t fmt)
 {
   removeCanvas();
   canvas = lv_canvas_create(parent ? parent->getLvObj() : nullptr);
@@ -324,7 +324,7 @@ void BitmapBuffer::drawHorizontalLine(coord_t x, coord_t y, coord_t w,
   drawHorizontalLineAbs(x, y, w, pat, flags, opacity);
 }
 
-static const lv_area_t& bufferArea(const lv_draw_ctx_t* ctx)
+static const lv_area_t& bufferArea(const BitmapDrawContext* ctx)
 {
 #if defined(BOOT)
   return *ctx->buf_area;
@@ -537,8 +537,8 @@ coord_t BitmapBuffer::drawSizedText(coord_t x, coord_t y, const char *s,
   // contains Arabic, i.e. UTF-8 lead bytes 0xD8-0xDB for U+0600-06FF).
   for (const char* c = buffer; *c; c++) {
     if ((uint8_t)*c >= 0xD8 && (uint8_t)*c <= 0xDB) {
-      if (_lv_txt_ap_calc_bytes_cnt(buffer) <= sizeof(buffer))
-        _lv_txt_ap_proc(buffer, buffer);
+      if (lv_text_ap_strlen(buffer) <= sizeof(buffer))
+        lv_text_ap_proc(buffer, buffer);
       break;
     }
   }

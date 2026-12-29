@@ -76,7 +76,7 @@ void TemplatePage::updateInfo()
     lv_obj_add_state(infoLabel, ETX_STATE_NO_INFO_COLOR);
   } else {
     lv_label_set_text(infoLabel, infoText);
-    lv_obj_clear_state(infoLabel, ETX_STATE_NO_INFO_COLOR);
+    lv_obj_remove_state(infoLabel, ETX_STATE_NO_INFO_COLOR);
   }
 }
 

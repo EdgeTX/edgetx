@@ -31,7 +31,7 @@
 #include "delays_driver.h"
 
 #include "lcd.h"
-#include <lvgl/lvgl.h>
+#include <lvgl.h>
 #include <cstring>
 #include <vector>
 

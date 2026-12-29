@@ -39,7 +39,7 @@ static void etx_quick_button_constructor(const lv_obj_class_t* class_p,
 }
 
 static const lv_obj_class_t etx_quick_button_class = {
-    .base_class = &lv_btn_class,
+    .base_class = &lv_button_class,
     .constructor_cb = etx_quick_button_constructor,
     .destructor_cb = nullptr,
     .event_cb = nullptr,
@@ -47,7 +47,7 @@ static const lv_obj_class_t etx_quick_button_class = {
     .height_def = QuickMenu::QM_BUTTON_HEIGHT,
     .editable = LV_OBJ_CLASS_EDITABLE_INHERIT,
     .group_def = LV_OBJ_CLASS_GROUP_DEF_TRUE,
-    .instance_size = sizeof(lv_btn_t),
+    .instance_size = sizeof(lv_button_t),
 };
 
 static lv_obj_t* etx_quick_button_create(lv_obj_t* parent)
@@ -83,13 +83,13 @@ class QuickMenuButton : public ButtonBase
 
   static void focused_cb(lv_event_t *e)
   {
-    QuickMenuButton *b = (QuickMenuButton *)lv_obj_get_user_data(lv_event_get_target(e));
+    QuickMenuButton *b = (QuickMenuButton *)lv_obj_get_user_data(lv_event_get_target_obj(e));
     if (b) b->setFocused();
   }
 
   static void defocused_cb(lv_event_t *e)
   {
-    QuickMenuButton *b = (QuickMenuButton *)lv_obj_get_user_data(lv_event_get_target(e));
+    QuickMenuButton *b = (QuickMenuButton *)lv_obj_get_user_data(lv_event_get_target_obj(e));
     if (b) b->setDeFocused();
   }
 
@@ -113,8 +113,8 @@ class QuickMenuButton : public ButtonBase
 
   void setDeFocused()
   {
-    lv_obj_clear_state(textPtr->getLvObj(), LV_STATE_USER_1);
-    lv_obj_clear_state(iconPtr->getLvObj(), LV_STATE_USER_1);
+    lv_obj_remove_state(textPtr->getLvObj(), LV_STATE_USER_1);
+    lv_obj_remove_state(iconPtr->getLvObj(), LV_STATE_USER_1);
   }
 
   bool isVisible() {
@@ -141,7 +141,7 @@ QuickMenuGroup::QuickMenuGroup(Window* parent) :
   group = lv_group_create();
 
   onClosing([=]() {
-    if (group) lv_group_del(group);
+    if (group) lv_group_delete(group);
   });
 }
 
@@ -184,7 +184,7 @@ void QuickMenuGroup::setFocus()
     curBtn = btns[0];
 
   if (curBtn) {
-    lv_event_send(curBtn->getLvObj(), LV_EVENT_FOCUSED, nullptr);
+    lv_obj_send_event(curBtn->getLvObj(), LV_EVENT_FOCUSED, nullptr);
     lv_group_focus_obj(curBtn->getLvObj());
   }
 }
@@ -193,7 +193,7 @@ void QuickMenuGroup::clearFocus()
 {
   if (curBtn) {
     ((QuickMenuButton*)curBtn)->setEnabled();
-    lv_event_send(curBtn->getLvObj(), LV_EVENT_DEFOCUSED, nullptr);
+    lv_obj_send_event(curBtn->getLvObj(), LV_EVENT_DEFOCUSED, nullptr);
   }
 }
 
@@ -202,7 +202,7 @@ void QuickMenuGroup::setDisabled(bool all)
   for (size_t i = 0; i < btns.size(); i += 1) {
     if (btns[i] != curBtn || all) {
       ((QuickMenuButton*)btns[i])->setDisabled();
-      lv_event_send(btns[i]->getLvObj(), LV_EVENT_DEFOCUSED, nullptr);
+      lv_obj_send_event(btns[i]->getLvObj(), LV_EVENT_DEFOCUSED, nullptr);
     }
   }
 }

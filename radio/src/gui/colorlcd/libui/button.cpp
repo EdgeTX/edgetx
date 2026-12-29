@@ -30,7 +30,7 @@ static void button_constructor(const lv_obj_class_t* class_p, lv_obj_t* obj)
 
 // Must not be static - inherited by menu_button_class
 const lv_obj_class_t button_class = {
-    .base_class = &lv_btn_class,
+    .base_class = &lv_button_class,
     .constructor_cb = button_constructor,
     .destructor_cb = nullptr,
     .event_cb = nullptr,
@@ -38,7 +38,7 @@ const lv_obj_class_t button_class = {
     .height_def = EdgeTxStyles::UI_ELEMENT_HEIGHT,
     .editable = LV_OBJ_CLASS_EDITABLE_INHERIT,
     .group_def = LV_OBJ_CLASS_GROUP_DEF_TRUE,
-    .instance_size = sizeof(lv_btn_t),
+    .instance_size = sizeof(lv_button_t),
 };
 
 static lv_obj_t* button_create(lv_obj_t* parent)
@@ -57,7 +57,7 @@ Button::Button(Window* parent, const rect_t& rect,
 ButtonBase::ButtonBase(Window* parent, const rect_t& rect,
                        std::function<uint8_t(void)> pressHandler,
                        LvglCreate objConstruct) :
-    FormField(parent, rect, objConstruct ? objConstruct : lv_btn_create),
+    FormField(parent, rect, objConstruct ? objConstruct : lv_button_create),
     pressHandler(std::move(pressHandler))
 {
 }
@@ -69,7 +69,7 @@ void ButtonBase::check(bool checked)
       if (checked)
         lv_obj_add_state(lvobj, LV_STATE_CHECKED);
       else
-        lv_obj_clear_state(lvobj, LV_STATE_CHECKED);
+        lv_obj_remove_state(lvobj, LV_STATE_CHECKED);
     }
   }
 }
@@ -86,8 +86,8 @@ bool ButtonBase::onLongPress()
   if (longPressHandler) {
     check(longPressHandler());
     if (!deleted())
-      lv_obj_clear_state(lvobj, LV_STATE_PRESSED);
-    lv_indev_wait_release(lv_indev_get_act());
+      lv_obj_remove_state(lvobj, LV_STATE_PRESSED);
+    lv_indev_wait_release(lv_indev_active());
     return false;
   }
   return true;
@@ -172,12 +172,12 @@ bool MomentaryButton::customEventHandler(lv_event_code_t code, lv_event_t *e)
       if (pressHandler)
         pressHandler();
       lv_obj_add_state(lvobj, LV_STATE_CHECKED);
-      lv_obj_clear_state(lvobj, LV_STATE_PRESSED);
+      lv_obj_remove_state(lvobj, LV_STATE_PRESSED);
       return true;
     case LV_EVENT_RELEASED:
       if (releaseHandler)
         releaseHandler();
-      lv_obj_clear_state(lvobj, LV_STATE_CHECKED);
+      lv_obj_remove_state(lvobj, LV_STATE_CHECKED);
       return true;
     default:
       return false;

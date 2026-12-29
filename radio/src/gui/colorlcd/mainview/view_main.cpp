@@ -43,14 +43,14 @@ static void saveViewId(unsigned view)
 
 static void tile_view_deleted_cb(lv_event_t* e)
 {
-  lv_obj_t* target = lv_event_get_target(e);
-  lv_obj_t* obj = lv_event_get_current_target(e);
+  lv_obj_t* target = lv_event_get_target_obj(e);
+  lv_obj_t* obj = lv_event_get_current_target_obj(e);
 
   // LV_EVENT_CHILD_DELETED is bubbled to all parents, so
   // we'd better make sure this is one of our own.
   if (obj == target) {
     TRACE("CHILD_DELETED tile[%d]", lv_event_get_user_data(e));
-    lv_obj_del(obj);
+    lv_obj_delete(obj);
   }
 }
 
@@ -95,7 +95,7 @@ ViewMain::ViewMain() :
   lv_obj_set_pos(tile_view, rect.x, rect.y);
   lv_obj_set_size(tile_view, rect.w, rect.h);
   lv_obj_set_scrollbar_mode(tile_view, LV_SCROLLBAR_MODE_OFF);
-  lv_obj_clear_flag(tile_view, LV_OBJ_FLAG_SCROLL_ELASTIC);
+  lv_obj_remove_flag(tile_view, LV_OBJ_FLAG_SCROLL_ELASTIC);
 
   lv_obj_add_flag(tile_view, LV_OBJ_FLAG_EVENT_BUBBLE);
   lv_obj_set_user_data(tile_view, this);
@@ -117,7 +117,7 @@ void ViewMain::addMainView(WidgetsContainer* view, uint32_t viewId)
   TRACE("addMainView(0x%p, %d)", view, viewId);
 
   auto tile =
-      lv_tileview_add_tile(tile_view, viewId, 0, LV_DIR_LEFT | LV_DIR_RIGHT);
+      lv_tileview_add_tile(tile_view, viewId, 0, static_cast<lv_dir_t>(LV_DIR_LEFT | LV_DIR_RIGHT));
 
   auto view_obj = view->getLvObj();
   lv_obj_set_parent(view_obj, tile);
@@ -152,7 +152,7 @@ void ViewMain::setEdgeTxButtonVisible(float visible)
 
 unsigned ViewMain::getMainViewsCount() const
 {
-  return lv_obj_get_child_cnt(tile_view);
+  return lv_obj_get_child_count(tile_view);
 }
 
 unsigned ViewMain::getCurrentMainView() const
@@ -162,7 +162,7 @@ unsigned ViewMain::getCurrentMainView() const
 
 void ViewMain::setCurrentMainView(unsigned viewId)
 {
-  lv_obj_set_tile_id(tile_view, viewId, 0, LV_ANIM_OFF);
+  lv_tileview_set_tile_by_index(tile_view, viewId, 0, LV_ANIM_OFF);
 }
 
 void setRequestedMainView(uint8_t view)
@@ -298,7 +298,7 @@ void ViewMain::enableWidgetSelect(bool enable)
   if (widget_select == enable) return;
   widget_select = enable;
 
-  lv_obj_t* tile = lv_tileview_get_tile_act(tile_view);
+  lv_obj_t* tile = lv_tileview_get_tile_active(tile_view);
   if (!tile) return;
 
   auto cont_obj = lv_obj_get_child(tile, 0);
@@ -313,9 +313,9 @@ void ViewMain::enableWidgetSelect(bool enable)
   }
 
   if (enable) {
-    lv_obj_clear_flag(tile_view, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_clear_flag(tile_view, LV_OBJ_FLAG_SCROLL_CHAIN_HOR);
-    lv_obj_clear_flag(tile_view, LV_OBJ_FLAG_SCROLL_CHAIN_VER);
+    lv_obj_remove_flag(tile_view, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(tile_view, LV_OBJ_FLAG_SCROLL_CHAIN_HOR);
+    lv_obj_remove_flag(tile_view, LV_OBJ_FLAG_SCROLL_CHAIN_VER);
 
     refreshWidgetSelectTimer();
   } else {

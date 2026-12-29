@@ -28,7 +28,7 @@ void SliderBase::slider_changed_cb(lv_event_t* e)
   if (lv_event_get_code(e) == LV_EVENT_VALUE_CHANGED) {
     SliderBase* sl = (SliderBase*)lv_event_get_user_data(e);
     if (sl != nullptr) {
-      lv_obj_t* target = lv_event_get_target(e);
+      lv_obj_t* target = lv_event_get_target_obj(e);
       sl->setValue(lv_slider_get_value(target));
     }
   }
@@ -82,7 +82,7 @@ void SliderBase::enable(bool enabled)
   if (!deleted() && slider) {
     if (lv_obj_has_state(slider, LV_STATE_DISABLED) == enabled) {
       if (enabled)
-        lv_obj_clear_state(slider, LV_STATE_DISABLED);
+        lv_obj_remove_state(slider, LV_STATE_DISABLED);
       else
         lv_obj_add_state(slider, LV_STATE_DISABLED);
     }

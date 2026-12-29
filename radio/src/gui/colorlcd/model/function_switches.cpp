@@ -21,6 +21,7 @@
 
 #if defined(FUNCTION_SWITCHES)
 
+#include "LvglWrapper.h"
 #include "function_switches.h"
 
 #include "choice.h"

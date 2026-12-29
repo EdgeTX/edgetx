@@ -22,7 +22,7 @@
 #include "os/sleep.h"
 #include "hal/watchdog_driver.h"
 
-#include <lvgl/lvgl.h>
+#include <lvgl.h>
 
 #include <stdint.h>
 #include <stdio.h>

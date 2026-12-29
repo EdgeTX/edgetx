@@ -32,7 +32,7 @@ static const lv_obj_class_t menu_button_class = {
     .height_def = 0,
     .editable = LV_OBJ_CLASS_EDITABLE_INHERIT,
     .group_def = LV_OBJ_CLASS_GROUP_DEF_FALSE,
-    .instance_size = sizeof(lv_btn_t),
+    .instance_size = sizeof(lv_button_t),
 };
 
 static lv_obj_t* menu_button_create(lv_obj_t* parent)
@@ -42,7 +42,7 @@ static lv_obj_t* menu_button_create(lv_obj_t* parent)
 
 static void toolbar_btn_defocus(lv_event_t* event)
 {
-  auto obj = lv_event_get_target(event);
+  auto obj = lv_event_get_target_obj(event);
   auto btn = (MenuToolbarButton*)lv_obj_get_user_data(obj);
   btn->check(false);
 }
@@ -92,7 +92,7 @@ MenuToolbar::MenuToolbar(Choice* choice, Menu* menu, const int columns) :
   });
 
   onClosing([=]() {
-    lv_group_del(group);
+    lv_group_delete(group);
   });
 }
 
@@ -100,21 +100,21 @@ void MenuToolbar::resetFilter()
 {
   // Nothing to do if no filter is active
   if (allBtn && !allBtn->checked())
-    lv_event_send(allBtn->getLvObj(), LV_EVENT_CLICKED, nullptr);
+    lv_obj_send_event(allBtn->getLvObj(), LV_EVENT_CLICKED, nullptr);
 }
 
 void MenuToolbar::nextFilter()
 {
   lv_group_focus_next(group);
   auto obj = lv_group_get_focused(group);
-  lv_event_send(obj, LV_EVENT_CLICKED, nullptr);
+  lv_obj_send_event(obj, LV_EVENT_CLICKED, nullptr);
 }
 
 void MenuToolbar::prevFilter()
 {
   lv_group_focus_prev(group);
   auto obj = lv_group_get_focused(group);
-  lv_event_send(obj, LV_EVENT_CLICKED, nullptr);
+  lv_obj_send_event(obj, LV_EVENT_CLICKED, nullptr);
 }
 
 rect_t MenuToolbar::getButtonRect(bool wideButton)
@@ -153,7 +153,7 @@ bool MenuToolbar::filterMenu(MenuToolbarButton* btn, int16_t filtermin,
     lv_group_focus_obj(btn->getLvObj());
     choice->fillMenu(menu, filter);
   } else {
-    lv_event_send(allBtn->getLvObj(), LV_EVENT_CLICKED, nullptr);
+    lv_obj_send_event(allBtn->getLvObj(), LV_EVENT_CLICKED, nullptr);
   }
 
   return btn->checked();
@@ -194,6 +194,6 @@ void MenuToolbar::addButton(const char* picto, int16_t filtermin,
 
   if (children.size() == 1) {
     allBtn = button;
-    lv_event_send(allBtn->getLvObj(), LV_EVENT_CLICKED, nullptr);
+    lv_obj_send_event(allBtn->getLvObj(), LV_EVENT_CLICKED, nullptr);
   }
 }

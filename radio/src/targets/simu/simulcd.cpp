@@ -52,7 +52,7 @@ void lcdRefresh()
 
 #else
 
-#include <lvgl/lvgl.h>
+#include <lvgl.h>
 
 pixel_t* simuLcdBuf = nullptr;
 
@@ -74,7 +74,7 @@ extern bool simu_shutdown;
 static void simuLcdExitHandler(lv_disp_drv_t* disp_drv)
 {
   if (simu_shutdown) {
-    lv_disp_flush_ready(disp_drv);
+    lv_display_flush_ready(disp_drv);
   }
 }
 

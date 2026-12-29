@@ -19,6 +19,7 @@
  * GNU General Public License for more details.
  */
 
+#include "LvglWrapper.h"
 #include "listbox.h"
 
 #include "debug.h"
@@ -65,7 +66,7 @@ void ListBox::setSelected(std::set<uint32_t> selected)
 
   for (int i = 0; i < getRowCount(); i++) {
     if (selected.find(i) != selected.end())
-      lv_table_add_cell_ctrl(lvobj, i, 0, LV_TABLE_CELL_CTRL_CUSTOM_1);
+      lv_table_set_cell_ctrl(lvobj, i, 0, LV_TABLE_CELL_CTRL_CUSTOM_1);
     else
       lv_table_clear_cell_ctrl(lvobj, i, 0, LV_TABLE_CELL_CTRL_CUSTOM_1);
   }
@@ -110,7 +111,7 @@ void ListBox::onPress(uint16_t row, uint16_t col)
     if (chk)
       lv_table_clear_cell_ctrl(lvobj, row, 0, LV_TABLE_CELL_CTRL_CUSTOM_1);
     else
-      lv_table_add_cell_ctrl(lvobj, row, 0, LV_TABLE_CELL_CTRL_CUSTOM_1);
+      lv_table_set_cell_ctrl(lvobj, row, 0, LV_TABLE_CELL_CTRL_CUSTOM_1);
 
     if (_multiSelectHandler) {
       _multiSelectHandler(getSelection(), lastSelection);
@@ -136,7 +137,7 @@ void ListBox::onCancel()
   }
 }
 
-void ListBox::onDrawEnd(uint16_t row, uint16_t col, lv_obj_draw_part_dsc_t* dsc)
+void ListBox::onDrawEnd(uint16_t row, uint16_t col, TableDrawPart* dsc)
 {
   if ((multiSelect == false && row != activeItem) ||
       (multiSelect == true &&

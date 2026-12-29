@@ -21,7 +21,9 @@
 
 #pragma once
 
-#include <lvgl/lvgl.h>
+#include <lvgl.h>
+#include "definitions.h"
+#include "hal.h"
 
 #include "libopenui_defines.h"
 #include "edgetx_types.h"

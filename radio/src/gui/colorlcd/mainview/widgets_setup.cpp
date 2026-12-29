@@ -19,6 +19,7 @@
  * GNU General Public License for more details.
  */
 
+#include "LvglWrapper.h"
 #include "widgets_setup.h"
 
 #include "menu.h"
@@ -80,7 +81,7 @@ void SetupWidgetsPageSlot::setFocusState()
   if (hasFocus()) {
     lv_obj_add_flag(border, LV_OBJ_FLAG_HIDDEN);
   } else {
-    lv_obj_clear_flag(border, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(border, LV_OBJ_FLAG_HIDDEN);
   }
 }
 

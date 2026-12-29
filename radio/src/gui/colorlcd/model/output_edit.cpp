@@ -79,16 +79,16 @@ void OutputEditWindow::checkEvents()
       lv_obj_add_state(minText->getLvObj(), ETX_STATE_MINMAX_HIGHLIGHT);
       lv_obj_add_state(minEdit->getLvObj(), ETX_STATE_MINMAX_HIGHLIGHT);
     } else {
-      lv_obj_clear_state(minText->getLvObj(), ETX_STATE_MINMAX_HIGHLIGHT);
-      lv_obj_clear_state(minEdit->getLvObj(), ETX_STATE_MINMAX_HIGHLIGHT);
+      lv_obj_remove_state(minText->getLvObj(), ETX_STATE_MINMAX_HIGHLIGHT);
+      lv_obj_remove_state(minEdit->getLvObj(), ETX_STATE_MINMAX_HIGHLIGHT);
     }
 
     if (chanVal > DEADBAND) {
       lv_obj_add_state(maxText->getLvObj(), ETX_STATE_MINMAX_HIGHLIGHT);
       lv_obj_add_state(maxEdit->getLvObj(), ETX_STATE_MINMAX_HIGHLIGHT);
     } else {
-      lv_obj_clear_state(maxText->getLvObj(), ETX_STATE_MINMAX_HIGHLIGHT);
-      lv_obj_clear_state(maxEdit->getLvObj(), ETX_STATE_MINMAX_HIGHLIGHT);
+      lv_obj_remove_state(maxText->getLvObj(), ETX_STATE_MINMAX_HIGHLIGHT);
+      lv_obj_remove_state(maxEdit->getLvObj(), ETX_STATE_MINMAX_HIGHLIGHT);
     }
   }
 

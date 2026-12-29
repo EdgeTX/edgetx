@@ -88,7 +88,7 @@ static const char* _writeScreenshot()
     return error;
   }
 
-  auto* snapshot = lv_snapshot_take(lv_scr_act(), LV_IMG_CF_TRUE_COLOR);
+  auto* snapshot = lv_snapshot_take(lv_screen_active(), LV_COLOR_FORMAT_RGB565);
   if (!snapshot) {
     return "LVGL error creating snapshot";
   }
@@ -211,7 +211,7 @@ static const char* _writeScreenshot()
   }
 
 #if defined(COLORLCD)
-  auto* snapshot = lv_snapshot_take(lv_scr_act(), LV_IMG_CF_TRUE_COLOR);
+  auto* snapshot = lv_snapshot_take(lv_screen_active(), LV_COLOR_FORMAT_RGB565);
   if (!snapshot) {
     f_close(&bmpFile);
     return "LVGL error creating snapshot";

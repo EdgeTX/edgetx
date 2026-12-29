@@ -20,6 +20,13 @@
 
 #include "window.h"
 
+struct TableDrawPart {
+  lv_layer_t* draw_ctx;
+  lv_area_t* draw_area;
+  lv_draw_label_dsc_t* label_dsc;
+  unsigned id;
+};
+
 class TableField : public Window
 {
  public:
@@ -39,8 +46,8 @@ class TableField : public Window
   virtual bool onPressLong(uint16_t row, uint16_t col) { return false; }
 
   virtual void onSelected(uint16_t row, uint16_t col) {}
-  virtual void onDrawBegin(uint16_t row, uint16_t col, lv_obj_draw_part_dsc_t* dsc) {}
-  virtual void onDrawEnd(uint16_t row, uint16_t col, lv_obj_draw_part_dsc_t* dsc) {}
+  virtual void onDrawBegin(uint16_t row, uint16_t col, TableDrawPart* dsc) {}
+  virtual void onDrawEnd(uint16_t row, uint16_t col, TableDrawPart* dsc) {}
 
   void adjustScroll();
 

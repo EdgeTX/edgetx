@@ -49,7 +49,7 @@ bool LuaEventHandler::_sliding = false;
 
 void LuaEventHandler::event_cb(lv_event_t* e)
 {
-  auto obj = lv_event_get_target(e);
+  auto obj = lv_event_get_target_obj(e);
   auto win = (Window*)lv_obj_get_user_data(obj);
   if (!win) return;
 
@@ -62,7 +62,7 @@ void LuaEventHandler::event_cb(lv_event_t* e)
       win->onEvent(EVT_ROTARY_RIGHT);
     }
   } else if (code == LV_EVENT_LONG_PRESSED) {
-    lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());
+    lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_active());
     if (indev_type != LV_INDEV_TYPE_POINTER) {
       // Do not use `lv_indev_wait_release()` as some LUA scripts
       // rely on EVT_KEY_BREAK(KEY_ENTER) being generated on key release
@@ -150,7 +150,7 @@ void LuaEventHandler::event_cb(lv_event_t* e)
 void LuaEventHandler::onClickedEvent()
 {
 #if defined(HARDWARE_TOUCH)
-  auto click_source = lv_indev_get_act();
+  auto click_source = lv_indev_active();
   bool is_pointer = lv_indev_get_type(click_source) == LV_INDEV_TYPE_POINTER;
   if (is_pointer) {
     lv_point_t point_act;
@@ -197,12 +197,12 @@ void LuaEventHandler::removeHandler(Window* w)
 
 void LuaWidget::redraw_cb(lv_event_t* e)
 {
-  lv_obj_t* target = lv_event_get_target(e);
+  lv_obj_t* target = lv_event_get_target_obj(e);
 
   LuaWidget* widget = (LuaWidget*)lv_obj_get_user_data(target);
 
   if (widget && !widget->useLvglLayout()) {
-    lv_draw_ctx_t* draw_ctx = lv_event_get_draw_ctx(e);
+    lv_layer_t* draw_ctx = lv_event_get_layer(e);
 
     lv_area_t a, clipping, obj_coords;
     a = draw_ctx->buf_area;

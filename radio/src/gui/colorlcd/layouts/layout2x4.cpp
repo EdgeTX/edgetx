@@ -77,14 +77,14 @@ class Layout2x4 : public Layout
     bool vis = getOptionValue(OPTION_PANEL1_BACKGROUND)->boolValue;
     if (vis == lv_obj_has_flag(panel1, LV_OBJ_FLAG_HIDDEN)) {
       if (vis)
-        lv_obj_clear_flag(panel1, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(panel1, LV_OBJ_FLAG_HIDDEN);
       else
         lv_obj_add_flag(panel1, LV_OBJ_FLAG_HIDDEN);
     }
     vis = getOptionValue(OPTION_PANEL2_BACKGROUND)->boolValue;
     if (vis == lv_obj_has_flag(panel2, LV_OBJ_FLAG_HIDDEN)) {
       if (vis)
-        lv_obj_clear_flag(panel2, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(panel2, LV_OBJ_FLAG_HIDDEN);
       else
         lv_obj_add_flag(panel2, LV_OBJ_FLAG_HIDDEN);
     }

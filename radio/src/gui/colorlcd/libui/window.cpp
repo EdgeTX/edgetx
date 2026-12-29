@@ -43,7 +43,7 @@ class Layer
   {
   }
 
-  ~Layer() { lv_group_del(group); }
+  ~Layer() { lv_group_delete(group); }
 
   static void push(Window* window);
   static void pop(Window* window);
@@ -165,7 +165,7 @@ lv_obj_t *window_create(lv_obj_t *parent)
 
 void Window::window_event_cb(lv_event_t *e)
 {
-  Window *window = (Window *)lv_obj_get_user_data(lv_event_get_current_target(e));
+  Window *window = (Window *)lv_obj_get_user_data(lv_event_get_current_target_obj(e));
   if (window)
     window->eventHandler(e);
 }
@@ -182,7 +182,7 @@ void Window::eventHandler(lv_event_t *e)
 
   switch (code) {
     case LV_EVENT_SCROLL: {
-      lv_obj_t *target = lv_event_get_target(e);
+      lv_obj_t *target = lv_event_get_target_obj(e);
       // LVGL 9 sends LV_EVENT_SCROLL without a delta. Save the position
       // before a possible nested scroll event.
       const auto scroll_y = lv_obj_get_scroll_y(target);
@@ -264,7 +264,7 @@ Window::Window(Window *parent, const rect_t &rect, LvglCreate objConstruct) :
   if (rect.w) lv_obj_set_width(lvobj, rect.w);
   if (rect.h) lv_obj_set_height(lvobj, rect.h);
 
-  lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_SCROLL_ELASTIC);
+  lv_obj_remove_flag(lvobj, LV_OBJ_FLAG_SCROLL_ELASTIC);
 
   if (parent) {
     parent->addChild(this);
@@ -273,7 +273,7 @@ Window::Window(Window *parent, const rect_t &rect, LvglCreate objConstruct) :
 
 void Window::delayLoader(lv_event_t* e)
 {
-  auto w = (Window*)lv_obj_get_user_data(lv_event_get_target(e));
+  auto w = (Window*)lv_obj_get_user_data(lv_event_get_target_obj(e));
   if (w && !w->loaded) {
     w->loaded = true;
     w->delayedInit();
@@ -359,13 +359,13 @@ void Window::setWindowFlag(WindowFlags flag)
 
   // honor the no focus flag of libopenui
   if (windowFlags & NO_FOCUS)
-    lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+    lv_obj_remove_flag(lvobj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
 
   if (windowFlags & NO_SCROLL)
-    lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(lvobj, LV_OBJ_FLAG_SCROLLABLE);
 
   if (windowFlags & NO_CLICK)
-    lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(lvobj, LV_OBJ_FLAG_CLICKABLE);
 }
 
 void Window::clearWindowFlag(WindowFlags flag) { windowFlags &= ~flag; }
@@ -427,7 +427,7 @@ void Window::closeWindow()
       auto obj = lvobj;
       lvobj = nullptr;
       lv_obj_set_user_data(obj, nullptr);
-      lv_obj_del(obj);
+      lv_obj_delete(obj);
     }
   }
 }
@@ -542,7 +542,7 @@ void Window::show(bool visible)
   if (!deleted() && lvobj) {
     if (lv_obj_has_flag(lvobj, LV_OBJ_FLAG_HIDDEN) == visible) {
       if (visible)
-        lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
       else
         lv_obj_add_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
     }
@@ -568,7 +568,7 @@ void Window::enable(bool enabled)
   if (!deleted() && lvobj) {
     if (lv_obj_has_state(lvobj, LV_STATE_DISABLED) == enabled) {
       if (enabled)
-        lv_obj_clear_state(lvobj, LV_STATE_DISABLED);
+        lv_obj_remove_state(lvobj, LV_STATE_DISABLED);
       else
         lv_obj_add_state(lvobj, LV_STATE_DISABLED);
     }
@@ -580,7 +580,7 @@ void Window::warning(bool state)
   if (!deleted() && lvobj) {
     if (lv_obj_has_state(lvobj, ETX_STATE_WARNING) != state) {
       if (!state)
-        lv_obj_clear_state(lvobj, ETX_STATE_WARNING);
+        lv_obj_remove_state(lvobj, ETX_STATE_WARNING);
       else
         lv_obj_add_state(lvobj, ETX_STATE_WARNING);
     }

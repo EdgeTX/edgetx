@@ -6,6 +6,7 @@
  * ColorLCD dashboard UI for V15 RX PWM measure (Servo Tester visual language).
  */
 
+#include "LvglWrapper.h"
 #include "pwm_measure.h"
 #include "auto_measure.h"
 

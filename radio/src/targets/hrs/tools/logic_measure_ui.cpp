@@ -6,6 +6,7 @@
  * ColorLCD Pulse Scope UI for V15 EXT digital waveform.
  */
 
+#include "LvglWrapper.h"
 #include "logic_measure.h"
 
 #include "edgetx.h"

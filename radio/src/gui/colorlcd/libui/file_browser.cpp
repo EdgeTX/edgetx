@@ -19,6 +19,7 @@
  * GNU General Public License for more details.
  */
 
+#include "LvglWrapper.h"
 #include "file_browser.h"
 #include "lib_file.h"
 #include "fonts.h"
@@ -179,7 +180,7 @@ void FileBrowser::refresh()
 
     // LV_SYMBOL_DIRECTORY
     lv_table_set_cell_value(lvobj, row, 0, name.c_str());
-    lv_table_add_cell_ctrl(lvobj, row, 0, CELL_CTRL_DIR);
+    lv_table_set_cell_ctrl(lvobj, row, 0, CELL_CTRL_DIR);
     row++;
   }
 
@@ -211,13 +212,13 @@ void FileBrowser::onPress(uint16_t row, uint16_t col)
   onPress(lv_table_get_cell_value(lvobj, row, col), is_dir);
 }
 
-void FileBrowser::onDrawBegin(uint16_t row, uint16_t col, lv_obj_draw_part_dsc_t* dsc)
+void FileBrowser::onDrawBegin(uint16_t row, uint16_t col, TableDrawPart* dsc)
 {
   lv_coord_t cell_left = lv_obj_get_style_pad_left(lvobj, LV_PART_ITEMS);
   dsc->label_dsc->ofs_x = getFontHeight(FONT(STD)) + cell_left;
 }
 
-void FileBrowser::onDrawEnd(uint16_t row, uint16_t col, lv_obj_draw_part_dsc_t* dsc)
+void FileBrowser::onDrawEnd(uint16_t row, uint16_t col, TableDrawPart* dsc)
 {
   const char* sym = nullptr;
   if (lv_table_has_cell_ctrl(lvobj, row, 0, CELL_CTRL_DIR)) {

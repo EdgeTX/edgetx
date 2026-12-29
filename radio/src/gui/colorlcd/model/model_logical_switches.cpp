@@ -87,7 +87,7 @@ class LogicalSwitchEditPage : public Page
       if (isActive()) {
         lv_obj_add_state(headerSwitchName->getLvObj(), ETX_STATE_LS_ACTIVE);
       } else {
-        lv_obj_clear_state(headerSwitchName->getLvObj(), ETX_STATE_LS_ACTIVE);
+        lv_obj_remove_state(headerSwitchName->getLvObj(), ETX_STATE_LS_ACTIVE);
       }
       active = isActive();
     }
@@ -394,22 +394,22 @@ class LogicalSwitchButton : public ListLineButton
     if (lsFamily == LS_FAMILY_STICKY && getLSStickyState(index))
       lv_obj_add_state(lsFunc, LV_STATE_USER_1);
     else
-      lv_obj_clear_state(lsFunc, LV_STATE_USER_1);
+      lv_obj_remove_state(lsFunc, LV_STATE_USER_1);
 
     if ((lsFamily == LS_FAMILY_BOOL || lsFamily == LS_FAMILY_EDGE || lsFamily == LS_FAMILY_STICKY) && getSwitch(ls->v1))
       lv_obj_add_state(lsV1, LV_STATE_USER_1);
     else
-      lv_obj_clear_state(lsV1, LV_STATE_USER_1);
+      lv_obj_remove_state(lsV1, LV_STATE_USER_1);
 
     if ((lsFamily == LS_FAMILY_BOOL || lsFamily == LS_FAMILY_STICKY) && getSwitch(ls->v2))
       lv_obj_add_state(lsV2, LV_STATE_USER_1);
     else
-      lv_obj_clear_state(lsV2, LV_STATE_USER_1);
+      lv_obj_remove_state(lsV2, LV_STATE_USER_1);
 
     if (getSwitch(ls->andsw))
       lv_obj_add_state(lsAnd, LV_STATE_USER_1);
     else
-      lv_obj_clear_state(lsAnd, LV_STATE_USER_1);
+      lv_obj_remove_state(lsAnd, LV_STATE_USER_1);
   }
 
   void refresh() override
@@ -442,7 +442,7 @@ class LogicalSwitchButton : public ListLineButton
         if (getTextWidth(s, 0, FONT(STD)) > 88)
           lv_obj_add_state(lsV1, ETX_STATE_V1_SMALL_FONT);
         else
-          lv_obj_clear_state(lsV1, ETX_STATE_V1_SMALL_FONT);
+          lv_obj_remove_state(lsV1, ETX_STATE_V1_SMALL_FONT);
         lv_label_set_text(lsV1, s);
       } break;
     }

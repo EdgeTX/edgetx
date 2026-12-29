@@ -19,6 +19,7 @@
  * GNU General Public License for more details.
  */
 
+#include "LvglWrapper.h"
 #include "hrs_tool.h"
 
 #include "edgetx.h"
@@ -118,7 +119,7 @@ HRSText::HRSText(Window *parent, const rect_t &rect, std::string text, HRSColor 
 
 void HRSText::setColor(HRSColor color)
 {
-  lv_obj_clear_state(lvobj, LV_STATE_USER_1 | LV_STATE_USER_2 | LV_STATE_USER_3);
+  lv_obj_remove_state(lvobj, static_cast<lv_state_t>(LV_STATE_USER_1 | LV_STATE_USER_2 | LV_STATE_USER_3));
   if (color != HRS_COLOR_MUTED)
     lv_obj_add_state(lvobj, color);
 }
@@ -184,7 +185,7 @@ HRSTool::HRSTool() : NavWindow(MainWindow::instance(), {0, 0, LCD_W, LCD_H})
 
 void HRSTool::setColor(lv_obj_t* obj, HRSColor color)
 {
-  lv_obj_clear_state(obj, LV_STATE_USER_1 | LV_STATE_USER_2 | LV_STATE_USER_3);
+  lv_obj_remove_state(obj, static_cast<lv_state_t>(LV_STATE_USER_1 | LV_STATE_USER_2 | LV_STATE_USER_3));
   if (color != HRS_COLOR_MUTED)
     lv_obj_add_state(obj, color);
 }
@@ -206,7 +207,7 @@ Window* HRSTool::createPanel(Window* parent, const rect_t& rect, bool scrollable
 
   auto obj = w->getLvObj();
   if (!scrollable)
-    lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_style_bg_color(obj, colCardBg(), LV_PART_MAIN);
   lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, LV_PART_MAIN);
   lv_obj_set_style_border_color(obj, colCardBorder(), LV_PART_MAIN);

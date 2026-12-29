@@ -86,7 +86,7 @@ void vApplicationGetTimerTaskMemory( StaticTask_t **ppxTimerTaskTCBBuffer,
 #endif // configSUPPORT_STATIC_ALLOCATION
 
 #if configUSE_TICK_HOOK > 0
-#include <lvgl/lvgl.h>
+#include <lvgl.h>
 
 void vApplicationTickHook( void )
 {

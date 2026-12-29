@@ -139,7 +139,7 @@ class ModelButton : public Button
       if (chk)
         lv_obj_add_state(modelName->getLvObj(), LV_STATE_USER_1);
       else
-        lv_obj_clear_state(modelName->getLvObj(), LV_STATE_USER_1);
+        lv_obj_remove_state(modelName->getLvObj(), LV_STATE_USER_1);
     }
 
     lv_obj_update_layout(lvobj);

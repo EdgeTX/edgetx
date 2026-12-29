@@ -6,6 +6,7 @@
  * ColorLCD dashboard UI for V15 DJI RS Pro measure.
  */
 
+#include "LvglWrapper.h"
 #include "dji_rs_measure.h"
 #include "auto_measure.h"
 

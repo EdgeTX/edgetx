@@ -19,6 +19,7 @@
  * GNU General Public License for more details.
  */
 
+#include "LvglWrapper.h"
 #include "radio_diaganas.h"
 
 #include "edgetx.h"
@@ -262,8 +263,8 @@ class AnaCalibratedViewWindow : public AnaViewWindow
 
 #if defined(HARDWARE_TOUCH)
     onClosing([=]() {
-      lv_obj_del(touchLines[0]);
-      lv_obj_del(touchLines[1]);
+      lv_obj_delete(touchLines[0]);
+      lv_obj_delete(touchLines[1]);
     });
 #endif
   }
@@ -282,8 +283,8 @@ class AnaCalibratedViewWindow : public AnaViewWindow
 
       lv_line_set_points(touchLines[0], &touchPts[0], 2);
       lv_line_set_points(touchLines[1], &touchPts[2], 2);
-      lv_obj_clear_flag(touchLines[0], LV_OBJ_FLAG_HIDDEN);
-      lv_obj_clear_flag(touchLines[1], LV_OBJ_FLAG_HIDDEN);
+      lv_obj_remove_flag(touchLines[0], LV_OBJ_FLAG_HIDDEN);
+      lv_obj_remove_flag(touchLines[1], LV_OBJ_FLAG_HIDDEN);
     } else {
       lv_obj_add_flag(touchLines[0], LV_OBJ_FLAG_HIDDEN);
       lv_obj_add_flag(touchLines[1], LV_OBJ_FLAG_HIDDEN);

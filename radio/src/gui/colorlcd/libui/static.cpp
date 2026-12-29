@@ -16,6 +16,7 @@
  * GNU General Public License for more details.
  */
 
+#include "LvglWrapper.h"
 #include "static.h"
 
 #include "bitmaps.h"
@@ -179,7 +180,7 @@ StaticIcon::StaticIcon(Window* parent, coord_t x, coord_t y, const char* filenam
     if (mask) {
       setSize(mask->width, mask->height);
       lv_canvas_set_buffer(lvobj, (void*)mask->data, mask->width, mask->height,
-                           LV_IMG_CF_ALPHA_8BIT);
+                           LV_COLOR_FORMAT_A8);
     }
     delete bm;
   }
@@ -249,11 +250,11 @@ void StaticImage::setSource(std::string filename)
     if (filename[0] != PATH_SEPARATOR[0]) fullpath += PATH_SEPARATOR;
     fullpath += filename;
 
-    if (!image) image = lv_img_create(lvobj);
+    if (!image) image = lv_image_create(lvobj);
     lv_obj_set_pos(image, 0, 0);
     lv_obj_set_size(image, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
     lv_obj_center(image);
-    lv_img_set_src(image, fullpath.c_str());
+    lv_image_set_src(image, fullpath.c_str());
     if (!hasImage()) {
       // Failed to load
       TRACE_ERROR("could not load image '%s' - %s\n", filename.c_str(), stbi_failure_reason());
@@ -267,25 +268,25 @@ void StaticImage::setSource(std::string filename)
 
 void StaticImage::clearSource()
 {
-  if (image) lv_obj_del(image);
+  if (image) lv_obj_delete(image);
   image = nullptr;
 }
 
 bool StaticImage::hasImage() const
 {
-  lv_img_t* img = (lv_img_t*)image;
+  lv_image_t* img = (lv_image_t*)image;
   return img && img->w && img->h;
 }
 
 void StaticImage::setZoom()
 {
-  lv_img_t* img = (lv_img_t*)image;
+  lv_image_t* img = (lv_image_t*)image;
   if (img && img->w && img->h) {
     uint16_t zw = (width() * 256) / img->w;
     uint16_t zh = (height() * 256) / img->h;
     uint16_t z = fillFrame ? max(zw, zh) : min(zw, zh);
     if (dontEnlarge) z = min(z, (uint16_t)256);
-    lv_img_set_zoom(image, z);
+    lv_image_set_scale(image, z);
   }
 }
 
@@ -317,7 +318,7 @@ void StaticBitmap::setSource(const char *filename)
       img = nullptr;
     }
     if (img) {
-      img->addCanvas(this, LV_IMG_CF_TRUE_COLOR_ALPHA);
+      img->addCanvas(this, LV_COLOR_FORMAT_ARGB8888);
     }
   }
 }
@@ -345,13 +346,13 @@ StaticLZ4Image::StaticLZ4Image(Window* parent, coord_t x, coord_t y,
 {
   setWindowFlag(NO_FOCUS | NO_CLICK);
 
-  // Convert ARGB4444 to LV_IMG_CF_TRUE_COLOR_ALPHA
+  // Convert ARGB4444 to LV_COLOR_FORMAT_ARGB8888
   uint16_t w = lz4Bitmap->width;
   uint16_t h = lz4Bitmap->height;
 
   uint32_t pixels = w * h;
   uint32_t size = (pixels + 1) & 0xFFFFFFFE;
-  imgData = (uint8_t*)lv_mem_alloc(size * 4);
+  imgData = (uint8_t*)lv_malloc(size * 4);
   if (!imgData) return;
   uint16_t* decompData = (uint16_t*)(imgData + size * 2);
 
@@ -369,10 +370,10 @@ StaticLZ4Image::StaticLZ4Image(Window* parent, coord_t x, coord_t y,
     decompData += 1;
   }
 
-  lv_canvas_set_buffer(lvobj, imgData, w, h, LV_IMG_CF_TRUE_COLOR_ALPHA);
+  lv_canvas_set_buffer(lvobj, imgData, w, h, LV_COLOR_FORMAT_ARGB8888);
 
   onClosing([=]() {
-    if (imgData) lv_mem_free(imgData);
+    if (imgData) lv_free(imgData);
     imgData = nullptr;
   });
 }

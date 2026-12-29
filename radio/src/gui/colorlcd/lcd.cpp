@@ -21,7 +21,7 @@
 
 #include "lcd.h"
 
-#include <lvgl/lvgl.h>
+#include <lvgl.h>
 #include <cstring>
 #if defined(SIMU)
 #include <thread>
@@ -117,7 +117,7 @@ static void perfUpdate()
   if (lv_tick_elaps(perf_last_time) >= PERF_WINDOW_MS) {
     perf_last_time = lv_tick_get();
 
-    uint32_t period = LV_DISP_DEF_REFR_PERIOD;
+    uint32_t period = LV_DEF_REFR_PERIOD;
     lv_disp_t* disp = lv_disp_get_default();
     if (disp && disp->refr_timer) period = disp->refr_timer->period;
     uint32_t fps_limit = 1000 / period;

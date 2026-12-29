@@ -104,7 +104,7 @@ void FormField::setEditMode(bool newEditMode)
 
 void FormField::onClicked()
 {
-  lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());
+  lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_active());
   if (indev_type != LV_INDEV_TYPE_POINTER) {
     setEditMode(!editMode);
   }

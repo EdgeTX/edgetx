@@ -87,7 +87,7 @@ class CurveEdit : public Curve
     coord_t x = getPointX(point.x);
     coord_t y = getPointY(point.y);
     lv_obj_set_pos(pointDots[i], x - POS_PT_SZ / 2, y - POS_PT_SZ / 2);
-    lv_obj_clear_flag(pointDots[i], LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(pointDots[i], LV_OBJ_FLAG_HIDDEN);
 
     points.push_back(point);
   }

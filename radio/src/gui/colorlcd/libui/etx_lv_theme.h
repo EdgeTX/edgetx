@@ -24,7 +24,7 @@
 /*********************
  *      INCLUDES
  *********************/
-#include <lvgl/lvgl.h>
+#include <lvgl.h>
 
 #include "colors.h"
 #include "fonts.h"

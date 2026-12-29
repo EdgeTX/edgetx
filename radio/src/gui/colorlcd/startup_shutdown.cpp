@@ -162,7 +162,7 @@ lv_obj_t* createArc(lv_obj_t* parent, uint16_t pw, uint16_t ph,
   lv_arc_set_angles(arc, startAngle, endAngle);
   lv_arc_set_start_angle(arc, 0);
   lv_obj_remove_style(arc, NULL, LV_PART_KNOB);
-  lv_obj_clear_flag(arc, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_remove_flag(arc, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_pos(arc, (pw - size) / 2, (ph - size) / 2);
   lv_obj_set_size(arc, size, size);
   lv_obj_set_style_arc_opa(arc, LV_OPA_TRANSP, LV_PART_MAIN);

@@ -110,7 +110,7 @@ static void dispatch_kb_event(Window* w, event_t evt)
   } else if (key != KEY_ENTER) {
     w->onEvent(evt);
   } else if (evt == EVT_KEY_LONG(KEY_ENTER)) {
-    lv_event_send(w->getLvObj(), LV_EVENT_LONG_PRESSED, nullptr);
+    lv_obj_send_event(w->getLvObj(), LV_EVENT_LONG_PRESSED, nullptr);
   }
 }
 
@@ -185,10 +185,10 @@ static void lvglInjectKeyboardEnter()
     if (g && !lv_obj_has_state(obj, LV_STATE_DISABLED)) {
       // Same sequence as lv_indev keypad Enter (press then release).
       lv_group_send_data(g, LV_KEY_ENTER);
-      lv_event_send(obj, LV_EVENT_PRESSED, keyboardDevice);
-      lv_event_send(obj, LV_EVENT_RELEASED, keyboardDevice);
-      lv_event_send(obj, LV_EVENT_SHORT_CLICKED, keyboardDevice);
-      lv_event_send(obj, LV_EVENT_CLICKED, keyboardDevice);
+      lv_obj_send_event(obj, LV_EVENT_PRESSED, keyboardDevice);
+      lv_obj_send_event(obj, LV_EVENT_RELEASED, keyboardDevice);
+      lv_obj_send_event(obj, LV_EVENT_SHORT_CLICKED, keyboardDevice);
+      lv_obj_send_event(obj, LV_EVENT_CLICKED, keyboardDevice);
     }
     return;
   }
@@ -417,7 +417,7 @@ LvglWrapper::LvglWrapper()
   theme.flags = 0;
 
   /* Assign the theme to the current display*/
-  lv_disp_set_theme(NULL, &theme);
+  lv_display_set_theme(NULL, &theme);
 
   // Integrate STB image handling into lvgl
   extern void lv_stb_init();
@@ -425,7 +425,7 @@ LvglWrapper::LvglWrapper()
 
   // Create main window and load that screen
   auto window = MainWindow::instance();
-  lv_scr_load(window->getLvObj());
+  lv_screen_load(window->getLvObj());
 
   // create ViewMain window
   ViewMain::instance();

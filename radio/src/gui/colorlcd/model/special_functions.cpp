@@ -109,7 +109,7 @@ void FunctionLineButton::delayedInit()
   lv_obj_set_size(sfRepeat, RP_W, EdgeTxStyles::STD_FONT_HEIGHT);
 
   sfEnable = sf_enable_state_create(lvobj);
-  lv_obj_clear_flag(sfEnable, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_remove_flag(sfEnable, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_user_data(sfEnable, this);
   lv_obj_set_pos(sfEnable, EN_X, EN_Y);
 
@@ -254,7 +254,7 @@ void FunctionLineButton::refresh()
   if (CFN_ACTIVE(cfn))
     lv_obj_add_state(sfEnable, LV_STATE_CHECKED);
   else
-    lv_obj_clear_state(sfEnable, LV_STATE_CHECKED);
+    lv_obj_remove_state(sfEnable, LV_STATE_CHECKED);
 
   if (HAS_REPEAT_PARAM(func)) {
     if (func == FUNC_PLAY_SCRIPT || func == FUNC_RGB_LED) {
@@ -323,7 +323,7 @@ class FunctionEditPage : public Page
       if (isActive()) {
         lv_obj_add_state(headerSF->getLvObj(), ETX_STATE_SF_ACTIVE);
       } else {
-        lv_obj_clear_state(headerSF->getLvObj(), ETX_STATE_SF_ACTIVE);
+        lv_obj_remove_state(headerSF->getLvObj(), ETX_STATE_SF_ACTIVE);
       }
       active = isActive();
     }

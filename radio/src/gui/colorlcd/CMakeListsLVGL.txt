@@ -47,7 +47,8 @@ set_source_files_properties(${LVGL_SOURCES_MINIMAL} PROPERTIES COMPILE_FLAGS -O3
 # Color applications and the native simulator use the same LVGL 9 sources.
 set(lvgl_dir "${RADIO_SRC_DIR}/thirdparty/lvgl9")
 file(GLOB_RECURSE LVGL_SOURCES "${lvgl_dir}/src/*.c")
+# Data generators also parse GUI headers using the directory include path.
+include_directories(BEFORE "${lvgl_dir}")
 if(NATIVE_BUILD)
-  include_directories(BEFORE "${RADIO_SRC_DIR}/gui/colorlcd/lvgl9" "${lvgl_dir}")
-  add_compile_definitions(LV_CONF_INCLUDE_SIMPLE)
+  add_compile_definitions(LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE)
 endif()

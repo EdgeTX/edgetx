@@ -19,6 +19,7 @@
  * GNU General Public License for more details.
  */
 
+#include "LvglWrapper.h"
 #include "edgetx.h"
 #include "topbar.h"
 #include "view_main.h"
@@ -273,7 +274,7 @@ const MaskBitmap* LayoutFactory::getBitmap() const
       }
     }
 
-    lv_obj_del(canvas);
+    lv_obj_delete(canvas);
   }
 
   return bitmap;

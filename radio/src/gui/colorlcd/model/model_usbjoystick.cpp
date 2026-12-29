@@ -447,7 +447,7 @@ class USBChannelLineButton : public ListLineButton
     if (hasCollision)
       lv_obj_add_state(m_param, ETX_STATE_COLLISION_WARN);
     else
-      lv_obj_clear_state(m_param, ETX_STATE_COLLISION_WARN);
+      lv_obj_remove_state(m_param, ETX_STATE_COLLISION_WARN);
 
     if (cch->mode == USBJOYS_CH_BUTTON) {
       lv_label_set_text(m_btn_mode,
@@ -464,7 +464,7 @@ class USBChannelLineButton : public ListLineButton
       if (isUSBBtnNumCollision(index))
         lv_obj_add_state(m_btns, ETX_STATE_COLLISION_WARN);
       else
-        lv_obj_clear_state(m_btns, ETX_STATE_COLLISION_WARN);
+        lv_obj_remove_state(m_btns, ETX_STATE_COLLISION_WARN);
     } else {
       lv_label_set_text(m_btn_mode, "");
       lv_label_set_text(m_btns, "");

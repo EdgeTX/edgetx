@@ -83,8 +83,8 @@ class OutputLineButton : public ListLineButton
     lv_obj_set_pos(center, CTR_X, CTR_Y);
     lv_obj_set_size(center, CTR_W, EdgeTxStyles::STD_FONT_HEIGHT);
 
-    revert = lv_img_create(lvobj);
-    lv_img_set_src(revert, LV_SYMBOL_SHUFFLE);
+    revert = lv_image_create(lvobj);
+    lv_image_set_src(revert, LV_SYMBOL_SHUFFLE);
     lv_obj_set_pos(revert, REV_X, REV_Y);
 
     curve =
@@ -132,12 +132,12 @@ class OutputLineButton : public ListLineButton
       lv_label_set_text(source, chanStr);
     } else {
 #if !NARROW_LAYOUT
-      lv_obj_clear_state(source, ETX_STATE_NAME_FONT_SMALL);
+      lv_obj_remove_state(source, ETX_STATE_NAME_FONT_SMALL);
 #endif
       lv_label_set_text(source, getSourceString(MIXSRC_FIRST_CH + index));
     }
     if (output->revert) {
-      lv_obj_clear_flag(revert, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_remove_flag(revert, LV_OBJ_FLAG_HIDDEN);
     } else {
       lv_obj_add_flag(revert, LV_OBJ_FLAG_HIDDEN);
     }
@@ -210,13 +210,13 @@ class OutputLineButton : public ListLineButton
       if (chanVal < -DEADBAND) {
         lv_obj_add_state(min, ETX_STATE_MINMAX_BOLD);
       } else {
-        lv_obj_clear_state(min, ETX_STATE_MINMAX_BOLD);
+        lv_obj_remove_state(min, ETX_STATE_MINMAX_BOLD);
       }
 
       if (chanVal > DEADBAND) {
         lv_obj_add_state(max, ETX_STATE_MINMAX_BOLD);
       } else {
-        lv_obj_clear_state(max, ETX_STATE_MINMAX_BOLD);
+        lv_obj_remove_state(max, ETX_STATE_MINMAX_BOLD);
       }
     }
   }

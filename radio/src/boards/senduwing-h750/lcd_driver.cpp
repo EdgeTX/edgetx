@@ -30,7 +30,7 @@
 #include "lcd_driver.h"
 #include "board.h"
 
-#include <lvgl/lvgl.h>
+#include <lvgl.h>
 #include <cstring>
 
 #include "hal/gpio.h"

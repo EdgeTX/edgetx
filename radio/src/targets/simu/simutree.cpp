@@ -34,7 +34,7 @@
 #include <atomic>
 #include <string>
 
-#include <lvgl/lvgl.h>
+#include <lvgl.h>
 
 // EdgeTX window container class (gui/colorlcd/libui/window.cpp)
 extern const lv_obj_class_t window_base_class;
@@ -117,7 +117,7 @@ class JsonWriter
   {
     char buf[12];
     snprintf(buf, sizeof(buf), "#%06x",
-             (unsigned)(lv_color_to32(c) & 0xFFFFFF));
+             (unsigned)(lv_color_to_int(c) & 0xFFFFFF));
     keyStr(k, buf);
   }
 
@@ -181,7 +181,7 @@ const ClassName CLASS_NAMES[] = {
     {&lv_keyboard_class, "keyboard"},
 #endif
 #if LV_USE_BTNMATRIX
-    {&lv_btnmatrix_class, "btnmatrix"},
+    {&lv_buttonmatrix_class, "btnmatrix"},
 #endif
 #if LV_USE_TEXTAREA
     {&lv_textarea_class, "textarea"},
@@ -190,7 +190,7 @@ const ClassName CLASS_NAMES[] = {
     {&lv_label_class, "label"},
 #endif
 #if LV_USE_BTN
-    {&lv_btn_class, "btn"},
+    {&lv_button_class, "btn"},
 #endif
 #if LV_USE_CHECKBOX
     {&lv_checkbox_class, "checkbox"},
@@ -280,17 +280,17 @@ void emitWidget(JsonWriter& w, lv_obj_t* obj)
 #endif
 
 #if LV_USE_BTNMATRIX
-  if (lv_obj_has_class(obj, &lv_btnmatrix_class)) {
+  if (lv_obj_has_class(obj, &lv_buttonmatrix_class)) {
     // The map is terminated by an empty string; "\n" entries break rows.
-    const char** map = lv_btnmatrix_get_map(obj);
+    const char** map = lv_buttonmatrix_get_map(obj);
     w.key("buttons");
     w.beginArray();
     for (const char** p = map; p && *p && **p; p++) w.str(*p);
     w.endArray();
-    uint16_t sel = lv_btnmatrix_get_selected_btn(obj);
-    if (sel != LV_BTNMATRIX_BTN_NONE) {
+    uint16_t sel = lv_buttonmatrix_get_selected_button(obj);
+    if (sel != LV_BUTTONMATRIX_BUTTON_NONE) {
       w.keyNum("selected", sel);
-      const char* txt = lv_btnmatrix_get_btn_text(obj, sel);
+      const char* txt = lv_buttonmatrix_get_button_text(obj, sel);
       if (txt) w.keyStr("selected_text", txt);
     }
     return;
@@ -318,8 +318,8 @@ void emitWidget(JsonWriter& w, lv_obj_t* obj)
 
 #if LV_USE_TABLE
   if (lv_obj_has_class(obj, &lv_table_class)) {
-    uint16_t rows = lv_table_get_row_cnt(obj);
-    uint16_t cols = lv_table_get_col_cnt(obj);
+    uint16_t rows = lv_table_get_row_count(obj);
+    uint16_t cols = lv_table_get_column_count(obj);
     w.keyNum("rows", rows);
     w.keyNum("cols", cols);
     uint32_t row = LV_TABLE_CELL_NONE, col = LV_TABLE_CELL_NONE;
@@ -347,7 +347,7 @@ void emitWidget(JsonWriter& w, lv_obj_t* obj)
 #if LV_USE_IMG
   // Canvases derive from images; their source is pixel data, not a name.
   if (lv_obj_has_class(obj, &lv_img_class)) {
-    const void* src = lv_img_get_src(obj);
+    const void* src = lv_image_get_src(obj);
     if (src) {
       lv_img_src_t type = lv_img_src_get_type(src);
       if (type == LV_IMG_SRC_FILE || type == LV_IMG_SRC_SYMBOL) {
@@ -360,7 +360,7 @@ void emitWidget(JsonWriter& w, lv_obj_t* obj)
 
 #if LV_USE_TILEVIEW
   if (lv_obj_has_class(obj, &lv_tileview_class)) {
-    lv_obj_t* tile = lv_tileview_get_tile_act(obj);
+    lv_obj_t* tile = lv_tileview_get_tile_active(obj);
     if (tile) w.keyNum("tile", objId(tile));
     return;
   }
@@ -465,7 +465,7 @@ struct TreeDump {
 
     if (flags & SIMU_UI_TREE_STYLES) emitStyle(w, obj);
 
-    uint32_t count = lv_obj_get_child_cnt(obj);
+    uint32_t count = lv_obj_get_child_count(obj);
     if (count && depth < MAX_DEPTH) {
       w.key("children");
       w.beginArray();
@@ -485,8 +485,8 @@ void buildTree(std::string& out, uint32_t flags)
   out.reserve(64 * 1024);
 
   JsonWriter w(out);
-  TreeDump dump{w, flags, lv_disp_get_hor_res(nullptr),
-                lv_disp_get_ver_res(nullptr)};
+  TreeDump dump{w, flags, lv_display_get_horizontal_resolution(nullptr),
+                lv_display_get_vertical_resolution(nullptr)};
 
   lv_group_t* group = lv_group_get_default();
   lv_obj_t* focused = group ? lv_group_get_focused(group) : nullptr;
@@ -511,12 +511,12 @@ void buildTree(std::string& out, uint32_t flags)
   w.keyStr("type", "root");
   w.keyNum("x", 0);
   w.keyNum("y", 0);
-  w.keyNum("w", lv_disp_get_hor_res(nullptr));
-  w.keyNum("h", lv_disp_get_ver_res(nullptr));
+  w.keyNum("w", lv_display_get_horizontal_resolution(nullptr));
+  w.keyNum("h", lv_display_get_vertical_resolution(nullptr));
   w.keyBool("visible", true);
   w.key("children");
   w.beginArray();
-  dump.node(lv_scr_act(), 1, "screen");
+  dump.node(lv_screen_active(), 1, "screen");
   dump.node(lv_layer_top(), 1, "top");
   dump.node(lv_layer_sys(), 1, "sys");
   w.endArray();
