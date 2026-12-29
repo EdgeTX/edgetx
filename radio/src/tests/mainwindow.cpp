@@ -123,4 +123,41 @@ TEST(MainWindow, switchWarningClosesSafely)
   g_model.setSwitchWarning(0, 0);
 }
 
+// Only the address sanitizer can tell how much memory is in use
+#if defined(__has_feature)
+  #if __has_feature(address_sanitizer)
+    #define COUNTS_MEMORY
+  #endif
+#endif
+#if defined(__SANITIZE_ADDRESS__)
+  #define COUNTS_MEMORY
+#endif
+
+#if defined(COUNTS_MEMORY)
+
+#include "location.h"
+
+extern "C" size_t __sanitizer_get_current_allocated_bytes();
+
+// The radio shuts the main window down when USB storage starts, and loads the
+// background again when it ends
+TEST(MainWindow, shutdownFreesTheBackground)
+{
+  simuFatfsSetPaths(TESTS_PATH, nullptr);
+  auto window = MainWindow::instance();
+
+  auto useUsbStorage = [=]() {
+    std::string picture = "/images/color/bitmap_320x240.png";
+    ASSERT_TRUE(window->setBackgroundImage(picture));
+    window->shutdown();
+  };
+
+  useUsbStorage();
+  const size_t used = __sanitizer_get_current_allocated_bytes();
+  useUsbStorage();
+  EXPECT_EQ(__sanitizer_get_current_allocated_bytes(), used);
+}
+
+#endif
+
 #endif
