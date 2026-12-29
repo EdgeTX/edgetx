@@ -206,6 +206,8 @@ inline void SEND_FAILSAFE_1S()
 // for channels not set previously to HOLD or NOPULSE
 void setCustomFailsafe(uint8_t moduleIndex);
 
+int16_t* getModuleFailsafeChannels(uint8_t moduleIndex);
+
 inline bool isModuleInRangeCheckMode()
 {
   if (moduleState[0].mode == MODULE_MODE_RANGECHECK)

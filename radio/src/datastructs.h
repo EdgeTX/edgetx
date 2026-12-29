@@ -134,7 +134,7 @@ static inline void check_struct()
 #elif defined(PCBC14) || defined(RADIO_H17)
   CHKSIZE(ModelData, 7765);
 #elif defined(PCBPA01)
-  CHKSIZE(ModelData, 7774);
+  CHKSIZE(ModelData, 7839);
 #elif defined(RADIO_T15)
   CHKSIZE(ModelData, 7059);
 #elif defined(RADIO_TX16SMK3)
