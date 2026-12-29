@@ -568,7 +568,30 @@ void initLoggingTimer();
 
 __attribute__((weak)) void customUIActions() {}
 
-void perMain()
+// perMain() is the body of the menus task. It has two halves, kept apart so
+// that the first one never needs a screen:
+//
+//   systemMain()  what the radio does whether or not anybody is looking:
+//                 storage, logs, USB, SD card, trainer, backlight, key lock
+//   uiMain()      screens, menus, popups and the functions that act on them
+//
+// Both still run in the one task, in this order, every 50 ms.
+
+static bool inEmergencyMode()
+{
+#if defined(RTC_BACKUP_RAM)
+  return UNEXPECTED_SHUTDOWN();
+#else
+  return false;
+#endif
+}
+
+static bool inUsbMassStorage()
+{
+  return usbPlugged() && getSelectedUsbMode() == USB_MASS_STORAGE_MODE;
+}
+
+static void systemMain()
 {
 #if defined(CLI_INPUT_INJECT)
   cliCheckModelRequest();
@@ -604,22 +627,8 @@ void perMain()
 
   checkKeysLock();
 
-#if defined(COLORLCD)
-  MainWindow::instance()->run();
-#endif
-
-#if defined(RTC_BACKUP_RAM)
-  if (UNEXPECTED_SHUTDOWN()) {
-#if defined(COLORLCD)
-    backlightEnable(BACKLIGHT_LEVEL_MAX);
-#else
-    lcdClear();
-    menuMainView(0);
-    lcdRefresh();
-#endif
-    return;
-  }
-#endif
+  // After an unexpected restart the SD card is left alone
+  if (inEmergencyMode()) return;
 
   if (!usbPlugged() || (getSelectedUsbMode() == USB_UNSELECTED_MODE)) {
     if (SD_CARD_PRESENT() && !sdMounted())
@@ -631,7 +640,31 @@ void perMain()
     }
   }
 
-  if (usbPlugged() && getSelectedUsbMode() == USB_MASS_STORAGE_MODE) {
+  if (inUsbMassStorage()) return;
+
+#if defined(INTERNAL_GPS)
+  gpsWakeup();
+#endif
+}
+
+static void uiMain()
+{
+#if defined(COLORLCD)
+  MainWindow::instance()->run();
+#endif
+
+  if (inEmergencyMode()) {
+#if defined(COLORLCD)
+    backlightEnable(BACKLIGHT_LEVEL_MAX);
+#else
+    lcdClear();
+    menuMainView(0);
+    lcdRefresh();
+#endif
+    return;
+  }
+
+  if (inUsbMassStorage()) {
 #if !defined(COLORLCD)
     // disable access to menus
     lcdClear();
@@ -678,8 +711,10 @@ void perMain()
   setTopBatteryState(GET_TXBATT_BARS(10), IS_TXBATT_WARNING());
   toplcdRefreshEnd();
 #endif
+}
 
-#if defined(INTERNAL_GPS)
-  gpsWakeup();
-#endif
+void perMain()
+{
+  systemMain();
+  uiMain();
 }
