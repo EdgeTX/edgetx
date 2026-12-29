@@ -236,16 +236,21 @@ void FileBrowser::onDrawEnd(uint16_t row, uint16_t col, TableDrawPart* dsc)
   lv_area_t coords;
   lv_coord_t area_h = lv_area_get_height(dsc->draw_area);
 
-  lv_coord_t cell_left = lv_obj_get_style_pad_left(lvobj, LV_PART_ITEMS);
   lv_coord_t font_h = getFontHeight(FONT(STD));
 
-  coords.x1 = dsc->draw_area->x1 + cell_left;
-  coords.x2 = coords.x1 + dsc->label_dsc->ofs_x - cell_left;
+  coords.x1 = dsc->draw_area->x1;
+  coords.x2 = coords.x1 + font_h - 1;
   coords.y1 = dsc->draw_area->y1 + (area_h - font_h) / 2;
   coords.y2 = coords.y1 + font_h - 1;
 
-  dsc->label_dsc->ofs_x = 0;
-  lv_draw_label(dsc->draw_ctx, dsc->label_dsc, &coords, sym, nullptr);
+  // The queued filename still needs its offset when the renderer runs.
+  auto icon = *dsc->label_dsc;
+  icon.base.obj = nullptr;
+  icon.ofs_x = 0;
+  icon.text = sym;
+  icon.text_length = LV_TEXT_LEN_MAX;
+  icon.text_local = 0;
+  lv_draw_label(dsc->draw_ctx, &icon, &coords);
 }
 
 void FileBrowser::onSelected(const char* name, bool is_dir)

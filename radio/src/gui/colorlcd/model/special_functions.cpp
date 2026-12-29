@@ -44,7 +44,7 @@ static const char *_failsafe_module[] = {
 static const lv_style_const_prop_t sf_enable_state_style_props[] = {
     LV_STYLE_CONST_OUTLINE_WIDTH(3),
     LV_STYLE_CONST_OUTLINE_OPA(LV_OPA_COVER),
-    LV_STYLE_CONST_OUTLINE_PAD(1),
+    LV_STYLE_CONST_OUTLINE_PAD(0),
     LV_STYLE_PROP_INV,
 };
 LV_STYLE_CONST_MULTI_INIT(sf_enable_state_style, sf_enable_state_style_props);
