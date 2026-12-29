@@ -52,6 +52,11 @@ AFHDS3Settings::AFHDS3Settings(Window* parent, const FlexGridLayout& g,
     return std::string(msg);
   });
 
+#if defined(PCBPA01)
+  etx_txt_color(afhds3StatusText->getLvObj(),
+                COLOR_THEME_WARNING_INDEX, ETX_STATE_WARNING);
+#endif
+
   // TYPE
   line = newLine(grid);
   afhds3TypeLabel =
@@ -71,12 +76,18 @@ AFHDS3Settings::AFHDS3Settings(Window* parent, const FlexGridLayout& g,
       new Choice(afhds3TypeForm, rect_t{}, STR_AFHDS3_REGIONS, afhds3::LNK_ES_CE,
                  afhds3::LNK_ES_FCC, GET_SET_DEFAULT(md->afhds3.emi));
 
+#if defined(PCBPA01)
+  afhds3OptionsButton =
+#endif
   new TextButton(afhds3TypeForm, rect_t{}, STR_MODULE_OPTIONS, [=]() {
     afhds3::applyModelConfig(moduleIdx);
     new AFHDS3_Options(moduleIdx);
     return 0;
   });
 
+#if defined(PCBPA01)
+  afhds3SensorsButton =
+#endif
   new TextButton(afhds3TypeForm, rect_t{}, STR_TELEMETRY_SENSORS, [=]() {
     new AFHDS3_Sensors(moduleIdx);
     return 0;
@@ -134,6 +145,9 @@ void AFHDS3Settings::showAFHDS3Options()
   if (moduleIdx == EXTERNAL_MODULE) {
     afhds3RfPower->update();
   }
+#if defined(PCBPA01)
+  updateReadyState();
+#else
   if (afhds3::getConfig(moduleIdx)->others.isConnected) {
     afhds3PhyMode->disable();
     afhds3Emi->disable();
@@ -141,13 +155,42 @@ void AFHDS3Settings::showAFHDS3Options()
     afhds3PhyMode->enable();
     afhds3Emi->enable();
   }
+#endif
 }
+
+#if defined(PCBPA01)
+void AFHDS3Settings::updateReadyState()
+{
+  notReady = afhds3::isModuleNotReady(moduleIdx);
+
+  const bool connected =
+      afhds3::getConfig(moduleIdx)->others.isConnected;
+
+  afhds3StatusText->warning(notReady);
+
+  afhds3PhyMode->enable(!notReady && !connected);
+  afhds3Emi->enable(!notReady && !connected);
+  afhds3OptionsButton->enable(!notReady);
+  afhds3SensorsButton->enable(!notReady);
+
+  if (afhds3RfPower)
+    afhds3RfPower->enable(!notReady);
+}
+#endif
 
 void AFHDS3Settings::checkEvents()
 {
   if (afhds3::getConfig(moduleIdx)->others.lastUpdated > lastRefresh) {
     update();
   }
+
+#if defined(PCBPA01)
+  if (isModuleAFHDS3(moduleIdx) &&
+      notReady != afhds3::isModuleNotReady(moduleIdx)) {
+    updateReadyState();
+  }
+#endif
+
   Window::checkEvents();
 }
 

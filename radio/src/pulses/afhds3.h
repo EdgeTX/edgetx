@@ -71,7 +71,7 @@ typedef SerialData IntmoduleData;
 #endif
 uint8_t get_current_rfpower_level( uint8_t module );
 extern etx_proto_driver_t ProtoDriver;
-
+bool isModuleNotReady(uint8_t module);
 void getStatusString(uint8_t module, char* buffer);
 void processTelemetryData(uint8_t data, uint8_t module);
 

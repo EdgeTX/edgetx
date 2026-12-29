@@ -258,6 +258,10 @@ class ProtoState
     */
    void getStatusString(char* statusText) const;
 
+   bool isNotReady() const
+   {
+     return state == ModuleState::STATE_NOT_READY;
+   }
    /**
     * Sends stop command to prevent any further module operations
     */
@@ -373,6 +377,11 @@ static const uint16_t AFHDS3_POWER[] = {56, 68, 80, 96, 108, 120, 132};
 
 //Static collection of afhds3 object instances by module
 static ProtoState protoState[MAX_MODULES];
+
+bool isModuleNotReady(uint8_t module)
+{
+  return protoState[module].isNotReady();
+}
 
 void getStatusString(uint8_t module, char* buffer)
 {

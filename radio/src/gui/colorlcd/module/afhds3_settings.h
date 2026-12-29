@@ -41,6 +41,12 @@ class AFHDS3Settings : public Window, public ModuleOptions
   Choice *afhds3PhyMode = nullptr;
   Choice *afhds3Emi = nullptr;
   Choice *afhds3RfPower = nullptr;
+#if defined(PCBPA01)
+  Window* afhds3OptionsButton = nullptr;
+  Window* afhds3SensorsButton = nullptr;
+  bool notReady = false;
+  void updateReadyState();
+#endif
   void hideAFHDS3Options();
   void showAFHDS3Options();
 

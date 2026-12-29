@@ -59,6 +59,11 @@
 #include "afhds3_settings.h"
 #endif
 
+#if defined(PCBPA01) && defined(AFHDS3)
+#include "pulses/afhds3.h"
+#include "numberedit.h"
+#endif
+
 #if defined(AFHDS2)
 #include "pulses/flysky.h"
 #endif
@@ -92,6 +97,9 @@ struct FailsafeChoice : public Window {
     setFlexLayout(LV_FLEX_FLOW_ROW, PAD_SMALL, LV_SIZE_CONTENT);
 
     auto md = &g_model.moduleData[moduleIdx];
+#if defined(PCBPA01) && defined(AFHDS3)
+    modeChoice =
+#endif
     new Choice(this, rect_t{}, STR_VFAILSAFE, 0, FAILSAFE_LAST,
               GET_DEFAULT(md->failsafeMode), [=](int32_t newValue) {
                 md->failsafeMode = newValue;
@@ -111,9 +119,20 @@ struct FailsafeChoice : public Window {
     optsBtn->show(g_model.moduleData[moduleIdx].failsafeMode == FAILSAFE_CUSTOM);
   }
 
+#if defined(PCBPA01) && defined(AFHDS3)
+  void setControlsEnabled(bool enabled)
+  {
+    modeChoice->enable(enabled);
+    optsBtn->enable(enabled);
+  }
+#endif
+
  private:
   uint8_t moduleIdx;
   TextButton* optsBtn;
+#if defined(PCBPA01) && defined(AFHDS3)
+  Choice* modeChoice = nullptr;
+#endif
 };
 
 class ModuleWindow : public Window
@@ -480,6 +499,10 @@ class ModuleWindow : public Window
       }
       rfPower->update();
     }
+
+#if defined(PCBPA01) && defined(AFHDS3)
+    updateAFHDS3ReadyState();
+#endif
   }
 
   void updateRxID()
@@ -566,6 +589,34 @@ class ModuleWindow : public Window
     idUnique->setText(idStr);
   }
 
+#if defined(PCBPA01) && defined(AFHDS3)
+  void updateAFHDS3ReadyState()
+  {
+    if (!isModuleAFHDS3(moduleIdx)) return;
+
+    const bool ready = !afhds3::isModuleNotReady(moduleIdx);
+
+    if (chRange) {
+      chRange->getStartEdit()->enable(ready);
+      chRange->getEndEdit()->enable(
+          ready && minModuleChannels(moduleIdx) <
+                       maxModuleChannels(moduleIdx));
+    }
+
+    if (fsChoice)
+      fsChoice->setControlsEnabled(ready);
+
+    if (rxID)
+      rxID->enable(ready);
+
+    if (bindButton)
+      bindButton->enable(ready);
+
+    if (rangeButton)
+      rangeButton->enable(ready);
+  }
+#endif
+
   void checkEvents() override
   {
     if (bindButton != nullptr) {
@@ -576,6 +627,11 @@ class ModuleWindow : public Window
 
       bindButton->show(isModuleBindRangeAvailable(moduleIdx));
     }
+
+#if defined(PCBPA01) && defined(AFHDS3)
+    updateAFHDS3ReadyState();
+#endif
+
     Window::checkEvents();
   }
 };
