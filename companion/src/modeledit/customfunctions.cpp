@@ -24,13 +24,21 @@
 #include "appdata.h"
 
 #include <TimerEdit>
+#include <QAudioBuffer>
+#include <QAudioDevice>
+#include <QFile>
+#include <QMediaDevices>
+
+// Silence after each sound, the audio backend may drop the last few ms
+constexpr int SOUND_TAIL_US = 150 * 1000;
 
 CustomFunctionsPanel::CustomFunctionsPanel(QWidget * parent, ModelData * model, GeneralSettings & generalSettings, Firmware * firmware,
                                            CompoundItemModelFactory * sharedItemModels):
   GenericPanel(parent, model, generalSettings, firmware),
   functions(model ? model->customFn : generalSettings.customFn),
-  mediaPlayerCurrent(-1),
-  mediaPlayer(nullptr),
+  soundCurrent(-1),
+  soundDecoder(nullptr),
+  soundSink(nullptr),
   modelsUpdateCnt(0)
 {
   lock = true;
@@ -233,22 +241,43 @@ CustomFunctionsPanel::CustomFunctionsPanel(QWidget * parent, ModelData * model, 
 
 CustomFunctionsPanel::~CustomFunctionsPanel()
 {
-  if (mediaPlayer)
-    stopSound(mediaPlayerCurrent);
+  stopSound(soundCurrent);
   delete tabModelFactory;
   delete tabFilterFactory;
 }
 
-void CustomFunctionsPanel::onMediaPlayerPlaybackStateChanged(QMediaPlayer::PlaybackState state)
+void CustomFunctionsPanel::showSoundError(const QString & errorString, int error)
 {
-  if (state != QMediaPlayer::PlayingState)
-    stopSound(mediaPlayerCurrent);
+  stopSound(soundCurrent);
+  QMessageBox::critical(this, CPN_STR_TTL_ERROR, tr("Error occurred while trying to play sound, possibly the file is already opened. (Err: %1 [%2])").arg(errorString).arg(error));
 }
 
-void CustomFunctionsPanel::onMediaPlayerErrorOccurred(QMediaPlayer::Error error, const QString &errorString)
+void CustomFunctionsPanel::onSoundDecoderError()
 {
-  stopSound(mediaPlayerCurrent);
-  QMessageBox::critical(this, CPN_STR_TTL_ERROR, tr("Error occurred while trying to play sound, possibly the file is already opened. (Err: %1 [%2])").arg(errorString).arg(error));
+  showSoundError(soundDecoder->errorString(), soundDecoder->error());
+}
+
+void CustomFunctionsPanel::onSoundDecoderFinished()
+{
+  const QAudioFormat format = soundDecoder->audioFormat();
+  const char silence = format.sampleFormat() == QAudioFormat::UInt8 ? '\x80' : 0;
+  soundBuffer.buffer().append(QByteArray(format.bytesForDuration(SOUND_TAIL_US), silence));
+  soundBuffer.open(QIODevice::ReadOnly);
+
+  soundSink = new QAudioSink(QMediaDevices::defaultAudioOutput(), format, this);
+  connect(soundSink, &QAudioSink::stateChanged, this, &CustomFunctionsPanel::onSoundSinkStateChanged);
+  soundSink->start(&soundBuffer);
+  // no signal if there is no usable output device
+  if (soundSink && soundSink->state() == QAudio::StoppedState)
+    onSoundSinkStateChanged(QAudio::StoppedState);
+}
+
+void CustomFunctionsPanel::onSoundSinkStateChanged(QAudio::State state)
+{
+  if (state == QAudio::IdleState && soundBuffer.atEnd())
+    stopSound(soundCurrent);
+  else if (state == QAudio::StoppedState)
+    showSoundError(tr("Audio output failed"), soundSink->error());
 }
 
 bool CustomFunctionsPanel::playSound(int index)
@@ -274,22 +303,25 @@ bool CustomFunctionsPanel::playSound(int index)
     return false;
   }
 
-  if (mediaPlayer)
-    stopSound(mediaPlayerCurrent);
+  stopSound(soundCurrent);
 
-  mediaPlayer = new QMediaPlayer(this);
-  mediaPlayer->setAudioOutput(new QAudioOutput(mediaPlayer));
+  soundDecoder = new QAudioDecoder(this);
+  soundDecoder->setAudioFormat(QMediaDevices::defaultAudioOutput().preferredFormat());
 
-  if (functions[index].func == FuncPlaySound)
-    mediaPlayer->setSource(QUrl(path.prepend("qrc")));
-  else
-    mediaPlayer->setSource(QUrl::fromLocalFile(path));
+  // the decoder does not support qrc urls
+  QFile * file = new QFile(path, soundDecoder);
+  file->open(QIODevice::ReadOnly);
+  soundDecoder->setSourceDevice(file);
 
-  connect(mediaPlayer, &QMediaPlayer::playbackStateChanged, this, &CustomFunctionsPanel::onMediaPlayerPlaybackStateChanged);
-  connect(mediaPlayer, &QMediaPlayer::errorOccurred, this, &CustomFunctionsPanel::onMediaPlayerErrorOccurred);
-  mediaPlayerCurrent = index;
-  mediaPlayer->play();
-  return true;
+  connect(soundDecoder, &QAudioDecoder::bufferReady, this, [this]() {
+    const QAudioBuffer buffer = soundDecoder->read();
+    soundBuffer.buffer().append(buffer.constData<char>(), buffer.byteCount());
+  });
+  connect(soundDecoder, &QAudioDecoder::finished, this, &CustomFunctionsPanel::onSoundDecoderFinished);
+  connect(soundDecoder, qOverload<QAudioDecoder::Error>(&QAudioDecoder::error), this, &CustomFunctionsPanel::onSoundDecoderError);
+  soundCurrent = index;
+  soundDecoder->start();
+  return soundCurrent == index;  // start() can fail immediately
 }
 
 void CustomFunctionsPanel::stopSound(int index)
@@ -297,14 +329,24 @@ void CustomFunctionsPanel::stopSound(int index)
   if (index > -1 && index < (int)DIM(playBT))
     playBT[index]->setChecked(false);
 
-  mediaPlayerCurrent = -1;
+  soundCurrent = -1;
 
-  if (mediaPlayer) {
-    disconnect(mediaPlayer, 0, this, 0);
-    mediaPlayer->stop();
-    mediaPlayer->deleteLater();
-    mediaPlayer = nullptr;
+  if (soundDecoder) {
+    // no stop() as errors can be emitted from within start()
+    disconnect(soundDecoder, 0, this, 0);
+    soundDecoder->deleteLater();
+    soundDecoder = nullptr;
   }
+
+  if (soundSink) {
+    disconnect(soundSink, 0, this, 0);
+    soundSink->reset();
+    soundSink->deleteLater();
+    soundSink = nullptr;
+  }
+
+  soundBuffer.close();
+  soundBuffer.setData(QByteArray());
 }
 
 void CustomFunctionsPanel::toggleSound(bool play)
