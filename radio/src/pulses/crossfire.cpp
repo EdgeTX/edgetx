@@ -149,14 +149,14 @@ uint8_t createCrossfireChannelsFrame(uint8_t moduleIdx, uint8_t * frame, int16_t
 }
 
 static void setupPulsesCrossfire(uint8_t module, uint8_t*& p_buf,
-                                 uint8_t endpoint, int16_t* channels,
-                                 uint8_t nChannels)
+                                 int16_t* channels, uint8_t nChannels)
 {
 #if defined(LUA)
-  if (outputTelemetryBuffer.destination == endpoint) {
-    auto len = outputTelemetryBuffer.size;
-    memcpy(p_buf, outputTelemetryBuffer.data, len);
-    outputTelemetryBuffer.reset();
+  auto& outputBuffer = outputTelemetryBuffer[module];
+  if (outputBuffer.isReady()) {
+    auto len = outputBuffer.size;
+    memcpy(p_buf, outputBuffer.data, len);
+    outputBuffer.reset();
     p_buf += len;
   } else
 #endif
@@ -228,12 +228,8 @@ static void crossfireSendPulses(void* ctx, uint8_t* buffer, int16_t* channels, u
   auto module = modulePortGetModule(mod_st);
   crossfireSetupMixerScheduler(module);
 
-  uint8_t endpoint = 0;  
-#if defined(HARDWARE_EXTERNAL_MODULE)
-  if (module == EXTERNAL_MODULE) endpoint = TELEMETRY_ENDPOINT_SPORT;
-#endif
   auto p_buf = buffer;
-  setupPulsesCrossfire(module, p_buf, endpoint, channels, nChannels);
+  setupPulsesCrossfire(module, p_buf, channels, nChannels);
 
   auto drv = modulePortGetSerialDrv(mod_st->tx);
   auto drv_ctx = modulePortGetCtx(mod_st->tx);

@@ -402,6 +402,9 @@ static void _deinit_module(uint8_t module)
 static void pulsesEnableModule(uint8_t module, uint8_t protocol)
 {
   _deinit_module(module);
+#if defined(LUA)
+  outputTelemetryBuffer[module].reset();
+#endif
 
   switch (protocol) {
 #if defined(PXX1)

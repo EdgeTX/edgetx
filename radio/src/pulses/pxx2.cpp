@@ -170,9 +170,10 @@ void Pxx2Pulses::setupChannelsFrame(uint8_t module, int16_t* channels, uint8_t n
 void Pxx2Pulses::setupTelemetryFrame(uint8_t module)
 {
   addFrameType(PXX2_TYPE_C_MODULE, PXX2_TYPE_ID_TELEMETRY);
-  Pxx2Transport::addByte(outputTelemetryBuffer.destination & 0x03);
+  const auto& buffer = outputTelemetryBuffer[module];
+  Pxx2Transport::addByte(buffer.receiver & 0x03);
   for (uint8_t i = 0; i < sizeof(SportTelemetryPacket); i++) {
-    Pxx2Transport::addByte(outputTelemetryBuffer.data[i]);
+    Pxx2Transport::addByte(buffer.data[i]);
   }
 }
 
@@ -486,9 +487,9 @@ bool Pxx2Pulses::setupFrame(uint8_t module, int16_t* channels, uint8_t nChannels
       if (setupLuaFrame(module)) {
         break;
       }
-      if (outputTelemetryBuffer.isModuleDestination(module)) {
+      if (outputTelemetryBuffer[module].isReady()) {
         setupTelemetryFrame(module);
-        outputTelemetryBuffer.reset();
+        outputTelemetryBuffer[module].reset();
       }
       else {
         setupChannelsFrame(module, channels, nChannels);

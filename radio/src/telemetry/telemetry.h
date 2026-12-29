@@ -150,22 +150,34 @@ void logTelemetryWriteByte(uint8_t data);
 #endif
 #define TELEMETRY_OUTPUT_BUFFER_SIZE  64
 
-class OutputTelemetryBuffer {
+// What Lua sends to a module: one buffer per module, so that each protocol
+// driver only takes what is meant for its own module, and a packet waiting
+// for one module does not hold back the other. The content is in the format
+// of the module's protocol (S.Port packet, CRSF or Ghost frame); the buffer
+// is cleared when the module's protocol changes.
+// Aligned, so that each buffer of the array starts on a word: the PXX1
+// S.Port reply is sent by DMA straight from data[], which fails from an
+// unaligned address (see #6842).
+class alignas(4) OutputTelemetryBuffer {
   public:
+    static constexpr uint8_t NOT_READY = 0xFF;
+
     OutputTelemetryBuffer()
     {
       reset();
     }
 
-    void setDestination(uint8_t value)
+    // Hand the content over to the module driver: written last, once the
+    // content is complete. 'rx' is the PXX2 receiver index, 0 otherwise.
+    void setReady(uint8_t rx = 0)
     {
-      destination = value;
       timeout = 200; /* 2s */
+      receiver = rx;
     }
 
-    bool isModuleDestination(uint8_t module)
+    bool isReady() const
     {
-      return destination != TELEMETRY_ENDPOINT_NONE && destination != TELEMETRY_ENDPOINT_SPORT && (destination >> 2) == module;
+      return receiver != NOT_READY;
     }
 
     void per10ms()
@@ -178,14 +190,14 @@ class OutputTelemetryBuffer {
 
     void reset()
     {
-      destination = TELEMETRY_ENDPOINT_NONE;
+      receiver = NOT_READY;
       size = 0;
       timeout = 0;
     }
 
-    bool isAvailable()
+    bool isAvailable() const
     {
-      return destination == TELEMETRY_ENDPOINT_NONE;
+      return receiver == NOT_READY;
     }
 
     void pushByte(uint8_t byte)
@@ -227,10 +239,10 @@ class OutputTelemetryBuffer {
     };
     uint8_t size;
     uint8_t timeout;
-    uint8_t destination;
+    uint8_t receiver;
 };
 
-extern OutputTelemetryBuffer outputTelemetryBuffer __DMA_NO_CACHE;
+extern OutputTelemetryBuffer outputTelemetryBuffer[NUM_MODULES] __DMA_NO_CACHE;
 
 #if defined(LUA)
 #include "fifo.h"
