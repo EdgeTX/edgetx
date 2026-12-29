@@ -51,10 +51,10 @@ pixel_t LCD_SECOND_FRAME_BUFFER[DISPLAY_BUFFER_SIZE] __SDRAM __ALIGNED(64);
 
 static lv_display_t* disp_drv;
 // Call backs
-static void (*lcd_flush_cb)(lv_disp_drv_t*, uint16_t* buffer,
+static void (*lcd_flush_cb)(lv_display_t*, uint16_t* buffer,
                             const rect_t& area) = nullptr;
 
-void lcdSetFlushCb(void (*cb)(lv_disp_drv_t*, uint16_t*, const rect_t&))
+void lcdSetFlushCb(void (*cb)(lv_display_t*, uint16_t*, const rect_t&))
 {
   lcd_flush_cb = cb;
 }
@@ -62,8 +62,8 @@ void lcdSetFlushCb(void (*cb)(lv_disp_drv_t*, uint16_t*, const rect_t&))
 #if defined(SIMU)
 // Only used in simulator to prevent lock up when closing simulator
 // TODO: find a better way to handle this
-static void (*lcd_wait_cb)(lv_disp_drv_t*) = nullptr;
-void lcdSetWaitCb(void (*cb)(lv_disp_drv_t*)) { lcd_wait_cb = cb; }
+static void (*lcd_wait_cb)(lv_display_t*) = nullptr;
+void lcdSetWaitCb(void (*cb)(lv_display_t*)) { lcd_wait_cb = cb; }
 #endif
 
 extern "C" void lcdFlushed()
@@ -73,12 +73,12 @@ extern "C" void lcdFlushed()
 
 void lcdRefresh() {}
 
-static void flushLcd(lv_disp_drv_t* disp_drv, const lv_area_t* area,
+static void flushLcd(lv_display_t* disp_drv, const lv_area_t* area,
                      uint8_t* color_p)
 {
   if (lv_display_get_render_mode(disp_drv) == LV_DISPLAY_RENDER_MODE_DIRECT &&
       !lv_display_flush_is_last(disp_drv)) {
-    lv_disp_flush_ready(disp_drv);
+    lv_display_flush_ready(disp_drv);
     return;
   }
 
@@ -118,7 +118,7 @@ static void perfUpdate()
     perf_last_time = lv_tick_get();
 
     uint32_t period = LV_DEF_REFR_PERIOD;
-    lv_disp_t* disp = lv_disp_get_default();
+    lv_display_t* disp = lv_display_get_default();
     if (disp && disp->refr_timer) period = disp->refr_timer->period;
     uint32_t fps_limit = 1000 / period;
 
@@ -226,5 +226,5 @@ void lcdInitDisplayDriver()
   init_lvgl_disp_drv();
 
   // remove all styles on default screen (makes it transparent as well)
-  lv_obj_remove_style_all(lv_scr_act());
+  lv_obj_remove_style_all(lv_screen_active());
 }

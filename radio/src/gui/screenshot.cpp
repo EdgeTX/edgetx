@@ -20,7 +20,6 @@
  */
 
 #include "edgetx.h"
-#define lv_snapshot_free lv_draw_buf_destroy
 
 #if defined(COLORLCD)
 // Scaling for RBG565 to RGB888
@@ -133,7 +132,7 @@ static const char* _writeScreenshot()
   stbi_write_png_to_func(writeScreenToFile, filename, LCD_W, LCD_H, 3, img, stride);
   free(img);
 
-  lv_snapshot_free(snapshot);
+  lv_draw_buf_destroy(snapshot);
 
   return writeResult;
 }
@@ -240,7 +239,7 @@ static const char* _writeScreenshot()
         result = f_write(&bmpFile, _bmp_buf, bpos, &written);
 
         if (result != FR_OK || written != bpos) {
-          lv_snapshot_free(snapshot);
+          lv_draw_buf_destroy(snapshot);
           f_close(&bmpFile);
           return SDCARD_ERROR(result);
         }
@@ -257,13 +256,13 @@ static const char* _writeScreenshot()
     result = f_write(&bmpFile, _bmp_buf, bpos, &written);
 
     if (result != FR_OK || written != bpos) {
-      lv_snapshot_free(snapshot);
+      lv_draw_buf_destroy(snapshot);
       f_close(&bmpFile);
       return SDCARD_ERROR(result);
     }
   }
 
-  lv_snapshot_free(snapshot);
+  lv_draw_buf_destroy(snapshot);
 
 #else // stdlcd
 

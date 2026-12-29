@@ -97,7 +97,7 @@ lv_obj_t* BitmapBuffer::addCanvas(Window* parent, lv_color_format_t fmt)
 void BitmapBuffer::removeCanvas()
 {
   if (canvas) {
-    lv_obj_del(canvas);
+    lv_obj_delete(canvas);
     canvas = nullptr;
   }
 }

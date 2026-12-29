@@ -180,7 +180,7 @@ const ClassName CLASS_NAMES[] = {
 #if LV_USE_KEYBOARD
     {&lv_keyboard_class, "keyboard"},
 #endif
-#if LV_USE_BTNMATRIX
+#if LV_USE_BUTTONMATRIX
     {&lv_buttonmatrix_class, "btnmatrix"},
 #endif
 #if LV_USE_TEXTAREA
@@ -189,7 +189,7 @@ const ClassName CLASS_NAMES[] = {
 #if LV_USE_LABEL
     {&lv_label_class, "label"},
 #endif
-#if LV_USE_BTN
+#if LV_USE_BUTTON
     {&lv_button_class, "btn"},
 #endif
 #if LV_USE_CHECKBOX
@@ -213,8 +213,8 @@ const ClassName CLASS_NAMES[] = {
 #if LV_USE_CANVAS
     {&lv_canvas_class, "canvas"},
 #endif
-#if LV_USE_IMG
-    {&lv_img_class, "img"},
+#if LV_USE_IMAGE
+    {&lv_image_class, "img"},
 #endif
 #if LV_USE_LINE
     {&lv_line_class, "line"},
@@ -279,15 +279,15 @@ void emitWidget(JsonWriter& w, lv_obj_t* obj)
   }
 #endif
 
-#if LV_USE_BTNMATRIX
+#if LV_USE_BUTTONMATRIX
   if (lv_obj_has_class(obj, &lv_buttonmatrix_class)) {
     // The map is terminated by an empty string; "\n" entries break rows.
-    const char** map = lv_buttonmatrix_get_map(obj);
+    const char* const* map = lv_buttonmatrix_get_map(obj);
     w.key("buttons");
     w.beginArray();
-    for (const char** p = map; p && *p && **p; p++) w.str(*p);
+    for (const char* const* p = map; p && *p && **p; p++) w.str(*p);
     w.endArray();
-    uint16_t sel = lv_buttonmatrix_get_selected_button(obj);
+    auto sel = lv_buttonmatrix_get_selected_button(obj);
     if (sel != LV_BUTTONMATRIX_BUTTON_NONE) {
       w.keyNum("selected", sel);
       const char* txt = lv_buttonmatrix_get_button_text(obj, sel);
@@ -344,13 +344,13 @@ void emitWidget(JsonWriter& w, lv_obj_t* obj)
   }
 #endif
 
-#if LV_USE_IMG
+#if LV_USE_IMAGE
   // Canvases derive from images; their source is pixel data, not a name.
-  if (lv_obj_has_class(obj, &lv_img_class)) {
+  if (lv_obj_has_class(obj, &lv_image_class)) {
     const void* src = lv_image_get_src(obj);
     if (src) {
-      lv_img_src_t type = lv_img_src_get_type(src);
-      if (type == LV_IMG_SRC_FILE || type == LV_IMG_SRC_SYMBOL) {
+      lv_image_src_t type = lv_image_src_get_type(src);
+      if (type == LV_IMAGE_SRC_FILE || type == LV_IMAGE_SRC_SYMBOL) {
         w.keyStr("src", (const char*)src);
       }
     }

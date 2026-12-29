@@ -497,7 +497,7 @@ class ChargeDashboardDialog : public Window
     lv_obj_set_style_shadow_spread(batOutline, 0, LV_PART_MAIN);
     lv_obj_set_style_shadow_opa(batOutline, LV_OPA_40, LV_PART_MAIN);
     lv_obj_set_style_clip_corner(batOutline, true, LV_PART_MAIN);
-    lv_obj_clear_flag(batOutline, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(batOutline, LV_OBJ_FLAG_SCROLLABLE);
     lockNoScroll(batOutline);
 
     batFill = lv_obj_create(batOutline);
@@ -510,7 +510,7 @@ class ChargeDashboardDialog : public Window
     lv_obj_set_style_bg_grad_dir(batFill, LV_GRAD_DIR_HOR, LV_PART_MAIN);
     lv_obj_set_style_bg_color(batFill, colFillDeep(), LV_PART_MAIN);
     lv_obj_set_style_bg_grad_color(batFill, colFillBright(), LV_PART_MAIN);
-    lv_obj_clear_flag(batFill, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(batFill, LV_OBJ_FLAG_SCROLLABLE);
     lockNoScroll(batFill);
 
     batCap = lv_obj_create(lvobj);
@@ -524,7 +524,7 @@ class ChargeDashboardDialog : public Window
     lv_obj_set_style_shadow_color(batCap, colNeonOutline(), LV_PART_MAIN);
     lv_obj_set_style_shadow_width(batCap, 10, LV_PART_MAIN);
     lv_obj_set_style_shadow_opa(batCap, LV_OPA_30, LV_PART_MAIN);
-    lv_obj_clear_flag(batCap, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(batCap, LV_OBJ_FLAG_SCROLLABLE);
     lockNoScroll(batCap);
 
     lblBolt = lv_label_create(lvobj);
@@ -534,7 +534,7 @@ class ChargeDashboardDialog : public Window
     lv_obj_set_style_text_opa(lblBolt, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_pos(lblBolt, BAT_X + BAT_BODY_W / 2 - 16,
                    BAT_Y + BAT_BODY_H / 2 - 16);
-    lv_obj_clear_flag(lblBolt, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(lblBolt, LV_OBJ_FLAG_SCROLLABLE);
     lockNoScroll(lblBolt);
 
     socBarBg = lv_obj_create(lvobj);
@@ -545,7 +545,7 @@ class ChargeDashboardDialog : public Window
     lv_obj_set_style_bg_color(socBarBg, colTrackPurple(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(socBarBg, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_width(socBarBg, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(socBarBg, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(socBarBg, LV_OBJ_FLAG_SCROLLABLE);
     lockNoScroll(socBarBg);
 
     socBarFill = lv_obj_create(socBarBg);
@@ -558,7 +558,7 @@ class ChargeDashboardDialog : public Window
     lv_obj_set_style_bg_grad_dir(socBarFill, LV_GRAD_DIR_HOR, LV_PART_MAIN);
     lv_obj_set_style_bg_color(socBarFill, colFillBright(), LV_PART_MAIN);
     lv_obj_set_style_bg_grad_color(socBarFill, colFillDeep(), LV_PART_MAIN);
-    lv_obj_clear_flag(socBarFill, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(socBarFill, LV_OBJ_FLAG_SCROLLABLE);
     lockNoScroll(socBarFill);
 
     lblStatus =
@@ -587,7 +587,7 @@ class ChargeDashboardDialog : public Window
     lv_obj_set_style_bg_color(ibusBarBg, colTrackPurple(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(ibusBarBg, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_width(ibusBarBg, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(ibusBarBg, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(ibusBarBg, LV_OBJ_FLAG_SCROLLABLE);
     lockNoScroll(ibusBarBg);
 
     ibusBarFill = lv_obj_create(ibusBarBg);
@@ -598,7 +598,7 @@ class ChargeDashboardDialog : public Window
     lv_obj_set_style_bg_color(ibusBarFill, colFillBright(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(ibusBarFill, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_width(ibusBarFill, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(ibusBarFill, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(ibusBarFill, LV_OBJ_FLAG_SCROLLABLE);
     lockNoScroll(ibusBarFill);
 
     lv_obj_move_foreground(lblBolt);
@@ -667,7 +667,7 @@ class ChargeDashboardDialog : public Window
     if (soc == 0) {
       lv_obj_add_flag(batFill, LV_OBJ_FLAG_HIDDEN);
     } else {
-      lv_obj_clear_flag(batFill, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_remove_flag(batFill, LV_OBJ_FLAG_HIDDEN);
       lv_obj_set_size(batFill, fw, innerH);
       lv_obj_align(batFill, LV_ALIGN_LEFT_MID, FILL_INSET, 0);
       lv_obj_set_style_bg_opa(batFill, LV_OPA_COVER, LV_PART_MAIN);
@@ -685,7 +685,7 @@ class ChargeDashboardDialog : public Window
     if (soc == 0) {
       lv_obj_add_flag(socBarFill, LV_OBJ_FLAG_HIDDEN);
     } else {
-      lv_obj_clear_flag(socBarFill, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_remove_flag(socBarFill, LV_OBJ_FLAG_HIDDEN);
       lv_obj_set_width(socBarFill, sw);
       lv_obj_set_style_bg_opa(socBarFill, LV_OPA_COVER, LV_PART_MAIN);
     }
