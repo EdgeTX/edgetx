@@ -826,25 +826,25 @@ void LvglSimpleWidgetObject::setFloating(bool isFloating)
   floating = isFloating;
   if (lvobj) {
     if (floating)
-      lv_obj_add_flag(lvobj, LV_OBJ_FLAG_FLOATING);
+      lv_obj_set_floating(lvobj, true);
     else
-      lv_obj_remove_flag(lvobj, LV_OBJ_FLAG_FLOATING);
+      lv_obj_set_floating(lvobj, false);
   }
 }
 
 void LvglSimpleWidgetObject::show()
 {
-  if (!isVisible()) lv_obj_remove_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+  if (!isVisible()) lv_obj_set_hidden(lvobj, false);
 }
 
 void LvglSimpleWidgetObject::hide()
 {
-  if (isVisible()) lv_obj_add_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+  if (isVisible()) lv_obj_set_hidden(lvobj, true);
 }
 
 bool LvglSimpleWidgetObject::isVisible()
 {
-  return lvobj && !lv_obj_has_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+  return lvobj && !lv_obj_is_hidden(lvobj);
 }
 
 //-----------------------------------------------------------------------------
@@ -1189,7 +1189,7 @@ void LvglWidgetLine::refresh()
 
 bool LvglWidgetLine::isVisible()
 {
-  return !lvobj || !lv_obj_has_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+  return !lvobj || !lv_obj_is_hidden(lvobj);
 }
 
 //-----------------------------------------------------------------------------
@@ -1543,9 +1543,9 @@ void LvglWidgetObject::setFloating(bool isFloating)
   floating = isFloating;
   if (window) {
     if (floating)
-      lv_obj_add_flag(window->getLvObj(), LV_OBJ_FLAG_FLOATING);
+      lv_obj_set_floating(window->getLvObj(), true);
     else
-      lv_obj_remove_flag(window->getLvObj(), LV_OBJ_FLAG_FLOATING);
+      lv_obj_set_floating(window->getLvObj(), false);
   }
 }
 
@@ -1671,7 +1671,7 @@ void LvglWidgetBox::build(lua_State *L)
     if (canCall(scrolledFunction))
       scrolledFunction.pcallFuncWith2Int(L, 0, x, y);
   });
-  lv_obj_add_flag(window->getLvObj(), LV_OBJ_FLAG_EVENT_BUBBLE);
+  lv_obj_set_event_bubble(window->getLvObj(), true);
   if (luaScriptManager->isWidget() && !luaScriptManager->isFullscreenOrAppMode()) {
     window->setWindowFlag(NO_CLICK);
   } else {
@@ -2026,7 +2026,7 @@ void LvglWidgetArc::build(lua_State *L)
   window =
       new Window(lvglManager->getCurrentParent(), {x, y, w, h}, lv_arc_create);
   window->setWindowFlag(NO_CLICK);
-  lv_obj_add_flag(window->getLvObj(), LV_OBJ_FLAG_EVENT_BUBBLE);
+  lv_obj_set_event_bubble(window->getLvObj(), true);
   lv_arc_set_range(window->getLvObj(), 0, 360);
   lv_obj_remove_style(window->getLvObj(), NULL, LV_PART_KNOB);
   lv_obj_set_style_arc_width(window->getLvObj(), thickness, LV_PART_MAIN);

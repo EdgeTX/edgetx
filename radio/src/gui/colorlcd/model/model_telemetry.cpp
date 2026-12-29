@@ -231,10 +231,10 @@ class SensorButton : public ListLineButton
     if (idLabel) {
       showId = g_model.showInstanceIds;
       if (showId) {
-        lv_obj_remove_flag(idLabel, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(idLabel, false);
         lv_obj_add_state(numLabel, ETX_STATE_VALUE_SMALL_FONT);
       } else {
-        lv_obj_add_flag(idLabel, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(idLabel, true);
         lv_obj_remove_state(numLabel, ETX_STATE_VALUE_SMALL_FONT);
       }
     }

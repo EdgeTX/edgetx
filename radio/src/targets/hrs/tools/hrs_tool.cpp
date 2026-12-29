@@ -206,7 +206,7 @@ Window* HRSTool::createPanel(Window* parent, const rect_t& rect, bool scrollable
 
   auto obj = w->getLvObj();
   if (!scrollable)
-    lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(obj, false);
   lv_obj_set_style_bg_color(obj, colCardBg(), LV_PART_MAIN);
   lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, LV_PART_MAIN);
   lv_obj_set_style_border_color(obj, colCardBorder(), LV_PART_MAIN);
@@ -258,7 +258,7 @@ void HRSMeasureTool::waveformPanel(int channels, const char* title, const char* 
   auto waveScroll = wave->getLvObj();
   lv_obj_set_scroll_dir(waveScroll, LV_DIR_HOR);
   lv_obj_set_scrollbar_mode(waveScroll, LV_SCROLLBAR_MODE_AUTO);
-  lv_obj_add_flag(waveScroll, LV_OBJ_FLAG_SCROLL_MOMENTUM);
+  lv_obj_set_scroll_momentum(waveScroll, true);
 
   // Zoomed canvas (4× viewport width)
   waveBg = lv_obj_create(waveScroll);
@@ -295,10 +295,10 @@ void HRSMeasureTool::waveformPanel(int channels, const char* title, const char* 
   const coord_t listH = statusY - y - PAD_TINY;
   auto chList = new Window(rightCard, {0, y, RIGHT_W - PAD_LARGE, listH > MAX_CHLIST_H ? listH : MAX_CHLIST_H});
   lv_obj_t* listObj = chList->getLvObj();
-  lv_obj_add_flag(listObj, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_scrollable(listObj, true);
   lv_obj_set_scroll_dir(listObj, LV_DIR_VER);
   lv_obj_set_scrollbar_mode(listObj, LV_SCROLLBAR_MODE_AUTO);
-  lv_obj_add_flag(listObj, LV_OBJ_FLAG_SCROLL_MOMENTUM);
+  lv_obj_set_scroll_momentum(listObj, true);
 
   const coord_t barW = RIGHT_W - CH_BAR_X - CH_VAL_W - PAD_SMALL * 2;
   coord_t cy = PAD_TINY;

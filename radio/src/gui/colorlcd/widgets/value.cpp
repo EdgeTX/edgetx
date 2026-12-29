@@ -277,11 +277,11 @@ class ValueWidget : public Widget
 
     // Show / hide shadow
     if (widgetData->options[2].value.boolValue) {
-      lv_obj_remove_flag(labelShadow, LV_OBJ_FLAG_HIDDEN);
-      lv_obj_remove_flag(valueShadow, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(labelShadow, false);
+      lv_obj_set_hidden(valueShadow, false);
     } else {
-      lv_obj_add_flag(labelShadow, LV_OBJ_FLAG_HIDDEN);
-      lv_obj_add_flag(valueShadow, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(labelShadow, true);
+      lv_obj_set_hidden(valueShadow, true);
     }
   }
 };

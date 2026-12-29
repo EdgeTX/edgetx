@@ -78,9 +78,9 @@ SetupWidgetsPageSlot::SetupWidgetsPageSlot(Window* parent, const rect_t& rect,
 void SetupWidgetsPageSlot::setFocusState()
 {
   if (hasFocus()) {
-    lv_obj_add_flag(border, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(border, true);
   } else {
-    lv_obj_remove_flag(border, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(border, false);
   }
 }
 

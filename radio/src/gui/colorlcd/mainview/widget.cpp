@@ -177,10 +177,10 @@ Widget::Widget(const WidgetFactory* factory, Window* parent, const rect_t& rect,
   setFocusHandler([=](bool hasFocus) {
     if (focusBorder) {
       if (hasFocus) {
-        lv_obj_remove_flag(focusBorder, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(focusBorder, false);
         ViewMain::instance()->refreshWidgetSelectTimer();
       } else {
-        lv_obj_add_flag(focusBorder, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(focusBorder, true);
       }
     }
   });
@@ -239,8 +239,8 @@ void Widget::setFullscreen(bool enable)
     ViewMain::instance()->resetGroup();
 
     // re-enable scroll chaining (sliding main view)
-    lv_obj_add_flag(lvobj, LV_OBJ_FLAG_SCROLL_CHAIN_HOR);
-    lv_obj_add_flag(lvobj, LV_OBJ_FLAG_SCROLL_CHAIN_VER);
+    lv_obj_set_scroll_chain_hor(lvobj, true);
+    lv_obj_set_scroll_chain_ver(lvobj, true);
   }
   // Enter Fullscreen Mode
   else {
@@ -262,8 +262,8 @@ void Widget::setFullscreen(bool enable)
       lv_group_add_obj(lv_group_get_default(), lvobj);
 
     // disable scroll chaining (sliding main view)
-    lv_obj_remove_flag(lvobj, LV_OBJ_FLAG_SCROLL_CHAIN_HOR);
-    lv_obj_remove_flag(lvobj, LV_OBJ_FLAG_SCROLL_CHAIN_VER);
+    lv_obj_set_scroll_chain_hor(lvobj, false);
+    lv_obj_set_scroll_chain_ver(lvobj, false);
   }
 
   // set group in editing mode (keys LEFT / RIGHT)
@@ -300,7 +300,7 @@ void Widget::enableFocus(bool enable)
       etx_obj_add_style(focusBorder, styles->border_color[COLOR_THEME_FOCUS_INDEX], LV_PART_MAIN);
 
       if (!hasFocus())
-        lv_obj_add_flag(focusBorder, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(focusBorder, true);
 
       lv_group_add_obj(lv_group_get_default(), lvobj);
     }

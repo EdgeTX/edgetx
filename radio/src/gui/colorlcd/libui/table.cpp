@@ -167,7 +167,7 @@ TableField::TableField(Window* parent, const rect_t& rect) :
 {
   setWindowFlag(OPAQUE);
 
-  lv_obj_add_flag(lvobj, LV_OBJ_FLAG_SEND_DRAW_TASK_EVENTS);
+  lv_obj_set_send_draw_task_events(lvobj, true);
   lv_table_set_column_count(lvobj, 1);
 
   onClosing([=]() {

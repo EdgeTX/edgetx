@@ -94,9 +94,9 @@ class TimerWidget : public Widget
         lv_label_set_text(unit1, sUnit1);
 
         if (val < 0)
-          lv_obj_remove_flag(minusLabel, LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_hidden(minusLabel, false);
         else
-          lv_obj_add_flag(minusLabel, LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_hidden(minusLabel, true);
 
         if (lastValue > 0 && lastStartValue > 0) {
           int pieEnd = 360 * (lastStartValue - lastValue) / lastStartValue;
@@ -105,10 +105,10 @@ class TimerWidget : public Widget
           }
           lv_arc_set_end_angle(timerArc, pieEnd);
 
-          lv_obj_remove_flag(timerArc, LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_hidden(timerArc, false);
           timerIcon->hide();
         } else {
-          lv_obj_add_flag(timerArc, LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_hidden(timerArc, true);
           timerIcon->show();
         }
       } else {
@@ -271,30 +271,30 @@ class TimerWidget : public Widget
     lv_obj_set_width(nameLabel, NM_LRG_W);
     lv_obj_remove_state(nameLabel, ETX_NAME_COLOR_WHITE);
 
-    lv_obj_remove_flag(digits0, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(digits1, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(unit0, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(unit1, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(digits0, false);
+    lv_obj_set_hidden(digits1, false);
+    lv_obj_set_hidden(unit0, false);
+    lv_obj_set_hidden(unit1, false);
     if (timerBg)
-      lv_obj_remove_flag(timerBg, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(timerBg, false);
   }
 
   void hideLargeUI()
   {
     if (digits0)
-      lv_obj_add_flag(digits0, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(digits0, true);
     if (digits1)
-      lv_obj_add_flag(digits1, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(digits1, true);
     if (unit0)
-      lv_obj_add_flag(unit0, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(unit0, true);
     if (unit1)
-      lv_obj_add_flag(unit1, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(unit1, true);
     if (minusLabel)
-      lv_obj_add_flag(minusLabel, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(minusLabel, true);
     if (timerBg)
-      lv_obj_add_flag(timerBg, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(timerBg, true);
     if (timerArc)
-      lv_obj_add_flag(timerArc, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(timerArc, true);
     if (timerIcon)
       timerIcon->hide();
   }
@@ -351,7 +351,7 @@ class TimerWidget : public Widget
       lv_arc_set_angles(timerArc, 0, 360);
       lv_arc_set_start_angle(timerArc, 0);
       lv_obj_remove_style(timerArc, NULL, LV_PART_KNOB);
-      lv_obj_remove_flag(timerArc, LV_OBJ_FLAG_CLICKABLE);
+      lv_obj_set_clickable(timerArc, false);
       lv_obj_set_pos(timerArc, TMR_ARC_PAD, TMR_ARC_PAD);
       lv_obj_set_size(timerArc, TMR_ARC_SZ, TMR_ARC_SZ);
       lv_obj_set_style_arc_opa(timerArc, LV_OPA_TRANSP, LV_PART_MAIN);
@@ -359,7 +359,7 @@ class TimerWidget : public Widget
       lv_obj_set_style_arc_opa(timerArc, LV_OPA_COVER, LV_PART_INDICATOR);
       lv_obj_set_style_arc_width(timerArc, TMR_ARC_W, LV_PART_INDICATOR);
       etx_arc_color(timerArc, COLOR_THEME_SECONDARY1_INDEX, LV_PART_INDICATOR);
-      lv_obj_add_flag(timerArc, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(timerArc, true);
     }
   }
 
@@ -373,13 +373,13 @@ class TimerWidget : public Widget
     lv_obj_set_width(nameLabel, lv_pct(100));
     lv_obj_add_state(nameLabel, ETX_NAME_COLOR_WHITE);
 
-    lv_obj_remove_flag(valLabel, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(valLabel, false);
   }
 
   void hideSmallUI()
   {
     if (valLabel)
-      lv_obj_add_flag(valLabel, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(valLabel, true);
   }
 
   void createSmallUI()

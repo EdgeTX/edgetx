@@ -53,7 +53,7 @@ class ChannelValue : public Window
 
     bar = lv_obj_create(lvobj);
     lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_remove_flag(bar, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(bar, false);
     lv_obj_set_size(bar, 0, ROW_HEIGHT - 1);
     etx_bg_color_from_flags(bar, barColor);
 

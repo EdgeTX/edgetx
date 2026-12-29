@@ -49,7 +49,7 @@ class ColorBar : public FormField
   ColorBar(Window* parent, const rect_t& r) : FormField(parent, r)
   {
     setWindowFlag(NO_SCROLL);
-    lv_obj_add_flag(lvobj, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+    lv_obj_set_overflow_visible(lvobj, true);
 
     lv_group_add_obj((lv_group_t*)lv_group_get_default(), lvobj);
 
@@ -67,7 +67,7 @@ class ColorBar : public FormField
     cursor = lv_obj_create(lvobj);
     lv_obj_set_x(cursor, width() / 2 - PAD_BORDER - CRSR_SZ);
     lv_obj_set_size(cursor, CRSR_SZ * 2, CRSR_SZ);
-    lv_obj_remove_flag(cursor, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(cursor, false);
     etx_obj_add_style(cursor, styles->rounded, LV_PART_MAIN);
     etx_obj_add_style(cursor, styles->border, LV_PART_MAIN);
     etx_bg_color(cursor, COLOR_THEME_PRIMARY1_INDEX);

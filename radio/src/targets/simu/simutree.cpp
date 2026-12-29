@@ -415,7 +415,7 @@ struct TreeDump {
 
   void node(lv_obj_t* obj, uint32_t depth, const char* layer = nullptr)
   {
-    bool hidden = lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN);
+    bool hidden = lv_obj_is_hidden(obj);
     if (hidden && (flags & SIMU_UI_TREE_SKIP_HIDDEN)) return;
 
     w.beginObject();
@@ -437,10 +437,10 @@ struct TreeDump {
     bool onScreen = a.x2 >= 0 && a.y2 >= 0 && a.x1 < screenW && a.y1 < screenH;
     w.keyFlag("visible", onScreen && lv_obj_is_visible(obj));
     w.keyFlag("hidden", hidden);
-    w.keyFlag("clickable", lv_obj_has_flag(obj, LV_OBJ_FLAG_CLICKABLE));
-    w.keyFlag("scrollable", lv_obj_has_flag(obj, LV_OBJ_FLAG_SCROLLABLE));
-    w.keyFlag("checkable", lv_obj_has_flag(obj, LV_OBJ_FLAG_CHECKABLE));
-    w.keyFlag("floating", lv_obj_has_flag(obj, LV_OBJ_FLAG_FLOATING));
+    w.keyFlag("clickable", lv_obj_is_clickable(obj));
+    w.keyFlag("scrollable", lv_obj_is_scrollable(obj));
+    w.keyFlag("checkable", lv_obj_is_checkable(obj));
+    w.keyFlag("floating", lv_obj_is_floating(obj));
 
     lv_state_t st = lv_obj_get_state(obj);
     w.keyFlag("focused", st & LV_STATE_FOCUSED);

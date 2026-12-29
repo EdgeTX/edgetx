@@ -55,7 +55,7 @@ class CurveEdit : public Curve
       etx_obj_add_style(p, styles->border, LV_PART_MAIN);
       etx_obj_add_style(p, styles->border_color[COLOR_THEME_SECONDARY1_INDEX], LV_PART_MAIN);
       lv_obj_set_size(p, POS_PT_SZ, POS_PT_SZ);
-      lv_obj_add_flag(p, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(p, true);
       pointDots[i] = p;
     }
 
@@ -78,7 +78,7 @@ class CurveEdit : public Curve
   {
     points.clear();
     for (int i = 0; i < 17; i += 1)
-      lv_obj_add_flag(pointDots[i], LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(pointDots[i], true);
   }
 
   void addPoint(const point_t& point)
@@ -87,7 +87,7 @@ class CurveEdit : public Curve
     coord_t x = getPointX(point.x);
     coord_t y = getPointY(point.y);
     lv_obj_set_pos(pointDots[i], x - POS_PT_SZ / 2, y - POS_PT_SZ / 2);
-    lv_obj_remove_flag(pointDots[i], LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(pointDots[i], false);
 
     points.push_back(point);
   }

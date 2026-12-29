@@ -46,14 +46,14 @@ class V15AiTerminalWindow : public ModalWindow
     panel->padAll(PAD_SMALL);
     panel->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_SMALL, LV_PCT(100), LV_PCT(100));
     etx_solid_bg(panel->getLvObj(), COLOR_THEME_SECONDARY1_INDEX);
-    lv_obj_remove_flag(panel->getLvObj(), LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(panel->getLvObj(), false);
     lv_obj_center(panel->getLvObj());
 
     auto titleBar = new Window(panel, rect_t{0, 0, LV_PCT(100), 0});
     titleBar->setFlexLayout(LV_FLEX_FLOW_ROW, PAD_SMALL, LV_PCT(100), LV_SIZE_CONTENT);
     lv_obj_set_flex_align(titleBar->getLvObj(), LV_FLEX_ALIGN_SPACE_BETWEEN,
                           LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_remove_flag(titleBar->getLvObj(), LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(titleBar->getLvObj(), false);
 
     new StaticText(titleBar, rect_t{}, "AI Terminal", COLOR_THEME_PRIMARY2_INDEX, FONT(BOLD));
     new TextButton(titleBar, rect_t{0, 0, EdgeTxStyles::UI_ELEMENT_HEIGHT, 0}, "X", [=]() {
@@ -67,7 +67,7 @@ class V15AiTerminalWindow : public ModalWindow
     logBox->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO, LV_PCT(100), LV_SIZE_CONTENT);
     etx_solid_bg(logBox->getLvObj(), COLOR_THEME_PRIMARY3_INDEX);
     etx_scrollbar(logBox->getLvObj());
-    lv_obj_add_flag(logBox->getLvObj(), LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(logBox->getLvObj(), true);
     lv_obj_set_flex_grow(logBox->getLvObj(), 1);
 
     logText = new StaticText(logBox, rect_t{0, 0, LV_PCT(100), LV_SIZE_CONTENT},

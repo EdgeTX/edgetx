@@ -109,7 +109,7 @@ void FunctionLineButton::delayedInit()
   lv_obj_set_size(sfRepeat, RP_W, EdgeTxStyles::STD_FONT_HEIGHT);
 
   sfEnable = sf_enable_state_create(lvobj);
-  lv_obj_remove_flag(sfEnable, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(sfEnable, false);
   lv_obj_set_user_data(sfEnable, this);
   lv_obj_set_pos(sfEnable, EN_X, EN_Y);
 

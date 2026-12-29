@@ -66,11 +66,11 @@ class Layout6x1 : public Layout
     }
 
     bool vis = getOptionValue(OPTION_BACKGROUND)->boolValue;
-    if (vis == lv_obj_has_flag(panel, LV_OBJ_FLAG_HIDDEN)) {
+    if (vis == lv_obj_is_hidden(panel)) {
       if (vis)
-        lv_obj_remove_flag(panel, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(panel, false);
       else
-        lv_obj_add_flag(panel, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(panel, true);
     }
 
     etx_bg_color_from_flags(panel, getOptionValue(OPTION_COLOR)->unsignedValue);

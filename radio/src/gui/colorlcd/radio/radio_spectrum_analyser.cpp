@@ -186,7 +186,7 @@ class SpectrumWindow : public Window
     for (int i = 0; i < 8; i += 1) {
       auto line = lv_line_create(lvobj);
       etx_obj_add_style(line, styles->graph_dashed, LV_PART_MAIN);
-      lv_obj_add_flag(line, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(line, true);
       vAxisLines[i] = line;
     }
 
@@ -291,11 +291,11 @@ class SpectrumWindow : public Window
         vAxisPts[i * 2] = {x, 0};
         vAxisPts[i * 2 + 1] = {x, h};
         lv_line_set_points(vAxisLines[i], &vAxisPts[i * 2], 2);
-        lv_obj_remove_flag(vAxisLines[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(vAxisLines[i], false);
         i += 1;
       }
       for (; i < 8; i += 1) {
-        lv_obj_add_flag(vAxisLines[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(vAxisLines[i], true);
       }
     }
 

@@ -213,10 +213,10 @@ class AnaCalibratedViewWindow : public AnaViewWindow
 #if defined(HARDWARE_TOUCH)
     touchLines[0] = lv_line_create(parent->getParent()->getLvObj());
     etx_obj_add_style(touchLines[0], styles->div_line_edit, LV_PART_MAIN);
-    lv_obj_add_flag(touchLines[0], LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(touchLines[0], true);
     touchLines[1] = lv_line_create(parent->getParent()->getLvObj());
     etx_obj_add_style(touchLines[1], styles->div_line_edit, LV_PART_MAIN);
-    lv_obj_add_flag(touchLines[1], LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(touchLines[1], true);
 
     line = newLine(grid);
 #if PORTRAIT
@@ -282,11 +282,11 @@ class AnaCalibratedViewWindow : public AnaViewWindow
 
       lv_line_set_points(touchLines[0], &touchPts[0], 2);
       lv_line_set_points(touchLines[1], &touchPts[2], 2);
-      lv_obj_remove_flag(touchLines[0], LV_OBJ_FLAG_HIDDEN);
-      lv_obj_remove_flag(touchLines[1], LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(touchLines[0], false);
+      lv_obj_set_hidden(touchLines[1], false);
     } else {
-      lv_obj_add_flag(touchLines[0], LV_OBJ_FLAG_HIDDEN);
-      lv_obj_add_flag(touchLines[1], LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(touchLines[0], true);
+      lv_obj_set_hidden(touchLines[1], true);
     }
   }
 #endif

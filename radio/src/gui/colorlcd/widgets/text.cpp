@@ -82,9 +82,9 @@ class TextWidget : public Widget
 
     // Show or hide shadow
     if (widgetData->options[3].value.boolValue)
-      lv_obj_remove_flag(shadow, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(shadow, false);
     else
-      lv_obj_add_flag(shadow, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(shadow, true);
   }
 };
 

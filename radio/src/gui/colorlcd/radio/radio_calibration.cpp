@@ -44,7 +44,7 @@ class StickCalibrationWindow : public Window
     etx_obj_add_style(bg, styles->border, LV_PART_MAIN);
     etx_obj_add_style(bg, styles->border_color[COLOR_BLACK_INDEX], LV_PART_MAIN);
     lv_obj_set_size(bg, CAL_SIZ + PAD_BORDER * 2, CAL_SIZ + PAD_BORDER * 2);
-    lv_obj_add_flag(bg, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+    lv_obj_set_overflow_visible(bg, true);
 
     axis[0] = {PAD_SMALL, CAL_SIZ / 2};
     axis[1] = {CAL_SIZ - PAD_SMALL, CAL_SIZ / 2};

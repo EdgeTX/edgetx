@@ -106,7 +106,8 @@ class TextViewer
   {
     if (openFile()) {
       auto obj = window->getLvObj();
-      lv_obj_add_flag(obj, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLL_WITH_ARROW | LV_OBJ_FLAG_SCROLL_MOMENTUM));
+      lv_obj_set_scroll_with_arrow(obj, true);
+      lv_obj_set_scroll_momentum(obj, true);
       etx_scrollbar(obj);
       // prevents resetting the group's edit mode
       window->setWindowFlag(NO_FOCUS);
@@ -366,7 +367,8 @@ class ViewChecklistWindow : public Page, public TextViewer
   {
     if (openFile()) {
       auto obj = window->getLvObj();
-      lv_obj_add_flag(obj, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLL_WITH_ARROW | LV_OBJ_FLAG_SCROLL_MOMENTUM));
+      lv_obj_set_scroll_with_arrow(obj, true);
+      lv_obj_set_scroll_momentum(obj, true);
       etx_scrollbar(obj);
       // prevents resetting the group's edit mode
       window->setWindowFlag(NO_FOCUS);

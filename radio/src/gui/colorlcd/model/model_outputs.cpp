@@ -137,9 +137,9 @@ class OutputLineButton : public ListLineButton
       lv_label_set_text(source, getSourceString(MIXSRC_FIRST_CH + index));
     }
     if (output->revert) {
-      lv_obj_remove_flag(revert, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(revert, false);
     } else {
-      lv_obj_add_flag(revert, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(revert, true);
     }
 
     char s[32];

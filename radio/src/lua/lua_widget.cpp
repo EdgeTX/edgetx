@@ -379,7 +379,7 @@ void LuaWidget::update()
   luaScriptManager = this;
 
   if (useLvglLayout()) {
-    if (!lv_obj_has_flag(lvobj, LV_OBJ_FLAG_HIDDEN)) {
+    if (!lv_obj_is_hidden(lvobj)) {
       lv_area_t a;
       lv_obj_get_coords(lvobj, &a);
       // Check widget is at least partially visible

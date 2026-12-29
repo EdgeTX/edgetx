@@ -264,7 +264,7 @@ Window::Window(Window *parent, const rect_t &rect, LvglCreate objConstruct) :
   if (rect.w) lv_obj_set_width(lvobj, rect.w);
   if (rect.h) lv_obj_set_height(lvobj, rect.h);
 
-  lv_obj_remove_flag(lvobj, LV_OBJ_FLAG_SCROLL_ELASTIC);
+  lv_obj_set_scroll_elastic(lvobj, false);
 
   if (parent) {
     parent->addChild(this);
@@ -359,13 +359,13 @@ void Window::setWindowFlag(WindowFlags flag)
 
   // honor the no focus flag of libopenui
   if (windowFlags & NO_FOCUS)
-    lv_obj_remove_flag(lvobj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+    lv_obj_set_click_focusable(lvobj, false);
 
   if (windowFlags & NO_SCROLL)
-    lv_obj_remove_flag(lvobj, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(lvobj, false);
 
   if (windowFlags & NO_CLICK)
-    lv_obj_remove_flag(lvobj, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(lvobj, false);
 }
 
 void Window::clearWindowFlag(WindowFlags flag) { windowFlags &= ~flag; }
@@ -540,18 +540,18 @@ FormLine *Window::newLine(FlexGridLayout &layout)
 void Window::show(bool visible)
 {
   if (!deleted() && lvobj) {
-    if (lv_obj_has_flag(lvobj, LV_OBJ_FLAG_HIDDEN) == visible) {
+    if (lv_obj_is_hidden(lvobj) == visible) {
       if (visible)
-        lv_obj_remove_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(lvobj, false);
       else
-        lv_obj_add_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(lvobj, true);
     }
   }
 }
 
 bool Window::isVisible()
 {
-  return !deleted() && lvobj && !lv_obj_has_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+  return !deleted() && lvobj && !lv_obj_is_hidden(lvobj);
 }
 
 bool Window::isOnScreen()

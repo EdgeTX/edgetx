@@ -76,14 +76,14 @@ class TrimIcon : public SliderIcon
     }
 
     if (value >= 0)
-      lv_obj_remove_flag(bar1, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(bar1, false);
     else
-      lv_obj_add_flag(bar1, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(bar1, true);
 
     if (value <= 0)
-      lv_obj_remove_flag(bar2, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(bar2, false);
     else
-      lv_obj_add_flag(bar2, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(bar2, true);
   }
 
  protected:
