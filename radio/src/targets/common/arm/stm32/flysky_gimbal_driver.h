@@ -125,6 +125,9 @@ void flysky_gimbal_force_init();
 
 void flysky_gimbal_deinit();
 
+// Wait for the first stick positions (call once the ADC values are reset)
+void flysky_gimbal_prime();
+
 void flysky_gimbal_start_read();
 void flysky_gimbal_wait_completion();
 
