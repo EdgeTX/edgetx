@@ -32,6 +32,9 @@ void trainer_init_dsc_out();
 
 // Input mode
 void trainer_init_dsc_in();
+#if defined(PCBPA01) && !defined(SIMU)
+void trainer_poll_dsc_input();
+#endif
 
 // Stop input/output
 void trainer_stop_dsc();
