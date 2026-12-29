@@ -29,6 +29,7 @@
 #include "timers_driver.h"
 
 #include "pxx2.h"
+#include "notices.h"
 #include "pxx2_transport.h"
 
 static const etx_serial_init pxx2SerialInitParams = {
@@ -275,7 +276,8 @@ void Pxx2Pulses::setupAccessBindFrame(uint8_t module)
       destination->step = BIND_OK;
       moduleState[module].mode = MODULE_MODE_NORMAL;
 #if !defined(COLORLCD)
-      POPUP_INFORMATION(STR_BIND_OK); // TODO rather use the new callback
+      // this runs in the mixer task: tell the UI, do not draw from here
+      noticePost(STR_BIND_OK, nullptr, NOTICE_ADVISORY);
 #endif
     }
     return;

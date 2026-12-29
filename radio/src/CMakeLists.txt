@@ -532,6 +532,7 @@ set(SRC
   sbus.cpp
   input_mapping.cpp
   inactivity_timer.cpp
+  notices.cpp
   tasks/mixer_task.cpp
   )
 

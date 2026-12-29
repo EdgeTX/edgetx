@@ -26,6 +26,7 @@
 #include "lib_file.h"
 
 #include "pxx2_ota.h"
+#include "notices.h"
 #include "pxx2_transport.h"
 
 char* getPxx2OtaConfirmInfo(char* dest, const OtaUpdateInformation& info)
@@ -165,11 +166,12 @@ void Pxx2OtaUpdate::flashFirmware(const char * filename, ProgressHandler progres
   AUDIO_PLAY(AU_SPECIAL_SOUND_BEEP1 );
   BACKLIGHT_ENABLE();
 
+  // as notices: shown by whatever presents them, also without a screen
   if (result) {
-    POPUP_WARNING(STR_FIRMWARE_UPDATE_ERROR, result);
+    noticePost(STR_FIRMWARE_UPDATE_ERROR, result, NOTICE_WARNING);
   }
   else {
-    POPUP_INFORMATION(STR_FIRMWARE_UPDATE_SUCCESS);
+    noticePost(STR_FIRMWARE_UPDATE_SUCCESS, nullptr, NOTICE_ADVISORY);
   }
 
   watchdogSuspend(100);
