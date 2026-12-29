@@ -425,6 +425,36 @@ TEST(Lua, getFieldInfoSensorBeforeSwitch)
   MODEL_RESET();
 }
 
+TEST(Lua, getFieldInfoUnits)
+{
+  RADIO_RESET();
+  MODEL_RESET();
+
+  const struct {
+    int id;
+    int unit;
+  } fields[] = {
+      {MIXSRC_TX_VOLTAGE, UNIT_VOLTS},
+      {MIXSRC_TX_TIME, UNIT_MINUTES},
+      {MIXSRC_FIRST_TIMER, UNIT_SECONDS},
+      {MIXSRC_LAST_TIMER, UNIT_SECONDS},
+#if defined(MODULE_BATTERY_SENSOR)
+      {MIXSRC_TX_BAT_CURRENT, UNIT_AMPS},
+      {MIXSRC_TX_BAT_POWER, UNIT_WATTS},
+#endif
+  };
+
+  char lua[256];
+  for (const auto& field : fields) {
+    snprintf(lua, sizeof(lua),
+             "local info = getFieldInfo(%d)\n"
+             "if info == nil then error('field not found') end\n"
+             "if info.unit ~= %d then error('wrong unit') end",
+             field.id, field.unit);
+    EXPECT_TRUE(__luaExecStr(lua)) << "source " << field.id;
+  }
+}
+
 TEST(Lua, getChargingState)
 {
 #if defined(USB_CHARGER)

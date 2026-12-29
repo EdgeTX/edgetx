@@ -677,6 +677,32 @@ bool luaFindFieldById(int id, LuaField & field, unsigned int flags)
   return false;  // not found
 }
 
+static int luaGetFieldUnit(int id)
+{
+  if (id >= MIXSRC_FIRST_TELEM && id <= MIXSRC_LAST_TELEM) {
+    TelemetrySensor& sensor = g_model.telemetrySensors[(id - MIXSRC_FIRST_TELEM) / 3];
+    return sensor.unit;
+  }
+
+  if (id >= MIXSRC_FIRST_TIMER && id <= MIXSRC_LAST_TIMER)
+    return UNIT_SECONDS;
+
+  switch (id) {
+    case MIXSRC_TX_VOLTAGE:
+      return UNIT_VOLTS;
+    case MIXSRC_TX_TIME:
+      return UNIT_MINUTES;
+#if defined(MODULE_BATTERY_SENSOR)
+    case MIXSRC_TX_BAT_CURRENT:
+      return UNIT_AMPS;
+    case MIXSRC_TX_BAT_POWER:
+      return UNIT_WATTS;
+#endif
+    default:
+      return -1;
+  }
+}
+
 /*luadoc
 @function getFieldInfo(source)
 
@@ -718,10 +744,9 @@ static int luaGetFieldInfo(lua_State * L)
     lua_pushtableinteger(L, "id", field.id);
     lua_pushtablestring(L, "name", field.name);
     lua_pushtablestring(L, "desc", field.desc);
-    if (field.id >= MIXSRC_FIRST_TELEM && field.id <= MIXSRC_LAST_TELEM) {
-      TelemetrySensor & telemetrySensor = g_model.telemetrySensors[(int)((field.id-MIXSRC_FIRST_TELEM)/3)];
-      lua_pushtableinteger(L, "unit", telemetrySensor.unit);
-    }
+    int unit = luaGetFieldUnit(field.id);
+    if (unit >= 0)
+      lua_pushtableinteger(L, "unit", unit);
     return 1;
   }
   return 0;
