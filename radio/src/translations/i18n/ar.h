@@ -1296,6 +1296,7 @@
 #define TR_VOICE_SLOVAK                 "السلوفاكية"
 #define TR_VOICE_SWEDISH                "السويدية"
 #define TR_VOICE_TAIWANESE              "التايوانية"
+#define TR_VOICE_THAI                   "التايلاندية"
 #define TR_VOICE_JAPANESE               "اليابانية"
 #define TR_VOICE_ARABIC                 "العربية"
 #define TR_VOICE_HEBREW                 "العبرية"

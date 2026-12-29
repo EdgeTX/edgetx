@@ -72,6 +72,9 @@
 #elif defined(LNG_SK)
 #include "../radio/src/translations/i18n/sk.h"
 #define LOC "sk_SK.UTF-8"
+#elif defined(LNG_TH)
+#include "../radio/src/translations/i18n/th.h"
+#define LOC "th_TH.UTF-8"
 #elif defined(LNG_TW)
 #include "../radio/src/translations/i18n/tw.h"
 #define LOC "zh_TW.UTF-8"

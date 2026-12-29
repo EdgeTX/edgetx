@@ -1290,6 +1290,7 @@
 #define TR_VOICE_SLOVAK                 "Slovenština"
 #define TR_VOICE_SWEDISH                "Švédština"
 #define TR_VOICE_TAIWANESE              "Tchajwanština"
+#define TR_VOICE_THAI                   "Thajština"
 #define TR_VOICE_JAPANESE               "Japonština"
 #define TR_VOICE_ARABIC                 "Arabština"
 #define TR_VOICE_HEBREW                 "Hebrejština"

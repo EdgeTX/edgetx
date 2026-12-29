@@ -58,6 +58,8 @@
 #include "translations/i18n/ru.h"
 #elif defined(TRANSLATIONS_SK)
 #include "translations/i18n/sk.h"
+#elif defined(TRANSLATIONS_TH)
+#include "translations/i18n/th.h"
 #elif defined(TRANSLATIONS_TW)
 #include "translations/i18n/tw.h"
 #elif defined(TRANSLATIONS_UA)
@@ -99,7 +101,7 @@ bool isTextLangAvail(int lang)
   // Skip languages with no translation files or no unicode fonts
   return lang != LANG_AR && lang != LANG_CN && lang != LANG_HE &&
          lang != LANG_HU && lang != LANG_JP && lang != LANG_KO &&
-         lang != LANG_SK && lang != LANG_TW;
+         lang != LANG_SK && lang != LANG_TH && lang != LANG_TW;
 #endif
 }
 
@@ -126,6 +128,7 @@ const LangStrings* const langStrings[] = {
   &ruLangStrings,
   &seLangStrings,
   &skLangStrings,
+  &thLangStrings,
   &twLangStrings,
   &uaLangStrings,
 };
@@ -151,6 +154,7 @@ const LangStrings* const langStrings[] = {
   &ruLangStrings,
   &seLangStrings,
   &enLangStrings,
+  &enLangStrings,  // TH: no Thai font on B&W screens
   &enLangStrings,
   &uaLangStrings,
 };

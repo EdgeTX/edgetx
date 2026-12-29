@@ -1330,6 +1330,7 @@
 #define TR_VOICE_SLOVAK                 "슬로바키아어"
 #define TR_VOICE_SWEDISH                "스웨덴어"
 #define TR_VOICE_TAIWANESE              "대만어"
+#define TR_VOICE_THAI                   "태국어"
 #define TR_VOICE_JAPANESE               "일본어"
 #define TR_VOICE_ARABIC                 "아랍어"
 #define TR_VOICE_HEBREW                 "히브리어"

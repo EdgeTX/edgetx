@@ -1047,6 +1047,7 @@
 #define STR_VOICE_SLOVAK currentLangStrings->STR_VOICE_SLOVAK
 #define STR_VOICE_SWEDISH currentLangStrings->STR_VOICE_SWEDISH
 #define STR_VOICE_TAIWANESE currentLangStrings->STR_VOICE_TAIWANESE
+#define STR_VOICE_THAI currentLangStrings->STR_VOICE_THAI
 #define STR_VOICE_UKRAINIAN currentLangStrings->STR_VOICE_UKRAINIAN
 #define STR_VOLTAGE currentLangStrings->STR_VOLTAGE
 #define STR_VOLUME currentLangStrings->STR_VOLUME
