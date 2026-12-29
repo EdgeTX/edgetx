@@ -237,6 +237,18 @@ static void serialSetCallBacks(int mode, void* ctx, const etx_serial_port_t* por
 
   case UART_MODE_TELEMETRY_MIRROR:
     telemetrySetMirrorCb(ctx, sendByte);
+    // input: host -> module telemetry port (same pattern as MODE_LUA)
+    if (getByte) {
+      telemetryMirrorFreeRxFifo();
+      telemetryMirrorSetGetByte(ctx, getByte);
+    } else if (setRxCb) {
+      telemetryMirrorSetGetByte(nullptr, nullptr);
+      telemetryMirrorAllocRxFifo();
+      setRxCb(ctx, telemetryMirrorReceiveData);
+    } else {
+      telemetryMirrorSetGetByte(nullptr, nullptr);
+      telemetryMirrorFreeRxFifo();
+    }
     break;
 
 #if defined(CLI) && !defined(SIMU)
@@ -440,13 +452,15 @@ void serialInit(uint8_t port_nr, int mode)
     // Drop the trainer input before the driver context goes away
     sbusTrainerReleaseCtx(state->usart_ctx);
 #endif
+    if (state->mode != UART_MODE_NONE) {
+      // Clear callbacks before the driver context goes away: a callback
+      // (e.g. the telemetry mirror input polling) must never see the
+      // context after it is freed
+      serialSetCallBacks(state->mode, nullptr, state->port);
+    }
     auto drv = state->port->uart;
     if (drv && drv->deinit && state->usart_ctx) {
       drv->deinit(state->usart_ctx);
-    }
-    if (state->mode != UART_MODE_NONE) {
-      // Clear callbacks
-      serialSetCallBacks(state->mode, nullptr, state->port);
     }
     memset(state, 0, sizeof(SerialPortState));
   }
@@ -580,6 +594,11 @@ void serialStop(uint8_t port_nr)
     // Drop the trainer input before the driver context goes away
     sbusTrainerReleaseCtx(state->usart_ctx);
 #endif
+    if (state->mode != 0) {
+      // Clear callbacks before the driver context goes away
+      // (see serialInit())
+      serialSetCallBacks(state->mode, nullptr, nullptr);
+    }
     auto port = state->port;
     auto drv = port->uart;
     if (drv && drv->deinit) {
@@ -588,10 +607,6 @@ void serialStop(uint8_t port_nr)
     if (port->set_pwr) {
       // Power OFF
       port->set_pwr(0);
-    }
-    if (state->mode != 0) {
-      // Clear callbacks
-      serialSetCallBacks(state->mode, nullptr, nullptr);
     }
   }
   memset(state, 0, sizeof(SerialPortState));

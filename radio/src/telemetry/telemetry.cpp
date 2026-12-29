@@ -39,6 +39,7 @@
 #endif
 
 #include "spektrum.h"
+#include "fifo.h"
 
 #if defined(CROSSFIRE)
   #include "crossfire.h"
@@ -177,6 +178,146 @@ void telemetryMirrorSend(uint8_t data)
 
   if (_sendByte) {
     _sendByte(_ctx, data);
+  }
+}
+
+//
+// Telemetry mirror input (host -> module)
+//
+// Bytes received on the mirror serial port are forwarded to the
+// telemetry port of the module (radio -> module direction).
+//
+// Two input flavours, same as the Lua serial input:
+// - ports with a receive callback (USB-VCP): the callback pushes
+//   bytes into a FIFO from ISR context
+// - ports polled via getByte (AUX serial)
+//
+// The FIFO is drained by telemetryMirrorInputFlush(), called from the
+// mixer task: that task is the only writer of the module serial port
+// (it feeds the channels frames), so no locking is needed on the
+// module port. Data is sent in small chunks to not delay the channels
+// frames; if the module port is still busy sending, forwarding is
+// retried at the next call. When the FIFO overflows, or when no module
+// port is available, bytes are dropped and counted.
+//
+
+#define TELEMETRY_MIRROR_INPUT_FIFO_SIZE  256
+#define TELEMETRY_MIRROR_INPUT_MAX_CHUNK  16
+
+static Fifo<uint8_t, TELEMETRY_MIRROR_INPUT_FIFO_SIZE> _mirrorRxFifo;
+static volatile bool _mirrorRxFifoActive = false;
+static uint32_t _mirrorRxDropped = 0;
+
+static int (*_mirrorGetByte)(void*, uint8_t*) = nullptr;
+static void* _mirrorGetByteCtx = nullptr;
+
+void telemetryMirrorSetGetByte(void* ctx, int (*fct)(void*, uint8_t*))
+{
+  _mirrorGetByte = nullptr;
+  _mirrorGetByteCtx = ctx;
+  _mirrorGetByte = fct;
+}
+
+void telemetryMirrorAllocRxFifo()
+{
+  _mirrorRxFifo.clear();
+  _mirrorRxFifoActive = true;
+}
+
+void telemetryMirrorFreeRxFifo()
+{
+  // do not free: the receive callback can still be running in ISR
+  // context; with the FIFO inactive it only counts dropped bytes
+  _mirrorRxFifoActive = false;
+}
+
+void telemetryMirrorReceiveData(uint8_t* buf, uint32_t len)
+{
+  if (!_mirrorRxFifoActive) {
+    _mirrorRxDropped += len;
+    return;
+  }
+
+  while (len--) {
+    if (_mirrorRxFifo.hasSpace(1)) {
+      _mirrorRxFifo.push(*buf);
+    } else {
+      _mirrorRxDropped++;
+    }
+    buf++;
+  }
+}
+
+uint32_t telemetryMirrorInputDropped()
+{
+  return _mirrorRxDropped;
+}
+
+// fill chunk from the input source, up to 'size' bytes
+static uint32_t _mirrorInputFill(uint8_t* buf, uint32_t size)
+{
+  uint32_t count = 0;
+
+  if (_mirrorGetByte) {
+    while (count < size) {
+      if (_mirrorGetByte(_mirrorGetByteCtx, &buf[count]) <= 0) break;
+      count++;
+    }
+  } else if (_mirrorRxFifoActive) {
+    while (count < size && _mirrorRxFifo.pop(buf[count])) count++;
+  }
+
+  return count;
+}
+
+void telemetryMirrorInputFlush()
+{
+  if (!_mirrorGetByte && !_mirrorRxFifoActive) return;
+
+  // find the serial TX port of the active module (telemetry port,
+  // radio -> module direction)
+  const etx_serial_driver_t* drv = nullptr;
+  void* ctx = nullptr;
+  for (uint8_t i = 0; i < MAX_MODULES; i++) {
+    auto mod = pulsesGetModuleDriver(i);
+    if (!mod || !mod->drv || !mod->ctx) continue;
+
+    auto mod_st = (etx_module_state_t*)mod->ctx;
+    auto _drv = modulePortGetSerialDrv(mod_st->tx);
+    if (!_drv) continue;
+
+    // (modulePortGetType() does not check for a NULL port)
+    if (modulePortGetType(mod_st->tx) != ETX_MOD_TYPE_SERIAL) continue;
+
+    auto _ctx = modulePortGetCtx(mod_st->tx);
+    if (!_ctx || !_drv->sendByte) continue;
+
+    drv = _drv;
+    ctx = _ctx;
+    break;
+  }
+
+  if (!drv) {
+    // nowhere to send: drop pending input so it does not go stale
+    uint8_t byte;
+    while (_mirrorInputFill(&byte, 1) > 0) _mirrorRxDropped++;
+    return;
+  }
+
+  // module port busy (e.g. channels frame still being sent): retry later
+  if (drv->txCompleted && !drv->txCompleted(ctx)) return;
+
+  // keep chunks small: the chunk is sent after the channels frame and
+  // occupies the module UART until done
+  // keep the chunk aligned: the serial driver can use it directly for DMA
+  alignas(4) static uint8_t chunk[TELEMETRY_MIRROR_INPUT_MAX_CHUNK] __DMA_NO_CACHE;
+  uint32_t count = _mirrorInputFill(chunk, TELEMETRY_MIRROR_INPUT_MAX_CHUNK);
+  if (count == 0) return;
+
+  if (drv->sendBuffer) {
+    drv->sendBuffer(ctx, chunk, count);
+  } else {
+    for (uint32_t i = 0; i < count; i++) drv->sendByte(ctx, chunk[i]);
   }
 }
 
