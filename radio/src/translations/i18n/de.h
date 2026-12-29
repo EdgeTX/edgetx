@@ -410,6 +410,9 @@
 #define TR_VFAILSAFE_3                 "Kanäle"
 #define TR_VFAILSAFE_4                 "Kein Signal"
 #define TR_VFAILSAFE_5                 "Empfänger"
+#define TR_AFHDS3_FS_NOT_SET           TR_VFAILSAFE_1
+#define TR_AFHDS3_FS_NOPULSES          TR_VFAILSAFE_4
+#define TR_AFHDS3_FS_NO_OUTPUT         TR_VFAILSAFE_4
 #define TR_VSENSORTYPES_1              "Sensor"
 #define TR_VSENSORTYPES_2              "Berechnung"
 #define TR_VFORMULAS_1                 "Addieren"

@@ -408,6 +408,9 @@
 #define TR_VFAILSAFE_3                 "Własne"
 #define TR_VFAILSAFE_4                 "0 sygnału"
 #define TR_VFAILSAFE_5                 "Odbiornik"
+#define TR_AFHDS3_FS_NOT_SET           TR_VFAILSAFE_1
+#define TR_AFHDS3_FS_NOPULSES          TR_VFAILSAFE_4
+#define TR_AFHDS3_FS_NO_OUTPUT         TR_VFAILSAFE_4
 #define TR_VSENSORTYPES_1              "Użytkownik"
 #define TR_VSENSORTYPES_2              "Obliczone"
 #define TR_VFORMULAS_1                 "Dodaj"

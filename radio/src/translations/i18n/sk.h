@@ -415,6 +415,9 @@
 #define TR_VFAILSAFE_3                 "Vlastný"
 #define TR_VFAILSAFE_4                 "Bez pulzov"
 #define TR_VFAILSAFE_5                 "Prijímač"
+#define TR_AFHDS3_FS_NOT_SET           TR_VFAILSAFE_1
+#define TR_AFHDS3_FS_NOPULSES          TR_VFAILSAFE_4
+#define TR_AFHDS3_FS_NO_OUTPUT         TR_VFAILSAFE_4
 #define TR_VSENSORTYPES_1              "Vlastný"
 #define TR_VSENSORTYPES_2              "Vypočítaný"
 #define TR_VFORMULAS_1                 "Súčet"
