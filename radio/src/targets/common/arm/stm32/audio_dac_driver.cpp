@@ -355,7 +355,7 @@ static void dac_start_dma()
   AUDIO_DAC->CR |= AUDIO_DAC_CR_EN | AUDIO_DAC_CR_DMAEN;
 }
 
-void audioConsumeCurrentBuffer()
+static void audioConsumeCurrentBufferImpl(bool allowSingleBuffer)
 {
 #if defined(STM32H5) || defined(STM32H7RS)
   // An underrun latches DMAUDR1 and the DAC stops taking DMA requests while
@@ -370,12 +370,23 @@ void audioConsumeCurrentBuffer()
 #else
   if (!LL_DMA_IsEnabledStream(AUDIO_DMA, AUDIO_DMA_Stream)) {
 #endif
-    if (!audio_update_dma_buffer(0)) {
+    // Wait for a second buffer during normal production so both halves of the
+    // first DMA lap contain real data. The final wakeup call can explicitly
+    // allow one buffer for a short fragment.
+    if (!allowSingleBuffer && audioQueue.buffersFifo.filledAtleast(1) &&
+        !audioQueue.buffersFifo.filledAtleast(2)) {
+#if defined(AUDIO_MUTE_GPIO)
+      audioMute();
+#endif
+      return;
+    }
+
+    // Prime each half exactly once; consuming a third buffer here would
+    // overwrite half 1.
+    bool empty0 = audio_update_dma_buffer(0);
+    bool empty1 = audio_update_dma_buffer(1);
+    if (!empty0 || !empty1) {
       _empty_dma_halves = 0;
-      // prime the second half as well so the first full DMA cycle plays valid
-      // data and the half tracking starts aligned (ignore the result: if no
-      // more data is available it is filled with silence)
-      audio_update_dma_buffer(1);
 #if defined(AUDIO_MUTE_GPIO)
       audioUnmute();
 #endif
@@ -386,6 +397,16 @@ void audioConsumeCurrentBuffer()
 #endif
     }
   }
+}
+
+void audioConsumeCurrentBuffer()
+{
+  audioConsumeCurrentBufferImpl(false);
+}
+
+void audioConsumeCurrentBuffer(bool allowSingleBuffer)
+{
+  audioConsumeCurrentBufferImpl(allowSingleBuffer);
 }
 
 extern "C" void AUDIO_DMA_Stream_IRQHandler()

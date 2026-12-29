@@ -683,6 +683,9 @@ static void perf_audio_push(uint32_t samples)
 
 void AudioQueue::wakeup()
 {
+#if defined(AUDIO_DAC) && (defined(STM32H5) || defined(STM32H7) || defined(STM32H7RS))
+  bool allowSingleBuffer = false;
+#endif
   PERF_START(AUDIO_CONSUME);
   audioConsumeCurrentBuffer();
   PERF_STOP(AUDIO_CONSUME);
@@ -776,12 +779,22 @@ void AudioQueue::wakeup()
     } else {
       PERF_AUDIO_IDLE();  // nothing left to play
       // break the endless loop
+#if defined(AUDIO_DAC) && (defined(STM32H5) || defined(STM32H7) || defined(STM32H7RS))
+      allowSingleBuffer = true;
+#endif
       break;
     }
     PERF_START(AUDIO_CONSUME);
     audioConsumeCurrentBuffer();
     PERF_STOP(AUDIO_CONSUME);
   }
+#if defined(AUDIO_DAC) && (defined(STM32H5) || defined(STM32H7) || defined(STM32H7RS))
+  // A final single buffer is a complete short fragment. Allow it to start
+  // with silence in the second half; otherwise wait for a second buffer.
+  PERF_START(AUDIO_CONSUME);
+  audioConsumeCurrentBuffer(allowSingleBuffer && currentSpeakerVolume > 0);
+  PERF_STOP(AUDIO_CONSUME);
+#endif
 }
 
 inline unsigned int getToneLength(uint16_t len)
