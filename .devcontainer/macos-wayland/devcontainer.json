@@ -1,0 +1,34 @@
+// macOS + OrbStack: GUI apps over Wayland, no XQuartz.
+// Needs the "wl" bridge machine, see docs/building/macos-docker.md
+{
+	"name": "edgetx-dev (macOS OrbStack Wayland)",
+	"image": "ghcr.io/edgetx/edgetx-dev:latest",
+	"initializeCommand": "orb start wl",
+	"runArgs": [
+		"--ipc=host",
+		"--device=/dev/snd"
+	],
+	"mounts": [
+		"source=/mnt/machines/wl/srv/wl,target=/wl,type=bind"
+	],
+	"containerEnv": {
+		"XDG_RUNTIME_DIR": "/tmp/xdg",
+		"WAYLAND_DISPLAY": "wayland-0",
+		"QT_QPA_PLATFORM": "wayland",
+		"SDL_VIDEODRIVER": "wayland"
+	},
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-vscode.cpptools"
+			]
+		}
+	},
+	"postCreateCommand": "apt-get update && apt-get install -y --no-install-recommends waypipe libasound2 pulseaudio && git submodule update --init --recursive && mkdir -p build && echo 'EdgeTX development environment ready!'",
+	"postStartCommand": {
+		// Exposes the bridge as wayland-0, so apps run without a waypipe prefix
+		"display": "mkdir -p -m 700 /tmp/xdg && rm -f /tmp/xdg/wayland-0 && setsid -f waypipe --socket /wl/wp.sock --display wayland-0 server -- sleep infinity </dev/null >/tmp/waypipe.log 2>&1 && timeout 5 sh -c 'until [ -S /tmp/xdg/wayland-0 ]; do sleep 0.1; done'",
+		// Companion (Qt) only plays sound through PulseAudio
+		"sound": "mkdir -p -m 700 /tmp/xdg && pulseaudio -n -D --use-pid-file=no --exit-idle-time=-1 -L 'module-alsa-sink device=plughw:0' -L module-native-protocol-unix"
+	}
+}
