@@ -83,10 +83,12 @@ void menuServoPwmTool(event_t event)
     switch (i) {
       case ITEM_PWM_SOURCE: {
         lcdDrawTextAlignedLeft(y, STR_SOURCE);
-        SourceRef src = {};
+        // the output (channelOutputs), not the mixer channel
         if (pwmOutputSource != PWM_SOURCE_NONE)
-          src = SourceRef_(SOURCE_TYPE_CHANNEL, pwmOutputSource - 1);
-        drawSource(HW_SETTINGS_COLUMN2, y, src, attr);
+          lcdDrawText(HW_SETTINGS_COLUMN2, y,
+                      getOutputString(pwmOutputSource - 1), attr);
+        else
+          drawSource(HW_SETTINGS_COLUMN2, y, SourceRef{}, attr);
         if (attr & BLINK)
           CHECK_INCDEC_GENVAR(event, pwmOutputSource, PWM_SOURCE_NONE,
                                MAX_OUTPUT_CHANNELS);

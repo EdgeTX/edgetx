@@ -130,7 +130,11 @@ PACK(struct LimitData {
   uint16_t revert:1;
   uint16_t spare:2 SKIP;
   int8_t curve;
-  CUST_ATTR(name, r_outputName, w_outputName);  // names.h
+  int8_t srcCh;  // 0=default (same as output index), 1..32=mix channel, -1=disabled
+  CUST_ATTR(outName, r_outputName, w_outputName);  // names.h
+  // Before mixer channels had names of their own, the output name also named
+  // the mixer channel with the same number: copied to it once on read
+  CUST_ATTR(name, r_outputNameLegacy, nullptr);
 });
 
 /*
@@ -837,6 +841,7 @@ PACK(struct ModelData {
 
   // Names live in the model arena (names.h)
   CUST_ARRAY(inputNames, struct_inputNameConfig, MAX_INPUTS, input_name_is_active);
+  CUST_ARRAY(mixChannelNames, struct_channelNameConfig, MAX_OUTPUT_CHANNELS, channel_name_is_active);
   potwarnen_t potsWarnEnabled;
   int8_t potsWarnPosition[MAX_POTS];
 

@@ -575,7 +575,9 @@ static const struct YamlNode struct_LimitData[] = {
   YAML_UNSIGNED( "revert", 1 ),
   YAML_PADDING( 2 ),
   YAML_SIGNED( "curve", 8 ),
-  YAML_CUSTOM("name",r_outputName,w_outputName),
+  YAML_SIGNED( "srcCh", 8 ),
+  YAML_CUSTOM("outName",r_outputName,w_outputName),
+  YAML_CUSTOM("name",r_outputNameLegacy,nullptr),
   YAML_END
 };
 static const struct YamlNode struct_ExpoData[] = {
@@ -996,7 +998,7 @@ static const struct YamlNode struct_ModelData[] = {
   YAML_SIGNED( "customThrottleWarningPosition", 8 ),
   YAML_UNSIGNED( "beepANACenter", 16 ),
   YAML_EXTERN_ARRAY("mixData", 232, MAX_MIXERS, struct_MixData, yaml_drv_mix),
-  YAML_ARRAY("limitData", 120, 32, struct_LimitData, output_is_active),
+  YAML_ARRAY("limitData", 128, 32, struct_LimitData, output_is_active),
   YAML_EXTERN_ARRAY("expoData", 216, MAX_EXPOS, struct_ExpoData, yaml_drv_expo),
   YAML_EXTERN_ARRAY("curves", 8, MAX_CURVES, struct_CurveHeader, yaml_drv_curves),
   YAML_EXTERN_ARRAY("points", 8, MAX_CURVE_POINTS, struct_signed_8, yaml_drv_points),
@@ -1017,6 +1019,7 @@ static const struct YamlNode struct_ModelData[] = {
   YAML_STRUCT("trainerData", 40, struct_TrainerModuleData, NULL),
   YAML_ARRAY("scriptsData", 240, 9, struct_ScriptData, script_is_active),
   YAML_ARRAY("inputNames", 0, MAX_INPUTS, struct_inputNameConfig, input_name_is_active),
+  YAML_ARRAY("mixChannelNames", 0, MAX_OUTPUT_CHANNELS, struct_channelNameConfig, channel_name_is_active),
   YAML_UNSIGNED( "potsWarnEnabled", 16 ),
   YAML_ARRAY("potsWarnPosition", 8, 16, struct_signed_8, NULL),
   YAML_ARRAY("telemetrySensors", 112, 99, struct_TelemetrySensor, NULL),

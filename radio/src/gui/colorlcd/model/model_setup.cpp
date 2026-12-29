@@ -304,6 +304,7 @@ const static SetupLineDef throttleParamsSetupLines[] = {
                                     g_model.thrTraceSrc = ref;
                                     SET_DIRTY();
                                 });
+      sc->setSourceNameHandler(getThrottleSourceString);
       sc->setAvailableHandler([](SourceRef ref) {
         constexpr SourceTypeMask allowed =
             SRC_TYPE_BIT(SOURCE_TYPE_NONE) | SRC_TYPE_BIT(SOURCE_TYPE_STICK) |
