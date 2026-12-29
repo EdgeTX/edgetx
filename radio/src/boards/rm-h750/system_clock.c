@@ -90,21 +90,29 @@ BOOTSTRAP void SystemClock_Config(void)
   while (LL_RCC_PLL2_IsReady() != 1) {
   }
 
-  /* Config & activate PLL3 */
+  /* Config & activate PLL3: SPI/I2S 1-3 kernel clock (P) + LTDC (R)
+   *
+   * 48 MHz / 12 = 4 MHz ref, x (122 + 7209/8192) = 491.52 MHz VCO.
+   *
+   * P = 10: 49.152 MHz (1.024 x 48 MHz). I2S with MCLK output:
+   * 49.152 MHz / (256 x 6) = 32000 Hz exactly, MCLK = 8.192 MHz
+   * (50% duty). SPI1/3 baudrates stay within +2.4% of what they were
+   * with the 48 MHz PLL1Q clock.
+   */
   LL_RCC_PLL3P_Enable();
-  LL_RCC_PLL3Q_Enable();
   LL_RCC_PLL3R_Enable();
-  LL_RCC_PLL3FRACN_Disable();
-  LL_RCC_PLL3_SetVCOInputRange(LL_RCC_PLLINPUTRANGE_2_4);
+  LL_RCC_PLL3_SetVCOInputRange(LL_RCC_PLLINPUTRANGE_4_8);
   LL_RCC_PLL3_SetVCOOutputRange(LL_RCC_PLLVCORANGE_WIDE);
-  LL_RCC_PLL3_SetM(1);
-  LL_RCC_PLL3_SetN(4);
-  LL_RCC_PLL3_SetP(2);
-  LL_RCC_PLL3_SetQ(2);
+  LL_RCC_PLL3_SetM(12);
+  LL_RCC_PLL3_SetN(122);
+  LL_RCC_PLL3FRACN_Disable();
+  LL_RCC_PLL3_SetFRACN(7209);
+  LL_RCC_PLL3FRACN_Enable();
+  LL_RCC_PLL3_SetP(10);
 #if defined(RADIO_TX16SMK3)
-  LL_RCC_PLL3_SetR(8); // 24 MHz
+  LL_RCC_PLL3_SetR(20); // 24.576 MHz
 #else
-  LL_RCC_PLL3_SetR(18);
+  LL_RCC_PLL3_SetR(46); // 10.685 MHz
 #endif
   LL_RCC_PLL3_Enable();
   while (LL_RCC_PLL3_IsReady() != 1) {
@@ -116,7 +124,7 @@ BOOTSTRAP void SystemClock_Config(void)
                            LL_AHB2_GRP1_PERIPH_D2SRAM3);
 
   /* Set periph clock sources */
-  LL_RCC_SetSPIClockSource(LL_RCC_SPI123_CLKSOURCE_PLL1Q);
+  LL_RCC_SetSPIClockSource(LL_RCC_SPI123_CLKSOURCE_PLL3P);
   LL_RCC_SetUSBClockSource(LL_RCC_USB_CLKSOURCE_PLL1Q);
   LL_RCC_SetADCClockSource(LL_RCC_ADC_CLKSOURCE_CLKP);
 }

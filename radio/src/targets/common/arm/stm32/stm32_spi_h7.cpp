@@ -75,10 +75,14 @@ static inline uint32_t _get_spi_af(SPI_TypeDef *SPIx)
   return LL_GPIO_AF_5;
 }
 
+// Kernel clock source of each SPI instance:
+//  - STM32H7:   SPI1-3 share SPI123, SPI4-5 share SPI45, SPI6 has its own
+//  - STM32H7RS: SPI1, SPI23, SPI45 and SPI6
 static inline uint32_t _get_spi_clocksource(SPI_TypeDef* SPIx)
 {
 #if defined(LL_RCC_SPI123_CLKSOURCE)
-  return LL_RCC_SPI123_CLKSOURCE;
+  if (SPIx == SPI1 || SPIx == SPI2 || SPIx == SPI3)
+    return LL_RCC_SPI123_CLKSOURCE;
 #endif
 
 #if defined(LL_RCC_SPI1_CLKSOURCE)
@@ -102,20 +106,7 @@ static inline uint32_t _get_spi_clocksource(SPI_TypeDef* SPIx)
 
 static uint32_t _get_spi_prescaler(SPI_TypeDef *SPIx, uint32_t max_freq)
 {
-  LL_RCC_ClocksTypeDef RCC_Clocks;
-  LL_RCC_GetSystemClocksFreq(&RCC_Clocks);
-
   uint32_t pclk = LL_RCC_GetSPIClockFreq(_get_spi_clocksource(SPIx));
-#if defined(SPI2)
-  if (SPIx == SPI2) {
-    pclk = RCC_Clocks.PCLK1_Frequency;
-  }
-#endif
-#if defined(SPI3)
-  if (SPIx == SPI3) {
-    pclk = RCC_Clocks.PCLK1_Frequency;
-  }
-#endif
   uint32_t divider = (pclk + max_freq) / max_freq;
   uint32_t presc;
   if (divider > 128) {

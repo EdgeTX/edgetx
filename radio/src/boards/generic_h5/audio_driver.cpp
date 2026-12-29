@@ -41,7 +41,7 @@
 static tas2505_t _tas2505 = {
   .ndac = 2,
   .mdac = 1,
-  .dosr = 256,
+  .dosr = 128,  // MCLK / (NDAC x MDAC x DOSR) = MCLK / 256 = WCLK
   .dac_vol = DEFAULT_DAC_VOL,
   .hp_drv = 0,
   .hp_vol = DEFAULT_HP_VOL,
