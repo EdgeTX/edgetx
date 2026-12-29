@@ -36,5 +36,12 @@ class ModelFlightModesPage : public PageGroupItem
  protected:
   TextButton* trimCheck = nullptr;
 
+  // Line focused after a rebuild: a flight mode, or the "+" button
+  static constexpr int FOCUS_ADD = -1;
+  int focusIndex = 0;
+  bool isRebuilding = false;
+
+  void rebuild(Window* window);
+  void editFlightMode(Window* window, uint8_t index);
   void checkEvents() override;
 };

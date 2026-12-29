@@ -54,15 +54,21 @@ bool isTrimModeAvailable(int mode)
 void menuModelFlightModesAll(event_t event)
 {
   uint8_t old_editMode = s_editMode;
-  
-  MENU(STR_MENUFLIGHTMODES, menuTabModel, MENU_MODEL_FLIGHT_MODES, getFlightModeCount()+1, { NAVIGATION_LINE_BY_LINE|(ITEM_FLIGHT_MODES_LAST-1), NAVIGATION_LINE_BY_LINE|ITEM_FLIGHT_MODES_LAST, NAVIGATION_LINE_BY_LINE|ITEM_FLIGHT_MODES_LAST, NAVIGATION_LINE_BY_LINE|NAVIGATION_LINE_BY_LINE|ITEM_FLIGHT_MODES_LAST, NAVIGATION_LINE_BY_LINE|ITEM_FLIGHT_MODES_LAST, NAVIGATION_LINE_BY_LINE|ITEM_FLIGHT_MODES_LAST, NAVIGATION_LINE_BY_LINE|ITEM_FLIGHT_MODES_LAST, NAVIGATION_LINE_BY_LINE|ITEM_FLIGHT_MODES_LAST, NAVIGATION_LINE_BY_LINE|ITEM_FLIGHT_MODES_LAST, 0 });
+
+  // Reclaim flight modes left at their defaults once no field is edited
+  if (s_editMode <= 0) flightModesGVarsTrimTrailing();
+
+  // Flight modes that exist + one line to create a new one
+  uint8_t fmRows = min<uint8_t>(flightModesAllocated() + 1, getFlightModeCount());
+
+  MENU(STR_MENUFLIGHTMODES, menuTabModel, MENU_MODEL_FLIGHT_MODES, fmRows+1, { NAVIGATION_LINE_BY_LINE|(ITEM_FLIGHT_MODES_LAST-1), NAVIGATION_LINE_BY_LINE|ITEM_FLIGHT_MODES_LAST, NAVIGATION_LINE_BY_LINE|ITEM_FLIGHT_MODES_LAST, NAVIGATION_LINE_BY_LINE|NAVIGATION_LINE_BY_LINE|ITEM_FLIGHT_MODES_LAST, NAVIGATION_LINE_BY_LINE|ITEM_FLIGHT_MODES_LAST, NAVIGATION_LINE_BY_LINE|ITEM_FLIGHT_MODES_LAST, NAVIGATION_LINE_BY_LINE|ITEM_FLIGHT_MODES_LAST, NAVIGATION_LINE_BY_LINE|ITEM_FLIGHT_MODES_LAST, NAVIGATION_LINE_BY_LINE|ITEM_FLIGHT_MODES_LAST, 0 });
 
   int8_t sub = menuVerticalPosition;
 
   horzpos_t posHorz = menuHorizontalPosition;
   if (sub==0 && posHorz > 0) { posHorz += 1; }
 
-  if (sub<getFlightModeCount() && posHorz>=0) {
+  if (sub<fmRows && posHorz>=0) {
     drawColumnHeader(STR_PHASES_HEADERS, posHorz);
   }
 
@@ -70,18 +76,18 @@ void menuModelFlightModesAll(event_t event)
     coord_t y = MENU_HEADER_HEIGHT + 1 + i*FH;
     uint8_t k = i+menuVerticalOffset;
 
-    if (k == getFlightModeCount()) {
+    if (k == fmRows) {
       // last line available - add the "check trims" line
-      lcdDrawText(CENTER_OFS, (LCD_LINES-1)*FH+1, STR_CHECKTRIMS);
-      drawFlightMode(OFS_CHECKTRIMS, (LCD_LINES-1)*FH+1, mixerCurrentFlightMode+1);
-      if (sub == getFlightModeCount()) {
+      lcdDrawText(CENTER_OFS, y, STR_CHECKTRIMS);
+      drawFlightMode(OFS_CHECKTRIMS, y, mixerCurrentFlightMode+1);
+      if (sub == fmRows) {
         if (!trimsCheckTimer) {
           if (event == EVT_KEY_BREAK(KEY_ENTER)) {
             trimsCheckTimer = 200; // 2 seconds trims cancelled
             s_editMode = 1;
           }
           else {
-            lcdInvertLastLine();
+            lcdInvertLine((y - 1) / FH);
             s_editMode = 0;
           }
         }
@@ -95,7 +101,16 @@ void menuModelFlightModesAll(event_t event)
       return;
     }
 
-    FlightModeData *p = flightModeAddress(k);
+    // the flight mode is allocated when one of its fields is edited
+    FlightModeData *p = const_cast<FlightModeData*>(flightModeAddress(k));
+    if (sub == k && s_editMode > 0) {
+      p = flightModeAllocAt(k);
+      if (!p) {
+        s_editMode = 0;
+        POPUP_WARNING(STR_MODEL_MEMORY_FULL);
+        p = const_cast<FlightModeData*>(flightModeAddress(k));
+      }
+    }
 
     drawFlightMode(0, y, k+1, (getFlightMode()==k ? BOLD : 0) | ((sub==k && menuHorizontalPosition<0) ? INVERS : 0));
 

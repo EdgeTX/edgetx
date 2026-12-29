@@ -508,6 +508,7 @@ set(SRC
   mixes.cpp
   expos.cpp
   customfn.cpp
+  flightmodes.cpp
   model_arena.cpp
   names.cpp
   mixer.cpp

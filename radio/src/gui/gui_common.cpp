@@ -630,7 +630,7 @@ bool isSwitchAvailable(const SwitchRef& ref, SwitchContext context)
         return true;
       }
       {
-        FlightModeData * fm = flightModeAddress(ref.index);
+        const FlightModeData * fm = flightModeAddress(ref.index);
         return !fm->swtch.isNone();
       }
 
@@ -700,7 +700,7 @@ static bool isSwitchLSAvailable(int swtch, bool invert) {
 static bool isSwitchFMAvailable(int swtch, bool invert) {
   if (swtch == 0)
     return true;
-  FlightModeData * fm = flightModeAddress(swtch);
+  const FlightModeData * fm = flightModeAddress(swtch);
   return !fm->swtch.isNone();
 }
 

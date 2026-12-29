@@ -106,11 +106,18 @@ YAML_ENSURE(logical_sw, ARENA_LOGICAL_SW, MAX_LOGICAL_SWITCHES)
 YAML_GET_PTR(custom_fn, ARENA_CUSTOM_FN)
 YAML_ENSURE(custom_fn, ARENA_CUSTOM_FN, MAX_SPECIAL_FUNCTIONS)
 
+// Flight modes and GVars grow together with their values matrix
 YAML_GET_PTR(fmd, ARENA_FLIGHT_MODES)
-YAML_ENSURE(fmd, ARENA_FLIGHT_MODES, MAX_FLIGHT_MODES)
+static bool yaml_ensure_fmd_capacity(void*, uint16_t min_count)
+{
+  return min_count == 0 || flightModeAllocAt(min_count - 1) != nullptr;
+}
 
 YAML_GET_PTR(gvar_data, ARENA_GVAR_DATA)
-YAML_ENSURE(gvar_data, ARENA_GVAR_DATA, MAX_GVARS)
+static bool yaml_ensure_gvar_data_capacity(void*, uint16_t min_count)
+{
+  return min_count == 0 || gvarAllocAt(min_count - 1) != nullptr;
+}
 
 
 
@@ -1525,17 +1532,16 @@ static uint16_t getFmIdxFromWalker(void* user)
 static uint8_t* yaml_get_fmd_gvar_values_ptr(void* user, uint16_t* count)
 {
   uint16_t fmIdx = getFmIdxFromWalker(user);
-  *count = getGVarCount();
+  *count = gvarsAllocated();
   uint8_t* base = g_modelArena.sectionBase(ARENA_GVAR_VALUES);
-  return base + fmIdx * getGVarCount() * sizeof(gvar_t);
+  return base + fmIdx * gvarsAllocated() * sizeof(gvar_t);
 }
 
 static bool yaml_ensure_fmd_gvar_values_capacity(void* user, uint16_t min_count)
 {
   uint16_t fmIdx = getFmIdxFromWalker(user);
-  if (min_count > MAX_GVARS) return false;
-  return g_modelArena.ensureSectionCapacity(ARENA_GVAR_VALUES,
-      (fmIdx + 1) * getGVarCount());
+  if (min_count == 0) return flightModeAllocAt(fmIdx) != nullptr;
+  return gvarValueAllocAt(min_count - 1, fmIdx) != nullptr;
 }
 
 static bool fmd_is_active(void* user, uint8_t* data, uint32_t bitoffs)
@@ -1548,12 +1554,12 @@ static bool fmd_is_active(void* user, uint8_t* data, uint32_t bitoffs)
 
   if (idx == 0) {
     // FM0 gvar values default to 0
-    for (uint8_t i = 0; i < getGVarCount(); i++) {
+    for (uint8_t i = 0; i < gvarsAllocated(); i++) {
       is_active |= GVAR_VALUE(i, 0) != 0;
     }
   } else {
     // Other FMs default to GVAR_MAX+1 (inherit from FM0)
-    for (uint8_t i = 0; i < getGVarCount(); i++) {
+    for (uint8_t i = 0; i < gvarsAllocated(); i++) {
       is_active |= GVAR_VALUE(i, idx) != GVAR_MAX + 1;
     }
   }

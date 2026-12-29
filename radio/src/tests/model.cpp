@@ -225,8 +225,8 @@ TEST(Model, writeGVarsNestedInFlightModes)
   setDefaultGVars();
 
   // Set some gvar values
-  GVAR_VALUE(0, 0) = 42;     // FM0, GV0
-  GVAR_VALUE(1, 1) = 123;    // FM1, GV1
+  *gvarValueAllocAt(0, 0) = 42;     // FM0, GV0
+  *gvarValueAllocAt(1, 1) = 123;    // FM1, GV1
 
   std::string yaml = writeModelYamlToString();
 
@@ -254,10 +254,10 @@ TEST(Model, gvarYamlRoundTrip)
   setDefaultGVars();
 
   // Set diverse gvar values across multiple FMs
-  GVAR_VALUE(0, 0) = 500;     // FM0, GV0
-  GVAR_VALUE(2, 0) = -100;    // FM0, GV2
-  GVAR_VALUE(0, 1) = 200;     // FM1, GV0
-  GVAR_VALUE(3, 2) = -1024;   // FM2, GV3
+  *gvarValueAllocAt(0, 0) = 500;     // FM0, GV0
+  *gvarValueAllocAt(2, 0) = -100;    // FM0, GV2
+  *gvarValueAllocAt(0, 1) = 200;     // FM1, GV0
+  *gvarValueAllocAt(3, 2) = -1024;   // FM2, GV3
 
   // Write to YAML string
   std::string yaml = writeModelYamlToString();

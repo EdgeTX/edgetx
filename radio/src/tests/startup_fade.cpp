@@ -56,13 +56,6 @@ static bool loadModelFile(const char* name)
   modelArenaInit();
   memset(&g_model, 0, sizeof(g_model));
   g_model.clearUserData();
-  // GVars not set in a flight mode follow FM0
-  g_modelArena.ensureSectionCapacity(ARENA_FLIGHT_MODES, MAX_FLIGHT_MODES);
-  g_modelArena.ensureSectionCapacity(ARENA_GVAR_DATA, MAX_GVARS);
-  g_modelArena.ensureSectionCapacity(ARENA_GVAR_VALUES,
-                                     MAX_FLIGHT_MODES * MAX_GVARS);
-  for (int p = 1; p < getFlightModeCount(); p++)
-    for (int i = 0; i < getGVarCount(); i++) GVAR_VALUE(i, p) = GVAR_MAX + 1;
   YamlTreeWalker tree;
   tree.reset(get_modeldata_nodes(), (uint8_t*)&g_model);
   YamlParser yp;
@@ -70,6 +63,8 @@ static bool loadModelFile(const char* name)
   yp.parse(text.c_str(), text.size());
 
   // as postModelLoad()
+  flightModeAllocAt(0);
+  gvarsAllocReferenced();
   updateMixCount();
   updateExpoCount();
   loadCurves();

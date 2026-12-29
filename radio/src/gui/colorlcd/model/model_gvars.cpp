@@ -23,6 +23,7 @@
 #include "names.h"
 
 #include "choice.h"
+#include "dialog.h"
 #include "edgetx.h"
 #include "etx_lv_theme.h"
 #include "getset_helpers.h"
@@ -48,6 +49,21 @@ void getFMExtName(char* dest, int8_t idx)
     char* s = strAppend(dest + strlen(dest), ":", 1);
     strAppend(s, fmName, LEN_FLIGHT_MODE_NAME);
   }
+}
+
+// Flight modes shown with GVar values: the allocated ones
+static int gvarFlightModes()
+{
+  if (!modelFMEnabled()) return 1;
+  int n = flightModesAllocated();
+  return n > 0 ? n : 1;
+}
+
+static void editGVarValue(uint8_t gvar, uint8_t flightMode, gvar_t value)
+{
+  gvar_t* v = gvarValueAllocAt(gvar, flightMode);
+  if (v) *v = value;
+  else new MessageDialog(STR_WARNING, STR_MODEL_MEMORY_FULL);
 }
 
 class GVarButton : public ListLineButton
@@ -85,7 +101,7 @@ class GVarButton : public ListLineButton
   lv_obj_t* valueTexts[MAX_FLIGHT_MODES];
   gvar_t values[MAX_FLIGHT_MODES];
 
-  int numFlightModes() { return modelFMEnabled() ? MAX_FLIGHT_MODES : 1; }
+  int numFlightModes() { return gvarFlightModes(); }
 
   void checkEvents() override
   {
@@ -93,7 +109,8 @@ class GVarButton : public ListLineButton
     if (loaded) {
       if (modelFMEnabled()) {
         uint8_t newFM = getFlightMode();
-        if (currentFlightMode != newFM) {
+        if (currentFlightMode != newFM && newFM < numFlightModes() &&
+            currentFlightMode < numFlightModes()) {
           lv_obj_add_state(valueTexts[newFM], LV_STATE_CHECKED);
           lv_obj_clear_state(valueTexts[currentFlightMode], LV_STATE_CHECKED);
 
@@ -121,7 +138,7 @@ class GVarButton : public ListLineButton
     lv_obj_set_size(nm, GVAR_NAME_SIZE, EdgeTxStyles::STD_FONT_HEIGHT);
 
     if (modelFMEnabled()) {
-      for (int flightMode = 0; flightMode < MAX_FLIGHT_MODES; flightMode++) {
+      for (int flightMode = 0; flightMode < numFlightModes(); flightMode++) {
         valueTexts[flightMode] = etx_create(&gv_value_class, lvobj);
         lv_obj_set_pos(valueTexts[flightMode], (flightMode % GVAR_COLS) * GVAR_VAL_W + GVAR_NAME_SIZE + PAD_TINY * 2,
                        (flightMode / GVAR_COLS) * GVAR_VAL_H + GVAR_YO);
@@ -239,14 +256,15 @@ class GVarHeader : public Window
   uint8_t currentFlightMode = 0;  // used for checking updates
   lv_obj_t* labelTexts[MAX_FLIGHT_MODES];
 
-  int numFlightModes() { return modelFMEnabled() ? MAX_FLIGHT_MODES : 1; }
+  int numFlightModes() { return gvarFlightModes(); }
 
   void checkEvents() override
   {
     Window::checkEvents();
     if (loaded) {
       uint8_t newFM = getFlightMode();
-      if (currentFlightMode != newFM) {
+      if (currentFlightMode != newFM && newFM < numFlightModes() &&
+          currentFlightMode < numFlightModes()) {
         lv_obj_add_state(labelTexts[newFM], LV_STATE_CHECKED);
         lv_obj_clear_state(labelTexts[currentFlightMode], LV_STATE_CHECKED);
 
@@ -261,7 +279,7 @@ class GVarHeader : public Window
 
     char label[16] = {};
 
-    for (int flightMode = 0; flightMode < MAX_FLIGHT_MODES; flightMode++) {
+    for (int flightMode = 0; flightMode < numFlightModes(); flightMode++) {
       getFlightModeString(label, flightMode + 1);
 
       labelTexts[flightMode] = etx_create(&GVarButton::gv_value_class, lvobj);
@@ -298,7 +316,7 @@ class GVarEditWindow : public Page
   NumberEdit* values[MAX_FLIGHT_MODES] = {};
   StaticText* gVarInHeader = nullptr;
 
-  int numFlightModes() { return modelFMEnabled() ? MAX_FLIGHT_MODES : 1; }
+  int numFlightModes() { return gvarFlightModes(); }
 
   void buildHeader(Window* window)
   {
@@ -332,7 +350,7 @@ class GVarEditWindow : public Page
 
   void setProperties(int onlyForFlightMode = -1)
   {
-    GVarData* gvar = gvarDataAddress(index);
+    const GVarData* gvar = gvarDataAddress(index);
     int32_t minValue = GVAR_MIN + gvar->min;
     int32_t maxValue = GVAR_MAX - gvar->max;
     const char* suffix = gvar->unit ? "%" : "";
@@ -401,7 +419,8 @@ class GVarEditWindow : public Page
 
     auto line = window->newLine(grid);
 
-    GVarData* gvar = gvarDataAddress(index);
+    // allocated by the caller before opening the editor
+    GVarData* gvar = gvarAllocAt(index);
 
     new StaticText(line, rect_t{}, STR_NAME);
     grid.nextCell();
@@ -480,7 +499,7 @@ class GVarEditWindow : public Page
         auto cb = new ToggleSwitch(
             line, rect_t{}, [=] { return GVAR_VALUE(index, flightMode) <= GVAR_MAX; },
             [=](uint8_t checked) {
-              GVAR_VALUE(index, flightMode) = checked ? 0 : GVAR_MAX + 1;
+              editGVarValue(index, flightMode, checked ? 0 : GVAR_MAX + 1);
               SET_DIRTY();
               setProperties(flightMode);
             });
@@ -492,7 +511,7 @@ class GVarEditWindow : public Page
       values[flightMode] = new NumberEdit(
           line, rect_t{}, GVAR_MIN + gvar->min, GVAR_MAX + MAX_FLIGHT_MODES - 1,
           [=]() -> int32_t { return GVAR_VALUE(index, flightMode); },
-          [=](int32_t v) { GVAR_VALUE(index, flightMode) = v; SET_DIRTY(); });
+          [=](int32_t v) { editGVarValue(index, flightMode, v); SET_DIRTY(); });
       values[flightMode]->setAccelFactor(16);
       line = window->newLine(grid);
     }
@@ -541,18 +560,26 @@ void ModelGVarsPage::build(Window* window)
     button->setPressHandler([=]() {
       Menu* menu = new Menu();
       menu->addLine(STR_EDIT, [=]() {
+        if (!gvarAllocAt(index)) {
+          new MessageDialog(STR_WARNING, STR_MODEL_MEMORY_FULL);
+          return;
+        }
         Window* editWindow = new GVarEditWindow(index);
-        editWindow->onClosing([=]() { rebuild(window); });
+        editWindow->onClosing([=]() {
+          // a GVar left at its defaults is freed
+          flightModesGVarsTrimTrailing();
+          rebuild(window);
+        });
       });
       menu->addLine(STR_CLEAR, [=]() {
-        for (int i = 0; i < MAX_FLIGHT_MODES; i++)
-          GVAR_VALUE(index, i) = 0;
+        for (int i = 0; i < gvarFlightModes(); i++)
+          editGVarValue(index, i, 0);
         SET_DIRTY();
       });
       menu->addLine(STR_SF_RESET, [=]() {
-        for (int i = 1; i < MAX_FLIGHT_MODES; i++)
-          GVAR_VALUE(index, i) = GVAR_MAX + 1;
-        GVAR_VALUE(index, 0) = 0;
+        for (int i = 0; i < flightModesAllocated(); i++)
+          editGVarValue(index, i, i == 0 ? 0 : GVAR_MAX + 1);
+        flightModesGVarsTrimTrailing();
         SET_DIRTY();
       });
       return 0;
