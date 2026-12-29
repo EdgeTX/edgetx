@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "names.h"
 #include "hal/adc_driver.h"
 #include "input_mapping.h"
 #include "lib_file.h"
@@ -38,6 +39,7 @@ void clearInputs()
   g_modelArena.trimSectionTo(ARENA_EXPOS, 0);
   updateExpoCount();
   mixerTaskStart();
+  namesClearKind(NAME_EXPO);
   storageDirty(EE_MODEL);
 }
 
@@ -52,7 +54,7 @@ void setDefaultInputs()
     expo->chn = i;
     expo->weight.setNumeric(100);
     expo->mode = 3; // TODO constant
-    inputNameSet(i, getMainControlLabel(stick_index));
+    nameSet(NAME_INPUT, i, getMainControlLabel(stick_index), LEN_INPUT_NAME);
   }
   updateExpoCount();
   storageDirty(EE_MODEL);
@@ -65,6 +67,7 @@ void clearMixes()
   updateMixCount();
   memset(act, 0, sizeof(act));
   mixerTaskStart();
+  namesClearKind(NAME_MIX);
   storageDirty(EE_MODEL);
 }
 
@@ -141,7 +144,7 @@ void initCustomSwitches()
         g_model.customSwitches[idx].start = FS_START_PREVIOUS;
       }
       g_model.customSwitches[idx].state = 0;
-      g_model.customSwitches[idx].name[0] = 0;
+      nameClear(NAME_FUNC_SWITCH, idx);
 #if defined(FUNCTION_SWITCHES_RGB_LEDS)
       g_model.customSwitches[idx].offColor.setColor(0);
       g_model.customSwitches[idx].onColor.setColor(0xFFFFFF);
@@ -199,7 +202,6 @@ void applyDefaultTemplate()
 void setModelDefaults(uint8_t id)
 {
   memset(&g_model, 0, sizeof(g_model));
-  inputNameIndexReset();
 
   // Start with empty arena — applyDefaultTemplate allocates sections on demand
   modelArenaInit();

@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "names.h"
 #include "tasks/mixer_task.h"
 #include "hal/adc_driver.h"
 #include "input_mapping.h"
@@ -83,8 +84,9 @@ void onMixesMenu(const char * result)
 
 void displayHeaderChannelName(uint8_t ch)
 {
-  if (g_model.limitData[ch].name[0] != '\0') {
-    lcdDrawSizedText(MIX_HDR_GAUGE_POS_X - FWNUM * 5 - 1, 1, g_model.limitData[ch].name, ZLEN(g_model.limitData[ch].name), SMLSIZE|RIGHT);
+  const char* name = nameGet(NAME_OUTPUT, ch);
+  if (name[0] != '\0') {
+    lcdDrawSizedText(MIX_HDR_GAUGE_POS_X - FWNUM * 5 - 1, 1, name, strnlen(name, LEN_CHANNEL_NAME), SMLSIZE|RIGHT);
   }
 }
 
@@ -99,8 +101,9 @@ void displayMixInfos(coord_t y, MixData * md)
 
 void displayMixLine(coord_t y, MixData * md)
 {
-  if (md->name[0])
-    lcdDrawSizedText(MIX_LINE_NAME_POS, y, md->name, sizeof(md->name), 0);
+  const char* name = nameGet(NAME_MIX, md - mixAddress(0));
+  if (name[0])
+    lcdDrawSizedText(MIX_LINE_NAME_POS, y, name, LEN_EXPOMIX_NAME, 0);
   if (!md->flightModes || ((md->curve.value.numericValue() || !md->swtch.isNone()) && ((get_tmr10ms() / 200) & 1)))
     displayMixInfos(y, md);
   else
@@ -124,9 +127,10 @@ void displayMixLine(coord_t y, MixData * md)
 
 void displayHeaderChannelName(uint8_t ch)
 {
-  uint8_t len = zlen(g_model.limitData[ch].name, sizeof(g_model.limitData[ch].name));
+  const char* name = nameGet(NAME_OUTPUT, ch);
+  uint8_t len = strnlen(name, LEN_CHANNEL_NAME);
   if (len) {
-    lcdDrawSizedText(80, 1, g_model.limitData[ch].name, len, SMLSIZE);
+    lcdDrawSizedText(80, 1, name, len, SMLSIZE);
   }
 }
 
@@ -148,17 +152,18 @@ void displayMixInfos(coord_t y, MixData * md)
 
 void displayMixLine(coord_t y, MixData * md, bool active)
 {
-  if(active && md->name[0]) {
+  const char* name = nameGet(NAME_MIX, md - mixAddress(0));
+  if(active && name[0]) {
     lcdDrawFilledRect(FW*strlen(STR_MIXES)+FW/2, 0, FW*4+1, MENU_HEADER_HEIGHT, 0xFF, ERASE);
-    lcdDrawSizedText(FW*strlen(STR_MIXES)+FW/2, 0, md->name, sizeof(md->name), 0);
+    lcdDrawSizedText(FW*strlen(STR_MIXES)+FW/2, 0, name, LEN_EXPOMIX_NAME, 0);
     if (!md->flightModes || ((md->curve.value.numericValue() || !md->swtch.isNone()) && ((get_tmr10ms() / 200) & 1)))
       displayMixInfos(y, md);
     else
       displayFlightModes(MIX_LINE_FM_POS, y, md->flightModes);
   }
   else {
-    if (md->name[0])
-      lcdDrawSizedText(MIX_LINE_NAME_POS, y, md->name, sizeof(md->name), 0);
+    if (name[0])
+      lcdDrawSizedText(MIX_LINE_NAME_POS, y, name, LEN_EXPOMIX_NAME, 0);
     else if (!md->flightModes || ((md->curve.value.numericValue() || !md->swtch.isNone()) && ((get_tmr10ms() / 200) & 1)))
       displayMixInfos(y, md);
     else
@@ -376,7 +381,7 @@ void menuModelMixAll(event_t event)
           attr = INVERS;
           displayHeaderChannelName(ch - 1);
 #if LCD_W >= 212
-          if (g_model.limitData[ch - 1].name[0] != '\0') {
+          if (nameIsSet(NAME_OUTPUT, ch - 1)) {
             coord_t xPos = MIX_HDR_GAUGE_POS_X - FWNUM * 5 - 50;
             lcdDrawFilledRect(lcdNextPos, 0, lcdNextPos - xPos, MENU_HEADER_HEIGHT, SOLID, FILL_WHITE | GREY_DEFAULT);
           }

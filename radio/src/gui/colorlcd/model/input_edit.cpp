@@ -32,30 +32,7 @@
 #include "source_numberedit.h"
 #include "switchchoice.h"
 #include "textedit.h"
-
-// Edits a copy of the input name and stores it with inputNameSet():
-// a pointer into the arena would go stale if a curve gets created
-// from this page, and an unnamed input should not take a slot.
-class InputNameEdit : public TextEdit
-{
- public:
-  InputNameEdit(Window* parent, uint8_t input,
-                std::function<void(void)> onChange) :
-      TextEdit(parent, rect_t{}, buf, LEN_INPUT_NAME, [=]() {
-        if (!inputNameSet(input, buf))
-          new MessageDialog(STR_WARNING, STR_MEMORYWARNING);
-        storageDirty(EE_MODEL);
-        if (onChange) onChange();
-      })
-  {
-    const char* name = inputName(input);
-    if (name) strncpy(buf, name, LEN_INPUT_NAME);
-    update();
-  }
-
- protected:
-  char buf[LEN_INPUT_NAME + 1] = {};
-};
+#include "names.h"
 
 #define SET_DIRTY() storageDirty(EE_MODEL)
 
@@ -181,12 +158,13 @@ void InputEditWindow::buildBody(Window* form)
   // Input Name
   auto line = form->newLine(grid);
   new StaticText(line, rect_t{}, STR_INPUTNAME);
-  new InputNameEdit(line, input->chn, [=]() { setTitle(); });
+  new NameEdit(line, rect_t{}, NAME_INPUT, input->chn, LEN_INPUT_NAME,
+               [=]() { setTitle(); });
 
   // Line Name
   line = form->newLine(grid);
   new StaticText(line, rect_t{}, STR_EXPONAME);
-  new ModelTextEdit(line, rect_t{}, input->name, LEN_EXPOMIX_NAME);
+  new NameEdit(line, rect_t{}, NAME_EXPO, index, LEN_EXPOMIX_NAME);
 
   // Source
   line = form->newLine(grid);

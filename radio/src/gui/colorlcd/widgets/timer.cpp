@@ -20,6 +20,7 @@
  */
 
 #include "widget.h"
+#include "names.h"
 
 #include "bitmaps.h"
 #include "edgetx.h"
@@ -215,8 +216,8 @@ class TimerWidget : public Widget
     TimerData& timerData = g_model.timers[index];
 
     // name
-    if (timerData.name[0]) {
-      strAppend(s, timerData.name, LEN_TIMER_NAME);
+    if (nameIsSet(NAME_TIMER, index)) {
+      strAppend(s, nameGet(NAME_TIMER, index), LEN_TIMER_NAME);
     } else {  // user name not exist "TMRn"
       formatNumberAsString(s, 16, index + 1, 1, 0, "TMR");
     }

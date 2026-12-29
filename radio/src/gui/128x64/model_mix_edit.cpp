@@ -125,9 +125,9 @@ void menuModelMixOne(event_t event)
 
     switch(i) {
       case MIX_FIELD_NAME:
-        editSingleName(MIXES_2ND_COLUMN, y, STR_MIXNAME, md2->name,
-                       sizeof(md2->name), event, (attr != 0),
-                       old_editMode);
+        editSingleStoredName(MIXES_2ND_COLUMN, y, STR_MIXNAME, NAME_MIX,
+                             s_currIdx, LEN_EXPOMIX_NAME, event, (attr != 0),
+                             old_editMode);
         break;
 
       case MIX_FIELD_SOURCE:

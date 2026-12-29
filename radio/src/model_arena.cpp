@@ -40,7 +40,7 @@ static const uint8_t modelElemSizes[MODEL_ARENA_NUM_SECTIONS] = {
   sizeof(FlightModeData),
   sizeof(GVarData),
   sizeof(gvar_t),
-  LEN_INPUT_NAME,
+  1,  // names (names.h)
 };
 
 const ArenaDesc modelArenaDesc = { MODEL_ARENA_NUM_SECTIONS, modelElemSizes };
@@ -50,6 +50,11 @@ static const uint8_t radioElemSizes[RADIO_ARENA_NUM_SECTIONS] = {
 };
 
 const ArenaDesc radioArenaDesc = { RADIO_ARENA_NUM_SECTIONS, radioElemSizes };
+
+#if ARENA_HEAP_GROWABLE
+static const uint8_t namesElemSizes[1] = { 1 };
+static const ArenaDesc namesArenaDesc = { 1, namesElemSizes };
+#endif
 
 // ---------------------------------------------------------------------------
 // Arena buffer allocation (platform-split)
@@ -67,6 +72,7 @@ Arena g_radioArena __PERSIST;
 #else
 Arena g_modelArena;
 Arena g_radioArena;
+Arena g_namesArena;
 #endif
 
 // ---------------------------------------------------------------------------
@@ -278,6 +284,38 @@ void Arena::deleteFromSection(uint8_t section, uint32_t indexInSection,
   }
 }
 
+bool Arena::insertElements(uint8_t section, uint32_t index, uint32_t n)
+{
+  MixerPause pause;
+  uint32_t elemSize = _desc->elemSizes[section];
+  uint32_t bytes = n * elemSize;
+  if (_counts[section] + n > UINT16_MAX)
+    return false;
+
+  if (!insertSlot(_offsets[section] + index * elemSize, bytes))
+    return false;
+
+  _counts[section] += n;
+  for (uint8_t i = section + 1; i < _desc->numSections; i++) {
+    _offsets[i] += bytes;
+  }
+  return true;
+}
+
+void Arena::deleteElements(uint8_t section, uint32_t index, uint32_t n)
+{
+  MixerPause pause;
+  uint32_t elemSize = _desc->elemSizes[section];
+  uint32_t bytes = n * elemSize;
+
+  deleteSlot(_offsets[section] + index * elemSize, bytes);
+
+  _counts[section] -= n;
+  for (uint8_t i = section + 1; i < _desc->numSections; i++) {
+    _offsets[i] -= bytes;
+  }
+}
+
 bool Arena::ensureSectionCapacity(uint8_t section, uint16_t minCount)
 {
   MixerPause pause;
@@ -409,6 +447,8 @@ void modelArenaInit()
 #else
   arenaInit(g_modelArena, &modelArenaDesc, nullptr,
             MODEL_ARENA_INITIAL_SIZE, MODEL_ARENA_MAX_SIZE);
+  arenaInit(g_namesArena, &namesArenaDesc, nullptr,
+            NAMES_ARENA_INITIAL_SIZE, NAMES_ARENA_MAX_SIZE);
 #endif
 }
 

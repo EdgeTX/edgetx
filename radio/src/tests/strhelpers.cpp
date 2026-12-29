@@ -20,6 +20,7 @@
  */
 
 #include "gtests.h"
+#include "names.h"
 #include "strhelpers.h"
 
 TEST(StrHelpers, ReplaceAllEmptyFrom)
@@ -124,8 +125,10 @@ TEST(StrHelpers, CurveString)
   EXPECT_STREQ("CV32", getCurveString(s, MAX_CURVES));
   EXPECT_STREQ("-CV32", getCurveString(s, -MAX_CURVES));
 
-  memcpy(curveHeaderAllocAt(0)->name, "Abc", LEN_CURVE_NAME);
-  memcpy(curveHeaderAllocAt(MAX_CURVES - 1)->name, "Xyz", LEN_CURVE_NAME);
+  curveHeaderAllocAt(0);
+  nameSet(NAME_CURVE, 0, "Abc");
+  curveHeaderAllocAt(MAX_CURVES - 1);
+  nameSet(NAME_CURVE, MAX_CURVES - 1, "Xyz");
   EXPECT_STREQ("Abc", getCurveString(s, 1));
   EXPECT_STREQ("-Abc", getCurveString(s, -1));
   EXPECT_STREQ("Xyz", getCurveString(s, MAX_CURVES));

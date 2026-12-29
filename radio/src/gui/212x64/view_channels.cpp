@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "names.h"
 
 struct ViewChannelsState {
     bool longNames;
@@ -78,13 +79,14 @@ void menuChannelsView(event_t event)
     for (uint8_t line=0; line < 8; line++) {
       const uint8_t y = 9 + line * 7;
       const int32_t val = viewChannels.mixersView ? ex_chans[ch] : channelOutputs[ch];
-      const uint8_t lenLabel = ZLEN(g_model.limitData[ch].name);
+      const char* label = nameGet(NAME_OUTPUT, ch);
+      const uint8_t lenLabel = strnlen(label, LEN_CHANNEL_NAME);
 
       // Channel name if present, number if not
       if (lenLabel > 0) {
         if (lenLabel > 4)
           viewChannels.longNames = true;
-        lcdDrawSizedText(x+1-ofs, y, g_model.limitData[ch].name, sizeof(g_model.limitData[ch].name), SMLSIZE);
+        lcdDrawSizedText(x+1-ofs, y, label, LEN_CHANNEL_NAME, SMLSIZE);
       }
       else {
         putsChn(x+1-ofs, y, ch+1, SMLSIZE);

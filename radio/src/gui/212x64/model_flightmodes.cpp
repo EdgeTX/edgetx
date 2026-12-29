@@ -104,7 +104,7 @@ void menuModelFlightModesAll(event_t event)
       uint8_t active = (attr && s_editMode>0) ;
       switch (j) {
         case ITEM_FLIGHT_MODES_NAME:
-          editName(4*FW-1, y, p->name, sizeof(p->name), event, active, attr, old_editMode);
+          editStoredName(4*FW-1, y, NAME_FLIGHT_MODE, k, LEN_FLIGHT_MODE_NAME, event, active, attr, old_editMode);
           break;
 
         case ITEM_FLIGHT_MODES_SWITCH:

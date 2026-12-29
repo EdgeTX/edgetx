@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "names.h"
 
 constexpr coord_t CHANNEL_NAME_OFFSET = 0;
 constexpr coord_t CHANNEL_VALUE_OFFSET = CHANNEL_NAME_OFFSET + 41;
@@ -55,11 +56,12 @@ void menuChannelsViewCommon(event_t event)
     LimitData * ld = limitAddress(ch);
     const uint8_t y = 9 + line * 7;
     const int32_t val = mixersView ? ex_chans[ch] : channelOutputs[ch];
-    const uint8_t lenLabel = ZLEN(g_model.limitData[ch].name);
+    const char* label = nameGet(NAME_OUTPUT, ch);
+    const uint8_t lenLabel = strnlen(label, LEN_CHANNEL_NAME);
 
     // Channel name if present, number if not
     if (lenLabel > 0) {
-      lcdDrawSizedText(CHANNEL_NAME_OFFSET, y, g_model.limitData[ch].name, sizeof(g_model.limitData[ch].name), SMLSIZE);
+      lcdDrawSizedText(CHANNEL_NAME_OFFSET, y, label, LEN_CHANNEL_NAME, SMLSIZE);
     } else {
       putsChn(CHANNEL_NAME_OFFSET, y, ch + 1, SMLSIZE);
     }

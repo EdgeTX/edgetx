@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "names.h"
 
 extern int32_t getSourceNumFieldValue(const ValueOrSource& vos, int16_t min, int16_t max);
 
@@ -194,6 +195,7 @@ void curveClear(uint8_t index)
   memclear(curvePoints, nPoints);
 
   memclear(curve, sizeof(CurveHeader));
+  nameClear(NAME_CURVE, index);
   uint8_t newPoints = getCurvePoints(index);
 
   int8_t shift = newPoints - nPoints;
@@ -212,7 +214,7 @@ static bool curveIsEmpty(const uint8_t* ptr)
   // Compute index from pointer offset into the arena section
   uint8_t* base = g_modelArena.sectionBase(ARENA_CURVES);
   uint8_t idx = (ptr - base) / sizeof(CurveHeader);
-  return !isCurveUsed(idx);
+  return !isCurveUsed(idx) && !nameIsSet(NAME_CURVE, idx);
 }
 
 void curveTrimTrailing()

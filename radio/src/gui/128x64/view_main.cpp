@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "names.h"
 #include "hal/adc_driver.h"
 #include "hal/switch_driver.h"
 
@@ -579,7 +580,7 @@ void menuMainView(event_t event)
   if (view_base != VIEW_CHAN_MONITOR) {
     // Flight Mode Name
     uint8_t mode = mixerCurrentFlightMode;
-    lcdDrawSizedText(PHASE_X, PHASE_Y, flightModeAddress(mode)->name, sizeof(FlightModeData::name));
+    lcdDrawSizedText(PHASE_X, PHASE_Y, nameGet(NAME_FLIGHT_MODE, mode), LEN_FLIGHT_MODE_NAME);
 
     // Model Name
     drawModelName(MODELNAME_X, MODELNAME_Y, g_model.header.name, g_eeGeneral.currModel, BIGSIZE);
@@ -607,7 +608,7 @@ void menuMainView(event_t event)
     gvarDisplayTimer--;
     warningText = STR_GLOBAL_VAR;
     drawMessageBox(warningText);
-    lcdDrawSizedText(16, 5 * FH, gvarDataAddress(gvarLastChanged)->name, LEN_GVAR_NAME, 0);
+    lcdDrawSizedText(16, 5 * FH, nameGet(NAME_GVAR, gvarLastChanged), LEN_GVAR_NAME, 0);
     lcdDrawText(16 + 6 * FW, 5 * FH, "[", BOLD);
     drawGVarValue(lcdLastRightPos, 5 * FH, gvarLastChanged, GVAR_VALUE(gvarLastChanged, getGVarFlightMode(mixerCurrentFlightMode, gvarLastChanged)),
                   LEFT | BOLD);

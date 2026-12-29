@@ -20,6 +20,7 @@
  */
 
 #include "channel_bar.h"
+#include "names.h"
 
 #include "bitmaps.h"
 #include "etx_lv_theme.h"
@@ -234,9 +235,9 @@ ComboChannelBar::ComboChannelBar(Window* parent, const rect_t& rect,
                  txtColIdx, FONT(XS) | LEFT);
 
   // Channel name
-  if (g_model.limitData[channel].name[0]) {
+  if (nameIsSet(NAME_OUTPUT, channel)) {
     char nm[LEN_CHANNEL_NAME + 1];
-    strAppend(nm, g_model.limitData[channel].name, LEN_CHANNEL_NAME);
+    strAppend(nm, nameGet(NAME_OUTPUT, channel), LEN_CHANNEL_NAME);
     new StaticText(this, {PAD_TINY + ChannelBar::VAL_W, 0, LV_SIZE_CONTENT, ChannelBar::VAL_H}, nm,
                    txtColIdx, FONT(XS) | LEFT);
   }

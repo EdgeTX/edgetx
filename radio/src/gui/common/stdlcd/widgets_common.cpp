@@ -633,6 +633,38 @@ void editSingleName(coord_t x, coord_t y, const char * label, char *name, uint8_
   editName(x, y, name, size, event, active, 0, old_editMode);
 }
 
+// Names of the store are edited on a copy, stored after each change. While
+// editing, the copy is padded with spaces: the store drops trailing spaces,
+// and a gap of '\0' would cut what is typed after it.
+void editStoredName(coord_t x, coord_t y, NameKind kind, uint8_t index,
+                    uint8_t size, event_t event, uint8_t active,
+                    LcdFlags attr, uint8_t old_editMode)
+{
+  char name[NAME_MAX_LEN + 1] = {};
+  if (size > NAME_MAX_LEN) size = NAME_MAX_LEN;
+  strncpy(name, nameGet(kind, index), size);
+  if (active && s_editMode > 0) {
+    for (uint8_t i = strlen(name); i < size; i++) name[i] = ' ';
+  }
+
+  char before[NAME_MAX_LEN + 1];
+  memcpy(before, name, sizeof(name));
+  editName(x, y, name, size, event, active, attr, old_editMode);
+
+  if (memcmp(before, name, size) != 0 && !nameSet(kind, index, name, size)) {
+    POPUP_WARNING(STR_MEMORYWARNING);
+  }
+}
+
+void editSingleStoredName(coord_t x, coord_t y, const char *label,
+                          NameKind kind, uint8_t index, uint8_t size,
+                          event_t event, uint8_t active, uint8_t old_editMode,
+                          coord_t lblX)
+{
+  lcdDrawText(lblX, y, label);
+  editStoredName(x, y, kind, index, size, event, active, 0, old_editMode);
+}
+
 uint8_t editDelay(coord_t y, event_t event, uint8_t attr, const char * str, uint8_t delay, uint8_t prec)
 {
   lcdDrawTextAlignedLeft(y, str);

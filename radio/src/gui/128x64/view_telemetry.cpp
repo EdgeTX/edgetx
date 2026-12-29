@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "names.h"
 
 #define STATUS_BAR_Y     (7*FH+1)
 
@@ -123,8 +124,8 @@ bool displayNumbersTelemetryScreen(TelemetryScreenData & screen)
           continue;
         }
         if (fieldRef.type == SOURCE_TYPE_GVAR) {
-          if (gvarDataAddress(fieldRef.index)->name[0])
-            lcdDrawSizedText(pos[j], 1+FH+2*FH*i, gvarDataAddress(fieldRef.index)->name, LEN_GVAR_NAME, 0);
+          if (nameIsSet(NAME_GVAR, fieldRef.index))
+            lcdDrawSizedText(pos[j], 1+FH+2*FH*i, nameGet(NAME_GVAR, fieldRef.index), LEN_GVAR_NAME, 0);
           else
             drawSource(pos[j], 1+FH+2*FH*i, fieldRef, 0);
         }

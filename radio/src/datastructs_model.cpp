@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "names.h"
 #include "hal/switch_driver.h"
 
 SourceRef ModelData::getThrottleStickTrimSourceRef() const
@@ -68,7 +69,7 @@ void ModelData::setSwitchType(uint8_t n, SwitchConfig v) {
   g_eeGeneral.switchSetType(n, v);
 }
 
-char* ModelData::getSwitchCustomName(uint8_t n)
+const char* ModelData::getSwitchCustomName(uint8_t n)
 {
 #if defined(FUNCTION_SWITCHES)
   if (switchIsCustomSwitch(n) && cfsType(n) != SWITCH_GLOBAL)
@@ -81,7 +82,7 @@ bool ModelData::switchHasCustomName(uint8_t n)
 {
 #if defined(FUNCTION_SWITCHES)
   if (switchIsCustomSwitch(n) && cfsType(n) != SWITCH_GLOBAL)
-    return cfsName(n)[0] != 0;
+    return nameIsSet(NAME_FUNC_SWITCH, switchGetCustomSwitchIdx(n));
 #endif
   return g_eeGeneral.switchHasCustomName(n);
 }
@@ -127,8 +128,8 @@ void ModelData::cfsSetType(uint8_t n, SwitchConfig v) {
   }
 }
 
-char* ModelData::cfsName(uint8_t n) {
-  return customSwitches[switchGetCustomSwitchIdx(n)].name;
+const char* ModelData::cfsName(uint8_t n) {
+  return nameGet(NAME_FUNC_SWITCH, switchGetCustomSwitchIdx(n));
 }
 
 uint8_t ModelData::cfsGroup(uint8_t n) {

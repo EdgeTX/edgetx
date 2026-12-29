@@ -20,6 +20,7 @@
  */
 
 #include "hal/adc_driver.h"
+#include "names.h"
 #include "storage/persistent_ram.h"
 #include "hal/storage.h"
 #include "hal/abnormal_reboot.h"
@@ -453,7 +454,7 @@ void guiMain(event_t evt)
     char s[30], *p;
     p = strAppendStringWithIndex(s, STR_GV, gvarLastChanged + 1);
     p = strAppend(p, " ", 1);
-    p = strAppend(p, gvarDataAddress(gvarLastChanged)->name, LEN_GVAR_NAME);
+    p = strAppend(p, nameGet(NAME_GVAR, gvarLastChanged), LEN_GVAR_NAME);
     p = strAppend(p, " = ", 3);
     p = strAppendSigned(p, GVAR_VALUE(gvarLastChanged, getGVarFlightMode(mixerCurrentFlightMode, gvarLastChanged)));
     POPUP_BUBBLE(s, gvarDisplayTimer * 10, GV_POPUP_WIDTH);

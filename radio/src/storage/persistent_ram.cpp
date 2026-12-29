@@ -18,6 +18,7 @@
 #include "edgetx.h"
 #include "fw_version.h"
 #include "hal/abnormal_reboot.h"
+#include "names.h"
 
 #include <type_traits>
 
@@ -142,8 +143,7 @@ bool persistentRamDataConsistent()
       m.sectionCount(ARENA_EXPOS) > MAX_EXPOS ||
       m.sectionCount(ARENA_CURVES) > MAX_CURVES ||
       m.sectionCount(ARENA_POINTS) > MAX_CURVE_POINTS ||
-      m.sectionCount(ARENA_FLIGHT_MODES) > MAX_FLIGHT_MODES ||
-      m.sectionCount(ARENA_INPUT_NAMES) > MAX_INPUTS)
+      m.sectionCount(ARENA_FLIGHT_MODES) > MAX_FLIGHT_MODES)
     return false;
 
 #if defined(GVARS)
@@ -161,13 +161,8 @@ bool persistentRamDataConsistent()
                                              MAX_SPECIAL_FUNCTIONS))
     return false;
 
-  uint16_t names = m.sectionCount(ARENA_INPUT_NAMES);
-  for (uint8_t i = 0; i < MAX_INPUTS; i++) {
-    uint8_t slot = g_model.inputNameIndex[i];
-    if (slot != 0xFF && slot >= names) return false;
-  }
-
-  return true;
+  // Only the user interface reads names, but a broken store would crash it
+  return namesConsistent();
 }
 
 void persistentRamInit()

@@ -20,6 +20,7 @@
  */
 
 #include "model_mixes.h"
+#include "names.h"
 
 #include <algorithm>
 
@@ -70,8 +71,9 @@ class MixLineButton : public InputMixButtonBase
     char *s = tmp_str;
     *s = '\0';
 
-    if (line.name[0]) {
-      s = strAppend(s, line.name, LEN_EXPOMIX_NAME);
+    const char* name = nameGet(NAME_MIX, index);
+    if (name[0]) {
+      s = strAppend(s, name, LEN_EXPOMIX_NAME);
     }
 
     if (!line.swtch.isNone()) {
@@ -120,7 +122,7 @@ class MixGroup : public InputMixGroupBase
 
     lv_obj_t* chText = nullptr;
     if (srcRef.type == SOURCE_TYPE_CHANNEL &&
-        g_model.limitData[srcRef.index].name[0] != '\0') {
+        nameIsSet(NAME_OUTPUT, srcRef.index)) {
       chText = etx_label_create(lvobj, FONT_XS_INDEX);
       char chanStr[10];
       char* s = strAppend(chanStr, STR_CH);
@@ -312,8 +314,8 @@ void ModelMixesPage::deleteMix(uint8_t index)
   auto mix = mixAddress(index);
   std::string s(getSourceString(group->getSourceRef()));
   s += " - ";
-  if (mix->name[0]) {
-    s += mix->name;
+  if (nameIsSet(NAME_MIX, index)) {
+    s += nameGet(NAME_MIX, index);
   } else {
     s += "#";
     s += std::to_string(group->getLineNumber(index));
