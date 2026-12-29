@@ -56,16 +56,16 @@ LuaWidgetFactory::~LuaWidgetFactory() {
   luaL_unref(lsWidgets, LUA_REGISTRYINDEX, backgroundFunction);
   luaL_unref(lsWidgets, LUA_REGISTRYINDEX, translateFunction);
 
-  if (name) delete name;
-  if (displayName) delete displayName;
+  // Allocated with strdup()
+  free((void*)name);
+  free((void*)displayName);
 
   auto option = getDefaultOptions();
   while (option && option->name != nullptr) {
-    if (option->displayName) {
-      delete option->displayName;
-    }
+    free((void*)option->displayName);
     option++;
   }
+  delete[] options;
 }
 
 Widget* LuaWidgetFactory::createNew(Window* parent, const rect_t& rect,
