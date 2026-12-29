@@ -250,6 +250,7 @@
 #define TR_SF_DISABLE_KEYS             "No Keys"
 #define TR_SF_DISABLE_AUDIO_AMP        "Amp Audio Off"
 #define TR_SF_SET_SCREEN               TR_BW_COL("Setta Schermo", "Setta Schermo Princ.")
+#define TR_SF_SHORTCUT                "Shortcut"
 #define TR_SF_PUSH_CUST_SWITCH         "Premi CS"
 #define TR_SF_LCD_TO_VIDEO             "LCD su video"
 

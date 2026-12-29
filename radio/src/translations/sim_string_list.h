@@ -899,6 +899,7 @@
 #define STR_SF_SAFETY currentLangStrings->STR_SF_SAFETY
 #define STR_SF_SCREENSHOT currentLangStrings->STR_SF_SCREENSHOT
 #define STR_SF_SET_SCREEN currentLangStrings->STR_SF_SET_SCREEN
+#define STR_SF_SHORTCUT currentLangStrings->STR_SF_SHORTCUT
 #define STR_SF_SET_TIMER currentLangStrings->STR_SF_SET_TIMER
 #define STR_SF_SWITCH currentLangStrings->STR_SF_SWITCH
 #define STR_SF_TEST currentLangStrings->STR_SF_TEST

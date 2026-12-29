@@ -126,6 +126,8 @@ QString CustomFunctionData::funcToString(const AssignFunc func, const ModelData 
     return tr("Disable Keys");
   else if (func == FuncSetScreen)
     return tr("Set Main Screen");
+  else if (func == FuncShortcut)
+    return tr("Shortcut");
   else if (func == FuncDisableAudioAmp)
     return tr("Audio Amp Off");
   else if (func == FuncRGBLed)
@@ -147,6 +149,9 @@ QString CustomFunctionData::paramToString(const ModelData * model) const
     return "";
 
   QStringList qs;
+  if (func == FuncShortcut)
+    return param == GeneralSettings::QM_APP ? QString::fromUtf8(shortcutTool) :
+        GeneralSettings::quickMenuToString(param, false);
   if ((func >= FuncOverrideCH1 && func <= FuncOverrideCHLast) || func == FuncSetScreen) {
     return QString("%1").arg(param);
   }
@@ -247,6 +252,7 @@ bool CustomFunctionData::isFuncAvailable(const int index, const ModelData * mode
   Firmware * fw = getCurrentFirmware();
 
   bool ret = (((index >= FuncOverrideCH1 && index <= FuncOverrideCHLast) && !fw->getCapability(SafetyChannelCustomFunction)) ||
+        ((index == FuncShortcut) && !fw->getCapability(KeyShortcuts)) ||
         ((index == FuncPlayHaptic) && !fw->getCapability(Haptic)) ||
         ((index >= FuncSetTimer1 && index <= FuncSetTimerLast) &&
          (index > FuncSetTimer1 + fw->getCapability(Timers) ||

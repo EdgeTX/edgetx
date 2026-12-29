@@ -85,6 +85,10 @@ CustomFunctionsPanel::CustomFunctionsPanel(QWidget * parent, ModelData * model, 
   }
 
   scriptsSet = getFilesSet(g.profile[g.id()].sdPath() + "/SCRIPTS/FUNCTIONS", QStringList() << "*.lua", firmware->getCapability(VoicesMaxLength));
+  const auto tools = getListLuaTools();
+  for (const auto& tool : tools)
+    if (tool.toUtf8().size() < (int)sizeof(functions[0].shortcutTool))
+      toolsSet.insert(tool);
   for (int i = 0; i < fswCapability; i++) {
     if (functions[i].func == FuncPlayScript) {
       QString temp = functions[i].paramarm;
@@ -393,6 +397,22 @@ void CustomFunctionsPanel::refreshCustomFunction(int i, bool changed)
         widgetsMask |= CUSTOM_FUNCTION_NUMERIC_PARAM;
       }
     }
+    else if (func == FuncShortcut) {
+      widgetsMask |= CUSTOM_FUNCTION_SOURCE_PARAM;
+      if (changed)
+        cfn.param = fswtchParamT[i]->currentData().toInt();
+      populateFuncParamCB(fswtchParamT[i], func, cfn.param);
+      if (cfn.param == GeneralSettings::QM_APP) {
+        widgetsMask |= CUSTOM_FUNCTION_FILE_PARAM;
+        if (changed) {
+          auto name = fswtchParamArmT[i]->currentText().toUtf8();
+          qstrncpy(cfn.shortcutTool, name.constData(), sizeof(cfn.shortcutTool));
+        }
+        Helpers::populateFileComboBox(fswtchParamArmT[i], toolsSet, cfn.shortcutTool);
+      } else {
+        cfn.shortcutTool[0] = 0;
+      }
+    }
     else if (func == FuncLogs) {
       fswtchParam[i]->setDecimals(1);
       fswtchParam[i]->setMinimum(0.1);
@@ -658,7 +678,14 @@ void CustomFunctionsPanel::populateFuncParamCB(QComboBox *b, uint function, unsi
   QStringList qs;
   b->setModel(new QStandardItemModel(b));  // clear combo box but not any shared item model
 
-  if (function == FuncPlaySound) {
+  if (function == FuncShortcut) {
+    for (int page = GeneralSettings::QM_NONE; page < GeneralSettings::QM_COUNT; ++page) {
+      if (page != GeneralSettings::QM_TOOLS_RESET && page != GeneralSettings::QM_UI_ADD_PG)
+        b->addItem(GeneralSettings::quickMenuToString(page, false), page);
+    }
+    b->setCurrentIndex(b->findData(value));
+  }
+  else if (function == FuncPlaySound) {
     b->setModel(tabModelFactory->getItemModel(playSoundId));
     b->setCurrentIndex(b->findData(value));
     if (b->currentIndex() < 0)
@@ -752,6 +779,7 @@ void CustomFunctionsPanel::cmInsert()
   for (int i = selectedIndex; i < fswCapability; i++) {
     resetCBsAndRefresh(i);
   }
+  emit modified();
 }
 
 void CustomFunctionsPanel::swapData(int idx1, int idx2)

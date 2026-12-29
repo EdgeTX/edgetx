@@ -21,6 +21,7 @@
 
 #include "os/sleep.h"
 #include "os/time.h"
+#include "function_shortcuts.h"
 #if !defined(SIMU)
 #include "stm32_rgbleds.h"
 #include "boards/generic_stm32/rgb_leds.h"
@@ -336,6 +337,9 @@ void generalDefaultUILanguage()
 
 void generalDefault()
 {
+#if defined(COLORLCD)
+  clearFunctionToolNames(g_eeGeneral.customFn);
+#endif
   memclear(&g_eeGeneral, sizeof(g_eeGeneral));
 
 #if defined(COLORLCD)

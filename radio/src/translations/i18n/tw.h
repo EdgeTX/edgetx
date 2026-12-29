@@ -248,6 +248,7 @@
 #define TR_SF_DISABLE_KEYS             "No Keys"
 #define TR_SF_DISABLE_AUDIO_AMP        "關閉音頻功放"
 #define TR_SF_SET_SCREEN               TR_BW_COL("設置主屏", "選擇主屏")
+#define TR_SF_SHORTCUT                "Shortcut"
 #define TR_SF_PUSH_CUST_SWITCH         "Push CS"
 #define TR_SF_LCD_TO_VIDEO             "屏幕顯示圖傳"
 

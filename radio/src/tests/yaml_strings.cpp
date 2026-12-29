@@ -28,6 +28,7 @@
 #include "storage/yaml/yaml_datastructs.h"
 #include "hal/adc_driver.h"
 #include "analogs.h"
+#include "function_shortcuts.h"
 
 // User supplied strings stored via custom YAML writers must be emitted as
 // double-quoted, escaped scalars. Written raw, characters such as ': ', ' #'
@@ -118,6 +119,8 @@ class YamlStringTest : public EdgeTxTest
   // storage outside g_model / g_eeGeneral, so they must be cleared explicitly.
   static void resetStorage()
   {
+    clearFunctionToolNames(g_model.customFn);
+    clearFunctionToolNames(g_eeGeneral.customFn);
     g_model.resetScreenData();
     for (uint8_t type : {ADC_INPUT_MAIN, ADC_INPUT_FLEX}) {
       for (uint8_t i = 0; i < adcGetMaxInputs(type); i += 1)
@@ -141,6 +144,7 @@ class YamlStringTest : public EdgeTxTest
 
   static void readModel(const std::string& yaml)
   {
+    clearFunctionToolNames(g_model.customFn);
     g_model.resetScreenData();
     readYaml(get_modeldata_nodes(), &g_model, yaml);
   }
@@ -210,6 +214,58 @@ TEST_F(YamlStringTest, TopbarWidgetName)
     readModel(yaml);
     EXPECT_STREQ(c.raw, g_model.getTopbarData()->getWidgetName(0));
   }
+}
+
+TEST_F(YamlStringTest, FunctionShortcutDestination)
+{
+  for (auto functions : {g_model.customFn, g_eeGeneral.customFn}) {
+    for (const auto& c : stringCases) {
+      auto& function = functions[0];
+      function.swtch = SWSRC_ON;
+      function.func = FUNC_SHORTCUT;
+      function.active = true;
+      function.all.val = QM_APP;
+      setFunctionToolName(&function, std::string(c.raw) + ",tool");
+      auto yaml = functions == g_model.customFn ? writeModel() : writeRadio();
+      clearFunctionToolNames(functions);
+      if (functions == g_model.customFn) readModel(yaml); else readRadio(yaml);
+      EXPECT_EQ(FUNC_SHORTCUT, function.func);
+      EXPECT_TRUE(function.active);
+      EXPECT_EQ(QM_APP, function.all.val);
+      EXPECT_EQ(std::string(c.raw) + ",tool", getFunctionToolName(&function));
+    }
+    functions[0].all.val = QM_MODEL_TELEMETRY;
+    setFunctionToolName(functions, "");
+    auto yaml = functions == g_model.customFn ? writeModel() : writeRadio();
+    if (functions == g_model.customFn) readModel(yaml); else readRadio(yaml);
+    EXPECT_EQ(QM_MODEL_TELEMETRY, functions[0].all.val);
+    EXPECT_TRUE(getFunctionToolName(functions).empty());
+  }
+}
+
+TEST_F(YamlStringTest, FunctionShortcutMaximumLabel)
+{
+  auto& function = g_model.customFn[0];
+  function.swtch = SWSRC_ON;
+  function.func = FUNC_SHORTCUT;
+  function.all.val = QM_APP;
+  function.active = true;
+  std::string name(MAX_FUNCTION_TOOL_NAME, 'A');
+  setFunctionToolName(&function, name);
+  auto yaml = writeModel();
+  readModel(yaml);
+  EXPECT_EQ(name, getFunctionToolName(&function));
+  setFunctionToolName(&function, name + "B");
+  EXPECT_TRUE(getFunctionToolName(&function).empty());
+
+  // Custom-reader lengths are eight bits; reject oversized input rather than wrap.
+  auto start = yaml.find("APP,");
+  ASSERT_NE(std::string::npos, start);
+  yaml.insert(start + 4, std::string(256, 'B'));
+  readModel(yaml);
+  EXPECT_FALSE(function.active);
+  EXPECT_EQ(QM_NONE, function.all.val);
+  EXPECT_TRUE(getFunctionToolName(&function).empty());
 }
 
 TEST_F(YamlStringTest, KeyShortcutToolName)

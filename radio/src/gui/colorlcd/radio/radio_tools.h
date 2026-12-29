@@ -32,6 +32,7 @@ struct ToolEntry {
 };
 
 extern void loadLuaTools();
+extern void unloadLuaTools();
 extern void getLuaToolNames(std::vector<std::string>& nameList);
 extern const ToolEntry* getLuaTool(int n);
 extern int getLuaToolId(const std::string nm);

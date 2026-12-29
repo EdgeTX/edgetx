@@ -663,6 +663,12 @@ bool isThrottleSourceAvailable(int src)
 bool isAssignableFunctionAvailable(int function, bool modelFunctions)
 {
   switch (function) {
+    case FUNC_SHORTCUT:
+#if defined(COLORLCD)
+      return true;
+#else
+      return false;
+#endif
     case FUNC_OVERRIDE_CHANNEL:
 #if defined(OVERRIDE_CHANNEL_FUNCTION)
       return modelFunctions;

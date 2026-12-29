@@ -22,6 +22,8 @@
 #include "yaml_ops.h"
 #include "generalsettings.h"
 
+extern const YamlLookupTable QMPageLut;
+
 struct YamlTelemetryBaudrate {
   unsigned int value;
 
