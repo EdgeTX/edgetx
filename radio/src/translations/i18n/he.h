@@ -406,6 +406,7 @@
 #define TR_VTRAINER_BLUETOOTH_2        "חניך/" TR("BT", "בלוטוס")
 #define TR_VTRAINER_MULTI              "ראשי/Multi"
 #define TR_VTRAINER_CRSF               "ראשי/CRSF"
+#define TR_VTRAINER_LUA                "Master/Lua"
 #define TR_VFAILSAFE_1                 "לא מוגדר"
 #define TR_VFAILSAFE_2                 "מוחזק"
 #define TR_VFAILSAFE_3                 "הגדרה ידנית - מומלץ!"
