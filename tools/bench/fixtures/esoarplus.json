@@ -1,0 +1,37 @@
+{
+  "model": "../../../radio/src/tests/mixer_models/esoarplus.yml",
+  "description": "E-Soar Plus 4.0.0 (X-tail), by Mike Shellim: 47 mixes, 43 logical switches, 7 flight modes",
+  "source": "https://rc-soar.com/edgetx/setups/esoarplus/",
+  "inputs": {
+    "Thr": 100,
+    "SA": "mid"
+  },
+  "flight_modes": [
+    {
+      "name": "Speed",
+      "fm": 6,
+      "inputs": {
+        "SA": "up"
+      }
+    },
+    {
+      "name": "Cruise",
+      "fm": 4,
+      "inputs": {}
+    },
+    {
+      "name": "Thermal",
+      "fm": 0,
+      "inputs": {
+        "SA": "down"
+      }
+    },
+    {
+      "name": "Landing",
+      "fm": 3,
+      "inputs": {
+        "Thr": -100
+      }
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "model": "../../../radio/src/tests/mixer_models/f3f.yml",
+  "description": "F3F 6.2.0 (V-tail), by Mike Shellim: 52 mixes, 34 logical switches, 5 flight modes",
+  "source": "https://rc-soar.com/edgetx/setups/f3f/",
+  "inputs": {
+    "Thr": 100,
+    "SA": "mid",
+    "SB": "up",
+    "SH": "up"
+  },
+  "flight_modes": [
+    {
+      "name": "Normal",
+      "fm": 0,
+      "inputs": {}
+    },
+    {
+      "name": "Landing",
+      "fm": 2,
+      "inputs": {
+        "SA": "up"
+      }
+    },
+    {
+      "name": "Climb",
+      "fm": 6,
+      "inputs": {
+        "SA": "down"
+      }
+    },
+    {
+      "name": "Reflex",
+      "fm": 3,
+      "inputs": {
+        "SB": "down"
+      }
+    }
+  ]
+}

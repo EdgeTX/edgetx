@@ -1,0 +1,5 @@
+{
+  "model": "quad.yml",
+  "description": "Typical quad racing model: 4 inputs (AETR), CH1-4 sticks, CH5-8 switches (arm, mode, beeper, turtle); no curves, logical switches or flight modes",
+  "inputs": {"Thr": -100, "SA": "up", "SB": "up", "SC": "up", "SD": "up"}
+}
