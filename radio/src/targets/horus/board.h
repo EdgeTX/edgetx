@@ -176,7 +176,6 @@ bool pwrOffPressed();
 #else
   #define pwrForcePressed() false
 #endif
-uint32_t pwrPressedDuration();
 
 // USB Charger
 void usbChargerInit();

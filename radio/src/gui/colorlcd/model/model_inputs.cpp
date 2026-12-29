@@ -348,7 +348,7 @@ void ModelInputsPage::deleteInput(uint8_t index)
     s += std::to_string(group->getLineNumber(index));
   }
 
-  if (confirmationDialog(STR_DELETE_INPUT_LINE, s.c_str())) {
+  uiConfirm(STR_DELETE_INPUT_LINE, s.c_str(), [=]() {
     _copyMode = 0;
 
     group->removeLine(line);
@@ -361,7 +361,7 @@ void ModelInputsPage::deleteInput(uint8_t index)
     removeLine(line);
 
     ::deleteExpo(index);
-  }
+  });
 }
 
 void ModelInputsPage::pasteInput(uint8_t dst_idx, uint8_t input)

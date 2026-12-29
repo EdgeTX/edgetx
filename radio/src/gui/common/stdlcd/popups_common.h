@@ -69,12 +69,13 @@ void drawMessageBoxBackground(coord_t top, coord_t height);
 void drawMessageBox(const char * title);
 void showMessageBox(const char * title);
 
+// Prompts (see prompts.h): draws the shown prompt over the current menu and
+// handles its keys. Returns true if a prompt is shown.
+bool runPromptView(event_t event);
+
 // Popup menu
 const char * runPopupMenu(event_t event);
 void runPopupWarning(event_t event);
-
-// Full screen with an alert
-void showAlertBox(const char * title, const char * text, const char * action , uint8_t sound);
 
 // Full screen with 2 lines and a progress bar
 void drawProgressScreen(const char * title, const char * message, int num, int den);
@@ -107,6 +108,3 @@ extern void POPUP_MENU_TITLE(const char * s);
 
 extern void POPUP_MENU_START(PopupMenuHandler handler);
 extern void POPUP_MENU_START(PopupMenuHandler handler, int count, ...);
-
-// For compatability with color LCD code base, not (currently) required for B&W
-bool POPUP_WARNING_ON_UI_TASK(const char *, const char * = nullptr);

@@ -217,48 +217,11 @@ void bindButtonHandler(event_t event);
 
 uint16_t evalChkSum();
 
-void alert(const char * title, const char * msg, uint8_t sound);
-
-#if !defined(GUI)
-
-  #define RAISE_ALERT(...)
-  #define ALERT(...)
-
-#elif defined(COLORLCD)
-
-#define TELEMETRY_CHECK_DELAY10ms 150
-
-bool confirmationDialog(const char *title, const char *msg, bool checkPwr = true, const std::function<bool(void)>& closeCondition = nullptr);
-
-void raiseAlert(const char *title, const char *msg, const char *info,
-                uint8_t sound);
-
-inline void RAISE_ALERT(const char *title, const char *msg, const char *info,
-                        uint8_t sound)
-{
-  raiseAlert(title, msg, info, sound);
-}
-inline void ALERT(const char *title, const char *msg, uint8_t sound)
-{
-  raiseAlert(title, msg, STR_OK, sound);
-}
-
-#else // !COLORLCD && GUI
-
-#include "popups.h"
-
-inline void RAISE_ALERT(const char *title, const char *msg, const char *info,
-                        uint8_t sound)
-{
-  showAlertBox(title, msg, info, sound);
-}
-
-inline void ALERT(const char *title, const char *msg, uint8_t sound)
-{
-  alert(title, msg, sound);
-}
-
-#endif // !COLORLCD && GUI
+// Alert/confirmation dialog facade (alert/ALERT/RAISE_ALERT/uiConfirm). Lives in
+// its own header to keep edgetx.h uncluttered; included
+// here transitionally so existing users keep compiling. New code should include
+// "dialogs.h" directly.
+#include "dialogs.h"
 
 enum PerOutMode {
   e_perout_mode_normal = 0,
@@ -333,12 +296,6 @@ void flightReset(uint8_t check=true);
 #else
   #define RESET_THR_TRACE() s_timeCum16ThrP = s_timeCumThr = 0
 #endif
-
-void checkLowEEPROM();
-void checkThrottleStick();
-void checkSwitches();
-void checkAlarm();
-void checkAll(bool isBootCheck = false);
 
 void getADC();
 
@@ -884,6 +841,12 @@ extern bool modelTelemetryEnabled();
 
 int pwrDelayFromYaml(int delay);
 int pwrDelayToYaml(int delay);
+#if defined(PWR_BUTTON_PRESS) || defined(STARTUP_ANIMATION)
+uint32_t pwrDelayTime(int delay);
+// Whether the power button (or the two-button chord on PWR_BUTTON_DUAL radios)
+// is held for the on/off delay.
+bool pwrDelayHoldActive();
+#endif
 
 void calcBacklightValue(int16_t source);
 void calcVolumeValue(int16_t source);

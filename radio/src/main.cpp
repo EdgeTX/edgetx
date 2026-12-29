@@ -27,6 +27,8 @@
 
 #include "edgetx.h"
 #include "lua/lua_states.h"
+#include "warning_checks.h"
+#include "power_state.h"
 
 #if defined(COLORLCD)
 #include "view_main.h"
@@ -35,6 +37,8 @@
 #include "etx_lv_theme.h"
 #include "menu.h"
 #include "mainwindow.h"
+#include "warning_checks_view.h"
+#include "prompt_view.h"
 #endif
 
 #if defined(CLI)
@@ -161,6 +165,34 @@ class UsbSDConnected : public Window
 };
 
 static UsbSDConnected* usbConnectedWindow = nullptr;
+
+// Set while the radio is left suspended after the SD card was pulled during a USB
+// mass-storage session: we cannot resume without a card, so we show a fatal-error
+// screen and wait for the card to come back. Polled flat from perMain()
+// (usbSDRemovedPoll) on the main loop's stack.
+static Window* sdRemovedWindow = nullptr;
+
+// Poll the "SD removed during USB" wait. Returns true while still waiting (perMain
+// renders the error screen and skips the rest of the tick); false otherwise. Once
+// the card is back, resumes the radio and clears the pending USB mode. Power-off
+// during the wait is handled by the normal task-loop pwrCheck().
+static bool usbSDRemovedPoll()
+{
+  if (!sdRemovedWindow) return false;
+
+  backlightEnable(BACKLIGHT_LEVEL_MAX);
+
+  if (SD_CARD_PRESENT()) {
+    sdRemovedWindow->closeWindow();
+    sdRemovedWindow = nullptr;
+    edgeTxResume();
+    setSelectedUsbMode(USB_UNSELECTED_MODE);
+    return false;
+  }
+
+  MainWindow::instance()->run();
+  return true;
+}
 #endif
 
 #if defined(STM32) && !defined(SIMU)
@@ -235,14 +267,14 @@ void handleUsbConnection()
 #if defined(COLORLCD)
       usbConnectedWindow->closeWindow();
       usbConnectedWindow = nullptr;
-      // In case the SD card is removed during the session
+      // In case the SD card was removed during the session: can't resume without
+      // it. Show the error and leave the radio suspended, then return early;
+      // usbSDRemovedPoll() (driven flat from perMain) resumes and clears the USB
+      // mode once the card is back.
       if (!SD_CARD_PRESENT()) {
-        // Blocks until shutdown or SD card inserted
-        auto w = drawFatalErrorScreen(STR_NO_SDCARD);
-        MainWindow::instance()->blockUntilClose(true, []() {
-          return SD_CARD_PRESENT();
-        }, true);
-        w->closeWindow();
+        sdRemovedWindow = drawFatalErrorScreen(STR_NO_SDCARD);
+        backlightEnable(BACKLIGHT_LEVEL_MAX);
+        return;
       }
       edgeTxResume();
 #else
@@ -451,8 +483,6 @@ void guiMain(event_t evt)
   }
 #endif
 
-  // For color screens show a popup deferred from another task
-  show_ui_popup();
   // Show GVAR popup
   if (gvarDisplayTimer > 0) {
     char s[30], *p;
@@ -495,7 +525,8 @@ bool handleGui(event_t event)
 
 void guiMain(event_t evt)
 {
-  bool refreshNeeded = menuEvent || warningText || (popupMenuItemsCount > 0);
+  bool refreshNeeded = menuEvent || warningText ||
+                       (popupMenuItemsCount > 0) || promptShown(nullptr);
 #if defined(LUA)
   // TODO better lua stopwatch
   uint32_t t0 = get_tmr10ms();
@@ -557,6 +588,9 @@ void guiMain(event_t evt)
       if (result != STR_UPDATE_LIST) CLEAR_POPUP();
       handler(result);
     }
+  } else {
+    // show the current prompt (alert, message, confirmation) on top
+    runPromptView(evt);
   }
 
   if (refreshNeeded) lcdRefresh();
@@ -570,6 +604,15 @@ __attribute__((weak)) void customUIActions() {}
 
 void perMain()
 {
+  // The power button is held: draw the shutdown animation for the current GUI
+  // and skip the rest of the tick. The state machine was advanced by
+  // pwrCheck() in the task loop before perMain().
+  if (drawPowerOffView()) {
+    // state functions only (touch / key lock, backlight, volume)
+    evalUISpecialFunctions(false);
+    return;
+  }
+
 #if defined(CLI_INPUT_INJECT)
   cliCheckModelRequest();
 #endif
@@ -584,6 +627,12 @@ void perMain()
   }
 
   handleUsbConnection();
+
+#if defined(COLORLCD)
+  // SD card was pulled during a USB mass-storage session: wait (flat) for it to
+  // come back before running the rest of perMain.
+  if (usbSDRemovedPoll()) return;
+#endif
 
 #if defined(SHARED_DSC_HEADPHONE_JACK)
   handleJackConnection();
@@ -604,7 +653,19 @@ void perMain()
 
   checkKeysLock();
 
+  // Call the done functions of finished prompts and choose the prompt to show,
+  // before the views draw it (flat stack, outside any GUI event handler).
+  promptsRun();
+
 #if defined(COLORLCD)
+  // Advance the post-model-load checks before driving the UI, so any state
+  // change happens outside lv_timer_handler (flat stack, no re-entrancy).
+  warningChecksRun();
+  // Suspend widget refresh before run() so the main view isn't repainted for a
+  // tick on the edge where a sequence becomes active.
+  warningChecksViewUpdateRefresh();
+  // Show the current prompt (alerts, messages, confirmations).
+  promptViewSync();
   MainWindow::instance()->run();
 #endif
 
@@ -653,7 +714,16 @@ void perMain()
   bindButtonHandler(evt);
 #endif
 
-  evalUISpecialFunctions(true);
+  // Actions (set screen, screenshot, flight reset) wait until the warning
+  // checks are done; state functions (key lock, backlight, volume) always run.
+  evalUISpecialFunctions(warningChecksIdle());
+
+#if defined(GUI) && !defined(COLORLCD)
+  // Advance the post-model-load checks before driving the menus (flat stack).
+  warningChecksRun();
+  // While they show a warning it covers the screen and the menus wait.
+  bool mlWarn = !warningChecksIdle() && promptShown(nullptr);
+#endif
 
 #if defined(GUI)
   PERF_START(UI_GUI);
@@ -664,7 +734,14 @@ void perMain()
 
   guiMain(0);
 #else
-  guiMain(evt);
+  if (mlWarn) {
+    lcdRefreshWait();
+    lcdClear();
+    runPromptView(evt);
+    lcdRefresh();
+  } else {
+    guiMain(evt);
+  }
 #endif
   PERF_STOP(UI_GUI);
 #endif

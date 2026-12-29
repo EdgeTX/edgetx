@@ -322,7 +322,7 @@ void ModelMixesPage::deleteMix(uint8_t index)
     s += std::to_string(group->getLineNumber(index));
   }
 
-  if (confirmationDialog(STR_DELETE_MIX_LINE, s.c_str())) {
+  uiConfirm(STR_DELETE_MIX_LINE, s.c_str(), [=]() {
     _copyMode = 0;
 
     ::deleteMix(index);
@@ -335,7 +335,7 @@ void ModelMixesPage::deleteMix(uint8_t index)
       line->closeWindow();
     }
     removeLine(line);
-  }
+  });
 }
 
 void ModelMixesPage::pasteMix(uint8_t dst_idx, uint8_t channel)

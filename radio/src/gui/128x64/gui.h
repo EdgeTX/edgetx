@@ -23,6 +23,7 @@
 
 #include "gui_common.h"
 #include "menus.h"
+#include "popups.h"
 #include "widgets_common.h"
 
 #include "navigation/navigation.h"

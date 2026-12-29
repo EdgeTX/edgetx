@@ -210,7 +210,8 @@ void runPopupWarning(event_t event)
   }
 }
 
-void showAlertBox(const char * title, const char * text, const char * action , uint8_t sound)
+void drawBlockingAlert(const char* title, const char* text, const char* action,
+                       uint8_t sound)
 {
   cancelSplash();
   drawAlertBox(title, text, action);
@@ -278,12 +279,6 @@ void POPUP_WARNING(const char * message, const char * info)
   popupFunc = runPopupWarning;
 }
 
-bool POPUP_WARNING_ON_UI_TASK(const char * message, const char * info)
-{
-  POPUP_WARNING(message, info);
-  return true;
-}
-
 void SET_WARNING_INFO(const char * info, uint8_t length, LcdFlags flags)
 {
   warningInfoText = info;
@@ -317,6 +312,9 @@ bool isEventCaughtByPopup()
     return true;
 
   if (popupMenuItemsCount > 0)
+    return true;
+
+  if (promptShown(nullptr))
     return true;
 
   return false;
