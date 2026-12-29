@@ -120,7 +120,7 @@ void HRSText::setColor(HRSColor color)
 {
   lv_obj_remove_state(lvobj, static_cast<lv_state_t>(LV_STATE_USER_1 | LV_STATE_USER_2 | LV_STATE_USER_3));
   if (color != HRS_COLOR_MUTED)
-    lv_obj_add_state(lvobj, color);
+    lv_obj_add_state(lvobj, static_cast<lv_state_t>(color));
 }
 
 HRSSlider::HRSSlider(Window* parent, coord_t x, coord_t y, coord_t width, int32_t vmin, int32_t vmax,
@@ -186,7 +186,7 @@ void HRSTool::setColor(lv_obj_t* obj, HRSColor color)
 {
   lv_obj_remove_state(obj, static_cast<lv_state_t>(LV_STATE_USER_1 | LV_STATE_USER_2 | LV_STATE_USER_3));
   if (color != HRS_COLOR_MUTED)
-    lv_obj_add_state(obj, color);
+    lv_obj_add_state(obj, static_cast<lv_state_t>(color));
 }
 
 void HRSTool::buildHeader(const char* title)
