@@ -448,6 +448,7 @@ class LvglWidgetLine : public LvglSimpleWidgetObject, public LvglRoundedParam, p
   size_t ptCnt = 0;
   size_t ptAlloc = 0;
   lv_point_t* pts = nullptr;
+  lv_point_t* oldPts = nullptr;
   uint32_t ptsHash = -1;
   lv_obj_t* parent = nullptr;
   LvglFuncRef getPointsFunction;

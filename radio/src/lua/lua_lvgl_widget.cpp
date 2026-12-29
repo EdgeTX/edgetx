@@ -1029,9 +1029,10 @@ LvglWidgetLine::LvglWidgetLine() : LvglSimpleWidgetObject()
 
 LvglWidgetLine::~LvglWidgetLine()
 {
+  if (oldPts)
+    delete[] oldPts;
   if (pts)
-    delete pts;
-  pts = nullptr;
+    delete[] pts;
 }
 
 void LvglWidgetLine::getPt(lua_State* L, int n)
@@ -1054,11 +1055,14 @@ uint32_t LvglWidgetLine::getPts(lua_State* L)
   size_t newPtCnt = lua_rawlen(L, -1);
   if (newPtCnt > 1) {
     ptCnt = newPtCnt;
-    if (pts && ptCnt > ptAlloc) {
-      delete pts;
-      pts = nullptr;
-    }
-    if (!pts) {
+    if (pts && ptCnt <= ptAlloc) {
+      // Re-using existing points array
+      oldPts = nullptr;
+    } else {
+      // Defer deletion of previous points array until
+      // LVGL line has been updated in case of error while
+      // extracting points from the Lua table
+      oldPts = pts;
       pts = new lv_point_t[ptCnt];
       ptAlloc = ptCnt;
     }
@@ -1175,6 +1179,11 @@ void LvglWidgetLine::setLine()
     lv_line_set_points(lvobj, pts, ptCnt);
     lv_obj_set_style_line_width(lvobj, thickness, LV_PART_MAIN);
     lv_obj_set_style_line_rounded(lvobj, rounded, LV_PART_MAIN);
+  }
+  if (oldPts) {
+    // Delete old points array
+    delete[] oldPts;
+    oldPts = nullptr;
   }
 }
 
