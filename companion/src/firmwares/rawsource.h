@@ -265,10 +265,10 @@ class RawSource {
       TrimsGroup        = 1 << 20,
 
       AllSwitchesGroup  = FuncSwGroup | LogicalSwGroup | SwitchesGroup,
-      OthersGroup       = MiscGroup | SpaceMouseGroup | SpecialsGroup,
+      OthersGroup       = MiscGroup | SpaceMouseGroup | SpecialsGroup | TimersGroup,
       InputSourceGroups = NoneGroup | AllSwitchesGroup | AxisGroup | ChannelsGroup | CyclicGroup |
                           InputsGroup | OthersGroup | PotsGroup | SlidersGroup | TrainerGroup | TrimsGroup,
-      AllSourceGroups   = InputSourceGroups | GVarsGroup | MixScriptsGroup | TelemGroup | TimersGroup,
+      AllSourceGroups   = InputSourceGroups | GVarsGroup | MixScriptsGroup | TelemGroup,
       AllSrcGrpsExclNone = AllSourceGroups & ~RawSource::NoneGroup,
       AllSrcGrpsExclNoneMxScrpts = AllSrcGrpsExclNone & ~RawSource::MixScriptsGroup,
     };

@@ -43,15 +43,15 @@ void AutoSource::init(RawSource & src, AbstractItemModel * itemModel,
     { RawSource::InputsGroup,      tr("Inputs") },
     { RawSource::AxisGroup,        tr("Axis") },
     { RawSource::PotsGroup |
-      RawSource::SlidersGroup,     tr("Pots/Sliders") },
+      RawSource::SlidersGroup,     tr("Pots") },
     { RawSource::TrimsGroup,       tr("Trims") },
     { RawSource::OthersGroup,      tr("Others") },
-    { RawSource::SwitchesGroup,    tr("Switches") },
+    { RawSource::SwitchesGroup |
+      RawSource::FuncSwGroup,      tr("Switches") },
     { RawSource::ChannelsGroup,    tr("Channels") },
     { RawSource::LogicalSwGroup,   tr("Logical Switches") },
     { RawSource::GVarsGroup,       tr("Global Variables") },
     { RawSource::TelemGroup,       tr("Telemetry") },
-    { RawSource::TimersGroup,      tr("Timers") },
     { RawSource::TrainerGroup,     tr("Trainer") },
     { RawSource::CyclicGroup,      tr("Cyclic") },
     { RawSource::MixScriptsGroup,  tr("Scripts") }

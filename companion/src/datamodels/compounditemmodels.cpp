@@ -145,9 +145,9 @@ void RawSourceItemModel::addItems(const RawSourceType & type, const int count,
   // SOURCE_TYPE_NONE is only type with zero based index
   const int first = start + 1 + (type == SOURCE_TYPE_NONE ? -1 : 0);
   const int last = first + count;
-  const int grp = RawSource(type, first).group();
 
   for (int i = first; i < last; ++i) {
+    const int grp = RawSource(type, i).group();
     if (neg) addItem(RawSource(type, i), grp);
     if (pos) addItem(RawSource(type, -i), grp);
   }
