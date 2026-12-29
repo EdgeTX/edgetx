@@ -138,7 +138,7 @@ void execMixerFrequentActions()
 
 __attribute__((weak)) void customMixerActions() {}
 
-void mixerTask()
+__IRAM void mixerTask()
 {
   while (task_running()) {
 
@@ -218,7 +218,7 @@ void mixerTask()
   }
 }
 
-bool doMixerCalculations()
+__IRAM bool doMixerCalculations()
 {
   static tmr10ms_t lastTMR = 0;
 
