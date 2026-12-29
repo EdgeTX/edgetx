@@ -173,6 +173,31 @@ bool ModelMixesPage::reachMixesLimit()
   return false;
 }
 
+bool ModelMixesPage::hasFreeMix()
+{
+  if (getMixCount() >= MAX_MIXERS) return false;
+
+  uint8_t index = 0;
+  MixData* line = mixAddress(0);
+
+  // search for unused channels
+  for (uint8_t ch = 0; ch < MAX_OUTPUT_CHANNELS; ch++) {
+    if (index >= MAX_MIXERS) break;
+    bool skip_mix = (ch == 0 && is_memclear(line, sizeof(MixData)));
+    if (line->destCh == ch && !skip_mix) {
+      while (index < MAX_MIXERS && (line->destCh == ch) && !skip_mix) {
+        ++index;
+        ++line;
+        skip_mix = (ch == 0 && is_memclear(line, sizeof(MixData)));
+      }
+    } else {
+      return true;
+    }
+  }
+  
+  return false;
+}
+
 InputMixGroupBase* ModelMixesPage::getGroupByIndex(uint8_t index)
 {
   MixData* mix = mixAddress(index);
@@ -393,11 +418,11 @@ void ModelMixesPage::build()
       box, rect_t{}, [=]() { return showMonitors; },
       [=](uint8_t val) { enableMonitors(val); });
 
-  auto btn = new TextButton(this, rect_t{}, LV_SYMBOL_PLUS, [=]() {
+  addNewButton = new TextButton(this, rect_t{}, LV_SYMBOL_PLUS, [=]() {
     newMix();
     return 0;
   });
-  auto btn_obj = btn->getLvObj();
+  auto btn_obj = addNewButton->getLvObj();
   lv_obj_set_width(btn_obj, lv_pct(100));
   lv_group_focus_obj(btn_obj);
 
@@ -443,4 +468,10 @@ void ModelMixesPage::enableMonitors(bool enabled)
       group->disableMixerMonitor();
     }
   }
+}
+
+void ModelMixesPage::checkEvents()
+{
+  PageGroupContent::checkEvents();
+  addNewButton->show(hasFreeMix());
 }

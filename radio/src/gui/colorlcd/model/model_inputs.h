@@ -32,6 +32,8 @@ class ModelInputsPage : public InputMixPageBase
   void build() override;
 
  protected:
+  TextButton* addNewButton = nullptr;
+
   InputMixGroupBase* getGroupByIndex(uint8_t index) override;
 
   void addLineButton(uint8_t index) override;
@@ -48,4 +50,7 @@ class ModelInputsPage : public InputMixPageBase
   void pasteInputAfter(uint8_t dst_idx);
 
   bool reachExposLimit();
+  bool hasFreeInput();
+
+  void checkEvents() override;
 };

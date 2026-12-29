@@ -33,6 +33,7 @@ class ModelMixesPage : public InputMixPageBase
 
  protected:
   bool showMonitors = false;
+  TextButton* addNewButton = nullptr;
 
   InputMixGroupBase* getGroupByIndex(uint8_t index) override;
 
@@ -52,4 +53,7 @@ class ModelMixesPage : public InputMixPageBase
   void enableMonitors(bool enabled);
 
   bool reachMixesLimit();
+  bool hasFreeMix();
+
+  void checkEvents() override;
 };
