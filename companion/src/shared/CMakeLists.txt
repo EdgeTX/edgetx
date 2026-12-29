@@ -31,7 +31,6 @@ set(${PROJECT_NAME}_NAMES
   abstractpanel
   genericpanel
   exclusivecombogroup
-  firmwarepicker
   itemmodelpicker
 )
 

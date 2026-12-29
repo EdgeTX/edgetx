@@ -367,7 +367,7 @@ QString ModelPrinter::printInputLine(const ExpoData & input)
     str += " " + flightModesStr.toHtmlEscaped();
 
   if (input.swtch.type != SWITCH_TYPE_NONE)
-    str += " " + tr("Switch(%1)").arg(input.swtch.toString(&model, &generalSettings, getCurrentBoard())).toHtmlEscaped();
+    str += " " + tr("Switch(%1)").arg(input.swtch.toString(&model, &generalSettings)).toHtmlEscaped();
 
 
   if (firmware->getCapability(Capability::VirtualInputs)) {
@@ -413,7 +413,7 @@ QString ModelPrinter::printMixerLine(const MixData & mix, bool showMultiplex, in
     str += " " + flightModesStr.toHtmlEscaped();
 
   if (mix.swtch.type != SWITCH_TYPE_NONE)
-    str += " " + tr("Switch(%1)").arg(mix.swtch.toString(&model, &generalSettings, getCurrentBoard())).toHtmlEscaped();
+    str += " " + tr("Switch(%1)").arg(mix.swtch.toString(&model, &generalSettings)).toHtmlEscaped();
 
   if (mix.carryTrim > 0)
     str += " " + tr("NoTrim");
@@ -449,7 +449,7 @@ QString ModelPrinter::printMixerLine(const MixData & mix, bool showMultiplex, in
 
 QString ModelPrinter::printFlightModeSwitch(const RawSwitch & swtch)
 {
-  return swtch.toString(nullptr, &generalSettings, getCurrentBoard());
+  return swtch.toString(nullptr, &generalSettings);
 }
 
 QString ModelPrinter::printFlightModeName(int index)
@@ -522,13 +522,13 @@ QString ModelPrinter::printLogicalSwitchLine(int idx)
   }
   switch (ls.getFunctionFamily()) {
     case LS_FAMILY_EDGE:
-      sw1Name = RawSwitch(ls.val1).toString(nullptr, &generalSettings, getCurrentBoard());
+      sw1Name = RawSwitch(ls.val1).toString(nullptr, &generalSettings);
       result += tr("Edge") + QString("(%1, [%2:%3])").arg(sw1Name).arg(ValToTim(ls.val2)).arg(ls.val3 < 0 ?
                 tr("instant") : (ls.val3 == 0 ? tr("infinite") : QString("%1").arg(ValToTim(ls.val2 + ls.val3))));
       break;
     case LS_FAMILY_STICKY:
-      sw1Name = RawSwitch(ls.val1).toString(nullptr, &generalSettings, getCurrentBoard());
-      sw2Name = RawSwitch(ls.val2).toString(nullptr, &generalSettings, getCurrentBoard());
+      sw1Name = RawSwitch(ls.val1).toString(nullptr, &generalSettings);
+      sw2Name = RawSwitch(ls.val2).toString(nullptr, &generalSettings);
       result += tr("Sticky") + QString("(%1, %2)").arg(sw1Name).arg(sw2Name);
       if (ls.lsPersist)
         result += tr(" Persistent");
@@ -567,8 +567,8 @@ QString ModelPrinter::printLogicalSwitchLine(int idx)
       break;
     }
     case LS_FAMILY_VBOOL:
-      sw1Name = RawSwitch(ls.val1).toString(nullptr, &generalSettings, getCurrentBoard());
-      sw2Name = RawSwitch(ls.val2).toString(nullptr, &generalSettings, getCurrentBoard());
+      sw1Name = RawSwitch(ls.val1).toString(nullptr, &generalSettings);
+      sw2Name = RawSwitch(ls.val2).toString(nullptr, &generalSettings);
       result += sw1Name;
       switch (ls.func) {
         case LS_FN_AND:
@@ -629,7 +629,7 @@ QString ModelPrinter::printLogicalSwitchLine(int idx)
 
   if (ls.andsw != 0) {
     result +=" ) AND ";
-    result += RawSwitch(ls.andsw).toString(nullptr, &generalSettings, getCurrentBoard());
+    result += RawSwitch(ls.andsw).toString(nullptr, &generalSettings);
   }
 
   if (ls.duration)
@@ -761,7 +761,7 @@ QString ModelPrinter::printSwitchWarnings()
     }
     value = (switchStates >> (2 * i)) & 0x03;
     if (value > 0)
-      str += RawSwitch(SWITCH_TYPE_SWITCH, i * 3 + value).toString(&model, &generalSettings, board);
+      str += RawSwitch(SWITCH_TYPE_SWITCH, i * 3 + value).toString(&model, &generalSettings);
   }
   return (str.isEmpty() ? tr("None") : str.join(" ")) ;
 }
