@@ -39,6 +39,9 @@
 #include "gvars.h"
 #endif
 #include "trainer.h"
+#if defined(RTIF_ROLE_UI)
+#include "rtif/ui/rtif_ui_link.h"
+#endif
 #include "telemetry/frsky.h"
 #include "telemetry/crossfire.h"
 #if defined(LUA)
@@ -426,6 +429,16 @@ void pollKeys()
 {
 }
 
+#if defined(RTIF_ROLE_UI)
+// The keys and trims of the RT, see rt_host_port.cpp for the ones of the
+// simulator
+uint32_t readKeys()
+{
+  uint32_t result = rtif::uiLink.keys();
+  return result;
+}
+uint32_t readTrims() { return rtif::uiLink.trims(); }
+#else
 uint32_t readKeys()
 {
   uint32_t result = 0;
@@ -451,6 +464,7 @@ uint32_t readTrims()
 
   return trims;
 }
+#endif
 
 static bool simuUsbPlugged = false;
 void simuSetUsbPlugged(bool plugged) { simuUsbPlugged = plugged; }
