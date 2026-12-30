@@ -59,6 +59,12 @@
 TelemetryItem telemetryItems[MAX_TELEMETRY_SENSORS];
 bool allowNewSensors;
 
+bool isTelemetryFieldAvailable(int index)
+{
+  TelemetrySensor & sensor = g_model.telemetrySensors[index];
+  return sensor.isAvailable();
+}
+
 bool isFaiForbidden(source_t idx)
 {
   if (idx < MIXSRC_FIRST_TELEM) return false;

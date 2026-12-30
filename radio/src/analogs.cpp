@@ -22,6 +22,7 @@
 #include "analogs.h"
 #include "dataconstants.h"
 #include "edgetx_helpers.h"
+#include "myeeprom.h"
 
 #include "hal/adc_driver.h"
 
@@ -99,3 +100,17 @@ int analogLookupCanonicalIdx(uint8_t type, const char* name, size_t len)
   return analogLookupPhysicalIdx(type, name, len);
 }
 
+bool getStickInversion(int index)
+{
+  return bfGet<uint8_t>(g_eeGeneral.stickInvert, index, STICK_CFG_INV_BITS);
+}
+
+bool getPotInversion(int index)
+{
+  return bfGet<potconfig_t>(g_eeGeneral.potsConfig, (POT_CFG_BITS * index) + POT_CFG_TYPE_BITS, POT_CFG_INV_BITS);
+}
+
+uint8_t getPotType(int index)
+{
+  return bfGet<potconfig_t>(g_eeGeneral.potsConfig, POT_CFG_BITS * index, POT_CFG_TYPE_BITS);
+}

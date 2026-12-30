@@ -33,3 +33,7 @@ int analogLookupPhysicalIdx(uint8_t type, const char* name, size_t len);
 
 const char* analogGetCanonicalName(uint8_t type, uint8_t idx);
 int analogLookupCanonicalIdx(uint8_t type, const char* name, size_t len);
+
+bool getStickInversion(int index);
+bool getPotInversion(int index);
+uint8_t getPotType(int index);

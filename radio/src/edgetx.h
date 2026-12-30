@@ -95,6 +95,7 @@ enum RotaryEncoderMode {
 
 #include "myeeprom.h"
 #include "hal/led_driver.h"
+#include "analogs.h"
 #include "curves.h"
 #include "names.h"
 
