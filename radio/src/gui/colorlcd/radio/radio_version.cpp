@@ -420,7 +420,9 @@ void RadioVersionPage::build(Window* window)
 
   version += nl;
   version += "MCU: ";
-#if defined(SIMU)
+#if defined(__ANDROID__)
+  version += "Android";
+#elif defined(SIMU)
   // placeholder so the simulator shows the same lines as the radio
   version += "Simulator";
 #else

@@ -22,7 +22,12 @@
 #include "board.h"
 
 bool boardBacklightOn = false;
+#if defined(__ANDROID__)
+// Android owns the screen and its timeout: no simulator dimming
+bool isBacklightEnabled() { return true; }
+#else
 bool isBacklightEnabled() { return boardBacklightOn; }
+#endif
 
 bool getPeriodicLuxSensorValue() { return true; }
 

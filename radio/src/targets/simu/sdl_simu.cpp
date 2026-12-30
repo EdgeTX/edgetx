@@ -19,7 +19,9 @@
  * GNU General Public License for more details.
  */
 
+#if !defined(__ANDROID__)
 #define SDL_MAIN_HANDLED
+#endif
 #include <SDL.h>
 #include <SDL_keycode.h>
 
@@ -83,6 +85,7 @@
 #include "rt_host_port.h"
 #endif
 
+#include "android_host.h"
 #include "arg_parser.h"
 
 #define TIMER_INTERVAL 10 // 10ms
@@ -92,7 +95,7 @@ static SDL_Renderer* renderer;
 static SDL_Texture* screen_frame_buffer;
 
 // Kiosk mode: only the radio screen, filling the window
-static bool kiosk_mode = false;
+static bool kiosk_mode = IS_ANDROID_HOST;
 
 static GimbalState stick_left = {{0.5f, 0.5f}, false};
 static GimbalState stick_right = {{0.5f, 0.5f}, false};
@@ -116,6 +119,7 @@ static bool handleKeyEvents(SDL_Event& event)
     switch(key_event.keysym.sym) {
 
     case SDLK_ESCAPE:
+    case SDLK_AC_BACK:  // Android Back button
       key = KEY_EXIT;
       key_handled = true;
       break;
@@ -253,12 +257,17 @@ static void redraw();
 static bool touch_sent_down = false;
 #endif
 
+// Before the UI starts the Android app can show a page about its storage
+static void (*drawPage)();
+
 static bool handleEvents()
 {
   SDL_Event event;
   while (SDL_PollEvent(&event)) {
 
-    if(handleKeyEvents(event))
+    if (androidHostFilter(event)) continue;
+
+    if (!drawPage && handleKeyEvents(event))
       continue;
       
     ImGui_ImplSDL2_ProcessEvent(&event);
@@ -287,6 +296,14 @@ static bool handleEvents()
 
   redraw();
   return true;
+}
+
+[[maybe_unused]] static bool showPage(void (*draw)())
+{
+  drawPage = draw;
+  const bool goesOn = handleEvents();
+  drawPage = nullptr;
+  return goesOn;
 }
 
 static SDL_Surface* LoadImage(const unsigned char* pixels, size_t len)
@@ -632,7 +649,7 @@ static int calc_min_width()
 
 static void redraw()
 {
-  refreshDisplay(screen_frame_buffer);
+  if (!drawPage) refreshDisplay(screen_frame_buffer);
   if (isDisplayInBackground()) return;
 
   // Start the Dear ImGui frame
@@ -657,11 +674,15 @@ static void redraw()
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
   }
   if (ImGui::Begin("Main window", &show_win, flags)) {
-    if (!kiosk_mode) draw_controls();
+    if (drawPage) {
+      drawPage();
+    } else {
+      if (!kiosk_mode) draw_controls();
 #if defined(RTIF_ROLE_UI)
-    ImGui::Text("RT: %s", rtHostStatus().c_str());
+      ImGui::Text("RT: %s", rtHostStatus().c_str());
 #endif
-    draw_screen();
+      draw_screen();
+    }
   }
   ImGui::End();
   if (kiosk_mode) ImGui::PopStyleVar(2);
@@ -725,6 +746,41 @@ int find_input_mode()
   return default_input_mode();
 }
 
+static void runSimu()
+{
+  simuStart();
+
+  // Main loop
+  SDL_SetEventFilter([](void*, SDL_Event* event){
+    if (event->type == SDL_WINDOWEVENT &&
+        (event->window.event == SDL_WINDOWEVENT_EXPOSED)) {
+      redraw();
+      return 0;
+    }
+    return 1;
+  }, NULL);
+
+#if defined(__EMSCRIPTEN__)
+  emscripten_set_main_loop([]() { handleEvents(); }, 0, true);
+#else
+  do {
+    Uint64 start_ts = SDL_GetPerformanceCounter();
+    if (!handleEvents()) break;
+
+    Uint64 end_ts = SDL_GetPerformanceCounter();
+    float elapsedMS =
+      (end_ts - start_ts) / (float)SDL_GetPerformanceFrequency() * 1000.0f;
+
+    // Cap to 60 FPS
+    SDL_Delay(std::max(0,(int32_t)floor(16.666f - elapsedMS)));
+
+  } while(true);
+#endif
+
+  // App cleanup
+  simuStop();
+}
+
 int main(int argc, char* argv[])
 {
   auto progname = std::filesystem::path(argv[0]).filename();
@@ -751,6 +807,8 @@ int main(int argc, char* argv[])
 
   if (args.isKiosk()) kiosk_mode = true;
 
+  androidHostSetup();
+
   // Setup SDL
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) != 0) {
     printf("Error: %s\n", SDL_GetError());
@@ -766,6 +824,7 @@ int main(int argc, char* argv[])
 
   // Create window with SDL_Renderer graphics context
   int window_flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
+  if (IS_ANDROID_HOST) window_flags |= SDL_WINDOW_FULLSCREEN;
   window = SDL_CreateWindow("EdgeTx Simu", SDL_WINDOWPOS_CENTERED,
                             SDL_WINDOWPOS_CENTERED, window_width, window_height,
                             window_flags);
@@ -790,6 +849,8 @@ int main(int argc, char* argv[])
   // Setup Dear ImGui context
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
+  if (IS_ANDROID_HOST)
+    ImGui::GetIO().IniFilename = nullptr;  // no imgui.ini on the SD card
 
   // Setup Dear ImGui style
   ImGui::StyleColorsLight();
@@ -834,39 +895,13 @@ int main(int argc, char* argv[])
 
   // Init simulation
   simuInit();
+#if defined(__ANDROID__)
+  if (androidHostOpenStorage(renderer, showPage)) runSimu();
+#else
   simuFatfsSetPaths(args.getStoragePath().c_str(),
                     args.getSettingsPath().c_str());
-  simuStart();
-
-  // Main loop
-  SDL_SetEventFilter([](void*, SDL_Event* event){
-    if (event->type == SDL_WINDOWEVENT &&
-        (event->window.event == SDL_WINDOWEVENT_EXPOSED)) {
-      redraw();
-      return 0;
-    }
-    return 1;
-  }, NULL);
-
-#if defined(__EMSCRIPTEN__)
-  emscripten_set_main_loop([]() { handleEvents(); }, 0, true);
-#else
-  do {
-    Uint64 start_ts = SDL_GetPerformanceCounter();
-    if (!handleEvents()) break;
-
-    Uint64 end_ts = SDL_GetPerformanceCounter();
-    float elapsedMS =
-      (end_ts - start_ts) / (float)SDL_GetPerformanceFrequency() * 1000.0f;
-
-    // Cap to 60 FPS
-    SDL_Delay(std::max(0,(int32_t)floor(16.666f - elapsedMS)));
-
-  } while(true);
+  runSimu();
 #endif
-
-  // App cleanup
-  simuStop();
 
   // Cleanup
   ImGui_ImplSDLRenderer2_Shutdown();

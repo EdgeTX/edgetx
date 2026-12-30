@@ -8,7 +8,7 @@ Android system of the radio. Both are connected by a serial port.
 |---|---|
 | `.` | board of the RT; `layout.ld` has the use of the flash and the RAM |
 | `ui` | UI: board |
-| `tests` | tests of single source files on a PC, check of the linked RT firmware |
+| `tests` | tests of single source files and of the app with a simulated processor on a PC, check of the linked RT firmware |
 
 The drivers of the processor are in `targets/common/arm/at32`.
 
@@ -28,6 +28,18 @@ radio/src/targets/ax12/tests/check_image.py build/ax12-rt/arm-none-eabi
 The result is `firmware.bin` in `build/ax12-rt/arm-none-eabi`. The bootloader and the
 data pages of the original firmware stay on the processor.
 
+## App
+
+Build it from the same state of the sources, because RT and UI of different builds do
+not work together:
+
+```shell
+OUT=build/ax12-app android/build.sh
+```
+
+The app cannot install the RT firmware, it needs one that is already there. For
+requirements and installation see [android/README.md](../../../../android/README.md).
+
 ## USB joystick
 
 A PC on the DSC connector sees the radio as a USB joystick, `1209:4F54`, as soon as the
@@ -40,7 +52,7 @@ function in EdgeTX.
 
 | Command | What it tests |
 |---|---|
-| `radio/src/targets/ax12/tests/run.sh` | protection of the flash, delays, UART, USB joystick, detection of an update by the original app |
+| `radio/src/targets/ax12/tests/run.sh` | protection of the flash, delays, UART, USB joystick, detection of an update by the original app, sound of the app |
 | `radio/src/tests/rtif/run.sh rt` | the RT firmware as a program, also for this radio |
 | `radio/src/targets/ax12/tests/test_rt_image_header.py` | header of the image |
 

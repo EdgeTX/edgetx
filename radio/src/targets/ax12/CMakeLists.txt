@@ -17,7 +17,7 @@ endif()
 
 if(NOT SPLIT_ROLE STREQUAL RT)
   message(FATAL_ERROR "The firmware of the AX12 needs SPLIT_ROLE RT. Its UI is "
-    "an Android app")
+    "an Android app, see android/README.md")
 endif()
 
 include(targets/common/arm/at32/CMakeLists.txt)

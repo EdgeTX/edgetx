@@ -135,16 +135,23 @@ if(WASI)
     target_link_options(wasi-module PRIVATE -Wl,--thinlto-jobs=all)
   endif()
 else()
-  add_executable(simu
-    EXCLUDE_FROM_ALL
+  set(SIMU_UI_SRC
     ${SIMU_SRC}
-    simuaudio.cpp
     display.cpp
     widgets.cpp
     knobs.cpp
     arg_parser.cpp
     sdl_simu.cpp
   )
+  if(ANDROID)
+    # SDL's Android Java glue (SDLActivity) loads the app from libmain.so
+    add_library(simu SHARED EXCLUDE_FROM_ALL
+      ${SIMU_UI_SRC} android_host.cpp android_storage.cpp simuaudio_android.cpp)
+    set_target_properties(simu PROPERTIES OUTPUT_NAME main)
+    target_link_libraries(simu PRIVATE log android aaudio)
+  else()
+    add_executable(simu EXCLUDE_FROM_ALL ${SIMU_UI_SRC} simuaudio.cpp)
+  endif()
 
   target_compile_options(simu PUBLIC -DSIMU)
 

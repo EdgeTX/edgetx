@@ -1,6 +1,6 @@
 #!/bin/bash
 # Host tests of AX12/AT32 code that runs without the device (frames of the bootloader,
-# flash write bound, delays, UART driver, USB joystick): build
+# flash write bound, delays, UART driver, USB joystick, sound of the app): build
 # with the host compiler and run. The flash bounds come from
 # targets/ax12/CMakeLists.txt, so the test checks the values the build uses. The
 # test of the USB joystick needs the submodule with the driver library.
@@ -75,3 +75,7 @@ $CXX -fsanitize=address,undefined "$B/joystick_test.o" "$B/joystick.o" \
 $CXX -std=c++17 -O2 -Wall -Wextra -Werror -I"$SRC" \
   "$HERE/boot_frames_test.cpp" -o "$B/boot_frames_test"
 "$B/boot_frames_test"
+
+$CXX -std=c++17 -Wall -Wextra -Werror -I"$HERE/stub" -I"$SRC" \
+  "$HERE/audio_test.cpp" "$SRC/targets/simu/simuaudio_android.cpp" -o "$B/audio_test"
+"$B/audio_test"
