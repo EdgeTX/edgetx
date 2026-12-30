@@ -31,6 +31,12 @@
 #include "tasks.h"
 #include "tasks/mixer_task.h"
 
+#if defined(TOUCH_ONLY)
+#define STR_RESET_LABEL STR_RESET_BTN
+#else
+#define STR_RESET_LABEL STR_MENUTORESET
+#endif
+
 static const lv_coord_t col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1),
                                      LV_GRID_FR(1), LV_GRID_FR(1),
                                      LV_GRID_TEMPLATE_LAST};
@@ -194,7 +200,7 @@ void StatisticsViewPage::build(Window* window)
   line->padAll(PAD_SMALL);
 
   // Reset
-  auto btn = new TextButton(line, rect_t{0, 0, 0, RST_BTN_H}, STR_MENUTORESET,
+  auto btn = new TextButton(line, rect_t{0, 0, 0, RST_BTN_H}, STR_RESET_LABEL,
                             [=]() -> uint8_t {
 #if defined(RTIF_ROLE_UI)
                               rtifUiResetGlobalTimer(rtif::GLOBAL_TIMER_ALL);
@@ -364,7 +370,7 @@ void DebugViewPage::build(Window* window)
   line->padAll(PAD_SMALL);
 
   // Reset
-  auto btn = new TextButton(line, rect_t{0, 0, 0, RST_BTN_H}, STR_MENUTORESET,
+  auto btn = new TextButton(line, rect_t{0, 0, 0, RST_BTN_H}, STR_RESET_LABEL,
                             [=]() -> uint8_t {
                               maxMixerDuration = 0;
 #if defined(LUA)

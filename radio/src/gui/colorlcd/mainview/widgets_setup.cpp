@@ -29,6 +29,7 @@
 #include "widget_settings.h"
 #include "pagegroup.h"
 #include "screen_setup.h"
+#include "theme_manager.h"
 
 SetupWidgetsPageSlot::SetupWidgetsPageSlot(Window* parent, const rect_t& rect,
                                            WidgetsContainer* container,
@@ -138,6 +139,9 @@ SetupWidgetsPage::SetupWidgetsPage(uint8_t customScreenIdx) :
 
 #if defined(HARDWARE_TOUCH)
   addBackButton();
+#endif
+#if defined(TOUCH_ONLY)
+  new HeaderBackIcon(this, [=]() { onCancel(); });
 #endif
 
   screen->show();

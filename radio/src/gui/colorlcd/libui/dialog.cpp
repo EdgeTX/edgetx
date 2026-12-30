@@ -18,6 +18,7 @@
 
 #include "dialog.h"
 
+#include "button.h"
 #include "edgetx.h"
 #include "etx_lv_theme.h"
 #include "keyboard_base.h"
@@ -58,6 +59,26 @@ BaseDialog::BaseDialog(const char* title,
   etx_solid_bg(header->getLvObj(), COLOR_THEME_SECONDARY1_INDEX);
   header->padAll(PAD_SMALL);
   header->show(title != nullptr);
+
+#if defined(TOUCH_ONLY)
+  if (closeIfClickedOutside && title) {
+    // X at the right end of the title bar
+    constexpr coord_t CLOSE_W = EdgeTxStyles::MENU_HEADER_HEIGHT;
+    header->padRight(CLOSE_W);
+    auto btn = new ButtonBase(
+        content, {0, 0, CLOSE_W, EdgeTxStyles::STD_FONT_HEIGHT + 2 * PAD_SMALL},
+        [=]() -> uint8_t {
+          onCancel();
+          return 0;
+        },
+        window_create);
+    lv_obj_add_flag(btn->getLvObj(), LV_OBJ_FLAG_FLOATING);
+    lv_obj_align(btn->getLvObj(), LV_ALIGN_TOP_RIGHT, 0, 0);
+    auto x = new StaticText(btn, rect_t{}, LV_SYMBOL_CLOSE,
+                            COLOR_THEME_PRIMARY2_INDEX);
+    lv_obj_center(x->getLvObj());
+  }
+#endif
 
   form = new BaseDialogForm(content, width, flexLayout);
   if (maxHeight != LV_SIZE_CONTENT)

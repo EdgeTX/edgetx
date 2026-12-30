@@ -51,6 +51,7 @@ set(FONTS_TARGET x12_fonts)
 set(HARDWARE_TOUCH YES)
 set(RADIO_DEPENDENCIES ${RADIO_DEPENDENCIES} ${BITMAPS_TARGET})
 set(SOFTWARE_KEYBOARD ON)
+set(LUA_KEY_BAR ON)
 
 add_definitions(
   -DPCBAX12 -DPCBHORUS
@@ -58,7 +59,9 @@ add_definitions(
   -DAUDIO -DVOICE -DRTCLOCK
   -DPWR_BUTTON_${PWR_BUTTON}
   -DFUNCTION_SWITCHES
+  -DTOUCH_ONLY # no keys: X to leave, button "Reset" without a key name
   -DRT_USB_JOYSTICK # the RT is a USB joystick
+  -DLUA_KEY_BAR # on-screen keys for Lua tools (lua_key_bar.h)
 )
 
 if(NOT UNEXPECTED_SHUTDOWN)

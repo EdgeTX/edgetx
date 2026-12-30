@@ -28,6 +28,7 @@
 #include "view_main.h"
 #include "widgets_setup.h"
 #include "pagegroup.h"
+#include "theme_manager.h"
 #include "widget.h"
 
 static LAYOUT_VAL_SCALED(MENU_HEADER_BUTTONS_LEFT, 47)
@@ -102,6 +103,10 @@ SetupTopBarWidgetsPage::SetupTopBarWidgetsPage() :
 
 #if defined(HARDWARE_TOUCH)
   addBackButton();
+#endif
+#if defined(TOUCH_ONLY)
+  // in place of the logo: at the right it would cover a slot
+  new HeaderIcon(this, ICON_BTN_CLOSE, [=]() { onCancel(); });
 #endif
 }
 
