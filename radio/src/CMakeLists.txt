@@ -753,6 +753,10 @@ endif()
 
 if(NATIVE_BUILD)
   set(RADIOLIB_NATIVE_SRC ${SRC})
+  if(SPLIT_ROLE STREQUAL RT)
+    # The test program has its own scheduler
+    list(REMOVE_ITEM RADIOLIB_NATIVE_SRC mixer_scheduler.cpp)
+  endif()
 
   # Pack all radio sources into an object lib
   add_library(radiolib_native OBJECT EXCLUDE_FROM_ALL
@@ -762,22 +766,29 @@ if(NATIVE_BUILD)
   # Add SIMU and NATIVE_THREAD here PUBLIC, so it can be imported by other targets
   # via INTERFACE_COMPILE_OPTIONS
   target_compile_options(radiolib_native PUBLIC -DSIMU -DNATIVE_THREADS)
-  target_sources(radiolib_native PUBLIC
-    os/async_native.cpp
-    os/sleep_native.cpp
-    os/task_native.cpp
-    os/time_native.cpp
-    os/timer_native.cpp
-  )
+  if(NOT SPLIT_ROLE STREQUAL RT)
+    target_sources(radiolib_native PUBLIC
+      os/async_native.cpp
+      os/sleep_native.cpp
+      os/task_native.cpp
+      os/time_native.cpp
+      os/timer_native.cpp
+    )
+  endif()
   add_dependencies(radiolib_native ${RADIO_DEPENDENCIES}
     hal_settings hal_pwm_sticks hal_keys hal_keys_lock hal_adc_inputs
     yaml_inputs lua_inputs lua_mixsrc lua_keys lua_leds)
   set_property(TARGET radiolib_native PROPERTY POSITION_INDEPENDENT_CODE ON)
 
-  add_subdirectory(targets/simu)
+  if(SPLIT_ROLE STREQUAL RT)
+    # No simulator and no unit tests: the RT runs in a test program
+    add_subdirectory(tests/rt_host)
+  else()
+    add_subdirectory(targets/simu)
 
-  if(NOT WASI)
-    add_subdirectory(tests)
+    if(NOT WASI)
+      add_subdirectory(tests)
+    endif()
   endif()
 endif()
 
