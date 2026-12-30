@@ -1,0 +1,378 @@
+# Rules for the fields of the RT image. radio/util/generate_rt_image.py makes
+# rt_image_gen.inc from them: run tools/generate-rt-image.sh after a change.
+#
+# <struct>.<field>: <condition>
+#     C++ condition for a permitted value. v is the value, d the struct that
+#     contains it. For an array the condition is for each element. The
+#     functions are in rt_image.cpp.
+#     Refuse a value only if it can harm the RT (index, shift, bound of a loop,
+#     length of a buffer), or if no part of EdgeTX can store it. The menus often
+#     have a smaller range than Lua or a special function.
+# <struct>.<field>: any
+#     Every value is safe.
+# <struct>.<field>: when <condition>
+#     For a struct in a union: its fields are checked only if the condition is
+#     true. "any" and "true" are always true.
+# mask <struct>.<field>: always | <condition>
+#     The RT changes this value itself: it counts as 0 in the CRC.
+# const <expression>
+#     Constant that must be the same on both sides, but is in no rule: used by a
+#     function in rt_image.cpp, or the last value of an enumeration that has a
+#     build condition inside and no ENUM() mark in the data structures.
+
+ModelCoreHeader.modelId: any
+TimerData.start: any
+TimerData.swtch: any
+TimerData.value: any
+TimerData.mode: any
+TimerData.countdownBeep: any
+TimerData.minuteBeep: any
+TimerData.persistent: any
+TimerData.countdownStart: any
+TimerData.showElapsed: any
+TimerData.extraHaptic: any
+TimerData.spare: any
+ModelCoreData.telemetryProtocol: any
+ModelCoreData.thrTrim: any
+ModelCoreData.noGlobalFunctions: any
+ModelCoreData.ignoreSensorIds: any
+ModelCoreData.trimInc: v >= -2 && v <= 2
+ModelCoreData.extendedLimits: any
+ModelCoreData.extendedTrims: any
+ModelCoreData.throttleReversed: any
+ModelCoreData.disableTelemetryWarning: any
+ModelCoreData.spare2: any
+ModelCoreData.jitterFilter: any
+ModelCoreData.thrTrimSw: any
+ModelCoreData.usbMode: v <= USBMODE_SERIAL
+ModelCoreData.spare3: any
+ModelCoreData.beepANACenter: any
+MixData.destCh: any
+MixData.srcRaw: any
+MixData.carryTrim: any
+MixData.mixWarn: any
+MixData.mltpx: any
+MixData.delayPrec: any
+MixData.speedPrec: any
+MixData.flightModes: any
+MixData.spare: any
+MixData.weight: any
+MixData.offset: any
+MixData.delayUp: any
+MixData.swtch: any
+MixData.spare3: any
+CurveRef.type: any
+CurveRef.value: any
+MixData.delayDown: any
+MixData.speedUp: any
+MixData.speedDown: any
+LimitData.min: any
+LimitData.max: any
+LimitData.ppmCenter: any
+LimitData.offset: any
+LimitData.symetrical: any
+LimitData.revert: any
+LimitData.curve: any
+ExpoData.mode: any
+ExpoData.scale: any
+ExpoData.flightModes: any
+ExpoData.srcRaw: any
+ExpoData.weight: any
+ExpoData.trimSource: v >= -MAX_TRIMS
+ExpoData.offset: any
+ExpoData.swtch: any
+ExpoData.spare3: any
+ExpoData.chn: any
+ExpoData.spare: any
+CurveHeader.type: any
+CurveHeader.smooth: any
+CurveHeader.points: v >= MIN_POINTS_PER_CURVE - 5 && v <= MAX_POINTS_PER_CURVE - 5
+ModelCoreData.points: any
+LogicalSwitchData.func: any
+LogicalSwitchData.v1: v <= INPUTSRC_LAST
+LogicalSwitchData.v3: any
+LogicalSwitchData.andsw: any
+LogicalSwitchData.lsPersist: any
+LogicalSwitchData.lsState: any
+LogicalSwitchData.spare: any
+LogicalSwitchData.v2: any
+LogicalSwitchData.delay: any
+LogicalSwitchData.duration: any
+CustomFunctionData.swtch: any
+CustomFunctionData.func: any
+CustomFunctionData.play: when any
+CustomFunctionData.play.name: any
+CustomFunctionData.all: when true
+CustomFunctionData.all.val: functionParamsOk(d)
+CustomFunctionData.all.mode: any
+CustomFunctionData.all.param: any
+CustomFunctionData.all.val2: any
+CustomFunctionData.clear: when any
+CustomFunctionData.clear.val1: any
+CustomFunctionData.clear.val2: any
+CustomFunctionData.active: any
+CustomFunctionData.repeat: any
+SwashRingData.type: any
+SwashRingData.value: any
+SwashRingData.collectiveSource: any
+SwashRingData.aileronSource: any
+SwashRingData.elevatorSource: any
+SwashRingData.collectiveWeight: any
+SwashRingData.aileronWeight: any
+SwashRingData.elevatorWeight: any
+trim_t.value: any
+trim_t.mode: v <= TRIM_MODE_3POS || v == TRIM_MODE_NONE
+FlightModeData.swtch: any
+FlightModeData.spare: any
+FlightModeData.fadeIn: any
+FlightModeData.fadeOut: any
+FlightModeData.gvars: v >= GVAR_MIN && v <= GVAR_MAX + MAX_FLIGHT_MODES - 1
+ModelCoreData.thrTraceSrc: v <= MAX_POTS + MAX_OUTPUT_CHANNELS
+GVarData.min: v <= 2 * GVAR_MAX
+GVarData.max: v <= 2 * GVAR_MAX
+GVarData.popup: any
+GVarData.prec: any
+GVarData.unit: any
+GVarData.spare: any
+ModelCoreData.rssiSource: any
+RFAlarmData.warning: any
+RFAlarmData.critical: any
+ModuleData.type: v < MODULE_TYPE_COUNT
+ModuleData.antennaMode: any
+ModuleData.channelsStart: v < MAX_OUTPUT_CHANNELS
+ModuleData.channelsCount: moduleChannelsOk(d)
+ModuleData.failsafeMode: v <= FAILSAFE_LAST
+ModuleData.subType: any
+ModuleData.raw: any
+PpmModule.delay: any
+PpmModule.pulsePol: any
+PpmModule.outputType: any
+PpmModule.frameLength: any
+ModuleData.multi: when d.type == MODULE_TYPE_MULTIMODULE
+ModuleData.multi.rfProtocol: any
+ModuleData.multi.disableTelemetry: any
+ModuleData.multi.disableMapping: any
+ModuleData.multi.autoBindMode: any
+ModuleData.multi.lowPowerMode: any
+ModuleData.multi.receiverTelemetryOff: any
+ModuleData.multi.receiverHigherChannels: any
+ModuleData.multi.spare: any
+ModuleData.multi.optionValue: any
+ModuleData.pxx: when any
+ModuleData.pxx.power: any
+ModuleData.pxx.spare1: any
+ModuleData.pxx.receiverTelemetryOff: any
+ModuleData.pxx.receiverHigherChannels: any
+ModuleData.pxx.spare2: any
+ModuleData.pxx.spare3: any
+ModuleData.sbus: when any
+ModuleData.sbus.spare1: any
+ModuleData.sbus.noninverted: any
+ModuleData.sbus.spare2: any
+ModuleData.sbus.refreshRate: any
+ModuleData.pxx2: when any
+ModuleData.pxx2.receivers: any
+ModuleData.pxx2.racingMode: any
+ModuleData.pxx2.receiverName: any
+ModuleData.flysky: when any
+ModuleData.flysky.rx_id: any
+ModuleData.flysky.mode: any
+ModuleData.flysky.rfPower: any
+ModuleData.flysky.reserved: any
+ModuleData.flysky.rx_freq: any
+ModuleData.afhds3: when d.type == MODULE_TYPE_FLYSKY_AFHDS3
+ModuleData.afhds3.emi: any
+ModuleData.afhds3.telemetry: any
+ModuleData.afhds3.phyMode: phyModeOk(v)
+ModuleData.afhds3.reserved: any
+ModuleData.afhds3.rfPower: v <= AFHDS3_FRM303_POWER_MAX
+ModuleData.ghost: when any
+ModuleData.ghost.raw12bits: any
+ModuleData.ghost.telemetryBaudrate: any
+ModuleData.ghost.spare1: any
+ModuleData.crsf: when d.type == MODULE_TYPE_CROSSFIRE
+ModuleData.crsf.telemetryBaudrate: crsfBaudrateOk(v)
+ModuleData.crsf.crsfArmingMode: any
+ModuleData.crsf.spare2: any
+ModuleData.crsf.crsfArmingTrigger: any
+ModuleData.crsf.spare3: any
+ModuleData.dsmp: when any
+ModuleData.dsmp.flags: any
+ModuleData.dsmp.enableAETR: any
+ModelCoreData.failsafeChannels: any
+TrainerModuleData.mode: v <= TRAINER_MODE_CRSF
+TrainerModuleData.channelsStart: any
+TrainerModuleData.channelsCount: absMax(v, MAX_TRAINER_CHANNELS - 8)
+TrainerModuleData.frameLength: any
+TrainerModuleData.delay: any
+TrainerModuleData.pulsePol: any
+TrainerModuleData.spare2: any
+TelemetrySensor.id: any
+TelemetrySensor.persistentValue: any
+TelemetrySensor.frskyInstance: when any
+TelemetrySensor.frskyInstance.physID: any
+TelemetrySensor.frskyInstance.rxIndex: any
+TelemetrySensor.instance: any
+TelemetrySensor.formula: any
+TelemetrySensor.label: any
+TelemetrySensor.subId: any
+TelemetrySensor.type: any
+TelemetrySensor.spare1: any
+TelemetrySensor.unit: any
+TelemetrySensor.prec: any
+TelemetrySensor.autoOffset: any
+TelemetrySensor.filter: any
+TelemetrySensor.logs: any
+TelemetrySensor.persistent: any
+TelemetrySensor.onlyPositive: any
+TelemetrySensor.spare2: any
+TelemetrySensor.custom: when any
+TelemetrySensor.custom.ratio: any
+TelemetrySensor.custom.offset: any
+TelemetrySensor.cell: when isFormula(d, TELEM_FORMULA_CELL)
+TelemetrySensor.cell.source: v <= MAX_TELEMETRY_SENSORS
+TelemetrySensor.cell.index: any
+TelemetrySensor.cell.spare: any
+TelemetrySensor.calc: when d.type == TELEM_TYPE_CALCULATED && d.formula <= TELEM_FORMULA_MULTIPLY
+TelemetrySensor.calc.sources: any
+TelemetrySensor.consumption: when isFormula(d, TELEM_FORMULA_CONSUMPTION) || isFormula(d, TELEM_FORMULA_TOTALIZE)
+TelemetrySensor.consumption.source: v <= MAX_TELEMETRY_SENSORS
+TelemetrySensor.consumption.spare: any
+TelemetrySensor.dist: when isFormula(d, TELEM_FORMULA_DIST)
+TelemetrySensor.dist.gps: v <= MAX_TELEMETRY_SENSORS
+TelemetrySensor.dist.alt: v <= MAX_TELEMETRY_SENSORS
+TelemetrySensor.dist.spare: any
+TelemetrySensor.param: any
+ModelCoreData.modelRegistrationID: any
+customSwitch.type: v <= SWITCH_GLOBAL
+customSwitch.group: v <= DATA_FUNCTION_SWITCH_GROUPS
+customSwitch.start: v <= FS_START_PREVIOUS
+customSwitch.state: any
+customSwitch.spare: any
+ModelCoreData.cfsGroupOn: any
+ModelCoreData.sfPushState: any
+ModelCoreData.usbJoystickExtMode: any
+ModelCoreData.usbJoystickIfMode: any
+ModelCoreData.usbJoystickCircularCut: any
+USBJoystickChData.mode: any
+USBJoystickChData.inversion: any
+USBJoystickChData.param: any
+USBJoystickChData.btn_num: any
+USBJoystickChData.switch_npos: any
+LuaFallbackData.value: absMax(v, 1024)
+LuaFallbackData.mode: any
+LuaFallbackData.spare: any
+ModelCoreData.radioGFDisabled: v <= OVERRIDE_ON
+ModelCoreData.modelHeliDisabled: v <= OVERRIDE_ON
+ModelCoreData.modelSFDisabled: v <= OVERRIDE_ON
+ModelCoreData.spare1: any
+RadioCoreData.timezoneMinutes: any
+RadioCoreData.hatsModeSpare: any
+CalibData.mid: any
+CalibData.spanNeg: any
+CalibData.spanPos: any
+RadioCoreData.chkSum: any
+RadioCoreData.vBatWarn: any
+RadioCoreData.txVoltageCalibration: any
+RadioCoreData.antennaMode: any
+RadioCoreData.keysBacklight: any
+RadioCoreData.internalModule: v < MODULE_TYPE_COUNT
+TrainerData.calib: any
+TrainerMix.srcChn: v < NUM_CAL_PPM
+TrainerMix.mode: v <= TRAINER_REPL
+TrainerMix.studWeight: any
+RadioCoreData.fai: any
+RadioCoreData.beepMode: any
+RadioCoreData.spare1: any
+RadioCoreData.stickMode: any
+RadioCoreData.timezone: any
+RadioCoreData.adjustRTC: any
+RadioCoreData.inactivityTimer: any
+RadioCoreData.internalModuleBaudrate: crsfBaudrateOk(v)
+RadioCoreData.hapticMode: any
+RadioCoreData.switchesDelay: any
+RadioCoreData.templateSetup: any
+RadioCoreData.PPM_Multiplier: any
+RadioCoreData.hapticLength: any
+RadioCoreData.hapticStrength: any
+RadioCoreData.audioMuteEnable: any
+RadioCoreData.vBatMin: any
+RadioCoreData.vBatMax: any
+RadioCoreData.bluetoothBaudrate: any
+RadioCoreData.bluetoothMode: v <= BLUETOOTH_TRAINER
+RadioCoreData.bluetoothName: any
+RadioCoreData.countryCode: any
+RadioCoreData.pwrOnSpeed: any
+RadioCoreData.pwrOffSpeed: any
+RadioCoreData.noJitterFilter: any
+RadioCoreData.imperial: any
+RadioCoreData.disableRssiPoweroffAlarm: any
+RadioCoreData.USBMode: any
+RadioCoreData.jackMode: any
+RadioCoreData.sportUpdatePower: any
+RadioCoreData.serialPort: serialPortsOk(v)
+RadioCoreData.stickInvert: any
+RadioCoreData.potsConfig: any
+switchDef.type: v < SWITCH_GLOBAL
+switchDef.start: v <= FS_START_PREVIOUS
+switchDef.spare: any
+RadioCoreData.flexSwitchInputs: v < MAX_POTS || v == 0xFF
+RadioCoreData.ownerRegistrationID: any
+RadioCoreData.rotEncMode: any
+RadioCoreData.uartSampleMode: v >= 0 && v <= UART_SAMPLE_MODE_MAX
+RadioCoreData.stickDeadZone: any
+RadioCoreData.radioGFDisabled: any
+RadioCoreData.modelHeliDisabled: any
+RadioCoreData.modelSFDisabled: any
+RadioCoreData.disableTrainerPoweroffAlarm: any
+RadioCoreData.disablePwrOnOffHaptic: any
+RadioCoreData.keyLockEnabled: any
+RadioCoreData.trainerTipOnly: any
+RadioCoreData.usbChargeSpare: any
+RadioCoreData.pwrOffIfInactive: any
+RadioCoreData.statusLedError: any
+RadioCoreData.statusLedReady: any
+RadioCoreData.statusLedEmit: any
+RadioCoreData.statusLedSpare: any
+
+mask TimerData.value: d.persistent
+mask TelemetrySensor.id: d.type == TELEM_TYPE_CALCULATED && d.persistent
+mask trim_t.value: always
+mask trim_t.mode: always
+mask FlightModeData.gvars: always
+mask LogicalSwitchData.lsState: always
+mask ModelCoreData.failsafeChannels: always
+mask customSwitch.state: always
+mask ModelCoreData.sfPushState: always
+mask CustomFunctionData.all.val2: d.func == FUNC_PUSH_CUST_SWITCH
+
+# used by rt_image.cpp
+const FUNC_OVERRIDE_CHANNEL
+const FUNC_SET_TIMER
+const FUNC_ADJUST_GVAR
+const FUNC_ADJUST_GVAR_CONSTANT
+const FUNC_ADJUST_GVAR_GVAR
+const MAX_OUTPUT_CHANNELS
+const MAX_TIMERS
+const GVAR_MAX
+const MAX_GVARS
+const DATA_FUNCTION_SWITCHES
+const MODULE_TYPE_PPM
+const MODULE_TYPE_FLYSKY_AFHDS2A
+const MODULE_TYPE_ISRM_PXX2
+const MODULE_TYPE_R9M_PXX2
+const MODULE_TYPE_R9M_LITE_PXX2
+const MODULE_TYPE_R9M_LITE_PRO_PXX2
+const MODULE_TYPE_XJT_LITE_PXX2
+const TELEM_TYPE_CALCULATED
+const MAX_CURVES
+const MAX_CURVE_POINTS
+const CURVE_TYPE_CUSTOM
+const UART_MODE_COUNT
+const SERIAL_CONF_BITS_PER_PORT
+const SERIAL_CONF_MODE_MASK
+const DIM(CROSSFIRE_BAUDRATES)
+const afhds3::PHYMODE_MAX
+
+# last value of an enumeration
+const COUNTDOWN_COUNT

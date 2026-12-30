@@ -34,6 +34,9 @@ static_assert(NUM_FUNCTIONS_GROUPS <= DATA_FUNCTION_SWITCH_GROUPS,
               "Too many function switch groups");
 #endif
 
+#if defined(DATA_SPLIT)
+#include "rtif/rt_image.h" // has the size check of this layout
+#else
 /* Compile time check to test structure size has not changed *
    Changing the size of one of the eeprom structs may cause wrong data to
    be loaded. Error out if the struct size changes.
@@ -154,4 +157,5 @@ static inline void check_struct()
 
 #undef CHKSIZE
 }
+#endif
 #endif /* !BOOT */

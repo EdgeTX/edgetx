@@ -708,13 +708,6 @@ static_assert(sizeof(potwarnen_t) * 8 >= MAX_POTS,
   #define TOPBAR_DATA
 #endif
 
-#if defined(PCBHORUS) || defined(PCBTARANIS) || defined(PCBPL18) || defined(PCBST16) || defined(PCBC14)
-  #define SCRIPT_DATA \
-    ScriptData scriptsData[MAX_SCRIPTS];
-#else
-  #define SCRIPT_DATA
-#endif
-
 struct RGBLedColor {
   uint8_t r;
   uint8_t g;
@@ -768,6 +761,11 @@ PACK(struct customSwitch {
 #endif
 
 #if defined(DATA_FUNCTION_SWITCHES)
+#if defined(DATA_SPLIT)
+  #define CFS_IS_ACTIVE cfsIsActive
+#else
+  #define CFS_IS_ACTIVE isAlwaysActive
+#endif
 #if defined(DATA_FUNCTION_SWITCHES_RGB_LEDS)
   #define FUNCTION_SWITCHS_RGB_LEDS_FIELDS \
     CUST_ARRAY(functionSwitchLedONColor, struct_cfsOnColorConfig, NUM_FUNCTIONS_SWITCHES, nullptr); \
@@ -782,7 +780,7 @@ PACK(struct customSwitch {
     CUST_ATTR(functionSwitchLogicalState, r_functionSwitchLogicalState, nullptr); \
     CUST_ARRAY(switchNames, struct_cfsNameConfig, NUM_FUNCTIONS_SWITCHES, nullptr); \
     FUNCTION_SWITCHS_RGB_LEDS_FIELDS \
-    customSwitch customSwitches[DATA_FUNCTION_SWITCHES] FUNC(isAlwaysActive) NO_IDX; \
+    customSwitch customSwitches[DATA_FUNCTION_SWITCHES] FUNC(CFS_IS_ACTIVE) NO_IDX; \
     uint8_t cfsGroupOn ARRAY(1, struct_cfsGroupOn, cfsGroupIsActive); \
     uint8_t sfPushState SKIP;
 #else
@@ -848,6 +846,31 @@ struct UserData {
   UserData(const char* k, const char* v, UDType t) { key = k; value = v; type = t; }
 #endif
 };
+
+#if defined(DATA_SPLIT)
+/*
+ * Lua script outputs while the UI, which runs the scripts, does not send them
+ */
+
+enum LuaFallbackMode {
+  LUA_FALLBACK_HOLD,   // keep the last output
+  LUA_FALLBACK_VALUE,  // use the value below
+};
+
+PACK(struct LuaFallbackData {
+  int16_t  value:12;
+  uint16_t mode:1 ENUM(LuaFallbackMode);
+  uint16_t spare:3 SKIP;
+});
+
+PACK(struct ScriptFallbackData {
+  LuaFallbackData outputs[MAX_SCRIPT_OUTPUTS];
+});
+
+PACK(struct ModelDataSplitExt {
+  ScriptFallbackData scripts[MAX_SCRIPTS];
+});
+#endif
 
 // Settings for the mixer, the modules, the telemetry, the trainer and the
 // functions. What only the user interface and Lua use belongs to ModelData,
@@ -936,6 +959,10 @@ PACK(struct ModelCoreData {
   uint8_t usbJoystickIfMode:3 ENUM(USBJoystickIfMode);
   uint8_t usbJoystickCircularCut:4;
   USBJoystickChData usbJoystickCh[USBJ_MAX_JOYSTICK_CHANNELS];
+
+#if defined(DATA_SPLIT)
+  ModelDataSplitExt splitExt;
+#endif
 
   // Tabs control (model settings) of what the mixer and the functions use, see
   // ModelData for the others
@@ -1035,7 +1062,7 @@ PACK(struct ModelData : ModelCoreData {
   char customSwitchNames[DATA_FUNCTION_SWITCHES][LEN_SWITCH_NAME] SKIP;
 #endif
 
-  SCRIPT_DATA
+  ScriptData scriptsData[MAX_SCRIPTS];
 
   char inputNames[MAX_INPUTS][LEN_INPUT_NAME];
 
@@ -1046,7 +1073,7 @@ PACK(struct ModelData : ModelCoreData {
   CustomScreenData screenData[MAX_CUSTOM_SCREENS] FUNC(screen_is_active);
   TopBarPersistentData topbarData FUNC(isAlwaysActive);
 #endif
-  uint8_t topbarWidgetWidth[MAX_TOPBAR_ZONES];
+  uint8_t topbarWidgetWidth[DATA_TOPBAR_ZONES];
   uint8_t view;
 
   void resetScreenData();
@@ -1237,6 +1264,10 @@ PACK(struct RadioCoreData {
   potconfig_t potsConfig ARRAY(4,struct_potConfig,nullptr);
   switchDef switchConfig[MAX_SWITCHES] FUNC(switchIsActive) NO_IDX;
   CUST_ARRAY(flexSwitches, struct_flexSwitch, MAX_FLEX_SWITCHES, flex_sw_valid);
+#if defined(DATA_SPLIT)
+  // Pot index, 0xFF = none. Else only the switch driver has this setting.
+  uint8_t flexSwitchInputs[DATA_FLEX_SWITCHES] SKIP;
+#endif
 
   char bluetoothName[LEN_BLUETOOTH_NAME];  // used by the driver
 
@@ -1271,7 +1302,7 @@ PACK(struct RadioCoreData {
 
   uint8_t pwrOffIfInactive;
 
-#if defined(STATUS_LED_SETTINGS)
+#if defined(STATUS_LED_SETTINGS) || defined(DATA_SPLIT)
   uint8_t statusLedError:2 ENUM(StatusLedColor);
   uint8_t statusLedReady:2 ENUM(StatusLedColor);
   uint8_t statusLedEmit:2 ENUM(StatusLedColor);

@@ -51,6 +51,8 @@ void trainerSetTimer(uint16_t t)
   trainerInputValidityTimer = t;
 }
 
+// Values of the RT/UI link: change PROTO_LAST_TRAINER_STATE in
+// rtif/rtif_proto.h, too
 enum {
   TRAINER_NOT_CONNECTED = 0,
   TRAINER_CONNECTED,

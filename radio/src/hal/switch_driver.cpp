@@ -52,6 +52,11 @@ SwitchConfig boardSwitchGetDefaultConfig(uint8_t n);
 
 constexpr uint8_t _INVALID_ADC_CH = 0xFF;
 
+#if defined(DATA_SPLIT)
+static_assert(MAX_FLEX_SWITCHES <= DATA_FLEX_SWITCHES,
+              "Too many flex switches for the layout");
+#endif
+
 static uint8_t _flex_switches[MAX_FLEX_SWITCHES];
 
 void switchInit()

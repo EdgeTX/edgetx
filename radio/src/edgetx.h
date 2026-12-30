@@ -489,6 +489,8 @@ extern Functions cfn_sorted[];
 #define PLAY_BACKGROUND           0x20
 #define PLAY_PURE                 0x40                /* distortion-free sine */
 
+// A split build sends these numbers from one board to the other: no conditions
+// that depend on the board there
 enum AUDIO_SOUNDS {
   AUDIO_HELLO,
   AU_BYE,
@@ -523,11 +525,11 @@ enum AUDIO_SOUNDS {
   AU_STICK4_MIDDLE,
   AU_POT1_MIDDLE,
   AU_POT2_MIDDLE,
-#if defined(PCBX9E)
+#if defined(PCBX9E) && !defined(DATA_SPLIT)
   AU_POT3_MIDDLE,
   AU_POT4_MIDDLE,
 #endif //X9E
-#if defined(PCBX10)
+#if defined(PCBX10) && !defined(DATA_SPLIT)
   AU_POT4_MIDDLE,
   AU_POT5_MIDDLE,
   AU_POT6_MIDDLE,
@@ -535,7 +537,7 @@ enum AUDIO_SOUNDS {
 #endif //X10
   AU_SLIDER1_MIDDLE,
   AU_SLIDER2_MIDDLE,
-#if defined(PCBX9E)
+#if defined(PCBX9E) && !defined(DATA_SPLIT)
   AU_SLIDER3_MIDDLE,
   AU_SLIDER4_MIDDLE,
 #endif // X9E

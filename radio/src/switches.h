@@ -78,6 +78,14 @@ int switchLookupIdx(const char* name, size_t len);
 // note: no customizable switches
 char switchGetLetter(uint8_t idx);
 
+// Number of function switch groups that have a name in the model file. Classic
+// builds stay at 3, also on a radio with 4 groups.
+#if defined(DATA_SPLIT)
+#define NUM_FS_GROUP_NAMES DATA_FUNCTION_SWITCH_GROUPS
+#else
+#define NUM_FS_GROUP_NAMES 3
+#endif
+
 // customizable switches supported
 const char* fsSwitchGroupGetCanonicalName(uint8_t idx);
 uint8_t getSwitchCountInFSGroup(uint8_t index);

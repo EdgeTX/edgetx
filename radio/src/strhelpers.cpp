@@ -425,7 +425,12 @@ char *getSwitchPositionName(char *dest, swsrc_t idx, bool defaultOnly)
   } else if (idx == SWSRC_TRAINER_CONNECTED) {
     strcpy(s, "Trn");
   }
-#if defined(DEBUG_LATENCY)
+#if defined(DATA_SPLIT)
+  else if (idx == SWSRC_UI_LINK) {
+    strcpy(s, "UI");
+  }
+#endif
+#if defined(DATA_LATENCY_SWITCH)
   else if (idx == SWSRC_LATENCY_TOGGLE) {
     strcpy(s, "Ltc");
   }

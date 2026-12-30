@@ -152,6 +152,10 @@ get_target_build_options() {
         tx16s)
             BUILD_OPTIONS+="-DPCB=X10 -DPCBREV=TX16S"
             ;;
+        split_v1)
+            # data layout of the split roles, the same for every radio
+            BUILD_OPTIONS+="-DPCB=X10 -DPCBREV=TX16S -DSPLIT_PROFILE=ON"
+            ;;
         tx16smk3)
             BUILD_OPTIONS+="-DPCB=TX16SMK3"
             ;;

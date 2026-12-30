@@ -334,7 +334,13 @@ char switchGetLetter(uint8_t idx)
 
 const char* fsSwitchGroupGetCanonicalName(uint8_t idx)
 {
-  static const char fsgroupname[3][4] = {"GR1", "GR2", "GR3"};
+#if defined(DATA_SPLIT)
+  static const char fsgroupname[][4] = {"GR1", "GR2", "GR3", "GR4"};
+#else
+  static const char fsgroupname[][4] = {"GR1", "GR2", "GR3"};
+#endif
+  static_assert(DIM(fsgroupname) >= NUM_FS_GROUP_NAMES,
+                "Function switch group without a name");
 
   return &fsgroupname[idx][0];
 }

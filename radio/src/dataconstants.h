@@ -452,7 +452,11 @@ enum SwitchSources {
 
   SWSRC_TRAINER_CONNECTED,
 
-#if defined(DEBUG_LATENCY)
+#if defined(DATA_SPLIT)
+  SWSRC_UI_LINK,          // the UI of a split radio is connected
+#endif
+
+#if defined(DATA_LATENCY_SWITCH)
   SWSRC_LATENCY_TOGGLE,
 #endif
 
@@ -557,7 +561,7 @@ enum MixSources {
   MIXSRC_LAST_GVAR SKIP = MIXSRC_FIRST_GVAR + MAX_GVARS - 1,
 
   MIXSRC_TX_VOLTAGE,
-#if defined(MODULE_BATTERY_SENSOR)
+#if defined(MODULE_BATTERY_SENSOR) && !defined(DATA_SPLIT)
   MIXSRC_TX_BAT_CURRENT,
   MIXSRC_TX_BAT_POWER,
 #endif

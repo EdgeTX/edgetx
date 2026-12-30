@@ -192,8 +192,13 @@ struct CustomScreenData {
   #define MAX_TOPBAR_ZONES 4
 #endif
 
-// Number of zones in the model
-#define DATA_TOPBAR_ZONES MAX_TOPBAR_ZONES
+// Number of zones in the model. A split layout must not depend on the screen:
+// it has room for the widest one, and zones that do not fit stay empty.
+#if defined(DATA_SPLIT)
+  #define DATA_TOPBAR_ZONES 8
+#else
+  #define DATA_TOPBAR_ZONES MAX_TOPBAR_ZONES
+#endif
 
 struct TopBarPersistentData {
   ZonePersistentData zones[DATA_TOPBAR_ZONES] FUNC(widget_is_active);

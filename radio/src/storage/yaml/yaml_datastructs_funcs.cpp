@@ -19,6 +19,7 @@
  * GNU General Public License for more details.
  */
 
+#include "chksize.h"
 #include "edgetx.h"
 #include "edgetx_constants.h"
 #include "yaml_bits.h"
@@ -225,7 +226,7 @@ static uint32_t r_mixSrcRaw(const YamlNode* node, const char* val, uint8_t val_l
                val[0] == 'G' &&
                val[1] == 'R' &&
                val[2] >= '1' &&
-               val[2] <= '3') {
+               val[2] < '1' + NUM_FS_GROUP_NAMES) {
 
       return MIXSRC_FIRST_CUSTOMSWITCH_GROUP + (val[2] - '1');
 #endif
@@ -3060,6 +3061,15 @@ bool cfsGroupIsActive(void* user, uint8_t* data, uint32_t bitoffs)
   uint16_t idx = tw->getElmts();
   return idx > 0 && idx <= DATA_FUNCTION_SWITCH_GROUPS;
 }
+
+#if defined(DATA_SPLIT)
+// The board can have fewer function switches than the layout
+bool cfsIsActive(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  return switchGetSwitchFromCustomIdx(tw->getElmts()) < switchGetMaxSwitches();
+}
+#endif
 #endif
 
 bool switchIsActive(void* user, uint8_t* data, uint32_t bitoffs)

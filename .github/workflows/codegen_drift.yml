@@ -24,11 +24,23 @@ on:
       - 'tools/build-common.sh'
       - 'radio/src/myeeprom.h'
       - 'radio/src/datastructs.h'
+      - 'radio/src/datastructs_private.h'
+      - 'radio/src/datastructs_screen.h'
+      - 'radio/src/data_layout.h'
+      - 'radio/src/rtif/split_profile_v1.h'
       - 'radio/src/storage/yaml/**'
       - 'radio/util/generate_yaml.py'
       - 'radio/util/yaml_parser.tmpl'
       - 'radio/util/hw_defs/**'
       - 'radio/src/boards/hw_defs/**'
+      # RT image (also fed by the data structures above)
+      - 'tools/generate-rt-image.sh'
+      - 'radio/src/edgetx_constants.h'
+      - 'radio/src/pulses/modules_constants.h'
+      - 'radio/src/usb_joystick.h'
+      - 'radio/src/rtif/rt_image_rules.txt'
+      - 'radio/src/rtif/rt_image_gen.inc'
+      - 'radio/util/generate_rt_image.py'
       # web simulator radio list (also fed by the hw_defs above)
       - 'fw.json'
       - 'web/scripts/gen-radios-json.js'
@@ -70,6 +82,7 @@ jobs:
       cfn: ${{ steps.filter.outputs.cfn }}
       fonts: ${{ steps.filter.outputs.fonts }}
       yaml: ${{ steps.filter.outputs.yaml }}
+      rt-image: ${{ steps.filter.outputs.rt-image }}
       radios: ${{ steps.filter.outputs.radios }}
       simstr: ${{ steps.filter.outputs.simstr }}
       icons: ${{ steps.filter.outputs.icons }}
@@ -125,12 +138,34 @@ jobs:
               - 'tools/build-common.sh'
               - 'radio/src/myeeprom.h'
               - 'radio/src/datastructs.h'
+              - 'radio/src/datastructs_private.h'
+              - 'radio/src/datastructs_screen.h'
               - 'radio/src/dataconstants.h'
+              - 'radio/src/data_layout.h'
+              - 'radio/src/rtif/split_profile_v1.h'
               - 'radio/src/storage/yaml/**'
               - 'radio/util/generate_yaml.py'
               - 'radio/util/yaml_parser.tmpl'
               - 'radio/util/hw_defs/**'
               - 'radio/src/boards/hw_defs/**'
+            rt-image:
+              - '.github/workflows/codegen_drift.yml'
+              - '.github/actions/codegen_drift/action.yml'
+              - 'tools/generate-rt-image.sh'
+              - 'tools/build-common.sh'
+              - 'radio/src/myeeprom.h'
+              - 'radio/src/datastructs.h'
+              - 'radio/src/datastructs_private.h'
+              - 'radio/src/datastructs_screen.h'
+              - 'radio/src/dataconstants.h'
+              - 'radio/src/data_layout.h'
+              - 'radio/src/edgetx_constants.h'
+              - 'radio/src/pulses/modules_constants.h'
+              - 'radio/src/usb_joystick.h'
+              - 'radio/src/rtif/split_profile_v1.h'
+              - 'radio/src/rtif/rt_image_rules.txt'
+              - 'radio/src/rtif/rt_image_gen.inc'
+              - 'radio/util/generate_rt_image.py'
             radios:
               - '.github/workflows/codegen_drift.yml'
               - '.github/actions/codegen_drift/action.yml'
@@ -225,6 +260,32 @@ jobs:
           recipe: gen-yaml
           paths: radio/src/storage/yaml
           label: YAML parsers
+
+  rt-image:
+    name: RT image
+    needs: changes
+    if: needs.changes.outputs.rt-image == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/edgetx/edgetx-dev:latest
+      volumes:
+        - ${{ github.workspace }}:/src
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Fetch build dependencies
+        uses: ./.github/actions/fetch_deps
+
+      - name: Check for drift
+        uses: ./.github/actions/codegen_drift
+        with:
+          recipe: gen-rt-image
+          paths: radio/src/rtif/rt_image_gen.inc
+          label: RT image
 
   radios:
     name: Web simulator radio list

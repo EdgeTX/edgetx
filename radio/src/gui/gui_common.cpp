@@ -499,7 +499,11 @@ static bool isSwitchOtherAvailable(int swtch, bool invert) {
   if (swtch == SWSRC_ON || swtch == SWSRC_ONE || swtch == SWSRC_TELEMETRY_STREAMING ||
       swtch == SWSRC_RADIO_ACTIVITY || swtch == SWSRC_TRAINER_CONNECTED)
     return true;
-#if defined(DEBUG_LATENCY)
+#if defined(DATA_SPLIT)
+  if (swtch == SWSRC_UI_LINK)
+    return true;
+#endif
+#if defined(DATA_LATENCY_SWITCH)
   if (swtch == SWSRC_LATENCY_TOGGLE)
     return true;
 #endif
