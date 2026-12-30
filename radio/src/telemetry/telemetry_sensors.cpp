@@ -891,7 +891,7 @@ bool TelemetrySensor::isSameInstance(TelemetryProtocol protocol, uint8_t instanc
     return true;
 
   if (protocol == PROTOCOL_TELEMETRY_FRSKY_SPORT) {
-#if defined(SIMU)
+#if defined(SIMU) && !defined(RTIF_SPLIT)
     if (((this->instance ^ instance) & 0x1F) == 0)
       return true;
 #else

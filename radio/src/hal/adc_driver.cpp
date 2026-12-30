@@ -404,7 +404,7 @@ static uint32_t apply_multipos(const StepsCalibData* calib, uint32_t v)
   return ANAFILT_MAX;
 }
 
-#if defined(SIMU)
+#if defined(SIMU_HARDWARE)
 // In simulation, assume equally spaced positions across full ADC range
 static uint32_t apply_multipos_simu(uint32_t v)
 {
@@ -452,7 +452,7 @@ void getADC()
 
     uint32_t v = getAnalogValue(x);
 
-#if !defined(SIMU)
+#if !defined(SIMU_HARDWARE)
     // Apply hardware calibration (not needed in simulation:
     // the host already provides normalized ADC-range values)
     if (x < max_calib_analogs && !is_multipos) {
@@ -473,7 +473,7 @@ void getADC()
     s_anaFilt[x] = apply_low_pass_filter(v, s_anaFilt[x], x < max_mains);
 
     if (is_multipos) {
-#if defined(SIMU)
+#if defined(SIMU_HARDWARE)
       s_anaFilt[x] = apply_multipos_simu(s_anaFilt[x]);
 #else
       const auto* calib = (const StepsCalibData*)&g_eeGeneral.calib[x];

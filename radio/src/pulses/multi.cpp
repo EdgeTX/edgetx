@@ -244,7 +244,7 @@ static void* multiInit(uint8_t module)
   getMultiModuleStatus(module).failsafeChecked = false;
   getMultiModuleStatus(module).flags = 0;
 
-#if defined(MULTI_PROTOLIST)
+#if defined(MULTI_PROTOLIST) && !defined(RTIF_ROLE_RT)
   if (!UNEXPECTED_SHUTDOWN()) {
     TRACE("enablePulsesInternalModule(): trigger scan");
     MultiRfProtocols::instance(module)->triggerScan();

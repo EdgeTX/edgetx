@@ -44,7 +44,13 @@
 
 #define CLI_STACK_SIZE         1024  // only consumed with CLI build option
 
-#if defined(FREE_RTOS)
+#if defined(RTIF_ROLE_RT)
+// The tests on a PC use the same values
+#define MIXER_TASK_PRIO        (4)
+#define TIMER_TASK_PRIO        (3) // configTIMER_TASK_PRIORITY
+#define MENUS_TASK_PRIO        (2)
+#define LINK_TASK_PRIO         (1)
+#elif defined(FREE_RTOS)
 #define MIXER_TASK_PRIO        (tskIDLE_PRIORITY + 4)
 #define AUDIO_TASK_PRIO        (tskIDLE_PRIORITY + 3) // Note: FreeRTOSConfig.h defines software timers as priority 2
 #define MENUS_TASK_PRIO        (tskIDLE_PRIORITY + 1)

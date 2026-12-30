@@ -21,7 +21,7 @@
 
 #pragma once
 
-#if defined(DEBUG) || defined(CLI)
+#if (defined(DEBUG) || defined(CLI)) && !defined(RTIF_ROLE_RT)
 void dump(const void * data, unsigned int size);
 #else
 #define dump(data, size)

@@ -57,11 +57,18 @@ static_assert(MAX_FLEX_SWITCHES <= DATA_FLEX_SWITCHES,
               "Too many flex switches for the layout");
 #endif
 
+#if defined(RTIF_ROLE_RT)
+// The UI sends the inputs with the radio settings
+static auto& _flex_switches = g_eeGeneral.flexSwitchInputs;
+#else
 static uint8_t _flex_switches[MAX_FLEX_SWITCHES];
+#endif
 
 void switchInit()
 {
+#if !defined(RTIF_ROLE_RT)
   memset(_flex_switches, _INVALID_ADC_CH, sizeof(_flex_switches));
+#endif
   boardInitSwitches();
 }
 

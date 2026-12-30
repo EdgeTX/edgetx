@@ -30,6 +30,8 @@
 #include "view_main.h"
 #endif
 
+// The RT has only the core structures
+#if !defined(RTIF_ROLE_RT)
 char* RadioData::getSwitchCustomName(uint8_t n)
 {
   return switchNames[n];
@@ -39,6 +41,7 @@ bool RadioData::switchHasCustomName(uint8_t n)
 {
   return switchNames[n][0] != 0;
 }
+#endif
 
 SwitchConfig RadioCoreData::switchType(uint8_t n) {
   return (SwitchConfig)switchConfig[n].type;
@@ -51,9 +54,11 @@ void RadioCoreData::switchSetType(uint8_t n, SwitchConfig v) {
   }
 }
 
+#if !defined(RTIF_ROLE_RT)
 char* RadioData::switchName(uint8_t n) {
   return switchNames[n];
 }
+#endif
 
 #if defined(DATA_FUNCTION_SWITCHES)
 fsStartPositionType RadioCoreData::switchStart(uint8_t n) {

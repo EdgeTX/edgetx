@@ -1,5 +1,6 @@
 # GUI and Lua files that may use rtif names (tools/split-gates.sh).
 radio/src/gui/gui_common.cpp
+radio/src/gui/gui_common.h
 radio/src/gui/colorlcd/controls/switchchoice.cpp
 radio/src/gui/colorlcd/model/model_telemetry.cpp
 radio/src/gui/colorlcd/module/access_settings.cpp

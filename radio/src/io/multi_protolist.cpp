@@ -20,12 +20,18 @@
  */
 
 #include "multi_protolist.h"
+#if defined(RTIF_ROLE_RT)
+#include "myeeprom.h"
+#else
 #include "multi_rfprotos.h"
+#endif
 #include "strhelpers.h"
 #include "audio.h"
 #include "pulses/modules_helpers.h"
 #include "pulses/pulses.h"
+#if !defined(RTIF_ROLE_RT)
 #include "gui_common.h"
+#endif
 
 #include "edgetx.h" // reusableBuffer
 #include "os/time.h"
@@ -161,8 +167,10 @@ std::string MultiRfProtocols::getProtoLabel(unsigned int proto) const
     MultiModuleStatus& status = getMultiModuleStatus(moduleIdx);
     if (status.protocolName[0] && status.isValid()) {
       return std::string(status.protocolName);
+#if !defined(RTIF_ROLE_RT)
     } else if (proto <= MODULE_SUBTYPE_MULTI_LAST) {
       return getStringAtIndex(STR_MULTI_PROTOCOLS, proto);
+#endif
     }
   } else {
     int idx = getIndex(proto);
@@ -309,6 +317,7 @@ bool MultiRfProtocols::scanReply(const uint8_t* packet, uint8_t len)
 
 void MultiRfProtocols::fillBuiltinProtos()
 {
+#if !defined(RTIF_ROLE_RT)
   const mm_protocol_definition* pdef =
       getMultiProtocolDefinition(MODULE_SUBTYPE_MULTI_FIRST);
 
@@ -349,6 +358,7 @@ void MultiRfProtocols::fillBuiltinProtos()
   proto2idx.clear();
   for (unsigned int i = 0; i < protoList.size(); i++)
     proto2idx[protoList[i].proto] = i;
+#endif // !RTIF_ROLE_RT
 
   scanState = ScanEnd;
   setModuleMode(moduleIdx, MODULE_MODE_NORMAL);

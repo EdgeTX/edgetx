@@ -31,6 +31,7 @@ MixData* mixAddress(uint8_t idx) { return &g_model.mixData[idx]; }
 
 uint8_t getMixCount() { return _nb_mix_lines; }
 
+#if !defined(RTIF_ROLE_RT)
 // Slow up/down calculation array
 extern int32_t act [MAX_MIXERS];
 
@@ -163,11 +164,15 @@ uint8_t moveMix(uint8_t idx, bool up)
   storageDirty(EE_MODEL);
   return tgt_idx;
 }
+#endif
 
 bool isMixEmpty(uint8_t idx)
 {
-  return is_memclear(mixAddress(idx), sizeof(MixData)) &&
-         !nameIsSet(NAME_MIX, idx);
+  return is_memclear(mixAddress(idx), sizeof(MixData))
+#if !defined(RTIF_ROLE_RT)
+         && !nameIsSet(NAME_MIX, idx)
+#endif
+         ;
 }
 
 static uint8_t _countMixLines()

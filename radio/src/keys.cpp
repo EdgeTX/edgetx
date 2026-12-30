@@ -47,7 +47,7 @@
 #define KEY_REPEAT_PAUSE_DELAY      64
 
 // defines how many bits are used for debounce
-#if defined(SIMU)
+#if defined(SIMU) && !defined(RTIF_SPLIT)
   #define FILTERBITS 1
 #else
   #define FILTERBITS 4

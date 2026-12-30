@@ -692,6 +692,11 @@ void ProtoState::parseData(uint8_t* rxBuffer, uint8_t rxBufferCount)
       case COMMAND::MODULE_GET_CONFIG: {
 //        modelcfgGet = false;
 //         TRACE("AFHDS3 [MODULE_GET_CONFIG]");
+#if defined(RTIF_ROLE_RT)
+        // a config with an unknown PHY mode is not taken over
+        if (reinterpret_cast<const sDATA_ConfigV0*>(&responseFrame->value)->PhyMode > PHYMODE_MAX)
+          break;
+#endif
         size_t len = min<size_t>(sizeof(cfg.buffer), rxBufferCount);
         std::memcpy((void*) cfg.buffer, &responseFrame->value, len);
         // The module also repeats an unchanged config: patch only a change

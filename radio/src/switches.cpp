@@ -102,7 +102,7 @@ uint8_t isSwitch3Pos(uint8_t idx)
   return IS_CONFIG_3POS(idx);
 }
 
-#if defined(SIMU)
+#if defined(SIMU_HARDWARE)
 bool evalFSok = false;
 #endif
 
@@ -130,7 +130,7 @@ void setFSStartupPosition()
     }
   }
 
-#if defined(SIMU)
+#if defined(SIMU_HARDWARE)
   evalFSok = true;
 #endif
 }
@@ -174,7 +174,7 @@ bool isFSGroupUsed(uint8_t index)
 
 void evalFunctionSwitches()
 {
-#if defined(SIMU)
+#if defined(SIMU_HARDWARE)
   if (!evalFSok) return;
 #endif
 
@@ -419,7 +419,7 @@ void getSwitchesPosition(bool startup)
     if (IS_POT_MULTIPOS(i)) {
       auto analog_idx = offset + i;
       StepsCalibData * calib = (StepsCalibData *) &g_eeGeneral.calib[analog_idx];
-#if defined(SIMU)
+#if defined(SIMU) && !defined(RTIF_SPLIT)
       {
         uint8_t count = XPOTS_MULTIPOS_COUNT - 1;
 #else
@@ -460,7 +460,7 @@ uint8_t getSwitchCount()
   return count;
 }
 
-#if !defined(COLORLCD)
+#if !defined(COLORLCD) && !defined(RTIF_ROLE_RT)
 uint8_t switchGetMaxRow(uint8_t col)
 {
   uint8_t lastrow = 0;
@@ -869,7 +869,7 @@ swsrc_t getMovedSwitch()
   for (int i = 0; i < MAX_POTS; i++) {
     if (IS_POT_MULTIPOS(i)) {
       StepsCalibData * calib = (StepsCalibData *) &g_eeGeneral.calib[MAX_STICKS + i];
-#if defined(SIMU)
+#if defined(SIMU) && !defined(RTIF_SPLIT)
       {
         uint8_t count = XPOTS_MULTIPOS_COUNT - 1;
 #else
@@ -901,6 +901,7 @@ swsrc_t getMovedSwitch()
   return result;
 }
 
+#if !defined(RTIF_ROLE_RT)
 bool isSwitchWarningRequired(uint16_t &bad_pots)
 {
   if (!mixerTaskRunning()) getADC();
@@ -1070,6 +1071,7 @@ void checkSwitches()
   LED_ERROR_END();
 }
 #endif // GUI
+#endif
 
 void setStickySwitch(uint8_t i, bool s)
 {
@@ -1229,6 +1231,7 @@ void logicalSwitchesCopyState(uint8_t src, uint8_t dst)
   lswFm[dst] = lswFm[src];
 }
 
+#if !defined(RTIF_ROLE_RT)
 void setAllPreflightSwitchStates()
 {
   getMovedSwitch();
@@ -1243,3 +1246,4 @@ void setAllPreflightSwitchStates()
   AUDIO_WARNING1();
   storageDirty(EE_MODEL);
 }
+#endif

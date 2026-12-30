@@ -56,6 +56,9 @@ void default_isr_handler()
       __asm__("bkpt 2");
     }
   }
+#if defined(RTIF_ROLE_RT)
+  NVIC_SystemReset();
+#endif
   while (1) {}
 }
 
@@ -73,6 +76,9 @@ typedef struct __attribute__((packed)) ContextStateFrame {
 __attribute__((optimize("O0")))
 void hard_fault_handler_c(sContextStateFrame *frame) {
   HALT_IF_DEBUGGING();
+#if defined(RTIF_ROLE_RT)
+  NVIC_SystemReset();
+#endif
 }
 
 void HardFault_Handler(void) {

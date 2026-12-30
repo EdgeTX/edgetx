@@ -28,7 +28,9 @@
 
 #if defined(PXX2)
 #include "pxx2.h"
+#if !defined(RTIF_ROLE_RT)
 #include "pxx2_ota.h"
+#endif
 #endif
 
 #if defined(MULTIMODULE)
@@ -79,7 +81,9 @@ PACK(struct ModuleState {
     ModuleInformation * moduleInformation;
     ModuleSettings * moduleSettings;
     BindInformation * bindInformation;
+#if !defined(RTIF_ROLE_RT)
     OtaUpdateInformation * otaUpdateInformation;
+#endif
   };
   ModuleCallback callback;
 
@@ -143,6 +147,9 @@ extern TrainerPulsesData trainerPulsesData;
 
 #if !defined(AFHDS3)
   #define MODULE_BUFFER_SIZE 64
+#elif defined(RTIF_ROLE_RT)
+  // AFHDS3 config frame with every byte escaped: 2 + 2 * (4 + 116 + 1)
+  #define MODULE_BUFFER_SIZE 244
 #else
   #define MODULE_BUFFER_SIZE 128
 #endif

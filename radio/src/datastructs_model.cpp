@@ -39,6 +39,8 @@ void ModelCoreData::setSwitchType(uint8_t n, SwitchConfig v) {
   g_eeGeneral.switchSetType(n, v);
 }
 
+// The RT has only the core structures
+#if !defined(RTIF_ROLE_RT)
 char* ModelData::copySwitchCustomName(char* dest, uint8_t n)
 {
 #if defined(FUNCTION_SWITCHES)
@@ -67,6 +69,7 @@ uint8_t ModelData::getSwitchStateForWarning(uint8_t n)
   extern swarnstate_t switches_states;
   return (switches_states >> (n * 2)) & 3;
 }
+#endif
 
 #if defined(DATA_FUNCTION_SWITCHES)
 uint8_t ModelCoreData::getSwitchGroup(uint8_t n) {
@@ -269,6 +272,7 @@ void ModelData::resetScreenData()
 }
 #endif
 
+#if !defined(RTIF_ROLE_RT)
 // User Data store. Each entry is a key/value pair.
 // Can be used by Lua scripts to save configuration data.
 std::vector<UserData> userData;
@@ -394,3 +398,4 @@ int ModelData::getUserDataCount()
 {
   return userData.size();
 }
+#endif

@@ -190,12 +190,20 @@ void mixerTask()
       // until the first real pass (startup special functions, SWSRC_ONE)
       if (outputs) {
         pulsesSendChannels();
+#if defined(RTIF_ROLE_RT)
+        rtMixerCount = rtMixerCount + 1;
+#endif
         doMixerPeriodicUpdates();
       }
 
+#if defined(RT_USB_JOYSTICK) && defined(RTIF_ROLE_RT)
+      // With the lock, because the settings can change with a new image
+      usbJoystickUpdate();
+#endif
+
       mixerTaskUnlock();
 
-#if defined(STM32) && !defined(SIMU)
+#if defined(STM32) && !defined(SIMU) && !defined(RTIF_ROLE_RT)
       if (getSelectedUsbMode() == USB_JOYSTICK_MODE) {
         usbJoystickUpdate();
       }
@@ -203,7 +211,11 @@ void mixerTask()
 
       // we are the main actor to reset the watchdog timer
       // so let's do it here.
+#if defined(RTIF_ROLE_RT)
+      rtWatchdogFeed();
+#else
       WDG_RESET();
+#endif
 
       PERF_STOP(MIXER);
       t0 = timersGetUsTick() - t0;

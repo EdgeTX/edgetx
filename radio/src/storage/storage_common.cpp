@@ -48,7 +48,7 @@
 uint8_t   storageDirtyMsk;
 tmr10ms_t storageDirtyTime10ms;
 
-#if defined(RTC_BACKUP_RAM)
+#if defined(RTC_BACKUP_RAM) && !defined(RTIF_ROLE_RT)
 uint8_t   rambackupDirtyMsk = EE_GENERAL | EE_MODEL;
 tmr10ms_t rambackupDirtyTime10ms;
 #endif
@@ -58,7 +58,7 @@ void storageDirty(uint8_t msk)
   storageDirtyMsk |= msk;
   storageDirtyTime10ms = get_tmr10ms();
 
-#if defined(RTC_BACKUP_RAM)
+#if defined(RTC_BACKUP_RAM) && !defined(RTIF_ROLE_RT)
   rambackupDirtyMsk = storageDirtyMsk;
   rambackupDirtyTime10ms = storageDirtyTime10ms;
 #endif
@@ -66,6 +66,7 @@ void storageDirty(uint8_t msk)
 
 void preModelLoad()
 {
+#if !defined(RTIF_ROLE_RT)
   watchdogSuspend(500/*5s*/);
 
   logsClose();
@@ -85,6 +86,7 @@ void preModelLoad()
   if (needDelay) {
     sleep_ms(200);
   }
+#endif // !RTIF_ROLE_RT
 }
 
 void postRadioSettingsLoad()
@@ -132,6 +134,7 @@ void postRadioSettingsLoad()
 #endif
 }
 
+#if !defined(RTIF_ROLE_RT)
 static bool sortMixerLines()
 {
   // simple bubble sort
@@ -166,9 +169,11 @@ static void sanitizeMixerLines()
   updateMixCount();
   if (dirty) storageDirty(EE_MODEL);
 }
+#endif // !RTIF_ROLE_RT
 
 void postModelLoad(bool alarms)
 {
+#if !defined(RTIF_ROLE_RT)
 #if defined(COLORLCD)
   if (!g_model.hasScreenData(0))
     LayoutFactory::loadDefaultLayout();
@@ -322,6 +327,7 @@ if(g_model.rssiSource) {
   maxLuaDuration = 0;
   lastLuaTime = 0;  // avoids counting the load time as one huge interval spike
 #endif
+#endif // !RTIF_ROLE_RT
 }
 
 void storageSavePersistentValues()
@@ -337,6 +343,7 @@ void storageSavePersistentValues()
   }
 }
 
+#if !defined(RTIF_ROLE_RT)
 void storageFlushCurrentModel()
 {
   storageSavePersistentValues();
@@ -350,8 +357,9 @@ void storageFlushCurrentModel()
     storageDirty(EE_MODEL);
   }
 }
+#endif
 
-#if !defined(STORAGE_MODELSLIST)
+#if !defined(STORAGE_MODELSLIST) && !defined(RTIF_ROLE_RT)
 void selectModel(uint8_t idx)
 {
 #if !defined(COLORLCD)

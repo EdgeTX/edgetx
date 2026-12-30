@@ -257,6 +257,7 @@ static void processAuthenticationFrame(uint8_t module, const uint8_t * frame,
 #define processAuthenticationFrame(module, frame, drv, ctx)
 #endif
 
+#if !defined(RTIF_ROLE_RT)
 static void processOtaUpdateFrame(uint8_t module, const uint8_t * frame)
 {
   if (moduleState[module].mode != MODULE_MODE_OTA_UPDATE) {
@@ -282,6 +283,7 @@ static void processOtaUpdateFrame(uint8_t module, const uint8_t * frame)
     }
   }
 }
+#endif // !RTIF_ROLE_RT
 
 static void processModuleFrame(uint8_t module, const uint8_t *frame,
                                const etx_serial_driver_t* drv, void* ctx)
@@ -356,9 +358,11 @@ void processPXX2Frame(uint8_t module, const uint8_t * frame,
       processModuleFrame(module, frame, drv, ctx);
       break;
 
+#if !defined(RTIF_ROLE_RT)
     case PXX2_TYPE_C_OTA:
       processOtaUpdateFrame(module, frame);
       break;
+#endif
 
     default:
       break;

@@ -72,9 +72,13 @@ void loadCurves()
     curveEnd[i] = tmp;
 
   }
+#if !defined(RTIF_ROLE_RT)
   if (showWarning) {
     POPUP_WARNING("Invalid curve data repaired", "check your curves, logic switches");
   }
+#else
+  (void)showWarning;
+#endif
 }
 
 int8_t * curveAddress(uint8_t idx)
@@ -125,6 +129,7 @@ void resetCustomCurveX(int8_t * points, int noPoints)
   }
 }
 
+#if !defined(RTIF_ROLE_RT)
 void curveClear(uint8_t index)
 {
   if (index >= MAX_CURVES)
@@ -145,6 +150,7 @@ void curveClear(uint8_t index)
     curveMove_unsafe(index, shift);
   }
 }
+#endif
 
 void curveMirror(uint8_t index)
 {
@@ -159,6 +165,7 @@ void curveMirror(uint8_t index)
     points[i] = -points[i];
 }
 
+#if !defined(RTIF_ROLE_RT)
 bool isCurveUsed(uint8_t index)
 {
   if (index >= MAX_CURVES) return false;
@@ -166,6 +173,7 @@ bool isCurveUsed(uint8_t index)
          nameIsSet(NAME_CURVE, index) ||
          !is_memclear(curveAddress(index), DEFAULT_POINTS);
 }
+#endif
 
 #define CUSTOM_POINT_X(points, count, idx) \
   ((idx) == 0 ? -100 : (((idx) == (count)-1) ? 100 : points[(count) + (idx)-1]))
@@ -406,7 +414,7 @@ point_t getPoint(uint8_t curveIndex, uint8_t index)
   return result;
 }
 
-#if !defined(COLORLCD)
+#if !defined(COLORLCD) && !defined(RTIF_ROLE_RT)
 point_t getPoint(uint8_t index)
 {
   point_t result = getPoint(s_currIdxSubMenu, index);

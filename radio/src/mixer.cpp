@@ -382,9 +382,13 @@ getvalue_t _getValue(mixsrc_t i, bool* valid)
   }
 #if defined(LUA_INPUTS)
   else if (i <= MIXSRC_LAST_LUA) {
-#if defined(LUA_MODEL_SCRIPTS)
+#if defined(LUA_MODEL_SCRIPTS) || defined(RTIF_ROLE_RT)
     div_t qr = div((uint16_t)(i-MIXSRC_FIRST_LUA), MAX_SCRIPT_OUTPUTS);
+#if defined(RTIF_ROLE_RT)
+    return rtifLuaOut(qr.quot, qr.rem);
+#else
     return scriptInputsOutputs[qr.quot].outputs[qr.rem].value;
+#endif
 #else
     if (valid != nullptr) *valid = false;
     return 0;
@@ -952,16 +956,23 @@ void evalFlightModeMixes(uint8_t mode, uint8_t tick10ms)
           mixEnabled = 0;
         }
 
-#if defined(LUA_MODEL_SCRIPTS)
+#if defined(LUA_MODEL_SCRIPTS) || defined(RTIF_ROLE_RT)
         // disable mixer if Lua script is used as source and script was killed
         if (srcRawAbs >= MIXSRC_FIRST_LUA && srcRawAbs <= MIXSRC_LAST_LUA) {
           div_t qr = div(int(srcRawAbs - MIXSRC_FIRST_LUA), MAX_SCRIPT_OUTPUTS);
+#if defined(RTIF_ROLE_RT)
+          if (rtifLuaScriptNotOk(qr.quot)) {
+            mixCondition = true;
+            mixEnabled = 0;
+          }
+#else
           for (int n = 0; n < MAX_SCRIPTS; n += 1) {
             if ((scriptInternalData[n].reference == qr.quot) && (scriptInternalData[n].state != SCRIPT_OK)) {
               mixCondition = true;
               mixEnabled = 0;
             }
           }
+#endif
         }
 #endif
       }
