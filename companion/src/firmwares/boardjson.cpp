@@ -93,11 +93,12 @@ void BoardJson::afterLoadFixups(Board::Type board, InputsTable * inputs, Switche
 {
   // TODO json files do not contain gyro defs
   // Radio cmake directive IMU is currently used
-  // H17 and T18H7 have no IMU
+  // H17, T18H7 and AX12 have no IMU
   if ((IS_TARANIS_XLITES(board) || IS_FAMILY_HORUS_OR_T16(board) ||
        IS_RADIOMASTER_TX15(board) || IS_RADIOMASTER_GX15(board) ||
        IS_RADIOMASTER_TX16SMK3(board) || IS_FLYSKY_PA01(board)) &&
-      !IS_SENDUWING_H17(board) && !IS_JUMPER_T18H7(board)) {
+      !IS_SENDUWING_H17(board) && !IS_JUMPER_T18H7(board) &&
+      !IS_RADIOMASTER_AX12(board)) {
     if (getInputIndex(inputs, "TILT_X", Board::LVT_TAG) < 0) {
       InputDefn defn;
       defn.type = AIT_FLEX;
@@ -157,7 +158,7 @@ void BoardJson::afterLoadFixups(Board::Type board, InputsTable * inputs, Switche
   //  Must match the targets that set FLEXSW (MAX_FLEX_SWITCHES) in the firmware
   int count = IS_RADIOMASTER_TX16S(board) || IS_RADIOMASTER_TX16SMK3(board) ||
               IS_FATFISH_F16(board) || IS_HELLORADIOSKY_V16(board) ||
-              IS_RADIOMASTER_MT12(board) ? 2 : 0;
+              IS_RADIOMASTER_MT12(board) || IS_RADIOMASTER_AX12(board) ? 2 : 0;
 
   for (int i = 1; i <= count; i++) {
     QString tag = QString("FL%1").arg(i);
@@ -1064,6 +1065,10 @@ bool BoardJson::loadDefinition()
     return false;
 
   afterLoadFixups(m_board, m_inputs, m_switches, m_keys, m_trims);
+
+  // the groups are derived from the LED strip, which the AX12 does not have
+  if (IS_RADIOMASTER_AX12(m_board))
+    m_cfs.groups = 3;
 
   setInputCounts(m_inputs, m_inputCnt);
   setSwitchCounts(m_switches, m_switchCnt);

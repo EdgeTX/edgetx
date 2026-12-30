@@ -1,0 +1,131 @@
+semver: 3.1.0
+board: ax12
+calib:
+   LH:
+      mid: 1024
+      spanNeg: 1008
+      spanPos: 1008
+   LV:
+      mid: 1023
+      spanNeg: 1008
+      spanPos: 1008
+   RV:
+      mid: 1023
+      spanNeg: 1008
+      spanPos: 1008
+   RH:
+      mid: 1023
+      spanNeg: 1008
+      spanPos: 1008
+   P1:
+      mid: 1023
+      spanNeg: 1008
+      spanPos: 1008
+   P2:
+      mid: 1023
+      spanNeg: 1008
+      spanPos: 1008
+vBatWarn: 35
+backlightMode: backlight_mode_all
+antennaMode: MODE_PER_MODEL
+internalModule: TYPE_CROSSFIRE
+internalModuleBaudrate: 3
+trainer:
+   mix:
+      0:
+         mode: REPL
+         studWeight: 100
+      1:
+         srcChn: 1
+         mode: REPL
+         studWeight: 100
+      2:
+         srcChn: 2
+         mode: REPL
+         studWeight: 100
+      3:
+         srcChn: 3
+         mode: REPL
+         studWeight: 100
+beepMode: mode_nokeys
+inactivityTimer: 10
+hapticMode: mode_nokeys
+lightAutoOff: 2
+hapticLength: 2
+beepLength: 2
+hapticStrength: 2
+audioMuteEnable: 1
+speakerVolume: 12
+vBatMin: 33
+vBatMax: 42
+bluetoothMode: OFF
+ttsLanguage: "en"
+uiLanguage: "en"
+beepVolume: 2
+wavVolume: 4
+varioVolume: 2
+backgroundVolume: 3
+potsConfig:
+   P1:
+      type: with_detent
+      name: "Vol"
+   P2:
+      type: switch
+switchConfig:
+   SA:
+      type: 2POS
+      name: "Lft"
+   SB:
+      type: 3POS
+   SC:
+      type: 3POS
+   SD:
+      type: 2POS
+   SE:
+      type: 3POS
+   SF:
+      type: 3POS
+   SW1:
+      type: 2POS
+      start: START_ON
+   SW2:
+      type: TOGGLE
+      start: START_OFF
+   SW3:
+      type: 2POS
+      start: START_PREVIOUS
+   SW4:
+      type: 2POS
+      start: START_OFF
+   SW5:
+      type: 2POS
+      start: START_OFF
+   SW6:
+      type: 2POS
+      start: START_OFF
+   FL1:
+      type: 2POS
+flexSwitches:
+   FL1:
+      channel: P2
+currModelFilename: "model1.yml"
+blOffBright: 20
+ownerRegistrationID: "-eC!U*U*"
+selectedTheme: "EdgeTX Default"
+modelCustomScriptsDisabled: 1
+keyShortcuts:
+   0:
+      shortcut: MODEL_SETUP
+   1:
+      shortcut: OPEN_QUICK_MENU
+   2:
+      shortcut: UI_SCREEN1
+   3:
+      shortcut: MANAGE_MODELS
+   4:
+      shortcut: TOOLS_APPS
+   5:
+      shortcut: TOOLS_CHAN_MON
+qmFavorites:
+   0:
+      shortcut: MODEL_MIXES

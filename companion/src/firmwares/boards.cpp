@@ -143,6 +143,8 @@ uint32_t Boards::getFourCC(Type board)
       return 0x4978746F;
     case BOARD_RADIOMASTER_GX10:
       return 0x5278746F;
+    case BOARD_RADIOMASTER_AX12:
+      return 0x5478746F;
     case BOARD_RADIOMASTER_TX16SMK3:
       return 0x4978746F;
     case BOARD_RADIOMASTER_TX12:
@@ -345,7 +347,7 @@ int Boards::getCapability(Board::Type board, Board::Capability capability)
       if (IS_HORUS_X12S(board)) {
         return 5;
       } else if (IS_FAMILY_T16(board) || IS_FLYSKY_EL18(board) || IS_FLYSKY_NV14(board)
-              || IS_FLYSKY_ST16(board) || IS_FAMILY_PL18(board)) {
+              || IS_FLYSKY_ST16(board) || IS_FAMILY_PL18(board) || IS_RADIOMASTER_AX12(board)) {
         return 1;
       } else {
         return 46;
@@ -358,15 +360,21 @@ int Boards::getCapability(Board::Type board, Board::Capability capability)
     case HasHardwareAntennaSwitch:
       return IS_HELLORADIOSKY_V12(board);
 
+    case HasFirmwareFile:
+      // the AX12 firmware is part of an Android app
+      return !IS_RADIOMASTER_AX12(board);
+
     case HasIMU:
-      return (IS_FAMILY_HORUS_OR_T16(board) || IS_TARANIS(board) ||
+      return !IS_RADIOMASTER_AX12(board) &&
+             (IS_FAMILY_HORUS_OR_T16(board) || IS_TARANIS(board) ||
               IS_RADIOMASTER_TX15(board) || IS_RADIOMASTER_GX15(board) || IS_RADIOMASTER_TX16SMK3(board));
 
     case HasSwitchableJack:
       return IS_TARANIS_XLITES(board);
 
     case HasTrainerModuleCPPM:
-      return (getCapability(board, HasTrainerModuleSBUS) ||
+      return !IS_RADIOMASTER_AX12(board) &&
+             (getCapability(board, HasTrainerModuleSBUS) ||
               IS_FAMILY_HORUS_OR_T16(board));
 
     case HasTrainerModuleSBUS:
@@ -383,10 +391,11 @@ int Boards::getCapability(Board::Type board, Board::Capability capability)
                (IS_TARANIS(board) && !IS_FAMILY_T12(board))));
 
     case HasVCPSerialMode:
-      return IS_FAMILY_HORUS_OR_T16(board) || IS_JUMPER_TPRO(board) ||
-             IS_RADIOMASTER_BOXER(board) || IS_RADIOMASTER_MT12(board) ||
-             IS_RADIOMASTER_POCKET(board) || IS_RADIOMASTER_TX12_MK2(board) ||
-             IS_RADIOMASTER_ZORRO(board) || IS_BETAFPV_N14(board);
+      return !IS_RADIOMASTER_AX12(board) &&
+             (IS_FAMILY_HORUS_OR_T16(board) || IS_JUMPER_TPRO(board) ||
+              IS_RADIOMASTER_BOXER(board) || IS_RADIOMASTER_MT12(board) ||
+              IS_RADIOMASTER_POCKET(board) || IS_RADIOMASTER_TX12_MK2(board) ||
+              IS_RADIOMASTER_ZORRO(board) || IS_BETAFPV_N14(board));
 
     case MaxContrast:
       if (getCapability(board, LcdOLED))
@@ -670,6 +679,8 @@ QString Boards::getBoardName(Board::Type board)
       return "Radiomaster GX15";
     case BOARD_RADIOMASTER_GX10:
       return "Radiomaster GX10";
+    case BOARD_RADIOMASTER_AX12:
+      return "Radiomaster AX12";
     case BOARD_RADIOMASTER_ZORRO:
       return "Radiomaster Zorro";
     case BOARD_RADIOMASTER_GX12:
@@ -773,7 +784,7 @@ QList<int> Boards::getSupportedInternalModules(Board::Type board)
              IS_JUMPER_T18H7(board) || IS_JUMPER_T22(board) ||
              IS_RADIOMASTER_GX10(board) || IS_RADIOMASTER_GX15(board) ||
              IS_RADIOMASTER_TX15(board) || IS_RADIOMASTER_TX16SMK3(board) ||
-             IS_SENDUWING_H17(board)) {
+             IS_SENDUWING_H17(board) || IS_RADIOMASTER_AX12(board)) {
     modules.append((int)MODULE_TYPE_CROSSFIRE);
   } else if (IS_FAMILY_HORUS_OR_T16(board) || IS_FAMILY_T12(board) ||
              (IS_TARANIS_SMALL(board) && IS_ACCESS_RADIO(board))) {
@@ -834,6 +845,7 @@ int Boards::getDefaultInternalModules(Board::Type board)
   case BOARD_RADIOMASTER_TX15:
   case BOARD_RADIOMASTER_GX15:
   case BOARD_RADIOMASTER_GX10:
+  case BOARD_RADIOMASTER_AX12:
   case BOARD_RADIOMASTER_TX16SMK3:
   case BOARD_IFLIGHT_COMMANDO8:
   case BOARD_IFLIGHT_COMMANDO14:
@@ -930,6 +942,9 @@ void Boards::getBattRange(Board::Type board, int& vmin, int& vmax, unsigned int&
     case BOARD_FLYSKY_NV14:
     case BOARD_FLYSKY_EL18:
       BR(35, 42, 37)
+      break;
+    case BOARD_RADIOMASTER_AX12:
+      BR(33, 42, 35)
       break;
     case BOARD_FLYSKY_PL18:
     case BOARD_FLYSKY_PL18EV:

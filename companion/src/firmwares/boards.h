@@ -71,6 +71,7 @@ namespace Board {
     BOARD_RADIOMASTER_TX15,
     BOARD_RADIOMASTER_GX15,
     BOARD_RADIOMASTER_GX10,
+    BOARD_RADIOMASTER_AX12,
     BOARD_JUMPER_T18,
     BOARD_JUMPER_T20,
     BOARD_RADIOMASTER_TX12,
@@ -248,6 +249,7 @@ namespace Board {
     HasColorLcd,
     HasExternalAntenna,
     HasExternalModuleSupport,
+    HasFirmwareFile,
     HasHardwareAntennaSwitch,
     HasIMU,
     HasInternalGPS,
@@ -655,6 +657,11 @@ inline bool IS_RADIOMASTER_GX10(Board::Type board)
   return board == Board::BOARD_RADIOMASTER_GX10;
 }
 
+inline bool IS_RADIOMASTER_AX12(Board::Type board)
+{
+  return board == Board::BOARD_RADIOMASTER_AX12;
+}
+
 inline bool IS_RADIOMASTER_TX12(Board::Type board)
 {
   return board == Board::BOARD_RADIOMASTER_TX12;
@@ -908,7 +915,8 @@ inline bool IS_FAMILY_HORUS_OR_T16(Board::Type board)
     IS_FLYSKY_NV14(board)/*generally*/ || IS_FLYSKY_EL18(board)/*generally*/
     || IS_FAMILY_PL18(board) || IS_FLYSKY_ST16(board)/*generally*/ ||
     IS_FLYSKY_PA01(board)/*generally*/ || IS_FLYSKY_NB4P(board)/*generally*/ ||
-    IS_IFLIGHT_C14(board)/*generally*/ || IS_SENDUWING_H17(board)/*generally*/;
+    IS_IFLIGHT_C14(board)/*generally*/ || IS_SENDUWING_H17(board)/*generally*/ ||
+    IS_RADIOMASTER_AX12(board)/*generally*/;
 }
 
 inline bool HAS_LARGE_LCD(Board::Type board)

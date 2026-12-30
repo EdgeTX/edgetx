@@ -109,7 +109,7 @@ int OpenTxFirmware::getCapability(::Capability capability)
              IS_RADIOMASTER_POCKET(board) || IS_JUMPER_T20(board) ||
              IS_RADIOMASTER_MT12(board) || IS_RADIOMASTER_TX15(board) || IS_RADIOMASTER_GX15(board) || IS_JUMPER_T15PRO(board) || IS_JUMPER_T15H7(board) || IS_JUMPER_T22(board) || IS_JUMPER_T18H7(board) ||
              IS_SENDUWING_H17(board) || IS_RADIOMASTER_GX10(board) || IS_RADIOMASTER_GX12(board) ||
-             IS_BETAFPV_N14(board);
+             IS_BETAFPV_N14(board) || IS_RADIOMASTER_AX12(board);
     case HasIntModuleFlySky:
       return  id.contains("afhds2a") || id.contains("afhds3") ||
               IS_FLYSKY_NV14(board) || IS_FLYSKY_EL18(board) || IS_FAMILY_PL18(board);
@@ -171,7 +171,7 @@ int OpenTxFirmware::getCapability(::Capability capability)
     case LuaOutputsPerScript:
       return CPN_MAX_SCRIPT_OUTPUTS;
     case LuaScripts:
-      return id.contains("lua") ? CPN_MAX_SCRIPTS : 0;
+      return id.contains("lua") || IS_RADIOMASTER_AX12(board) ? CPN_MAX_SCRIPTS : 0;
     case MavlinkTelemetry:
       return id.contains("mavlink") ? 1 : 0;
     case Mixes:
@@ -210,7 +210,7 @@ int OpenTxFirmware::getCapability(::Capability capability)
     case SafetyChannelCustomFunction:
       return id.contains("nooverridech") ? 0 : 1;
     case Sensors:
-      if (Boards::getCapability((Board::Type)board, Board::IsH7))
+      if (Boards::getCapability((Board::Type)board, Board::IsH7) || IS_RADIOMASTER_AX12(board))
         return CPN_MAX_SENSORS;
       else if (IS_FAMILY_HORUS_OR_T16(board) || IS_TARANIS_X9(board))
         return 60;
@@ -820,6 +820,10 @@ void registerOpenTxFirmwares()
   firmware = new OpenTxFirmware(FIRMWAREID("gx10"), Firmware::tr("GX10"), BOARD_RADIOMASTER_GX10);
   addOpenTxFrskyOptions(firmware);
   addOpenTxRfOptions(firmware, FLEX);
+  registerOpenTxFirmware(firmware);
+
+  /* Radiomaster AX12 board */
+  firmware = new OpenTxFirmware(FIRMWAREID("ax12"), Firmware::tr("AX12"), BOARD_RADIOMASTER_AX12);
   registerOpenTxFirmware(firmware);
 
   /* Radiomaster TX16S board */

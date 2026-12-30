@@ -690,6 +690,10 @@ const bool UpdateInterface::isUpdateable() const
   if (!isSettingsIndexValid())
     return false;
 
+  if ((m_id == CID_Firmware || m_id == CID_CloudBuild) &&
+      !Boards::getCapability(getCurrentBoard(), Board::HasFirmwareFile))
+    return false;
+
   return g.component[m_id].checkForUpdate();
 }
 

@@ -40,6 +40,8 @@ int layoutValueScaled(int value)
       return ((value * 8 + 5) / 10);
     else if (Boards::getCapability(board, Board::LcdWidth) == 800)
       return ((value * 11 + 4) / 8);
+    else if (Boards::getCapability(board, Board::LcdWidth) == 1280)
+      return ((value * 33 + 8) / 16);
   }
 
   return value;
@@ -281,13 +283,15 @@ void RadioLayout::init(const std::string layoutId, CustomScreens& customScreens)
   }
 }
 
-// based on radio/src/gui/colorlcd/mainview/datastructs_screen.h
+// based on radio/src/datastructs_screen.h
 int RadioLayout::topBarZones()
 {
   Firmware *firmware = getCurrentFirmware();
   Board::Type board = firmware->getBoard();
   const int menuHeaderButtonsLeft = layoutValueScaled(47);
-  const int topBarZoneWidth = layoutValueScaled((firmware->getCapability(IsWideLayout) ? 74 : 70));
+  const bool wideZones = firmware->getCapability(IsWideLayout) &&
+                         Boards::getCapability(board, Board::LcdWidth) != 1280;
+  const int topBarZoneWidth = layoutValueScaled(wideZones ? 74 : 70);
   return rangeCheck(((Boards::getCapability(board, Board::LcdWidth) - menuHeaderButtonsLeft - 1 +
           topBarZoneWidth / 2) / topBarZoneWidth), 0, MAX_TOPBAR_ZONES, 0);
 }
