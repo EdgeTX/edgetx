@@ -183,6 +183,9 @@ void RadioCalibrationPage::buildBody(Window *window)
 
 void RadioCalibrationPage::setState()
 {
+#if defined(RTIF_ROLE_UI)
+  shownState = menuCalibrationState;
+#endif
   axisBtn->hide();
   potsBtn->hide();
 
@@ -213,6 +216,11 @@ void RadioCalibrationPage::setState()
 void RadioCalibrationPage::checkEvents()
 {
   Page::checkEvents();
+
+#if defined(RTIF_ROLE_UI)
+  // The RT has not followed, see rtifUiCalibrate()
+  if (menuCalibrationState != shownState) setState();
+#endif
 
   if (menuCalibrationState == CALIB_SET_MIDPOINT) {
     adcCalibSetMidPoint();

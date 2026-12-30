@@ -39,6 +39,6 @@ protected:
   Window* _IfMode;
   Window* _CircCoutoutLabel;
   Window* _CircCoutout;
-  TextButton* _ApplyBtn;
+  TextButton* _ApplyBtn;  // not with RT_USB_JOYSTICK
   Window* _ChannelsGroup;
 };

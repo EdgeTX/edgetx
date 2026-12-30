@@ -416,8 +416,14 @@ class ModelsPageBody : public Window
                  sizeof(duplicatedFilename));
           if (findNextFileIndex(duplicatedFilename, LEN_MODEL_FILENAME,
                                 MODELS_PATH)) {
+#if defined(RTIF_ROLE_UI)
+            if (sdCopyFile(model->modelFilename, MODELS_PATH,
+                           duplicatedFilename, MODELS_PATH))
+              return;
+#else
             sdCopyFile(model->modelFilename, MODELS_PATH, duplicatedFilename,
                        MODELS_PATH);
+#endif
             // Make a new model which is a copy of the selected one, set the
             // same labels
             auto new_model =

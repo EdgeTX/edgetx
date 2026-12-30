@@ -34,6 +34,10 @@
 #include "sourcechoice.h"
 #include "textedit.h"
 
+#if defined(RTIF_ROLE_UI)
+#include "choice.h"
+#endif
+
 #define SET_DIRTY() storageDirty(EE_MODEL)
 
 // Edit grid
@@ -50,6 +54,44 @@ static LAYOUT_VAL_SCALED(B_W1, 40)
 static LAYOUT_VAL_SCALED(B_W2, 84)
 static const lv_coord_t b_col_dsc[] = {B_W1, B_W2, B_W2, LV_GRID_FR(1),
                                        LV_GRID_TEMPLATE_LAST};
+
+#if defined(RTIF_ROLE_UI)
+// Only shown if a throttle needs the Lua output. An edit of an input of the
+// script can change that.
+class ThrottleText : public StaticText
+{
+ public:
+  ThrottleText(Window* parent, uint8_t script, uint8_t output) :
+      StaticText(parent, {0, 0, LV_PCT(100), 0}, "", COLOR_THEME_WARNING_INDEX),
+      script(script),
+      output(output)
+  {
+    padLeft(PAD_LARGE);
+    refresh();
+  }
+
+  void checkEvents() override
+  {
+    StaticText::checkEvents();
+    refresh();
+  }
+
+ protected:
+  const uint8_t script;
+  const uint8_t output;
+
+  void refresh()
+  {
+    const LuaFallbackData& fallback =
+        g_model.splitExt.scripts[script].outputs[output];
+    const int bit = script * MAX_SCRIPT_OUTPUTS + output;
+    show(rtif::luaThrottleOutputs(g_model) >> bit & 1);
+    setText(fallback.mode == LUA_FALLBACK_VALUE
+                ? STR_LUA_THROTTLE_VALUE
+                : STR_LUA_THROTTLE_SET);
+  }
+};
+#endif
 
 class ScriptEditWindow : public Page
 {
@@ -105,6 +147,9 @@ class ScriptEditWindow : public Page
           if (!newValue.empty()) {
             copyToUnTerminated(sd->file, newValue);
           }
+#if defined(RTIF_ROLE_UI)
+          rtifUiLuaReplaced(idx);
+#endif
           storageDirty(EE_MODEL);
           LUA_LOAD_MODEL_SCRIPT(idx);  // async reload ...
           update = true;
@@ -154,9 +199,49 @@ class ScriptEditWindow : public Page
         new DynamicNumber(DN_SIGNED, 
             line, rect_t{}, [=]() { return calcRESXto1000(so->value); },
             COLOR_THEME_PRIMARY1_INDEX, PREC1);
+#if defined(RTIF_ROLE_UI)
+        buildFallback(window, grid, i);
+#endif
       }
     }
   }
+
+#if defined(RTIF_ROLE_UI)
+  // What the RT uses while the UI does not send the output
+  void buildFallback(Window* window, FlexGridLayout& grid, int output)
+  {
+    auto line = window->newLine(grid);
+    auto lbl = new StaticText(line, rect_t{}, STR_LUA_FALLBACK);
+    lbl->padLeft(PAD_LARGE);
+    auto box = new Window(line, rect_t{});
+    box->padAll(PAD_TINY);
+    box->setFlexLayout(LV_FLEX_FLOW_ROW, PAD_SMALL, LV_SIZE_CONTENT);
+
+    LuaFallbackData* const fallback =
+        &g_model.splitExt.scripts[idx].outputs[output];
+    auto value = new NumberEdit(
+        box, rect_t{}, -1000, 1000,
+        [=]() { return calcRESXto1000(fallback->value); },
+        [=](int newValue) {
+          fallback->value = calc1000toRESX(newValue);
+          SET_DIRTY();
+        },
+        PREC1);
+    value->setSuffix("%");
+    value->show(fallback->mode == LUA_FALLBACK_VALUE);
+    auto mode = new Choice(
+        box, rect_t{}, std::vector<std::string>{STR_HOLD, STR_VALUE},
+        LUA_FALLBACK_HOLD, LUA_FALLBACK_VALUE,
+        [=]() { return fallback->mode; },
+        [=](int newValue) {
+          fallback->mode = newValue;
+          SET_DIRTY();
+          value->show(newValue == LUA_FALLBACK_VALUE);
+        });
+    lv_obj_move_to_index(mode->getLvObj(), 0);
+    new ThrottleText(window, idx, output);
+  }
+#endif
 
   void rebuildBody(Window* window)
   {
@@ -292,6 +377,9 @@ void ModelMixerScriptsPage::build(Window* window, int8_t focusIdx)
         menu->addLine(STR_DELETE, [=]() {
           clearStruct(*sd);
           clearStruct(*sio);
+#if defined(RTIF_ROLE_UI)
+          rtifUiLuaReplaced(idx);
+#endif
           LUA_LOAD_MODEL_SCRIPTS();
           storageDirty(EE_MODEL);
           rebuild(window, idx);

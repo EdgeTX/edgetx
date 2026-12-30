@@ -113,6 +113,9 @@ void pulsesStop()
 
 void restartModule(uint8_t module)
 {
+#if defined(RTIF_ROLE_UI)
+  rtifUiRequest(rtif::CMD_RESTART_MODULE, module);
+#else
   mixerTaskStop();
 
   // wait for the power output to be drained
@@ -128,6 +131,7 @@ void restartModule(uint8_t module)
 #endif
 
   mixerTaskStart();
+#endif
 }
 
 void pulsesRestartModuleUnsafe(uint8_t module)
@@ -577,6 +581,9 @@ void pulsesSendChannels()
 // set the failsafe channel values to the current output values
 void setCustomFailsafe(uint8_t moduleIndex)
 {
+#if defined(RTIF_ROLE_UI)
+  rtifUiRequest(rtif::CMD_FAILSAFE_CAPTURE, moduleIndex);
+#else
   if (moduleIndex < NUM_MODULES) {
     for (int ch = 0; ch < MAX_OUTPUT_CHANNELS; ch++) {
       if (ch < g_model.moduleData[moduleIndex].channelsStart ||
@@ -589,6 +596,7 @@ void setCustomFailsafe(uint8_t moduleIndex)
     }
     storageDirty(EE_MODEL);
   }
+#endif
 }
 
 int32_t getChannelValue(uint8_t channel)

@@ -126,6 +126,9 @@ uint32_t switchState(uint8_t pos_idx)
 
 SwitchHwPos switchGetPosition(uint8_t sw_idx)
 {
+#if defined(RTIF_ROLE_UI)
+  return (SwitchHwPos)rtifUiSwitchPosition(sw_idx);
+#else
 #if defined(CLI_INPUT_INJECT)
   {
     SwitchHwPos pos;
@@ -167,6 +170,7 @@ SwitchHwPos switchGetPosition(uint8_t sw_idx)
   }
   
   return SWITCH_HW_UP;
+#endif
 }
 
 static const char * const _flex_sw_canon_names[] = {

@@ -196,11 +196,15 @@ void StatisticsViewPage::build(Window* window)
   // Reset
   auto btn = new TextButton(line, rect_t{0, 0, 0, RST_BTN_H}, STR_MENUTORESET,
                             [=]() -> uint8_t {
+#if defined(RTIF_ROLE_UI)
+                              rtifUiResetGlobalTimer(rtif::GLOBAL_TIMER_ALL);
+#else
                               g_eeGeneral.globalTimer = 0;
                               storageDirty(EE_GENERAL);
                               sessionTimer = 0;
                               s_timeCumThr = 0;
                               s_timeCum16ThrP = 0;
+#endif
                               s_traceWr = 0;
                               return 0;
                             });

@@ -502,6 +502,13 @@ PACK(typedef struct {
   uint16_t duration:15;
 }) ls_stay_struct;
 
+#if defined(RTIF_ROLE_UI)
+void setLogicalSwitchState(uint8_t idx, bool state)
+{
+  lswFm[mixerCurrentFlightMode].lsw[idx].state = state;
+}
+#endif
+
 bool getLSStickyState(uint8_t idx)
 {
   return lswFm[mixerCurrentFlightMode].lsw[idx].lastValue & 1;
@@ -904,7 +911,9 @@ swsrc_t getMovedSwitch()
 #if !defined(RTIF_ROLE_RT)
 bool isSwitchWarningRequired(uint16_t &bad_pots)
 {
+#if !defined(RTIF_ROLE_UI)  // the RT has sampled the inputs
   if (!mixerTaskRunning()) getADC();
+#endif
   getMovedSwitch();
 
   bool warn = false;
@@ -921,7 +930,9 @@ bool isSwitchWarningRequired(uint16_t &bad_pots)
   }
 
   if (g_model.potsWarnMode) {
+#if !defined(RTIF_ROLE_UI)
     evalFlightModeMixes(e_perout_mode_normal, 0);
+#endif
     bad_pots = 0;
     for (int  i = 0; i < adcGetMaxInputs(ADC_INPUT_FLEX); i++) {
       if (!IS_POT_SLIDER_AVAILABLE(i)) continue;
@@ -1234,6 +1245,9 @@ void logicalSwitchesCopyState(uint8_t src, uint8_t dst)
 #if !defined(RTIF_ROLE_RT)
 void setAllPreflightSwitchStates()
 {
+#if defined(RTIF_ROLE_UI)
+  if (!rtifUiCheckInputs()) return;
+#endif
   getMovedSwitch();
   // Mask switches enabled for warnings
   swarnstate_t sw_mask = 0;

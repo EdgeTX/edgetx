@@ -193,9 +193,19 @@ const char * loadRadioSettings()
     g_eeGeneral.defaultKeyShortcuts();
 #endif
 
+#if defined(RTIF_ROLE_UI)
+    CalibData defaults[MAX_STICKS];
+    memcpy(defaults, g_eeGeneral.calib, sizeof(defaults));
+#endif
+
     const char* error = loadRadioSettingsYaml(true);
     if (!error) {
       g_eeGeneral.chkSum = evalChkSum();
+#if defined(RTIF_ROLE_UI)
+      // The first calibration was not finished: ask for it again
+      if (!memcmp(defaults, g_eeGeneral.calib, sizeof(defaults)))
+        g_eeGeneral.chkSum++;
+#endif
     }
     postRadioSettingsLoad();
 
@@ -263,7 +273,13 @@ const char* writeFileYaml(const char* path, const YamlNode* root_node, uint8_t* 
 {
     FIL file;
 
+#if defined(RTIF_ROLE_UI)
+    // The old file stays until the new one is complete
+    const std::string tmpPath = std::string(path) + ".tmp";
+    FRESULT result = f_open(&file, tmpPath.c_str(), FA_CREATE_ALWAYS | FA_WRITE);
+#else
     FRESULT result = f_open(&file, path, FA_CREATE_ALWAYS | FA_WRITE);
+#endif
     if (result != FR_OK) {
         return SDCARD_ERROR(result);
     }
@@ -274,6 +290,18 @@ const char* writeFileYaml(const char* path, const YamlNode* root_node, uint8_t* 
     ctx.file = &file;
     ctx.result = FR_OK;
 
+#if defined(RTIF_ROLE_UI)
+    bool complete = true;
+    if (checksum != 0) {
+      const std::string line = std::string(YAMLFILE_CHECKSUM_TAG_NAME) + ": " +
+                               std::to_string(checksum) + "\r\n";
+      complete = yaml_writer(&ctx, line.c_str(), line.size());
+    }
+    complete = complete && tree.generate(yaml_writer, &ctx);
+
+    result = sdReplaceFile(&file, tmpPath.c_str(), path, complete);
+    return result == FR_OK ? nullptr : SDCARD_ERROR(result);
+#else
     // Try to add CRC
     if (checksum != 0) {
       if (!yaml_writer(&ctx, YAMLFILE_CHECKSUM_TAG_NAME, strlen(YAMLFILE_CHECKSUM_TAG_NAME))) return NULL;
@@ -294,6 +322,7 @@ const char* writeFileYaml(const char* path, const YamlNode* root_node, uint8_t* 
 
     f_close(&file);
     return NULL;
+#endif
 }
 
 const char * writeGeneralSettings()
@@ -312,7 +341,9 @@ const char * writeGeneralSettings()
     if (p != NULL) {
         return p;
     }
+#if !defined(RTIF_ROLE_UI)  // there it would be missing for a moment
     f_unlink(RADIO_SETTINGS_YAML_PATH);
+#endif
 
     FRESULT result = f_rename(RADIO_SETTINGS_TMPFILE_YAML_PATH, RADIO_SETTINGS_YAML_PATH);
     if(result != FR_OK)

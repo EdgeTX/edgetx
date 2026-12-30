@@ -345,6 +345,24 @@
 #define STR_MENUCUSTOMSCRIPTS currentLangStrings->STR_MENUCUSTOMSCRIPTS
 #endif
 
+#if defined(RTIF_ROLE_UI)
+#define STR_CALIB_NOT_STORED currentLangStrings->STR_CALIB_NOT_STORED
+#define STR_LUA_FALLBACK currentLangStrings->STR_LUA_FALLBACK
+#define STR_LUA_THROTTLE_NOTICE currentLangStrings->STR_LUA_THROTTLE_NOTICE
+#define STR_LUA_THROTTLE_SET currentLangStrings->STR_LUA_THROTTLE_SET
+#define STR_LUA_THROTTLE_VALUE currentLangStrings->STR_LUA_THROTTLE_VALUE
+#define STR_RF_OFF currentLangStrings->STR_RF_OFF
+#define STR_RF_OFF_NOT_CALIBRATED currentLangStrings->STR_RF_OFF_NOT_CALIBRATED
+#define STR_RF_OFF_SCRIPT currentLangStrings->STR_RF_OFF_SCRIPT
+#define STR_RT_FW_DIFFERS currentLangStrings->STR_RT_FW_DIFFERS
+#define STR_RT_LINK_LOST currentLangStrings->STR_RT_LINK_LOST
+#define STR_RT_NO_ANSWER currentLangStrings->STR_RT_NO_ANSWER
+#define STR_RT_NO_MODEL currentLangStrings->STR_RT_NO_MODEL
+#define STR_RT_PREVIOUS_MODEL currentLangStrings->STR_RT_PREVIOUS_MODEL
+#define STR_RT_REFUSED_REQUEST currentLangStrings->STR_RT_REFUSED_REQUEST
+#define STR_RT_REJECTED currentLangStrings->STR_RT_REJECTED
+#endif
+
 #if defined(DSM2) || defined(PXX) || defined(DSMP)
 #define STR_BIND_OK currentLangStrings->STR_BIND_OK
 #define STR_REBIND currentLangStrings->STR_REBIND

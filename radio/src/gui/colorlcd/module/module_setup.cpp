@@ -320,6 +320,9 @@ class ModuleWindow : public Window
             return 0;
           } else {
             RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_RANGECHECK);
+#if defined(RTIF_ROLE_UI)
+            if (moduleState[moduleIdx].mode != MODULE_MODE_RANGECHECK) return 0;
+#endif
   #if defined(AFHDS2)
             if (isModuleAFHDS2A(moduleIdx)) {
               resetPulsesAFHDS2();
@@ -371,6 +374,9 @@ class ModuleWindow : public Window
           return 0;
         } else {
           RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_RANGECHECK);
+#if defined(RTIF_ROLE_UI)
+          if (moduleState[moduleIdx].mode != MODULE_MODE_RANGECHECK) return 0;
+#endif
           startRSSIDialog();
           return 1;
         }

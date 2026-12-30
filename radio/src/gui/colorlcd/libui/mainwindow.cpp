@@ -71,6 +71,9 @@ void MainWindow::emptyTrash()
 
 void MainWindow::run(bool trash)
 {
+#if defined(RTIF_ROLE_UI)
+  rtifUiPoll();
+#endif
   LvglWrapper::instance()->run();
 
 #if defined(DEBUG_WINDOWS)
@@ -146,6 +149,10 @@ bool MainWindow::setBackgroundImage(std::string& fileName)
 // and outer stack frames may still reference it.
 void MainWindow::blockUntilClose(bool checkPwr, std::function<bool(void)> closeCondition, bool isError)
 {
+#if defined(RTIF_ROLE_UI)
+  checkPwr = true;  // tells only the end of the program
+#endif
+
   // reset input devices to avoid
   // RELEASED/CLICKED to be called in a loop
   lv_indev_reset(nullptr, nullptr);

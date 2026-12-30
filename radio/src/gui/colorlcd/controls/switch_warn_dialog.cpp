@@ -23,6 +23,9 @@
 
 #include "static.h"
 #include "switches.h"
+#if defined(RTIF_ROLE_UI)
+#include "rtif/ui/rtif_ui.h"
+#endif
 
 SwitchWarnDialog::SwitchWarnDialog() :
     FullScreenDialog(WARNING_TYPE_ALERT, STR_SWITCHWARN, "",
@@ -35,6 +38,13 @@ SwitchWarnDialog::SwitchWarnDialog() :
 void SwitchWarnDialog::checkEvents()
 {
   FullScreenDialog::checkEvents();
+
+#if defined(RTIF_ROLE_UI)
+  if (rtifUiLinkLost()) {
+    closeWindow();
+    return;
+  }
+#endif
 
   uint16_t bad_pots;
   if (!isSwitchWarningRequired(bad_pots)) {
@@ -91,6 +101,12 @@ void ThrottleWarnDialog::checkEvents()
   FullScreenDialog::checkEvents();
 
   extern bool isThrottleWarningAlertNeeded();
+#if defined(RTIF_ROLE_UI)
+  if (rtifUiLinkLost()) {
+    closeWindow();
+    return;
+  }
+#endif
   if (!isThrottleWarningAlertNeeded())
     closeWindow();
 }

@@ -526,12 +526,14 @@ ModelUSBJoystickPage::ModelUSBJoystickPage() : Page(ICON_MODEL_USB, PAD_BORDER)
   line = body->newLine(grid);
 #endif
 
+#if !defined(RT_USB_JOYSTICK)  // the RT applies the settings itself
   _ApplyBtn =
       new TextButton(line, rect_t{}, STR_USBJOYSTICK_APPLY_CHANGES, [=]() {
         onUSBJoystickModelChanged();
         this->update();
         return 0;
       });
+#endif
 
   auto btngrp = new Window(body, rect_t{});
   btngrp->padAll(PAD_TINY);
@@ -562,15 +564,18 @@ ModelUSBJoystickPage::ModelUSBJoystickPage() : Page(ICON_MODEL_USB, PAD_BORDER)
 
 void ModelUSBJoystickPage::update()
 {
-  const uint8_t usbj_ctrls = 6;
-  Window* ctrls[usbj_ctrls] = {_IfModeLabel, _IfMode,   _CircCoutoutLabel,
-                               _CircCoutout, _ApplyBtn, _ChannelsGroup};
+  Window* ctrls[] = {
+      _IfModeLabel, _IfMode, _CircCoutoutLabel, _CircCoutout,
+#if !defined(RT_USB_JOYSTICK)
+      _ApplyBtn,
+#endif
+      _ChannelsGroup};
 
-  for (uint8_t i = 0; i < usbj_ctrls; i++) {
-    ctrls[i]->show(usbJoystickExtMode());
-  }
+  for (Window* ctrl : ctrls) ctrl->show(usbJoystickExtMode());
 
+#if !defined(RT_USB_JOYSTICK)
   _ApplyBtn->enable(usbJoystickSettingsChanged());
+#endif
 }
 
 void ModelUSBJoystickPage::editChannel(uint8_t channel)

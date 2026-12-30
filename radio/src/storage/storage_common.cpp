@@ -71,6 +71,9 @@ void preModelLoad()
 
   logsClose();
 
+#if defined(RTIF_ROLE_UI)
+  rtifUiModelUnload();
+#else
   bool needDelay = false;
   if (mixerTaskStarted()) {
     pulsesStop();
@@ -86,6 +89,7 @@ void preModelLoad()
   if (needDelay) {
     sleep_ms(200);
   }
+#endif // RTIF_ROLE_UI
 #endif // !RTIF_ROLE_RT
 }
 
@@ -296,6 +300,10 @@ if(g_model.rssiSource) {
   loadCurves();
   sanitizeMixerLines();
 
+#if defined(RTIF_ROLE_UI)
+  rtifUiModelLoaded();
+#endif
+
 #if defined(GUI)
   if (alarms) {
     checkAll();
@@ -303,12 +311,14 @@ if(g_model.rssiSource) {
   }
 #endif
 
+#if !defined(RTIF_ROLE_UI)
   // Mixer should only be restarted
   // if we are switching between models,
   // not on first boot (started later on)
   if (mixerTaskStarted()) {
     pulsesStart();
   }
+#endif
 
   referenceModelAudioFiles();
 
@@ -346,7 +356,15 @@ void storageSavePersistentValues()
 #if !defined(RTIF_ROLE_RT)
 void storageFlushCurrentModel()
 {
+#if defined(RTIF_ROLE_UI)
+  if (rtifUiIsLoading()) return;
+#endif
+
   storageSavePersistentValues();
+
+#if defined(RTIF_ROLE_UI)
+  if (!rtifUiKnowsPots()) return;
+#endif
 
   if (g_model.potsWarnMode == POTS_WARN_AUTO) {
     for (int i=0; i<MAX_POTS; i++) {

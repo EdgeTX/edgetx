@@ -472,6 +472,10 @@ inline bool isFunctionActive(uint8_t func)
   return globalFunctionsContext.isFunctionActive(func) || modelFunctionsContext.isFunctionActive(func);
 }
 void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext);
+#if defined(RTIF_ROLE_UI)
+void playCustomFunctionFile(const CustomFunctionData * sd, uint8_t id);
+void playValue(mixsrc_t idx, getvalue_t val, uint8_t id, int8_t fragmentVolume);
+#endif
 void evalUISpecialFunctions(bool runActions);
 void suspendUISpecialFunctions(bool suspend);
 inline void customFunctionsReset()

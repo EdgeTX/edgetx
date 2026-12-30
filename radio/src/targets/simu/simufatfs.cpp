@@ -36,6 +36,10 @@
 #include <vector>
 
 #include <string.h>
+#if defined(RTIF_ROLE_UI)
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 
 namespace fs = std::filesystem;
 
@@ -549,12 +553,27 @@ FRESULT f_unlink(const TCHAR * name)
   return removed ? FR_OK : FR_INVALID_NAME;
 }
 
+#if defined(RTIF_ROLE_UI)
+// Otherwise a loss of the supply can leave the new name without the content
+static bool syncFile(const std::string& path)
+{
+  const int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC);
+  if (fd < 0) return false;
+  const bool ok = !fsync(fd);
+  close(fd);
+  return ok;
+}
+#endif
+
 FRESULT f_rename(const TCHAR *oldname, const TCHAR *newname)
 {
   std::string old = resolveForWrite(oldname);
   std::string path = resolveForWrite(newname);
   std::error_code ec;
 
+#if defined(RTIF_ROLE_UI)
+  if (!syncFile(old)) return FR_DISK_ERR;
+#endif
   fs::rename(old.c_str(), path.c_str(), ec);
   if (ec) return FR_INVALID_NAME;
 

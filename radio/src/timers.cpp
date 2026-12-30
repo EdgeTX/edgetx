@@ -35,6 +35,12 @@ TimerState timersStates[TIMERS] = { { 0 } };
 
 void timerReset(uint8_t idx)
 {
+#if defined(RTIF_ROLE_UI)
+  if (!rtifUiIsLoading()) {
+    rtifUiTimer(rtif::TIMER_OP_RESET, idx, 0);
+    return;
+  }
+#endif
   TimerState & timerState = timersStates[idx];
   timerState.state = TMR_OFF; // is changed to RUNNING dep from mode
   timerState.val = g_model.timers[idx].start;
@@ -43,10 +49,14 @@ void timerReset(uint8_t idx)
 
 void timerSet(int idx, int val)
 {
+#if defined(RTIF_ROLE_UI)
+  rtifUiTimer(rtif::TIMER_OP_SET, idx, val);
+#else
   TimerState & timerState = timersStates[idx];
   timerState.state = TMR_OFF; // is changed to RUNNING dep from mode
   timerState.val = val;
   timerState.val_10ms = 0 ;
+#endif
 }
 
 void restoreTimers()

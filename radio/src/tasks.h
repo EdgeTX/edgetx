@@ -62,6 +62,12 @@
 #define CLI_TASK_PRIO          (1)
 #endif
 
+#if defined(RTIF_ROLE_UI)
+// As high as the audio task: a frame of the RT must not wait for the main loop
+#define LINK_TASK_PRIO         AUDIO_TASK_PRIO
+#define LINK_STACK_SIZE        1024
+#endif
+
 
 extern task_handle_t menusTaskId;
 

@@ -143,6 +143,12 @@ const char * getBasename(const char * path);
 bool isFileAvailable(const char * filename, bool exclDir = false);
 unsigned int findNextFileIndex(char * filename, uint8_t size, const char * directory);
 
+#if defined(RTIF_ROLE_UI)
+// Closes a second file and gives it the name path if it is complete, otherwise
+// deletes it. So an interruption or an error leaves the old file.
+FRESULT sdReplaceFile(FIL * file, const char * tmpPath,
+                      const char * path, bool complete);
+#endif
 const char * sdCopyFile(const char * src, const char * dest);
 const char * sdCopyFile(const char * srcFilename, const char * srcDir, const char * destFilename, const char * destDir);
 const char * sdMoveFile(const char * src, const char * dest);

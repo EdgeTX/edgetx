@@ -28,6 +28,8 @@
 #include "translations/translations.h"
 #include "hal_adc_inputs.inc"
 
+extern uint8_t g_vbat100mV;
+
 static_assert(DIM(_flex_inputs) <= MAX_POTS, "Too many pots and sliders");
 
 void enableVBatBridge(){}
@@ -42,6 +44,9 @@ uint16_t getLuxSensorValue()
 
 uint16_t getBatteryVoltage()
 {
+#if defined(RTIF_ROLE_UI)
+  return g_vbat100mV * 10;  // only the RT measures it
+#else
   if (adcGetMaxInputs(ADC_INPUT_VBAT) < 1) {
     // Battery is not an ADC input on this board (e.g. read from an I2C
     // sensor on hardware), so report the same default as simu_start_conversion
@@ -50,6 +55,7 @@ uint16_t getBatteryVoltage()
     return (vBatWarn + 5) * 10;
   }
   return anaIn(adcGetInputOffset(ADC_INPUT_VBAT));
+#endif
 }
 
 uint16_t getRTCBatteryVoltage()
