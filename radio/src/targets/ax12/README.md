@@ -59,6 +59,7 @@ function in EdgeTX.
 | `radio/src/targets/ax12/tests/test_rt_image_header.py` | header of the image |
 | `radio/src/targets/ax12/tests/test_rt_iap.py` | protocol of the bootloader |
 | `radio/src/targets/ax12/tests/test_rt_serial_port.py` | serial port of the app; not as root |
+| `radio/src/targets/ax12/tests/test_rt_update.py`, `test_calibration.py` | the whole UI; the head of `test_rt_update.py` lists the programs that they need |
 
 `radio/src/targets/ax12/tests/boot_on_pty.py` simulates the processor for a UI on the
 PC.
