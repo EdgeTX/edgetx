@@ -61,7 +61,7 @@ gen-simstr:
 # Needs: rsvg-convert 2.52.5 exactly (librsvg2-bin in the jammy based dev
 # container; convert-gfx.py refuses other versions) and the pillow and rich
 # Python packages.
-[doc('Regenerate the colorlcd icon PNGs (radio/src/bitmaps/{320x240,480x272,800x480})')]
+[doc('Regenerate the colorlcd icon PNGs (radio/src/bitmaps/{320x240,480x272,800x480,1280x720})')]
 [group('codegen')]
 gen-icons:
     python3 tools/convert-gfx.py make all
