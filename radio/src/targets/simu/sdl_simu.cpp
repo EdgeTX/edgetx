@@ -242,6 +242,10 @@ static bool handleKeyEvents(SDL_Event& event)
 
 static void redraw();
 
+#if defined(HARDWARE_TOUCH)
+static bool touch_sent_down = false;
+#endif
+
 static bool handleEvents()
 {
   SDL_Event event;
@@ -575,12 +579,17 @@ static void draw_screen()
 
 #if defined(HARDWARE_TOUCH)
   ScreenMouseEvent touch_event;
-  if (SimuScreenMouseEvent(desc, touch_event)) {
-    if (touch_event.type == ScreenMouseEventType::MouseDown) {
+  bool down = SimuScreenMouseEvent(desc, touch_event) &&
+              touch_event.type == ScreenMouseEventType::MouseDown;
+
+  // Press and release wait until the UI has read the one before. With a slow
+  // UI, quick taps would otherwise get lost or merge into one long press.
+  if (down == touch_sent_down || touchPanelReadDown() == touch_sent_down) {
+    if (down)
       touchPanelDown(touch_event.pos_x, touch_event.pos_y);
-    } else {
+    else if (touch_sent_down)
       touchPanelUp();
-    }
+    touch_sent_down = down;
   }
 #endif
 }

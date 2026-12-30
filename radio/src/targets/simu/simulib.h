@@ -26,6 +26,7 @@
 #include <stddef.h>
 #include <time.h>
 
+#include <atomic>
 #include <string>
 
 #if __wasm__
@@ -265,5 +266,5 @@ std::string simuFatfsGetRealPath(const std::string& p);
 
 #if defined(HARDWARE_TOUCH)
   extern struct TouchState simTouchState;
-  extern bool simTouchOccured;
+  extern std::atomic<bool> simTouchOccured;
 #endif

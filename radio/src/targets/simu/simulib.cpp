@@ -720,7 +720,8 @@ const etx_serial_port_t* auxSerialGetPort(int port_nr)
 
 #if defined(HARDWARE_TOUCH)
 struct TouchState simTouchState = {};
-bool simTouchOccured = false;
+std::atomic<bool> simTouchOccured{false};
+static std::atomic<bool> simTouchReadDown{false};
 
 bool touchPanelInit()
 {
@@ -730,12 +731,8 @@ bool touchPanelInit()
 
 bool touchPanelEventOccured()
 {
-  if(simTouchOccured)
-  {
-    simTouchOccured = false;
-    return true;
-  }
-  return false;
+  // In one step: a release that arrives in between must not lose its flag
+  return simTouchOccured.exchange(false);
 }
 
 void touchPanelDown(short x, short y)
@@ -755,10 +752,13 @@ void touchPanelUp()
 struct TouchState touchPanelRead()
 {
   struct TouchState st = simTouchState;
+  simTouchReadDown = (st.event == TE_DOWN);
   simTouchState.deltaX = 0;
   simTouchState.deltaY = 0;
   return st;
 }
+
+bool touchPanelReadDown() { return simTouchReadDown; }
 
 struct TouchState getInternalTouchState()
 {
