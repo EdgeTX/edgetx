@@ -3,6 +3,45 @@
 #ifndef LV_CONF_H
 #define LV_CONF_H
 
+// Unstyled labels inherit the standard EdgeTX font.
+#define LV_FONT_MONTSERRAT_14 0
+#if !defined(SIMU)
+
+#if defined(TRANSLATIONS_CN)
+  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_cn_STD)
+  #define LV_FONT_DEFAULT &lv_font_cn_STD
+#elif defined(TRANSLATIONS_TW)
+  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_tw_STD)
+  #define LV_FONT_DEFAULT &lv_font_tw_STD
+#elif defined(TRANSLATIONS_RU)
+  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_ru_STD)
+  #define LV_FONT_DEFAULT &lv_font_ru_STD
+#elif defined(TRANSLATIONS_JP)
+  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_jp_STD)
+  #define LV_FONT_DEFAULT &lv_font_jp_STD
+#elif defined(TRANSLATIONS_KO)
+  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_ko_STD)
+  #define LV_FONT_DEFAULT &lv_font_ko_STD
+#elif defined(TRANSLATIONS_AR)
+  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_ar_STD)
+  #define LV_FONT_DEFAULT &lv_font_ar_STD
+#elif defined(TRANSLATIONS_HE)
+  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_he_STD)
+  #define LV_FONT_DEFAULT &lv_font_he_STD
+#elif defined(TRANSLATIONS_UA)
+  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_ua_STD)
+  #define LV_FONT_DEFAULT &lv_font_ua_STD
+#else
+  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_en_STD)
+  #define LV_FONT_DEFAULT &lv_font_en_STD
+#endif
+
+#else
+/* Simulator font */
+#define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_en_STD)
+#define LV_FONT_DEFAULT &lv_font_en_STD
+#endif
+
 #define LV_COLOR_DEPTH 16
 #define LV_COLOR_FORMAT_DEFAULT LV_COLOR_FORMAT_RGB565
 #define LV_USE_PRIVATE_API 1
@@ -475,54 +514,9 @@ char* get_lvgl_mem(int);
 #define LV_FONT_UNSCII_8  0
 #define LV_FONT_UNSCII_16 0
 
-/*Optionally declare custom fonts here.
- *You can use these fonts as default font too and they will be available globally.
- *E.g. #define LV_FONT_CUSTOM_DECLARE   LV_FONT_DECLARE(my_font_1) LV_FONT_DECLARE(my_font_2)*/
-
-#if !defined(BOOT)
-
-#if !defined(SIMU)
-
-#if defined(TRANSLATIONS_CN)
-  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_cn_STD)
-  #define LV_FONT_DEFAULT &lv_font_cn_STD
-#elif defined(TRANSLATIONS_TW)
-  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_tw_STD)
-  #define LV_FONT_DEFAULT &lv_font_tw_STD
-#elif defined(TRANSLATIONS_RU)
-  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_ru_STD)
-  #define LV_FONT_DEFAULT &lv_font_ru_STD
-#elif defined(TRANSLATIONS_JP)
-  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_jp_STD)
-  #define LV_FONT_DEFAULT &lv_font_jp_STD
-#elif defined(TRANSLATIONS_KO)
-  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_ko_STD)
-  #define LV_FONT_DEFAULT &lv_font_ko_STD
-#elif defined(TRANSLATIONS_AR)
-  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_ar_STD)
-  #define LV_FONT_DEFAULT &lv_font_ar_STD
-#elif defined(TRANSLATIONS_HE)
-  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_he_STD)
-  #define LV_FONT_DEFAULT &lv_font_he_STD
-#elif defined(TRANSLATIONS_UA)
-  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_ua_STD)
-  #define LV_FONT_DEFAULT &lv_font_ua_STD
-#else
-  #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_en_STD)
-  #define LV_FONT_DEFAULT &lv_font_en_STD
-#endif
-
-#else
-/* Simulator font */
-#define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_en_STD)
-#define LV_FONT_DEFAULT &lv_font_en_STD
-#endif
-
-#else
 /* Bootloader font */
 #define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(lv_font_bl)
 #define LV_FONT_DEFAULT &lv_font_bl
-#endif
 
 /*Enable handling large font and/or fonts with a lot of characters.
  *The limit depends on the font size, font face and bpp.

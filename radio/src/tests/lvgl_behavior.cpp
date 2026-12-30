@@ -4,6 +4,7 @@
 #if defined(COLORLCD)
 #include "gtests.h"
 #include "LvglWrapper.h"
+#include "gui/colorlcd/fonts.h"
 
 namespace {
 class LvglBehavior : public ::testing::Test
@@ -23,6 +24,15 @@ class LvglBehavior : public ::testing::Test
 void countEvent(lv_event_t* e)
 {
   ++*static_cast<int*>(lv_event_get_user_data(e));
+}
+
+TEST_F(LvglBehavior, LabelsInheritStandardFont)
+{
+  const auto* standard = getFont(0);
+  ASSERT_NE(nullptr, standard);
+  EXPECT_EQ(standard, lv_font_get_default());
+  auto label = lv_label_create(parent);
+  EXPECT_EQ(standard, lv_obj_get_style_text_font(label, LV_PART_MAIN));
 }
 
 TEST_F(LvglBehavior, EncoderWrapsInBothDirections)
