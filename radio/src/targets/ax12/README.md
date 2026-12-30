@@ -1,0 +1,47 @@
+# RadioMaster AX12
+
+A [split radio](../../../../docs/development/rt-ui-split-maintenance.md): the RT
+(sticks, switches, mixer, modules) runs on the AT32F403ARCT7, the UI is an app on the
+Android system of the radio. Both are connected by a serial port.
+
+| Folder | Content |
+|---|---|
+| `.` | board of the RT; `layout.ld` has the use of the flash and the RAM |
+| `ui` | UI: board |
+| `tests` | tests of single source files on a PC, check of the linked RT firmware |
+
+The drivers of the processor are in `targets/common/arm/at32`.
+
+## RT firmware
+
+From the root of the source tree, with all submodules. The library of the chip maker is
+one that only this target needs, so git fetches it only with `--checkout`:
+
+```shell
+git submodule update --init --checkout radio/src/thirdparty/AT32F403A_407_Firmware_Library
+cmake -S . -B build/ax12-rt -DCMAKE_BUILD_TYPE=Release -DPCB=AX12 -DSPLIT_ROLE=RT
+cmake --build build/ax12-rt --target arm-none-eabi-configure
+cmake --build build/ax12-rt/arm-none-eabi --target firmware --parallel
+radio/src/targets/ax12/tests/check_image.py build/ax12-rt/arm-none-eabi
+```
+
+The result is `firmware.bin` in `build/ax12-rt/arm-none-eabi`. The bootloader and the
+data pages of the original firmware stay on the processor.
+
+## USB joystick
+
+A PC on the DSC connector sees the radio as a USB joystick, `1209:4F54`, as soon as the
+cable is plugged in. The format is that of the active model: the classic one with 8 axes
+(channels 1 to 8) and 24 buttons (channels 9 to 32), or the one from the settings of the
+model. The PC gets new values only while the mixer runs. The connector has no other
+function in EdgeTX.
+
+| `radio/src/targets/ax12/tests/run.sh` | protection of the flash, delays, UART, USB joystick, detection of an update by the original app |
+## Limits
+
+- Modules: the internal one (CRSF), or a CRSF or multi-protocol module (MPM) in the
+  external bay, not both at once.
+- No trainer port, no serial port for other devices.
+- The RT has no sound and no vibration. Without the app there are no alarms.
+- [Radios with a separate RT](../../../../docs/split-radio/differences.md) lists what is
+  different on all split radios.

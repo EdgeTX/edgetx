@@ -25,6 +25,7 @@ Selects the radio target.
 | `PL18` | Flysky PL18 and variants (see `PCBREV`) |
 | `TX15` | RadioMaster TX15 |
 | `TX16SMK3` | RadioMaster TX16S Mark III |
+| `AX12` | RadioMaster AX12 (`SPLIT_ROLE=RT`) |
 | `T15PRO` | Jumper T15 Pro |
 | `T15H7` | Jumper T15 H7 |
 | `T18H7` | Jumper T18 H7 |

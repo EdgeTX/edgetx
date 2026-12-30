@@ -48,7 +48,11 @@ uint32_t timersGetRunTimeCounter(void);
 #define configCPU_CLOCK_HZ              ( SystemCoreClock )
 #define configTICK_RATE_HZ              ( ( TickType_t ) 1000 )
 #define configMAX_PRIORITIES            ( 5 )
+#if defined(AT32)
+#define configMINIMAL_STACK_SIZE        ( ( unsigned short ) 100 )
+#else
 #define configMINIMAL_STACK_SIZE        ( ( unsigned short ) 30 )
+#endif
 // static memory is used instead
 // #define configTOTAL_HEAP_SIZE           ( ( size_t ) ( 75 * 1024 ) )
 #define configUSE_16_BIT_TICKS          0

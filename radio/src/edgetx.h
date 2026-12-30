@@ -30,7 +30,7 @@
 #include "switches.h"
 #include "board.h"
 
-#if !defined(SIMU)
+#if !defined(SIMU) && !defined(AT32)
 #include "usbd_msc_conf.h"
 #endif
 

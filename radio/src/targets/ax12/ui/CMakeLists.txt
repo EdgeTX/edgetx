@@ -1,0 +1,90 @@
+# RadioMaster AX12 Android UI: the colour LCD UI at the 1280x720 panel.
+# Native builds only (included by targets/ax12/CMakeLists.txt). From the
+# TX16SMK3 target, without the hardware the AX12 lacks and without the
+# firmware-only settings.
+
+# declared here: the common arm file that also declares some of them is
+# included later (radio/src/CMakeLists.txt)
+option(UNEXPECTED_SHUTDOWN "Enable the Unexpected Shutdown screen" ON)
+option(PXX1 "PXX1 protocol support" ON)
+option(PXX2 "PXX2 protocol support" ON)
+option(AFHDS3 "AFHDS3 TX Module" ON)
+option(MULTIMODULE "DIY Multiprotocol TX Module (https://github.com/pascallanger/DIY-Multiprotocol-TX-Module)" ON)
+option(GHOST "Ghost TX Module" OFF)  # the RT is built without it, too
+option(MODULE_SIZE_STD "Standard size TX Module" ON)
+option(DISK_CACHE "Enable SD card disk cache" ON)
+
+set(PWR_BUTTON "PRESS" CACHE STRING "Pwr button type (PRESS/SWITCH)")
+# CPU type is a data-limits profile, not the AX12 MCU (AT32F403A): STM32H7
+# selects the TX16SMK3 limits (MAX_GVARS 15, MAX_TELEMETRY_SENSORS 99).
+# CPU_TYPE_FULL only satisfies the vector-file check in
+# targets/common/arm/stm32/h7/CMakeLists.txt.
+set(CPU_TYPE STM32H7)
+set(CPU_TYPE_FULL STM32H750xB)
+set(SDCARD YES)
+set(STORAGE_MODELSLIST YES)
+# the RC MCU has no vibrator; here only for the RT as a program on the PC
+if(NOT SPLIT_ROLE STREQUAL RT)
+  set(HAPTIC YES)
+endif()
+set(GUI_DIR colorlcd)
+set(BITMAPS_DIR 1280x720)
+set(TARGET_DIR ax12/ui)
+set(RTC_BACKUP_RAM YES)
+set(PPM_LIMITS_SYMETRICAL YES)
+set(HARDWARE_EXTERNAL_MODULE YES)
+set(FUNCTION_SWITCHES YES)
+set(FLEXSW "2" CACHE STRING "Max flex inputs usable as switches")
+
+# LVGL memory pool (lv_conf.h), as TX16SMK3
+set(SIZE_TARGET_MEM_DEFINE "MEM_SIZE_SDRAM1=32768")
+
+set(FLAVOUR ax12)
+
+# defines existing internal modules
+set(INTERNAL_MODULES CRSF CACHE STRING "Internal modules")
+set(DEFAULT_INTERNAL_MODULE CROSSFIRE CACHE STRING "Default internal module")
+
+set(BITMAPS_TARGET bm1280_bitmaps)
+set(FONTS_TARGET x12_fonts)
+set(HARDWARE_TOUCH YES)
+set(RADIO_DEPENDENCIES ${RADIO_DEPENDENCIES} ${BITMAPS_TARGET})
+set(SOFTWARE_KEYBOARD ON)
+
+add_definitions(
+  -DPCBAX12 -DPCBHORUS
+  -DHARDWARE_TOUCH -DHARDWARE_KEYS -DSOFTWARE_KEYBOARD
+  -DAUDIO -DVOICE -DRTCLOCK
+  -DPWR_BUTTON_${PWR_BUTTON}
+  -DFUNCTION_SWITCHES
+  -DRT_USB_JOYSTICK # the RT is a USB joystick
+)
+
+if(NOT UNEXPECTED_SHUTDOWN)
+  add_definitions(-DNO_UNEXPECTED_SHUTDOWN)
+endif()
+
+if(DISK_CACHE)
+  set(SRC ${SRC} disk_cache.cpp)
+  add_definitions(-DDISK_CACHE)
+endif()
+
+# no board libraries in the native build; radio/src/CMakeLists.txt adds the
+# generated headers as their dependencies
+add_custom_target(board)
+add_custom_target(board_bl)
+
+include_directories(${RADIO_SRC_DIR}/fonts/colorlcd gui/${GUI_DIR} gui/${GUI_DIR}/layouts)
+
+set(SRC
+  ${SRC}
+  io/frsky_firmware_update.cpp
+  io/multi_firmware_update.cpp
+  )
+
+if (MULTIMODULE)
+  add_definitions(-DMULTI_PROTOLIST)
+  set(SRC ${SRC}
+    io/multi_protolist.cpp
+    )
+endif()

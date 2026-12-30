@@ -17,3 +17,5 @@ The table on that page includes, for each supported radio, details such as:
 - **Bluetooth** — whether Bluetooth is present
 - **GPS** — whether an internal GPS module is present
 - **Color display** — whether the radio has a color screen
+
+The RadioMaster AX12 runs EdgeTX on two processors and is not in this table: see [Split radios](stm32-platforms.md#split-radios) and [Radios with a separate RT](../split-radio/differences.md).

@@ -1,7 +1,7 @@
 include(CMakeForceCompiler)
 include(Bitmaps)
 
-set(PCB_TYPES X9LITE X9LITES X7 XLITE XLITES X9D X9D+ X9E X10 X12S PL18 T15PRO T15H7 T18H7 ST16 PA01 TX15 GX15 GX10 TX16SMK3 T22 V12 H17 V15 N14)
+set(PCB_TYPES X9LITE X9LITES X7 XLITE XLITES X9D X9D+ X9E X10 X12S PL18 T15PRO T15H7 T18H7 ST16 PA01 TX15 GX15 GX10 TX16SMK3 T22 V12 H17 V15 N14 AX12)
 set(RADIO_LANGUAGES AR CN CZ DA DE EN ES FI FR HE IT JP KO NL PL PT RU SE SK TW UA)
 set(TTS_LANGUAGES AR CN CZ DA DE EN ES FI FR HE HU IT JP KO NL PL PT RU SE SK TW UA)
 
@@ -152,6 +152,8 @@ elseif(PCB STREQUAL N14)
   include(targets/n14/CMakeLists.txt)
 elseif(PCB STREQUAL STM32H7S78_DK)
   include(targets/stm32h7s78-dk/CMakeLists.txt)
+elseif(PCB STREQUAL AX12)
+  include(targets/ax12/CMakeLists.txt)
 elseif(PCB STREQUAL X9E OR PCB STREQUAL X9D+ OR PCB STREQUAL X9D OR PCB STREQUAL X7 OR PCB STREQUAL X9LITE OR PCB STREQUAL X9LITES OR PCB STREQUAL XLITE OR PCB STREQUAL XLITES)
   include(targets/taranis/CMakeLists.txt)
 else()
@@ -204,7 +206,9 @@ include(hal/CMakeLists.txt)
 
 # The RT keeps the bitmap targets (bootloader board libraries depend on
 # them) but drops them from RADIO_DEPENDENCIES below
-add_subdirectory(bitmaps)
+if(BITMAPS_DIR)
+  add_subdirectory(bitmaps)
+endif()
 if(NOT SPLIT_ROLE STREQUAL RT)
   add_subdirectory(fonts)
 endif()
@@ -879,16 +883,22 @@ if(RADIO_DEPENDENCIES)
 endif()
 set_target_properties(firmware PROPERTIES EXCLUDE_FROM_ALL TRUE)
 
-if(ARCH STREQUAL ARM)
-  target_link_libraries(firmware PRIVATE cmsis)
-endif()
-
 target_link_libraries(firmware PRIVATE printf)
-
-target_compile_definitions(board PUBLIC FREE_RTOS)
-target_compile_definitions(board_lib PUBLIC FREE_RTOS)
 target_compile_definitions(firmware PUBLIC FREE_RTOS)
-target_compile_definitions(stm32_drivers_w_dbg_fw PUBLIC FREE_RTOS)
+
+if(CPU_FAMILY STREQUAL AT32)
+  # The drivers are part of the firmware sources, board only has the
+  # generated headers as dependencies
+  add_dependencies(firmware board)
+  target_link_libraries(firmware PRIVATE freertos)
+else()
+  if(ARCH STREQUAL ARM)
+    target_link_libraries(firmware PRIVATE cmsis)
+  endif()
+  target_compile_definitions(board PUBLIC FREE_RTOS)
+  target_compile_definitions(board_lib PUBLIC FREE_RTOS)
+  target_compile_definitions(stm32_drivers_w_dbg_fw PUBLIC FREE_RTOS)
+endif()
 
 target_sources(firmware PUBLIC
   os/async_freertos.cpp
@@ -899,12 +909,19 @@ target_sources(firmware PUBLIC
 )
 
 if(DEBUG)
-  target_compile_definitions(board PRIVATE -DDEBUG)
   target_compile_definitions(firmware PRIVATE -DDEBUG)
-  target_compile_definitions(stm32_drivers_w_dbg_fw PRIVATE -DDEBUG)
+  if(NOT CPU_FAMILY STREQUAL AT32)
+    target_compile_definitions(board PRIVATE -DDEBUG)
+    target_compile_definitions(stm32_drivers_w_dbg_fw PRIVATE -DDEBUG)
+  endif()
 endif()
 
-set(LINKER_SCRIPT firmware.ld)
+if(CPU_FAMILY STREQUAL AT32)
+  set(LINKER_DIR ${RADIO_SRC_DIR}/targets/${TARGET_DIR})
+  set(LINKER_SCRIPT rt.ld)
+else()
+  set(LINKER_SCRIPT firmware.ld)
+endif()
 
 # LTO for the firmware: AUTO enables it on 512KB STM32F4 targets
 # (STM32F4xxxE), which are otherwise too tight on flash.
@@ -1014,6 +1031,11 @@ add_custom_command(
   COMMAND ${CMAKE_OBJCOPY} -O binary ${OBJCOPY_ARGS} firmware.elf firmware.bin
   WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
   )
+
+if(CPU_FAMILY STREQUAL AT32)
+  # After the objcopy above: writes the image header into the .bin
+  rt_firmware_image()
+endif()
 
 
 find_program(GAWK gawk
