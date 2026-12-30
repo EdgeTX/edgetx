@@ -45,6 +45,8 @@ add_executable(rtif-tests
   test_linkem.cpp
   test_proto.cpp
   test_rel.cpp
+  test_ui_link.cpp
+  ${RADIO_SRC_DIR}/rtif/ui/rtif_ui_link.cpp
 )
 target_include_directories(rtif-tests PRIVATE ${RADIO_SRC_DIR})
 target_compile_definitions(rtif-tests PRIVATE
@@ -87,7 +89,13 @@ add_executable(rtif-rt-tests EXCLUDE_FROM_ALL
   test_rt_tunnel.cpp
 )
 
-foreach(TARGET rtif-rt-tests)
+# With the RT firmware of another build, see "run.sh other"
+add_executable(rtif-other-build EXCLUDE_FROM_ALL
+  ${CORE_SRC}
+  test_other_build.cpp
+)
+
+foreach(TARGET rtif-rt-tests rtif-other-build)
   target_include_directories(${TARGET} PRIVATE ${RADIO_SRC_DIR}
     ${RT_HOST_DIR}/radio/src) # rtif_build_id.h
   target_compile_definitions(${TARGET} PRIVATE

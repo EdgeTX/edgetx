@@ -799,7 +799,10 @@ if(NATIVE_BUILD)
   else()
     add_subdirectory(targets/simu)
 
-    if(NOT WASI)
+    if(SPLIT_ROLE STREQUAL UI)
+      # The unit tests call the mixer
+      add_subdirectory(tests/rtif_ui)
+    elseif(NOT WASI)
       add_subdirectory(tests)
     endif()
   endif()

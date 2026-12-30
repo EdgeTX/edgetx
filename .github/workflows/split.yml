@@ -23,13 +23,15 @@ on:
     paths: *trigger-paths
 
 # rt-link: the RT role compiles without warnings and links, and the sources
-# it removes add nothing to the firmware. The build identifier does not depend
-# on the folder of the sources.
+# it removes add nothing to the firmware. RT and UI of the same sources have
+# the same build identifier.
 # profile-tests: the unit tests in a build without a split that has the data
 # layout of the split roles.
 # protocol: the tests of the RT/UI link with the sanitizers, and the coverage of
 # its core, see radio/src/tests/rtif/run.sh.
 # rt-host: the RT firmware as a program, tested through its link and its inputs.
+# ui: the UI role as a program without a window, and as a simulator.
+# other-build: an RT and a UI of different builds with each other.
 permissions:
   contents: read
 
@@ -53,7 +55,7 @@ jobs:
       - name: Compare the build identifiers
         run: |
           git config --global --add safe.directory '*'
-          for role in RT; do
+          for role in RT UI; do
             cmake -S . -B "id-$role" -DCMAKE_BUILD_TYPE=Release \
               -DPCB=X10 -DPCBREV=TX16S -DSPLIT_ROLE=$role
             cmake --build "id-$role" --target arm-none-eabi-configure
@@ -63,7 +65,7 @@ jobs:
           "$RUNNER_TEMP/second/radio/util/rtif_build_id.py" \
             "$RUNNER_TEMP/second" "$RUNNER_TEMP/rtif_build_id.h"
           cat "$RUNNER_TEMP/rtif_build_id.h"
-          for role in RT; do
+          for role in RT UI; do
             cmp "$RUNNER_TEMP/rtif_build_id.h" \
               "id-$role/arm-none-eabi/radio/src/rtif_build_id.h"
           done
@@ -147,4 +149,53 @@ jobs:
         run: |
           git config --global --add safe.directory '*'
           radio/src/tests/rtif/run.sh rt
+
+  ui:
+    name: UI tests
+    if: |
+      github.event_name != 'pull_request' ||
+      !contains(github.event.pull_request.labels.*.name, 'ci: skip-fw')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/edgetx/edgetx-dev:latest
+    steps:
+      - name: Check out the PR
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Fetch build dependencies
+        uses: ./.github/actions/fetch_deps
+
+      - name: Run the tests
+        run: |
+          git config --global --add safe.directory '*'
+          CMAKE_ARGS=-DWARNINGS_AS_ERRORS=YES radio/src/tests/rtif/run.sh ui
+
+      - name: Build the simulator
+        run: cmake --build build-rtif/ui --target simu --parallel "$(nproc)"
+
+  other-build:
+    name: Tests with another build
+    if: |
+      github.event_name != 'pull_request' ||
+      !contains(github.event.pull_request.labels.*.name, 'ci: skip-fw')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/edgetx/edgetx-dev:latest
+    steps:
+      - name: Check out the PR
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Fetch build dependencies
+        uses: ./.github/actions/fetch_deps
+
+      - name: Run the tests
+        run: |
+          git config --global --add safe.directory '*'
+          CMAKE_ARGS=-DWARNINGS_AS_ERRORS=YES radio/src/tests/rtif/run.sh other
 

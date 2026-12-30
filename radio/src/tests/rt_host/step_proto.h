@@ -142,7 +142,7 @@ struct TestData {
 
 // Followed by the bytes for the UARTs of the link and of the modules, and the
 // data that calls have asked for: TestData; the radio image, the model image,
-// the rtImageCrc() of both. At the end the sounds.
+// the rtImageCrc() of both. At the end the sounds, see ui_sounds.h.
 struct StepOut {
   uint32_t trace;  // steppedTrace()
   uint16_t txLen;
