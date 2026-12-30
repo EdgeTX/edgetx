@@ -60,6 +60,9 @@ Paths below are relative to the EdgeTX checkout. Use the definitions in the chec
 
 ## Display and performance
 
+- For LVGL migrations, update the existing `radio/src/gui/colorlcd/lv_conf.h`. Use current APIs at call sites, resolve deprecation warnings and keep necessary adapters in `LvglWrapper.h`. Avoid shadowing the library's `lvgl.h` or masking API renames with macros. [Maintainer review](https://github.com/EdgeTX/edgetx/pull/8367#issuecomment-8201924691)
+- LVGL 9 can render a queued label after its event callback returns. In `libui/file_browser.cpp`, keep the filename offset intact and use a separate descriptor for the icon. Size date and time labels from font line height and recheck outline padding when changing renderer versions.
+- For color display changes, check the live clock, focused model name and Storage list on affected resolutions. Use a live widget or theme editor for the clock. A theme thumbnail can contain a static image. [Regression examples](https://github.com/EdgeTX/edgetx/pull/8367#issuecomment-8203006924)
 - Establish the checked-out LVGL revision from .gitmodules and `git submodule status`. Inspect the application and loader link maps separately.
 - Trace invalidation, object traversal, draw submission, blending, buffer ownership, flush completion and display transfer separately. Check rotation, clipping, partial flushes, final-buffer swap and simulator shutdown with a pending flush.
 - Verify pixel format, alpha rounding, stride, odd widths, allocation lifetime and buffer ownership. Keep reference screenshots intact when diagnosing a regression. Test transparent overlaps and repeated screen creation and destruction.
@@ -92,6 +95,9 @@ These commands build and test locally. Follow the target-specific installation i
 
 ## Hardware validation and handoff
 
+- Check battery voltage independently of USB connection status during extended hardware tests. Confirm stable power before attributing a reset to a code change.
+- Match the board identity as well as the USB serial number. Multiple targets can report the same serial number.
+- When a capture shows horizontal bands, check for framebuffer swaps during readback. Compare with the physical display or a synchronized capture before diagnosing a rendering regression.
 - Confirm the exact target, image format, source revision, power supply and recovery procedure before a hardware update. Preserve the installed bootloader on routine updates. Never assume two radios use the same update protocol.
 - Confirm a successful boot with a version check and an exercise of the changed feature. Verify saved settings after an ordinary reboot. Copying a file alone proves only transfer.
 - Report the commit, build profiles, hardware tested, checks run, unresolved failures and any new project guidance. Keep local experiments, device identifiers and raw captures out of the source diff.
