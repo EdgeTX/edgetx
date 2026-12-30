@@ -24,6 +24,7 @@
 #include "autowidget.h"
 
 #include <QLineEdit>
+#include <QAction>
 
 class AutoLineEdit: public QLineEdit, public AutoWidget
 {
@@ -38,6 +39,7 @@ class AutoLineEdit: public QLineEdit, public AutoWidget
     virtual void setText(const QString & text);
     virtual QString text() const;
 
+    void setBindAction(std::function<void()> fn);
     void setBindModel(std::function<QAbstractItemModel*()> fn) = delete;
 
     void setField(char * field, int len, AbstractPanel * panel = nullptr);
@@ -62,6 +64,9 @@ class AutoLineEdit: public QLineEdit, public AutoWidget
     char *m_charField;
     QString *m_strField;
     QString m_value;
+    QAction *m_buttonAction;
+
+    std::function<void()> m_action;
 
     void setFieldInit(int len, AbstractPanel * panel);
 };

@@ -21,6 +21,35 @@
 
 #include "autolineedit.h"
 
+#include <QIcon>
+#include <QStyle>
+#include <QStyleOption>
+#include <QPainter>
+#include <QPixmap>
+
+
+QIcon createDropdownIcon(QWidget* widget) {
+  // 1. Determine appropriate icon size from the current style
+  int iconSize = widget->style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, widget);
+  qreal dpr = widget->devicePixelRatioF();
+
+  // 2. Create a High-DPI transparent pixmap
+  QPixmap pixmap(QSize(iconSize, iconSize) * dpr);
+  pixmap.setDevicePixelRatio(dpr);
+  pixmap.fill(Qt::transparent);
+
+  // 3. Configure the style option to match the widget's state and palette
+  QStyleOption option;
+  option.initFrom(widget);
+  option.rect = QRect(0, 0, iconSize, iconSize);
+
+  // 4. Ask the active QStyle to draw the native downward dropdown arrow
+  QPainter painter(&pixmap);
+  widget->style()->drawPrimitive(QStyle::PE_IndicatorArrowDown, &option, &painter, widget);
+
+  return QIcon(pixmap);
+}
+
 AutoLineEdit::AutoLineEdit(QWidget * parent, bool updateOnChange):
   QLineEdit(parent),
   AutoWidget(parent),
@@ -33,6 +62,17 @@ AutoLineEdit::AutoLineEdit(QWidget * parent, bool updateOnChange):
 
 AutoLineEdit::~AutoLineEdit()
 {
+}
+
+void AutoLineEdit::setBindAction(std::function<void()> fn)
+{
+  m_action = std::move(fn);
+
+  m_buttonAction = this->addAction(createDropdownIcon(this), QLineEdit::TrailingPosition);
+
+  connect(m_buttonAction, &QAction::triggered, [this]() {
+    this->m_action();
+  });
 }
 
 void AutoLineEdit::setField(char * field, int len, AbstractPanel * panel)
