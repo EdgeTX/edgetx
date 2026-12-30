@@ -33,6 +33,21 @@
   #define SIXPOS_LED_BLUE               0
 #endif
 
+// Link to the UI, on the AUX1 port
+#if defined(RTIF_ROLE_RT)
+  #define RTIF_BOARD_ID                 0x7F01
+  #define RTIF_LINK_BAUDRATE            921600
+  #define RTIF_SKIP_KEYS                ((1 << KEY_SYS) | (1 << KEY_MODEL))
+  #define RTIF_CONFIRM_KEYS             ((1 << KEY_PAGEUP) | (1 << KEY_PAGEDN))
+  // Slots of the images: sectors at the start of the second flash bank
+  #if !defined(RTIF_STORE_ADDR)
+    #define RTIF_STORE_ADDR             0x08100000
+    #define RTIF_STORE_ERASE_UNIT       0x4000
+    #define RTIF_STORE_PROG_UNIT        4
+    #define RTIF_STORE_INTERVAL_S       3600
+  #endif
+#endif
+
 // ADC
 #if defined(PCBX12S)
   #define USE_ADS79XX

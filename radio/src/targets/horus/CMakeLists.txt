@@ -13,7 +13,14 @@ set(PWR_BUTTON "PRESS" CACHE STRING "Pwr button type (PRESS/SWITCH)")
 set(CPU_TYPE STM32F4)
 set(HSE_VALUE 12000000)
 set(STORAGE_MODELSLIST YES)
-set(HAPTIC YES)
+if(SPLIT_ROLE STREQUAL RT)
+  # A TX16S as the RT of a split radio is a test configuration for CI, not a
+  # product: the UI would be at its AUX1 port
+  add_link_options($<$<STREQUAL:$<TARGET_PROPERTY:NAME>,firmware>:-Trt_noinit.ld>)
+  option(HAPTIC "The RT drives a vibrator" ON)
+else()
+  set(HAPTIC YES)
+endif()
 set(GUI_DIR colorlcd)
 set(BITMAPS_DIR 480x272)
 set(TARGET_DIR horus)
@@ -273,6 +280,15 @@ else()
   )
 endif()
 
+if(SPLIT_ROLE STREQUAL RT)
+  # The display drivers need the headers of the GUI
+  list(REMOVE_ITEM BOARD_COMMON_SRC
+    targets/common/arm/stm32/dma2d.cpp
+    ${TARGET_SRC_DIR}/lcd_driver.cpp
+    ${TARGET_SRC_DIR}/${LCD_DRIVER}
+  )
+endif()
+
 if (VIDEO_SWITCH)
   add_definitions(-DVIDEO_SWITCH)
   set(BOARD_COMMON_SRC ${BOARD_COMMON_SRC}
@@ -325,7 +341,7 @@ endif()
 
 if(USE_VS1053B)
   target_sources(board PRIVATE targets/common/arm/stm32/vs1053b.cpp)
-else()
+elseif(NOT SPLIT_ROLE STREQUAL RT) # the driver needs the audio queue
   target_sources(board PRIVATE targets/common/arm/stm32/audio_dac_driver.cpp)
 endif()
 

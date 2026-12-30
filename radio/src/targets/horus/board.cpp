@@ -189,10 +189,12 @@ void boardInit()
   board_set_bor_level();
 #endif
 
+#if !defined(RTIF_ROLE_RT)
   usbInit();
+#endif
 
 #if defined(MANUFACTURER_JUMPER) && defined(FUNCTION_SWITCHES) && \
-    !defined(DEBUG)
+    !defined(DEBUG) && !defined(RTIF_ROLE_RT)
   // This is needed to prevent radio from starting when usb is plugged to charge
   if (usbPlugged()) {
 #if defined(AUDIO_MUTE_GPIO)
@@ -216,10 +218,17 @@ void boardInit()
   TRACE("\nHorus board started :)");
   TRACE("RCC->CSR = %08x", RCC->CSR);
 
+#if defined(RTIF_ROLE_RT)
+  flashRegisterDriver(RTIF_STORE_ADDR, 4 * RTIF_STORE_ERASE_UNIT,
+                      &stm32_flash_driver);
+#endif
+
   boardInitModulePorts();
   board_trainer_init();
 
+#if !defined(RTIF_ROLE_RT)
   audioInit();
+#endif
   keysInit();
   switchInit();
   rotaryEncoderInit();
