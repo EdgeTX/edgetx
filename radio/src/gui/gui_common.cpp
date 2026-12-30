@@ -953,6 +953,14 @@ bool isRfProtocolAvailable(int protocol)
 
 bool isTrainerModeAvailable(int mode)
 {
+#if defined(NO_TRAINER_PORTS)
+  // Neither a jack nor the module bay, but the simulated board has both
+  if (mode == TRAINER_MODE_MASTER_TRAINER_JACK ||
+      mode == TRAINER_MODE_SLAVE ||
+      mode == TRAINER_MODE_MASTER_SBUS_EXTERNAL_MODULE ||
+      mode == TRAINER_MODE_MASTER_CPPM_EXTERNAL_MODULE)
+    return false;
+#endif
 #if defined(PCBX9E)
   if (g_eeGeneral.bluetoothMode &&
       mode == TRAINER_MODE_MASTER_SBUS_EXTERNAL_MODULE) {

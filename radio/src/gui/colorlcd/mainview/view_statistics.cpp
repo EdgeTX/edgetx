@@ -236,7 +236,10 @@ void DebugViewPage::build(Window* window)
   FlexGridLayout grid2(dbg_3col_dsc, PAD_ZERO);
 #endif
 
-  auto line = window->newLine(grid);
+  FormLine* line;
+
+#if !defined(NO_TASK_STATISTICS)
+  line = window->newLine(grid);
   line->padAll(PAD_TINY);
 
   // Mixer data
@@ -260,6 +263,7 @@ void DebugViewPage::build(Window* window)
   new DynamicNumber(DN_UNSIGNED, 
       line, rect_t{}, [] { return availableMemory(); }, COLOR_THEME_PRIMARY1_INDEX, 0,
       nullptr, pad_STR_BYTES.c_str());
+#endif
 
 #if defined(LUA)
   line = window->newLine(grid);
@@ -306,6 +310,7 @@ void DebugViewPage::build(Window* window)
       [] { return luaExtraMemoryUsage; }, STR_MEM_USED_EXTRA);
 #endif
 
+#if !defined(NO_TASK_STATISTICS)
   line = window->newLine(grid);
   line->padAll(PAD_TINY);
 
@@ -327,6 +332,7 @@ void DebugViewPage::build(Window* window)
       line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
       [] { return task_get_stack_usage(&audioTaskId); }, STR_STACK_AUDIO);
 #endif
+#endif  // !defined(NO_TASK_STATISTICS)
 
 #if defined(DEBUG_LATENCY)
   line = window->newLine(grid2);

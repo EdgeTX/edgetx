@@ -64,6 +64,17 @@ add_definitions(
   -DLUA_KEY_BAR # on-screen keys for Lua tools (lua_key_bar.h)
 )
 
+# Settings that the menus do not show, because Android or nobody uses them
+add_definitions(
+  -DNO_ADC_SETTINGS       # battery calibration, RTC battery check, jitter filter
+  -DNO_BACKLIGHT_SETTINGS # Android owns the brightness and the timeout
+  -DNO_CLOCK_SETTINGS     # Android owns date, time and timezone
+  -DNO_HAPTIC_SETTINGS    # the vibration of the radio cannot be felt
+  -DNO_POWER_SETTINGS     # Android owns the power button
+  -DNO_TASK_STATISTICS    # no data for mixer time, memory and stacks
+  -DNO_USB_SETTINGS       # Android owns USB, also as a serial port
+)
+
 if(NOT UNEXPECTED_SHUTDOWN)
   add_definitions(-DNO_UNEXPECTED_SHUTDOWN)
 endif()

@@ -89,7 +89,7 @@ TimerWindow::TimerWindow(uint8_t timer) :
   // Timer countdown
   setupLine(STR_BEEPCOUNTDOWN,
     [=](Window* parent, coord_t x, coord_t y) {
-      new Choice(
+      [[maybe_unused]] auto countdown = new Choice(
           parent, rect_t{x, y, COUNTDOWN_W, 0}, STR_VBEEPCOUNTDOWN, COUNTDOWN_SILENT, COUNTDOWN_COUNT - 1,
           [=]() -> int {
             int value = p_timer->countdownBeep;
@@ -110,6 +110,11 @@ TimerWindow::TimerWindow(uint8_t timer) :
             TRACE("value=%d\tcountdownBeep = %d\textraHaptic = %d", value,
                   p_timer->countdownBeep, p_timer->extraHaptic);
           });
+#if defined(NO_HAPTIC_SETTINGS)
+      // Not offered, a value in the model is still shown
+      countdown->setAvailableHandler(
+          [](int value) { return value <= COUNTDOWN_NON_HAPTIC_LAST; });
+#endif
 
       new Choice(parent, {x + COUNTDOWN_VAL_XO, y + COUNTDOWN_VAL_YO, 0, 0}, STR_COUNTDOWNVALUES, 0, 3,
                 GET_SET_WITH_OFFSET(p_timer->countdownStart, 2));

@@ -67,6 +67,7 @@ void RadioHardwarePage::cleanup()
   disableVBatBridge();
 }
 
+#if !defined(NO_ADC_SETTINGS)
 class BatCalEdit : public NumberEdit
 {
  public:
@@ -91,6 +92,7 @@ class BatCalEdit : public NumberEdit
     }
   }
 };
+#endif
 
 const static SetupLineDef setupLines[] = {
   {
@@ -120,6 +122,7 @@ const static SetupLineDef setupLines[] = {
       });
     }
   },
+#if !defined(NO_ADC_SETTINGS)
   {
     // Bat calibration
     STR_DEF(STR_BATT_CALIB),
@@ -156,6 +159,7 @@ const static SetupLineDef setupLines[] = {
       }
     }
   },
+#endif
 #if defined(AUDIO_MUTE_GPIO)
   {
     // Mute audio
@@ -229,8 +233,10 @@ void RadioHardwarePage::build(Window* window)
   new BluetoothConfigWindow(window, grid);
 #endif
 
+#if !defined(NO_USB_SETTINGS)
   new Subtitle(window, STR_AUX_SERIAL_MODE);
   new SerialConfigWindow(window, grid);
+#endif
 
   // Calibration
   new Subtitle(window, STR_INPUTS);

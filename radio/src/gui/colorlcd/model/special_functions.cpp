@@ -702,8 +702,28 @@ class FunctionEditPage : public Page
                       updateSpecialFunctionOneWindow();
                     });
     functionChoice->setTextHandler([=](int val) { return funcGetLabel(cfn_sorted[val]); });
-    functionChoice->setAvailableHandler(
-        [=](int value) { return isAssignableFunctionAvailable(cfn_sorted[value]); });
+    functionChoice->setAvailableHandler([=](int value) {
+      // Without effect here, or blocks the only input. Not offered, but not in
+      // isAssignableFunctionAvailable(): that would replace it in a model that
+      // already uses it.
+      switch (cfn_sorted[value]) {
+#if defined(NO_BACKLIGHT_SETTINGS)
+        case FUNC_BACKLIGHT:
+          return false;
+#endif
+#if defined(NO_HAPTIC_SETTINGS)
+        case FUNC_HAPTIC:
+          return false;
+#endif
+#if defined(TOUCH_ONLY)
+        case FUNC_DISABLE_TOUCH:
+          return false;
+#endif
+        default:
+          break;
+      }
+      return isAssignableFunctionAvailable(cfn_sorted[value]);
+    });
 
     specialFunctionOneWindow = new Window(form, rect_t{});
     updateSpecialFunctionOneWindow();

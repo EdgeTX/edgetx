@@ -44,6 +44,7 @@
 
 #define SET_DIRTY() storageDirty(EE_GENERAL)
 
+#if !defined(NO_CLOCK_SETTINGS)
 class DateNumberEdit : public NumberEdit
 {
  public:
@@ -191,6 +192,7 @@ class DateTimeWindow : public Window
         });
   }
 };
+#endif
 
 class ControlTextOverride : public StaticText
 {
@@ -357,7 +359,7 @@ const static SetupLineDef varioPageSetupLines[] = {
 };
 #endif
 
-#if defined(HAPTIC)
+#if defined(HAPTIC) && !defined(NO_HAPTIC_SETTINGS)
 const static SetupLineDef hapticPageSetupLines[] = {
   {
     // Haptic mode
@@ -455,6 +457,7 @@ const static SetupLineDef alarmsPageSetupLines[] = {
   {nullptr, nullptr},
 };
 
+#if !defined(NO_BACKLIGHT_SETTINGS)
 class BacklightSlider : public Slider
 {
  public:
@@ -577,6 +580,7 @@ const static SetupLineDef backlightSetupLines[] = {
   },
   {nullptr, nullptr},
 };
+#endif
 
 #if defined(STATUS_LED_COLORS)
 const static SetupLineDef statusLedSetupLines[] = {
@@ -651,6 +655,7 @@ const static SetupLineDef statusLedSetupLines[] = {
 #endif
 
 const static SetupLineDef gpsPageSetupLines[] = {
+#if !defined(NO_CLOCK_SETTINGS)
   {
     // Timezone
     STR_DEF(STR_TIMEZONE),
@@ -675,6 +680,7 @@ const static SetupLineDef gpsPageSetupLines[] = {
       new ToggleSwitch(parent, {x, y, 0, 0}, GET_SET_DEFAULT(g_eeGeneral.adjustRTC));
     }
   },
+#endif
   {
     // GPS format
     STR_DEF(STR_GPS_COORDS_FORMAT),
@@ -888,7 +894,7 @@ const static SetupLineDef setupLines[] = {
       new ToggleSwitch(parent, {x, y, 0, 0}, GET_SET_INVERTED(g_eeGeneral.dontPlayHello));
     }
   },
-#if defined(PWR_BUTTON_PRESS) && !defined(PWR_BUTTON_MANAGED)
+#if defined(PWR_BUTTON_PRESS) && !defined(PWR_BUTTON_MANAGED) && !defined(NO_POWER_SETTINGS)
   {
     // Pwr Off Delay
     STR_DEF(STR_PWR_OFF_DELAY),
@@ -903,7 +909,7 @@ const static SetupLineDef setupLines[] = {
     }
   },
 #endif
-#if defined(PWR_BUTTON_PRESS)
+#if defined(PWR_BUTTON_PRESS) && !defined(NO_POWER_SETTINGS)
   // Pwr Off If Inactive
   {
     STR_DEF(STR_PWR_AUTO_OFF),
@@ -914,7 +920,7 @@ const static SetupLineDef setupLines[] = {
      }
   },
 #endif
-#if defined(HAPTIC)
+#if defined(HAPTIC) && !defined(NO_HAPTIC_SETTINGS)
   {
     // Power on/off haptic alarm
       STR_DEF(STR_PWR_ON_OFF_HAPTIC),
@@ -1037,6 +1043,7 @@ const static SetupLineDef setupLines[] = {
       });
     }
   },
+#if !defined(NO_USB_SETTINGS)
   {
     // USB mode
     STR_DEF(STR_USBMODE),
@@ -1053,6 +1060,7 @@ const static SetupLineDef setupLines[] = {
       }
     }
   },
+#endif
 #if defined(USB_CHARGE_CONTROL)
   {
     // Charge while radio on
@@ -1156,11 +1164,13 @@ const static PageButtonDef radioSetupButtons[] = {
 #if defined(VARIO)
   {STR_DEF(STR_VARIO), []() { new SubPage(ICON_RADIO_SETUP, STR_MAIN_RADIO_SETTINGS, STR_VARIO, varioPageSetupLines); }},
 #endif
-#if defined(HAPTIC)
+#if defined(HAPTIC) && !defined(NO_HAPTIC_SETTINGS)
   {STR_DEF(STR_HAPTIC_LABEL), []() { new SubPage(ICON_RADIO_SETUP, STR_MAIN_RADIO_SETTINGS, STR_HAPTIC_LABEL, hapticPageSetupLines); }},
 #endif
   {STR_DEF(STR_ALARMS_LABEL), []() { new SubPage(ICON_RADIO_SETUP, STR_MAIN_RADIO_SETTINGS, STR_ALARMS_LABEL, alarmsPageSetupLines); }},
+#if !defined(NO_BACKLIGHT_SETTINGS)
   {STR_DEF(STR_BACKLIGHT_LABEL), []() { (new SubPage(ICON_RADIO_SETUP, STR_MAIN_RADIO_SETTINGS, STR_BACKLIGHT_LABEL, backlightSetupLines))->useFlexLayout(); }},
+#endif
 #if defined(STATUS_LED_COLORS)
   {STR_DEF(STR_STATUS_LED), []() { new SubPage(ICON_RADIO_SETUP, STR_MAIN_RADIO_SETTINGS, STR_STATUS_LED, statusLedSetupLines); }},
 #endif
@@ -1180,8 +1190,10 @@ void RadioSetupPage::build(Window* window)
   window->setFlexLayout(LV_FLEX_FLOW_COLUMN, padding);
   window->padBottom(PAD_LARGE);
 
+#if !defined(NO_CLOCK_SETTINGS)
   // Date & time picker including labels
   new DateTimeWindow(window, {0, 0, LCD_W - padding * 2, EdgeTxStyles::UI_ELEMENT_HEIGHT * 2 + PAD_TINY * 2 + PAD_MEDIUM});
+#endif
 
   // Sub-pages
   new SetupButtonGroup(window, {0, 0, LCD_W - padding * 2, 0}, BTN_COLS, radioSetupButtons, BTN_H);
