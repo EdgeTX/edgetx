@@ -98,6 +98,11 @@ class USBChannelButtonSel : public ButtonMatrix
       m_setValue(std::move(_setValue))
   {
     padAll(PAD_OUTLINE);
+#if LCD_W == 1280
+    // LVGL does not scale its default size
+    lv_obj_set_size(lvobj, LAYOUT_SCALE(2 * LV_DPI_DEF),
+                    LAYOUT_SCALE(LV_DPI_DEF));
+#endif
 
     bg_color[0] = makeLvColor(COLOR_THEME_PRIMARY2);  // Unused
     fg_color[0] = makeLvColor(COLOR_THEME_SECONDARY1);

@@ -134,7 +134,7 @@ bool MainWindow::setBackgroundImage(std::string& fileName)
   }
 
   // Try to load bitmap.
-  backgroundBitmap = BitmapBuffer::loadBitmap(fileName.c_str(), BMP_RGB565);
+  backgroundBitmap = BitmapBuffer::loadBackground(fileName.c_str());
 
   if (backgroundBitmap) {
     lv_obj_move_background(backgroundBitmap->addCanvas(this));

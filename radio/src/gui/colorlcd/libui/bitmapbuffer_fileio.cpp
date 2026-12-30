@@ -68,6 +68,11 @@ void *stb_realloc(void *ptr, unsigned int oldsz, unsigned int newsz)
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_NO_THREAD_LOCALS
 #include "stb/stb_image.h"
+#if defined(SCALE_BACKGROUND)
+#define STB_IMAGE_RESIZE_IMPLEMENTATION
+#define STB_IMAGE_RESIZE_STATIC
+#include "stb/stb_image_resize2.h"
+#endif
 #pragma GCC diagnostic pop
 
 // fill 'data' with 'size' bytes.  return number of bytes actually read
@@ -100,7 +105,40 @@ int stbc_eof(void *user)
 // callbacks for stb-image
 const stbi_io_callbacks stbCallbacks = {stbc_read, stbc_skip, stbc_eof};
 
+#if defined(SCALE_BACKGROUND)
+static unsigned char *scaleToScreen(unsigned char *img, int &w, int &h)
+{
+  // part of the image with the aspect ratio of the screen
+  int cw = w, ch = h;
+  if (w * LCD_H > h * LCD_W)
+    cw = h * LCD_W / LCD_H;
+  else
+    ch = w * LCD_H / LCD_W;
+  if (cw < 1 || ch < 1) return img;
+
+  auto src = img + ((h - ch) / 2 * w + (w - cw) / 2) * 4;
+  auto out = stbir_resize_uint8_srgb(src, cw, ch, w * 4, nullptr, LCD_W, LCD_H,
+                                     0, STBIR_RGBA);
+  if (!out) return img;
+  stbi_image_free(img);
+  w = LCD_W;
+  h = LCD_H;
+  return out;
+}
+
+BitmapBuffer *BitmapBuffer::loadBackground(const char *filename)
+{
+  return load(filename, BMP_RGB565, true);
+}
+#endif
+
 BitmapBuffer *BitmapBuffer::loadBitmap(const char *filename, BitmapFormats fmt)
+{
+  return load(filename, fmt, false);
+}
+
+BitmapBuffer *BitmapBuffer::load(const char *filename, BitmapFormats fmt,
+                                 bool fillScreen)
 {
   if ((filename == nullptr) || (filename[0] == 0)) return nullptr;
 
@@ -122,6 +160,10 @@ BitmapBuffer *BitmapBuffer::loadBitmap(const char *filename, BitmapFormats fmt)
     TRACE_ERROR("loadBitmap(%s) failed: %s\n", filename, stbi_failure_reason());
     return nullptr;
   }
+
+#if defined(SCALE_BACKGROUND)
+  if (fillScreen && (w != LCD_W || h != LCD_H)) img = scaleToScreen(img, w, h);
+#endif
 
   // convert to RGB565 or ARGB4444 format
   BitmapFormats dst_fmt = fmt;

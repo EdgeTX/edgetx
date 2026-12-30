@@ -154,7 +154,12 @@ class CurveDataEdit : public Window
   static LAYOUT_VAL_SCALED(PTNUM_X, 15)
   static LAYOUT_VAL_SCALED(PTNUM_H, 13)
   static constexpr coord_t PT_EDIT_WIDTH = PTNUM_X + (NUM_BTN_WIDTH + PAD_TINY) * 5;
+#if LCD_W == 1280
+  // the graph is square: as high as the page body, so that it does not scroll
+  static constexpr coord_t CURVE_WIDTH = LCD_H - EdgeTxStyles::MENU_HEADER_HEIGHT;
+#else
   static LAYOUT_ORIENTATION(CURVE_WIDTH, LCD_W - PAD_SMALL - PT_EDIT_WIDTH, LAYOUT_SCALE(200))
+#endif
 
  protected:
   uint8_t index;

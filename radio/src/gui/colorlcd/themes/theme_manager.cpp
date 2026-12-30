@@ -260,26 +260,16 @@ bool ThemeFile::tryBackground(std::string& file)
 
 void ThemeFile::applyBackground()
 {
-  std::string backgroundImageFileName(getPath());
-  auto pos = backgroundImageFileName.rfind('/');
-  if (pos != std::string::npos) {
-    auto rootDir = backgroundImageFileName.substr(0, pos + 1);
-    rootDir = rootDir + "background_" + std::to_string(LCD_W) + "x" +
-              std::to_string(LCD_H) + ".png";
+  // the theme's own background, else the EdgeTX one; screen size version first
+  std::string themeDir(getPath());
+  themeDir.resize(themeDir.rfind('/') + 1);
 
-    if (tryBackground(rootDir))
-      return;
-
-    rootDir = backgroundImageFileName.substr(0, pos + 1);
-    rootDir = rootDir + "background.png";
-
-    if (tryBackground(rootDir))
-      return;
+  for (const auto& dir : {themeDir, std::string(THEMES_PATH "/EdgeTX/")}) {
+    std::string sized = dir + "background_" + std::to_string(LCD_W) + "x" +
+                        std::to_string(LCD_H) + ".png";
+    std::string any = dir + "background.png";
+    if (tryBackground(sized) || tryBackground(any)) return;
   }
-
-  // Use EdgeTxTheme default background
-  std::string defaultBackground(THEMES_PATH "/EdgeTX/background.png");
-  tryBackground(defaultBackground);
 }
 
 void ThemeFile::applyTheme()

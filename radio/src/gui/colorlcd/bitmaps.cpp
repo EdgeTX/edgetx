@@ -435,7 +435,7 @@ static MaskBitmap* _builtinIconsDecompressed[EDGETX_ICONS_COUNT] = {0};
 // 'add screen') are drawn at runtime rather than stored in flash.
 static MaskBitmap* _screen_icon_mask(EdgeTxIcon id)
 {
-  LAYOUT_VAL_SCALED(SZ, 30)
+  constexpr coord_t SZ = MENU_ICON_SIZE;
   LAYOUT_VAL_SCALED(PAD, 1)
 
   uint32_t size = mask4BitSize(SZ, SZ);
@@ -457,7 +457,7 @@ static MaskBitmap* _screen_icon_mask(EdgeTxIcon id)
   rect.radius = PAD_SMALL;
   rect.bg_opa = LV_OPA_TRANSP;
   rect.border_color = lv_color_white();
-  rect.border_width = PAD_BORDER;
+  rect.border_width = max<coord_t>(SZ / 15, PAD_BORDER);
   lv_canvas_draw_rect(canvas, PAD, PAD, SZ - 2 * PAD, SZ - 2 * PAD, &rect);
 
   // Screen number or '+', bottom right

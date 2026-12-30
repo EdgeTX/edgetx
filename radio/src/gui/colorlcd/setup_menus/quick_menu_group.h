@@ -55,7 +55,8 @@ class QuickMenuGroup : public Window
   void prevEntry();
   ButtonBase* getFocusedButton();
 
-  static LAYOUT_VAL_SCALED(QM_ICON_SIZE, 30)
+  static constexpr coord_t QM_ICON_SIZE = MENU_ICON_SIZE;
+  static constexpr LcdFlags QM_FONT = MENU_ICON_FONT;
   static LAYOUT_ORIENTATION(QM_ICON_PAD, PAD_MEDIUM, PAD_SMALL)
 
  protected:

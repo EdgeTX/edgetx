@@ -22,6 +22,7 @@
 #pragma once
 
 #include "window.h"
+#include "quick_menu.h"
 #include "theme_manager.h"
 
 class HeaderDateTime;
@@ -83,7 +84,13 @@ class PreviewWindow : public Window
   static LAYOUT_VAL_SCALED(EDY_W, 80)
   static LAYOUT_VAL_SCALED(QM_X, 180)
   static LAYOUT_VAL_SCALED(QM_Y, 117)
+#if LCD_W == 1280
+  // room for both quick menu tiles below the logo
+  static constexpr coord_t QM_W = QuickMenu::QM_BUTTON_WIDTH * 2 + PAD_SMALL * 3;
+  static constexpr coord_t QM_H = LAYOUT_SCALE(25) + PAD_SMALL * 2 + QuickMenu::QM_BUTTON_HEIGHT;
+#else
   static LAYOUT_ORIENTATION_SCALED(QM_W, 140, 132)
   static LAYOUT_ORIENTATION_SCALED(QM_H, 104, 97)
+#endif
 #endif
 };
