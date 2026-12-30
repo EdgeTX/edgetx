@@ -56,6 +56,12 @@ static uint8_t editStatusLedColor(coord_t y, const char* title, uint8_t color, u
 #define CASE_TX_MODE(x)
 #endif
 
+#if defined(USB_CHARGE_CONTROL)
+#define CASE_USB_CHARGE_CONTROL(x) x,
+#else
+#define CASE_USB_CHARGE_CONTROL(x)
+#endif
+
 enum {
   CASE_RTCLOCK(ITEM_RADIO_SETUP_DATE)
   CASE_RTCLOCK(ITEM_RADIO_SETUP_TIME)
@@ -124,6 +130,8 @@ enum {
   IF_FAI_CHOICE(ITEM_RADIO_SETUP_FAI)
   ITEM_RADIO_SETUP_SWITCHES_DELAY,
   ITEM_RADIO_SETUP_USB_MODE,
+  ITEM_RADIO_SETUP_USB_MODE_OVERRIDE,
+  CASE_USB_CHARGE_CONTROL(ITEM_RADIO_SETUP_USB_CHARGE)
   CASE_JACK_DETECT(ITEM_RADIO_SETUP_JACK_MODE)
   ITEM_RADIO_SETUP_RX_CHANNEL_ORD,
   CASE_ROTARY_ENCODER(ITEM_RADIO_SETUP_ROTARY_ENC_MODE)
@@ -155,6 +163,7 @@ static struct RadioSetupExpandState expandState;
 static uint8_t SOUND_ROW(uint8_t value) { return expandState.sound ? value : HIDDEN_ROW; }
 static uint8_t SOUND_WARNING_ROW(uint8_t value) { return expandState.sound && isFunctionActive(FUNCTION_VOLUME) ? value : HIDDEN_ROW; }
 static uint8_t BACKLIGHT_WARNING_ROW(uint8_t value) { return isFunctionActive(FUNCTION_BACKLIGHT) ? value : HIDDEN_ROW; }
+static uint8_t USB_MODE_OVERRIDE_ROW(uint8_t value) { return g_model.usbMode != USBMODE_GLOBAL ? value : HIDDEN_ROW; }
 
 static uint8_t ALARMS_ROW(uint8_t value) { return expandState.alarms ? value : HIDDEN_ROW; }
 
@@ -185,6 +194,16 @@ void menuRadioSetup(event_t event)
       (event == EVT_KEY_BREAK(KEY_ENTER) || event == EVT_KEY_BREAK(KEY_EXIT))) {
     // set the date and time into RTC chip
     rtcSetTime(&t);
+  }
+#endif
+
+#if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
+  static char keyLockLbl[45] = "";
+  if (keyLockLbl[0] == 0) {
+    const char* k1 = keysGetLabel((EnumKeys)KEYS_LOCK_KEY1);
+    const char* k2 = keysGetLabel((EnumKeys)KEYS_LOCK_KEY2);
+    snprintf(keyLockLbl, sizeof(keyLockLbl), STR_KEY_LOCK_FMT,
+              k1 ? k1 : "?", k2 ? k2 : "?");
   }
 #endif
 
@@ -275,6 +294,8 @@ void menuRadioSetup(event_t event)
     IF_FAI_CHOICE(0)
     0,
     0, // USB mode
+    USB_MODE_OVERRIDE_ROW(LABEL(0)), // model USB mode override
+    CASE_USB_CHARGE_CONTROL(0) // Charge while radio on
     CASE_JACK_DETECT(0) // Jack mode
     0, // Channel order
     CASE_ROTARY_ENCODER(0)
@@ -551,33 +572,20 @@ void menuRadioSetup(event_t event)
         break;
 
       case ITEM_RADIO_SETUP_MEMORY_WARNING:
-      {
-        uint8_t b = 1 - g_eeGeneral.disableMemoryWarning;
-        g_eeGeneral.disableMemoryWarning = 1 - editCheckBox(b, LCD_W-9, y, STR_MEMORYWARNING, attr, event, INDENT_WIDTH);
+        g_eeGeneral.disableMemoryWarning = !editCheckBox(!g_eeGeneral.disableMemoryWarning, LCD_W-9, y, STR_MEMORYWARNING, attr, event, INDENT_WIDTH);
         break;
-      }
 
       case ITEM_RADIO_SETUP_ALARM_WARNING:
-      {
-        uint8_t b = 1 - g_eeGeneral.disableAlarmWarning;
-        g_eeGeneral.disableAlarmWarning = 1 - editCheckBox(b, LCD_W-9, y, STR_ALARMWARNING, attr, event, INDENT_WIDTH);
+        g_eeGeneral.disableAlarmWarning = !editCheckBox(!g_eeGeneral.disableAlarmWarning, LCD_W-9, y, STR_ALARMWARNING, attr, event, INDENT_WIDTH);
         break;
-      }
 
       case ITEM_RADIO_SETUP_RSSI_POWEROFF_ALARM:
-      {
-        uint8_t b = 1 - g_eeGeneral.disableRssiPoweroffAlarm;
-        g_eeGeneral.disableRssiPoweroffAlarm = 1 - editCheckBox(b, LCD_W-9, y, STR_RSSI_SHUTDOWN_ALARM, attr, event, INDENT_WIDTH);
+        g_eeGeneral.disableRssiPoweroffAlarm = !editCheckBox(!g_eeGeneral.disableRssiPoweroffAlarm, LCD_W-9, y, STR_RSSI_SHUTDOWN_ALARM, attr, event, INDENT_WIDTH);
         break;
-      }
 
       case ITEM_RADIO_SETUP_TRAINER_POWEROFF_ALARM:
-      {
-        lcdDrawText(INDENT_WIDTH, y, STR_TRAINER_SHUTDOWN_ALARM);
-        uint8_t b = 1 - g_eeGeneral.disableTrainerPoweroffAlarm;
-        g_eeGeneral.disableTrainerPoweroffAlarm = 1 - editCheckBox(b, LCD_W-9, y, nullptr, attr, event);
+        g_eeGeneral.disableTrainerPoweroffAlarm = !editCheckBox(!g_eeGeneral.disableTrainerPoweroffAlarm, LCD_W-9, y, STR_TRAINER_SHUTDOWN_ALARM, attr, event, INDENT_WIDTH);
         break;
-      }
 
       case ITEM_RADIO_SETUP_INACTIVITY_ALARM:
         lcdDrawTextIndented(y, STR_INACTIVITYALARM);
@@ -680,24 +688,16 @@ void menuRadioSetup(event_t event)
 #endif
 
       case ITEM_RADIO_ONE_LOG_PER_DAY: {
-        lcdDrawTextAlignedLeft(y, STR_ONE_LOG_PER_DAY);
         g_eeGeneral.oneLogPerDay =
-            editCheckBox(g_eeGeneral.oneLogPerDay, LCD_W - 9, y, nullptr, attr, event);
+            editCheckBox(g_eeGeneral.oneLogPerDay, LCD_W - 9, y, STR_ONE_LOG_PER_DAY, attr, event);
         break;
       }
 
 #if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
-      case ITEM_RADIO_SETUP_KEY_LOCK: {
-        static char lbl[45];
-        const char* k1 = keysGetLabel((EnumKeys)KEYS_LOCK_KEY1);
-        const char* k2 = keysGetLabel((EnumKeys)KEYS_LOCK_KEY2);
-        snprintf(lbl, sizeof(lbl), STR_KEY_LOCK_FMT,
-                 k1 ? k1 : "?", k2 ? k2 : "?");
-        lcdDrawTextAlignedLeft(y, lbl);
+      case ITEM_RADIO_SETUP_KEY_LOCK:
         g_eeGeneral.keyLockEnabled =
-            editCheckBox(g_eeGeneral.keyLockEnabled, LCD_W - 9, y, nullptr, attr, event);
+            editCheckBox(g_eeGeneral.keyLockEnabled, LCD_W - 9, y, keyLockLbl, attr, event);
         break;
-      }
 #endif
 
       case ITEM_RADIO_SETUP_DISABLE_SPLASH:
@@ -732,20 +732,17 @@ void menuRadioSetup(event_t event)
 #endif
 
 #if defined(HAPTIC)
-      case ITEM_RADIO_SETUP_PWR_ON_OFF_HAPTIC: {
-        lcdDrawTextAlignedLeft(y, STR_PWR_ON_OFF_HAPTIC);
+      case ITEM_RADIO_SETUP_PWR_ON_OFF_HAPTIC:
         g_eeGeneral.disablePwrOnOffHaptic =
             !editCheckBox(!g_eeGeneral.disablePwrOnOffHaptic, LCD_W - 9, y,
-                          nullptr, attr, event);
+                          STR_PWR_ON_OFF_HAPTIC, attr, event);
         break;
-      }
 #endif
 
       case ITEM_MODEL_QUICK_SELECT:
-        lcdDrawTextAlignedLeft(y, STR_MODEL_QUICK_SELECT);
         g_eeGeneral.modelQuickSelect =
             editCheckBox(g_eeGeneral.modelQuickSelect, LCD_W - 9, y,
-                          nullptr, attr, event);
+                          STR_MODEL_QUICK_SELECT, attr, event);
         break;
 
 #if defined(PXX2)
@@ -860,6 +857,26 @@ void menuRadioSetup(event_t event)
       case ITEM_RADIO_SETUP_USB_MODE:
         g_eeGeneral.USBMode = editChoice(LCD_W-2, y, STR_USBMODE, STR_USBMODES, g_eeGeneral.USBMode, USB_UNSELECTED_MODE, USB_MAX_MODE, attr|RIGHT, event);
         break;
+
+      case ITEM_RADIO_SETUP_USB_MODE_OVERRIDE: {
+        std::string s(STR_MODEL);
+        s += " - ";
+        s += STR_MODEL_USBMODES[g_model.usbMode];
+        lcdDrawText(LCD_W - MENUS_SCROLLBAR_WIDTH, y, s.c_str(), RIGHT);
+      } break;
+
+#if defined(USB_CHARGE_CONTROL)
+      case ITEM_RADIO_SETUP_USB_CHARGE: {
+        uint8_t charge = !g_eeGeneral.usbChargeDisabled;
+        uint8_t newCharge = editCheckBox(charge, LCD_W - 9, y, STR_USB_CHARGE, attr, event);
+        if (newCharge != charge) {
+          g_eeGeneral.usbChargeDisabled = !newCharge;
+          // take effect now, not only on the next plug
+          if (usbPlugged())
+            usbChargerEnableCharge(newCharge);
+        }
+      } break;
+#endif
 
 #if defined(JACK_DETECT_GPIO)
       case ITEM_RADIO_SETUP_JACK_MODE:

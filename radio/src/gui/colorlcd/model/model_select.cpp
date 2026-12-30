@@ -29,6 +29,9 @@
 #include "model_templates.h"
 #include "screen_setup.h"
 #include "standalone_lua.h"
+#if defined(USBJ_EX)
+#include "usb_joystick.h"
+#endif
 #include "view_channels.h"
 #include "view_main.h"
 
@@ -54,6 +57,38 @@ ModelButtonLayout modelLayouts[] = {
     {L0_W, EdgeTxStyles::UI_ELEMENT_HEIGHT, false, FONT(STD), 2},
     {L3_W, EdgeTxStyles::UI_ELEMENT_HEIGHT, false, FONT(STD), 1},
 };
+
+const char* modelSelectLoad(ModelCell* model, bool alarms)
+{
+  // store changes (if any) and load selected model
+  storageFlushCurrentModel();
+  storageCheck(true);
+  memcpy(g_eeGeneral.currModelFilename, model->modelFilename,
+         LEN_MODEL_FILENAME);
+
+  // Pause widget refresh
+  MainWindow::instance()->enableWidgetRefresh(false);
+
+  // Delete old main view layout and top bar widgets: loadModel() can
+  // re-enter the UI refresh loop (throttle / switch warnings spin
+  // MainWindow::run()) while g_model is being reset, and a surviving
+  // widget would then read torn-down persistent data.
+  LayoutFactory::deleteCustomScreens();
+  LayoutFactory::deleteTopBarWidgets();
+
+  const char* error = loadModel(g_eeGeneral.currModelFilename, alarms);
+  modelCellManager.setCurrentModel(model);
+
+  // Load new main view layout
+  LayoutFactory::loadCustomScreens();
+
+  // Enable widget refresh
+  MainWindow::instance()->enableWidgetRefresh(true);
+
+  storageDirty(EE_GENERAL);
+  storageCheck(true);
+  return error;
+}
 
 class ModelButton : public Button
 {
@@ -360,38 +395,12 @@ class ModelsPageBody : public Window
       }
     }
 
+    Messaging::send(Messaging::ON_CLOSE);
+
     // Skip reloading model if re-selecting the active model
     if (model != modelCellManager.getCurrentModel()) {
-      // store changes (if any) and load selected model
-      storageFlushCurrentModel();
-      storageCheck(true);
-      memcpy(g_eeGeneral.currModelFilename, model->modelFilename,
-             LEN_MODEL_FILENAME);
-
-      // Pause widget refresh
-      MainWindow::instance()->enableWidgetRefresh(false);
-
-      // Delete old main view layout and top bar widgets: loadModel() can
-      // re-enter the UI refresh loop (throttle / switch warnings spin
-      // MainWindow::run()) while g_model is being reset, and a surviving
-      // widget would then read torn-down persistent data.
-      LayoutFactory::deleteCustomScreens();
-      LayoutFactory::deleteTopBarWidgets();
-
-      loadModel(g_eeGeneral.currModelFilename, true);
-      modelCellManager.setCurrentModel(model);
-
-      // Load new main view layout
-      LayoutFactory::loadCustomScreens();
-
-      // Enable widget refresh
-      MainWindow::instance()->enableWidgetRefresh(true);
-
-      storageDirty(EE_GENERAL);
-      storageCheck(true);
+      modelSelectLoad(model, true);
     }
-
-    Messaging::send(Messaging::ON_CLOSE);
   }
 
   void duplicateModel(ModelCell *model)
@@ -655,6 +664,10 @@ void ModelLabelsWindow::newModel()
 
     // Main view layout
     LayoutFactory::loadCustomScreens();
+
+#if defined(USBJ_EX)
+    onUSBJoystickModelChanged();
+#endif
   });
 }
 

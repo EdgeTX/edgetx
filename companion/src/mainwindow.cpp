@@ -91,7 +91,7 @@ MainWindow::MainWindow():
 
   if (g.isFirstUse()) {
     g.warningId(g.warningId() | AppMessages::MSG_WELCOME);
-    QTimer::singleShot(updateDelay-500, this, SLOT(editAppSettings()));  // must be shown before warnings dialog but after splash
+    QTimer::singleShot(updateDelay-500, this, &MainWindow::editPreferences);  // must be shown before warnings dialog but after splash
   }
   else {
     if (!g.previousVersion().isEmpty())
@@ -1297,7 +1297,7 @@ void MainWindow::onChangeWindowAction(QAction * act)
 void MainWindow::onCurrentProfileChanged()
 {
   g.moveCurrentProfileToTop();
-  Firmware::setCurrentVariant(Firmware::getFirmwareForId(g.currentProfile().fwType()));
+  Firmware::setCurrentVariant(Firmware::getFirmwareForId(g.currentProfile().fwVariantId()));
   emit firmwareChanged();
   updateFactories->radioProfileChanged();
   QApplication::clipboard()->clear();

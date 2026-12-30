@@ -31,6 +31,9 @@
 
 class Window;
 
+// Reserved state for warning highlight
+#define ETX_STATE_WARNING    LV_STATE_USER_4
+
 /*********************
  *      Layout
  *********************/
@@ -41,6 +44,12 @@ class Window;
 #else
   #define LANDSCAPE false
   #define PORTRAIT true
+#endif
+
+#if LANDSCAPE && LCD_W == 320
+  #define LANDSCAPE_SMALL true
+#else
+  #define LANDSCAPE_SMALL false
 #endif
 
 #if PORTRAIT || LCD_W == 320
@@ -228,6 +237,7 @@ class EdgeTxStyles
   lv_style_t outline_color_normal;
   lv_style_t outline_color_focus;
   lv_style_t outline_color_edit;
+  lv_style_t outline_color_warning;
   lv_style_t graph_border;
   lv_style_t graph_dashed;
   lv_style_t graph_line;
@@ -257,7 +267,6 @@ class EdgeTxStyles
   static const lv_style_t bg_opacity_20;
   static const lv_style_t bg_opacity_50;
   static const lv_style_t bg_opacity_75;
-  static const lv_style_t bg_opacity_90;
   static const lv_style_t bg_opacity_cover;
   static const lv_style_t fg_opacity_transparent;
   static const lv_style_t fg_opacity_cover;

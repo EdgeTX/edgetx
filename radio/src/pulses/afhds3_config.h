@@ -167,4 +167,48 @@ union Config_u
 Config_u* getConfig(uint8_t moduleIdx);
 void applyModelConfig(uint8_t moduleIdx);
 
+// Helpers shared by the module options UIs
+
+// Number of RC channels carried by a physical mode (eDATA_PHYMODE)
+uint8_t getPhyModeChannels(uint8_t phyMode);
+
+// Port type as shown in the UI (iBUS2 hub port is shown as iBUS2)
+uint8_t getDisplayPortType(uint8_t portType);
+
+// V1 port type rules: iBUS1 and iBUS2 are exclusive, one iBUS1 port
+// per direction, other types except PWM only once.
+bool isPortTypeAllowed(const Config_u* cfg, uint8_t port, uint8_t newType);
+// Set a V1 port type if allowed; returns false if refused.
+bool setPortType(Config_u* cfg, uint8_t port, uint8_t newType);
+
+// True if any V1 port is set to iBUS2 (required for sensor settings)
+bool isIbus2Mode(const Config_u* cfg);
+
+// PWM frequency presets (V0: Analog, Digital, Custom;
+// V1: Analog, Digital, SR833, SFR1000, Custom)
+enum PwmFreqPreset {
+  PWM_PRESET_ANALOG = 0,
+  PWM_PRESET_DIGITAL,
+  PWM_PRESET_V0_CUSTOM,
+  PWM_PRESET_SR833 = PWM_PRESET_V0_CUSTOM,
+  PWM_PRESET_SFR1000,
+  PWM_PRESET_V1_CUSTOM,
+};
+
+#define AFHDS3_PWM_FREQ_MIN 50
+#define AFHDS3_PWM_FREQ_MAX 400
+
+// Forget remembered presets; call when opening the options page
+void resetPwmFreqPresets(uint8_t moduleIdx);
+// channel is ignored for V0 (single frequency for all outputs)
+uint8_t getPwmFreqPreset(uint8_t moduleIdx, uint8_t channel);
+void setPwmFreqPreset(uint8_t moduleIdx, uint8_t channel, uint8_t preset);
+bool isPwmFreqCustom(uint8_t moduleIdx, uint8_t channel);
+uint16_t getPwmCustomFreq(uint8_t moduleIdx, uint8_t channel);
+void setPwmCustomFreq(uint8_t moduleIdx, uint8_t channel, uint16_t freq);
+
+// Signal strength output: 0 = OFF, n = CHn
+uint8_t getSignalOutput(const Config_u* cfg);
+void setSignalOutput(Config_u* cfg, uint8_t value);
+
 };

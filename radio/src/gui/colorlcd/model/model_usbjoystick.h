@@ -23,7 +23,6 @@
 
 #include "page.h"
 
-class USBChannelLineButton;
 class TextButton;
 
 class ModelUSBJoystickPage : public Page
@@ -33,7 +32,7 @@ public:
 
 protected:
   void update();
-  void editChannel(uint8_t channel, USBChannelLineButton* btn);
+  void editChannel(uint8_t channel);
 
 protected:
   Window* _IfModeLabel;

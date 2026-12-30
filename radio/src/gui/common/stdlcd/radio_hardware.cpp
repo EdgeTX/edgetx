@@ -93,6 +93,7 @@ enum {
   ITEM_RADIO_HARDWARE_SERIAL_PORT,
   ITEM_RADIO_HARDWARE_SERIAL_PORT_END = ITEM_RADIO_HARDWARE_SERIAL_PORT + MAX_SERIAL_PORTS - 1,
   ITEM_RADIO_HARDWARE_JITTER_FILTER,
+  ITEM_RADIO_HARDWARE_JITTER_FILTER_OVERRIDE,
   ITEM_RADIO_HARDWARE_RAS,
   ITEM_RADIO_HARDWARE_SPORT_UPDATE_POWER,
 #if (defined(BACKLIGHT_GPIO) || OLED_SCREEN) && (LCD_W == 128)
@@ -366,6 +367,8 @@ static void _init_menu_tab_array(uint8_t* tab, size_t len)
   }
   tab[ITEM_RADIO_HARDWARE_SERIAL_PORT_LABEL] = has_serial ? READONLY_ROW : HIDDEN_ROW;
   tab[ITEM_RADIO_HARDWARE_JITTER_FILTER] = 0;
+  tab[ITEM_RADIO_HARDWARE_JITTER_FILTER_OVERRIDE] =
+      g_model.jitterFilter != OVERRIDE_GLOBAL ? READONLY_ROW : HIDDEN_ROW;
 #if defined(HARDWARE_INTERNAL_RAS)
   tab[ITEM_RADIO_HARDWARE_RAS] = READONLY_ROW;
 #else
@@ -492,7 +495,7 @@ void menuRadioHardware(event_t event)
         break;
 
       case ITEM_RADIO_HARDWARE_RTC_CHECK:
-        g_eeGeneral.disableRtcWarning = 1 - editCheckBox(1 - g_eeGeneral.disableRtcWarning, HW_SETTINGS_COLUMN2, y, STR_RTC_CHECK, attr, event);
+        g_eeGeneral.disableRtcWarning = !editCheckBox(!g_eeGeneral.disableRtcWarning, HW_SETTINGS_COLUMN2, y, STR_RTC_CHECK, attr, event);
         break;
 
       case ITEM_RADIO_HARDWARE_LABEL_INTERNAL_MODULE:
@@ -597,10 +600,17 @@ void menuRadioHardware(event_t event)
 
       case ITEM_RADIO_HARDWARE_JITTER_FILTER:
         g_eeGeneral.noJitterFilter =
-            1 - editCheckBox(1 - g_eeGeneral.noJitterFilter,
-                             HW_SETTINGS_COLUMN2, y, STR_JITTER_FILTER, attr,
-                             event);
+            !editCheckBox(!g_eeGeneral.noJitterFilter,
+                          HW_SETTINGS_COLUMN2, y, STR_JITTER_FILTER, attr,
+                          event);
         break;
+
+      case ITEM_RADIO_HARDWARE_JITTER_FILTER_OVERRIDE: {
+        std::string s(STR_MODEL);
+        s += " - ";
+        s += STR_ADCFILTERVALUES[g_model.jitterFilter];
+        lcdDrawText(LCD_W - MENUS_SCROLLBAR_WIDTH, y, s.c_str(), RIGHT);
+      } break;
 
       case ITEM_RADIO_HARDWARE_RAS:
 #if defined(HARDWARE_INTERNAL_RAS)
@@ -633,9 +643,8 @@ void menuRadioHardware(event_t event)
         break;
       case ITEM_RADIO_HARDWARE_SCREEN_INVERT:
         {
-          lcdDrawText(INDENT_WIDTH, y, STR_MENU_INVERT);
           bool inv = g_eeGeneral.invertLCD;
-          g_eeGeneral.invertLCD = editCheckBox(g_eeGeneral.invertLCD, HW_SETTINGS_COLUMN2, y, nullptr, attr, event);
+          g_eeGeneral.invertLCD = editCheckBox(g_eeGeneral.invertLCD, HW_SETTINGS_COLUMN2, y, STR_MENU_INVERT, attr, event, INDENT_WIDTH);
           if (inv != g_eeGeneral.invertLCD)
             lcdSetInvert(g_eeGeneral.invertLCD);
         }

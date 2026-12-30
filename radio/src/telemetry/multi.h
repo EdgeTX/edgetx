@@ -22,9 +22,10 @@
 #pragma once
 
 #include "timers_driver.h"
+#include "multi_buffer.h"
 
-#define MULTI_BUFFER_SIZE 177
-extern uint8_t * Multi_Buffer;
+// Multi_Buffer holds the raw Lua pipe ("Pipe", or "RLnk" for RadioLink)
+bool isMultiLuaPipe();
 
 /*
   Multiprotocol telemetry definition

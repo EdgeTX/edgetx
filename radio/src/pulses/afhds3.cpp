@@ -1242,6 +1242,156 @@ void applyModelConfig(uint8_t module)
   p_state->applyConfigFromModel();
 }
 
+uint8_t getPhyModeChannels(uint8_t phyMode)
+{
+  if (phyMode > PHYMODE_MAX) phyMode = CLASSIC_FLCR1_18CH;
+  return _phyMode_channels[phyMode];
+}
+
+uint8_t getDisplayPortType(uint8_t portType)
+{
+  return portType == SES_NPT_IBUS2_HUB_PORT ? (uint8_t)SES_NPT_IBUS2 : portType;
+}
+
+static bool isIbus1In(uint8_t t) { return t == SES_NPT_IBUS1_IN; }
+static bool isIbus1Out(uint8_t t) { return t == SES_NPT_IBUS1_OUT; }
+static bool isIbus2(uint8_t t)
+{
+  return t == SES_NPT_IBUS2 || t == SES_NPT_IBUS2_HUB_PORT;
+}
+
+bool isPortTypeAllowed(const Config_u* cfg, uint8_t port, uint8_t newType)
+{
+  // PWM can always be selected
+  if (newType == SES_NPT_PWM) return true;
+
+  for (uint8_t j = 0; j < SES_NPT_NB_MAX_PORTS; j++) {
+    if (j == port) continue;
+    uint8_t existing = cfg->v1.NewPortTypes[j];
+
+    // iBUS1 and iBUS2 are mutually exclusive
+    if ((isIbus1In(newType) || isIbus1Out(newType)) && isIbus2(existing))
+      return false;
+    if (isIbus2(newType) && (isIbus1In(existing) || isIbus1Out(existing)))
+      return false;
+
+    // only one iBUS1 port per direction
+    if (isIbus1In(newType) && isIbus1In(existing)) return false;
+    if (isIbus1Out(newType) && isIbus1Out(existing)) return false;
+
+    // other types can only be used once
+    if (!isIbus2(newType) && !isIbus1In(newType) && !isIbus1Out(newType) &&
+        existing == newType)
+      return false;
+  }
+  return true;
+}
+
+bool setPortType(Config_u* cfg, uint8_t port, uint8_t newType)
+{
+  if (!isPortTypeAllowed(cfg, port, newType)) return false;
+  cfg->v1.NewPortTypes[port] = newType;
+  DIRTY_CMD(cfg, DirtyConfig::DC_RX_CMD_PORT_TYPE_V1);
+  return true;
+}
+
+bool isIbus2Mode(const Config_u* cfg)
+{
+  if (cfg->version == 0) return false;
+  for (uint8_t i = 0; i < SES_NPT_NB_MAX_PORTS; i++) {
+    if (isIbus2(cfg->v1.NewPortTypes[i])) return true;
+  }
+  return false;
+}
+
+// PWM frequency presets. "Custom" shares its default (50Hz) with "Analog",
+// so the selected preset is remembered per channel while options are edited.
+static const uint16_t _pwmPresetFreqV0[] = {50, 333, 50};
+static const uint16_t _pwmPresetFreqV1[] = {50, 333, 2, 1, 50};
+static uint8_t _pwmPresetCache[MAX_MODULES][SES_NB_MAX_CHANNELS];
+
+void resetPwmFreqPresets(uint8_t moduleIdx)
+{
+  memset(_pwmPresetCache[moduleIdx], 0xff, sizeof(_pwmPresetCache[moduleIdx]));
+}
+
+static uint16_t getPwmFreq(Config_u* cfg, uint8_t channel)
+{
+  return cfg->version == 0 ? cfg->v0.PWMFrequency.Frequency
+                           : cfg->v1.PWMFrequenciesV1.PWMFrequencies[channel];
+}
+
+uint8_t getPwmFreqPreset(uint8_t moduleIdx, uint8_t channel)
+{
+  uint8_t& preset = _pwmPresetCache[moduleIdx][channel];
+  if (preset == 0xff) {
+    auto cfg = getConfig(moduleIdx);
+    uint16_t freq = getPwmFreq(cfg, channel);
+    if (cfg->version == 0) {
+      if (freq == 50) preset = PWM_PRESET_ANALOG;
+      else if (freq == 333) preset = PWM_PRESET_DIGITAL;
+      else preset = PWM_PRESET_V0_CUSTOM;
+    } else {
+      if (freq == 50) preset = PWM_PRESET_ANALOG;
+      else if (freq == 333) preset = PWM_PRESET_DIGITAL;
+      else if (freq == 2) preset = PWM_PRESET_SR833;
+      else if (freq == 1) preset = PWM_PRESET_SFR1000;
+      else preset = PWM_PRESET_V1_CUSTOM;
+    }
+  }
+  return preset;
+}
+
+bool isPwmFreqCustom(uint8_t moduleIdx, uint8_t channel)
+{
+  auto cfg = getConfig(moduleIdx);
+  return getPwmFreqPreset(moduleIdx, channel) ==
+         (cfg->version == 0 ? PWM_PRESET_V0_CUSTOM : PWM_PRESET_V1_CUSTOM);
+}
+
+void setPwmFreqPreset(uint8_t moduleIdx, uint8_t channel, uint8_t preset)
+{
+  auto cfg = getConfig(moduleIdx);
+  _pwmPresetCache[moduleIdx][channel] = preset;
+  if (cfg->version == 0) {
+    cfg->v0.PWMFrequency.Frequency = _pwmPresetFreqV0[preset];
+    DIRTY_CMD(cfg, DirtyConfig::DC_RX_CMD_FREQUENCY_V0);
+  } else {
+    cfg->v1.PWMFrequenciesV1.PWMFrequencies[channel] = _pwmPresetFreqV1[preset];
+    DIRTY_CMD(cfg, DirtyConfig::DC_RX_CMD_FREQUENCY_V1);
+  }
+}
+
+uint16_t getPwmCustomFreq(uint8_t moduleIdx, uint8_t channel)
+{
+  if (!isPwmFreqCustom(moduleIdx, channel)) return 50;
+  return getPwmFreq(getConfig(moduleIdx), channel);
+}
+
+void setPwmCustomFreq(uint8_t moduleIdx, uint8_t channel, uint16_t freq)
+{
+  auto cfg = getConfig(moduleIdx);
+  if (cfg->version == 0) {
+    cfg->v0.PWMFrequency.Frequency = freq;
+    DIRTY_CMD(cfg, DirtyConfig::DC_RX_CMD_FREQUENCY_V0);
+  } else {
+    cfg->v1.PWMFrequenciesV1.PWMFrequencies[channel] = freq;
+    DIRTY_CMD(cfg, DirtyConfig::DC_RX_CMD_FREQUENCY_V1);
+  }
+}
+
+uint8_t getSignalOutput(const Config_u* cfg)
+{
+  uint8_t ch = cfg->v1.SignalStrengthRCChannelNb;
+  return ch == 0xff ? 0 : ch + 1;
+}
+
+void setSignalOutput(Config_u* cfg, uint8_t value)
+{
+  cfg->v1.SignalStrengthRCChannelNb = value ? value - 1 : 0xff;
+  DIRTY_CMD(cfg, DirtyConfig::DC_RX_CMD_RSSI_CHANNEL_SETUP);
+}
+
 static const etx_serial_init _uartParams = {
   .baudrate = 0, //AFHDS3_UART_BAUDRATE,
   .encoding = ETX_Encoding_8N1,

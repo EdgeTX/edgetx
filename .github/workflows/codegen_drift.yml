@@ -37,6 +37,13 @@ on:
       - 'radio/src/translations/simstr.m4'
       - 'radio/src/translations/string_list.h'
       - 'radio/src/translations/sim_string_list.h'
+      # colorlcd icons
+      - 'tools/convert-gfx.py'
+      - 'tools/convert-gfx-list.csv'
+      - 'radio/src/bitmaps/img-src/**'
+      - 'radio/src/bitmaps/320x240/**'
+      - 'radio/src/bitmaps/480x272/**'
+      - 'radio/src/bitmaps/800x480/**'
   pull_request:
     paths: *trigger-paths
   workflow_dispatch:
@@ -65,13 +72,17 @@ jobs:
       yaml: ${{ steps.filter.outputs.yaml }}
       radios: ${{ steps.filter.outputs.radios }}
       simstr: ${{ steps.filter.outputs.simstr }}
+      icons: ${{ steps.filter.outputs.icons }}
     steps:
       - name: Check out the repo
         uses: actions/checkout@v7
 
       - name: Install just
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          wget -qO- "https://github.com/casey/just/releases/download/${JUST_VERSION}/just-${JUST_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
+          gh release download "${JUST_VERSION}" --repo casey/just \
+            --pattern "just-${JUST_VERSION}-x86_64-unknown-linux-musl.tar.gz" --output - \
             | tar xz -C /usr/local/bin just
 
       # A Justfile change cannot cause drift, but it can break the file, and
@@ -133,6 +144,15 @@ jobs:
               - 'radio/src/translations/simstr.m4'
               - 'radio/src/translations/string_list.h'
               - 'radio/src/translations/sim_string_list.h'
+            icons:
+              - '.github/workflows/codegen_drift.yml'
+              - '.github/actions/codegen_drift/action.yml'
+              - 'tools/convert-gfx.py'
+              - 'tools/convert-gfx-list.csv'
+              - 'radio/src/bitmaps/img-src/**'
+              - 'radio/src/bitmaps/320x240/**'
+              - 'radio/src/bitmaps/480x272/**'
+              - 'radio/src/bitmaps/800x480/**'
 
   cfn-sort:
     name: Custom function sort order
@@ -196,6 +216,9 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Fetch build dependencies
+        uses: ./.github/actions/fetch_deps
+
       - name: Check for drift
         uses: ./.github/actions/codegen_drift
         with:
@@ -244,3 +267,53 @@ jobs:
           recipe: gen-simstr
           paths: radio/src/translations/sim_string_list.h
           label: Simulator string list
+
+  icons:
+    name: Colorlcd icons
+    needs: changes
+    if: needs.changes.outputs.icons == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: ghcr.io/edgetx/edgetx-dev:latest
+      volumes:
+        - ${{ github.workspace }}:/src
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+        with:
+          # status --check shows the last commit that changed each SVG
+          fetch-depth: 0
+
+      - name: Allow git to read the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # PNG drift only shows up as "Binary files differ", so first list which
+      # icons are out of date and why (SVG, size or renderer changed, PNG or
+      # CSV entry missing). Doesn't need rsvg-convert, and carries on to the
+      # full regeneration below either way.
+      - name: Check icon status
+        id: status
+        continue-on-error: true
+        run: just check-icons
+
+      # Also catches PNGs edited by hand or rendered with another rsvg-convert
+      # version, which the hashes in the CSV can't.
+      - name: Check for drift
+        uses: ./.github/actions/codegen_drift
+        with:
+          recipe: gen-icons
+          paths: >-
+            radio/src/bitmaps/320x240
+            radio/src/bitmaps/480x272
+            radio/src/bitmaps/800x480
+            tools/convert-gfx-list.csv
+          label: Colorlcd icons
+
+      # An SVG missing from the CSV isn't rendered by gen-icons, so causes no
+      # drift; only the status check catches it.
+      - name: Fail if the icon status check failed
+        if: steps.status.outcome == 'failure'
+        run: |
+          echo "::error::Icon status check failed, see 'Check icon status' above."
+          exit 1

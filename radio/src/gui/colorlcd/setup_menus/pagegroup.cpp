@@ -187,9 +187,6 @@ uint8_t PageGroupBase::tabCount() const
 void PageGroupBase::addTab(PageGroupItem* page)
 {
   header->addTab(page);
-  if (!currentTab) {
-    setCurrentTab(0);
-  }
 }
 
 void PageGroupBase::setCurrentTab(unsigned index)

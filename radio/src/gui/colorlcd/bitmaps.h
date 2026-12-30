@@ -75,19 +75,8 @@ enum EdgeTxIcon {
   ICON_CHAN_MONITOR_LOCKED,
   ICON_CHAN_MONITOR_INVERTED,
 
-  ICON_SHUTDOWN_CIRCLE0,
-  ICON_SHUTDOWN_CIRCLE1,
-  ICON_SHUTDOWN_CIRCLE2,
-  ICON_SHUTDOWN_CIRCLE3,
-  ICON_SHUTDOWN,
-
   ICON_TOPLEFT_BG,
   ICON_TOPRIGHT_BG,
-  // ICON_CURRENTMENU_BG,
-  // ICON_CURRENTMENU_SHADOW,
-  // ICON_CURRENTMENU_DOT,
-
-  ICON_DOT,
 
   ICON_TOPMENU_USB,
   ICON_TOPMENU_VOLUME_0,
@@ -112,7 +101,6 @@ enum EdgeTxIcon {
 
   ICON_USB_PLUGGED,
 
-  ICON_TIMER_BG,
   ICON_TIMER,
 
   ICON_TEXTLINE_CURVE,
@@ -127,9 +115,6 @@ enum EdgeTxIcon {
   ICON_MODEL_LIST_TWO,
   ICON_MODEL_LIST_ONE,
 
-  ICON_TRIM,
-  ICON_TRIM_SHADOW,
-
   ICON_TOOLS_APPS,
   ICON_TOOLS_RESET,
 
@@ -142,11 +127,19 @@ enum EdgeTxIcon {
   EDGETX_ICONS_COUNT
 };
 
+// Built-in icons, layout bitmaps and slider ticks are 4-bit alpha
+// (LV_IMG_CF_ALPHA_4BIT); to8bitMask() masks are 8-bit.
 struct MaskBitmap {
   uint16_t width;
   uint16_t height;
   uint8_t data[];
 };
+
+constexpr uint32_t mask4BitStride(uint32_t w) { return (w + 1) / 2; }
+constexpr uint32_t mask4BitSize(uint32_t w, uint32_t h)
+{
+  return mask4BitStride(w) * h;
+}
 
 const MaskBitmap* getBuiltinIcon(EdgeTxIcon id);
 

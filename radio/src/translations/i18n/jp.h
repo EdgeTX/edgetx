@@ -144,11 +144,12 @@
 #define TR_AUX_SERIAL_MODES_9          "デバッグ"
 #define TR_AUX_SERIAL_MODES_10         "SpaceMouse"
 #define TR_AUX_SERIAL_MODES_11         "外部モジュール"
+#define TR_GLOBAL                      "グローバル"
 #define TR_SWTYPES_1                   "なし"
 #define TR_SWTYPES_2                   "トグル"
 #define TR_SWTYPES_3                   "2POS"
 #define TR_SWTYPES_4                   "3POS"
-#define TR_SWTYPES_5                   "グローバル"
+#define TR_SWTYPES_5                   TR_GLOBAL
 #define TR_POTTYPES_1                  "なし"
 #define TR_POTTYPES_2                  "ダイヤル"
 #define TR_POTTYPES_3                  TR("Pot w. det","ダイヤル(ノッチ)")
@@ -167,6 +168,11 @@
 #define TR_USBMODES_2                  TR("Joyst","JoyStick")
 #define TR_USBMODES_3                  TR("SDカード","ストレージ")
 #define TR_USBMODES_4                  "シリアル"
+#define TR_MODEL_USBMODES_1            TR_GLOBAL
+#define TR_MODEL_USBMODES_2            TR_USBMODES_1
+#define TR_MODEL_USBMODES_3            TR_USBMODES_2
+#define TR_MODEL_USBMODES_4            TR_USBMODES_3
+#define TR_MODEL_USBMODES_5            TR_USBMODES_4
 #define TR_JACK_MODES_1                "確認"
 #define TR_JACK_MODES_2                "音声"
 #define TR_JACK_MODES_3                "トレーナー"
@@ -197,7 +203,7 @@
 #define TR_CURVE_TYPES_1               "スタンダード"
 #define TR_CURVE_TYPES_2               "カスタム"
 
-#define TR_ADCFILTERVALUES_1           "グローバル"
+#define TR_ADCFILTERVALUES_1           TR_GLOBAL
 #define TR_ADCFILTERVALUES_2           "OFF"
 #define TR_ADCFILTERVALUES_3           "ON"
 
@@ -367,6 +373,7 @@
 
 #define TR_IMU_VSRCRAW_1             "チルトX軸"
 #define TR_IMU_VSRCRAW_2             "チルトY軸"
+#define TR_IMU_VSRCRAW_3             "Accl"
 
 #define TR_CYC_VSRCRAW_1             "CYC1"
 #define TR_CYC_VSRCRAW_2             "CYC2"
@@ -547,6 +554,11 @@
 #define TR_BATTERY_RANGE               TR("Batt. range", "バッテリー表示範囲")
 #define TR_BATTERYCHARGING             "充電中..."
 #define TR_BATTERYFULL                 "フル充電"
+#define TR_CHARGE_DETECTING            "検出中..."
+#define TR_CHARGE_TOPPING_OFF          "仕上げ充電中..."
+#define TR_CHARGE_NOT_CHARGING         "未充電"
+#define TR_PRESS_RTN_TO_CLOSE          "RTNを押して閉じる"
+#define TR_PRESS_RTN_TO_POWER_OFF      "RTNを押して電源オフ"
 #define TR_BATTERYNONE                 "バッテリー空!!"
 #define TR_BATTERYWARNING              "バッテリー低値"
 #define TR_INACTIVITYALARM             "無効な状態"
@@ -556,6 +568,9 @@
 #define TR_TRAINER_SHUTDOWN_ALARM      TR("Trainer shutdown", "シャットダウン時にトレーナーをチェック")
 #define TR_MODEL_STILL_POWERED         "電源が入ったままです"
 #define TR_TRAINER_STILL_CONNECTED     "トレーナー通信はまだ継続しています"
+#define TR_TRAINER_JACK_MODE           "Trainer lead"
+#define TR_TRAINER_JACK_MODES_1        "Crossover"
+#define TR_TRAINER_JACK_MODES_2        "Standard"
 #define TR_USB_STILL_CONNECTED         "USBが接続されたままです"
 #define TR_MODEL_SHUTDOWN              "シャットダウンしますか？"
 #define TR_PRESS_ENTER_TO_CONFIRM      "Enterを押して確認してください"
@@ -710,12 +725,11 @@
 #define TR_MULTI_SERVOFREQ             TR("Servo rate", "サーボ レート")
 #define TR_MULTI_MAX_THROW             TR("Max. Throw", "Max. throw有効")
 #define TR_MULTI_RFCHAN                TR("RF Channel", "送信チャンネル選択")
-#define TR_AFHDS3_RX_FREQ              TR("RX freq.", "受信周波数")
 #define TR_AFHDS3_ONE_TO_ONE_TELEMETRY TR("Unicast/Tel.", "ユニキャスト/テレメトリー")
 #define TR_AFHDS3_ONE_TO_MANY          "マルチキャスト"
 #define TR_AFHDS3_ACTUAL_POWER         TR("Act. pow", "実電力")
-#define TR_AFHDS3_POWER_SOURCE         TR("Power src.", "出力ソース")
 #define TR_IBUS2_SENSORS_MODE_ONLY     "Only in the iBUS2 mode can the sensors be set."
+#define TR_REGION                      "リージョン"
 #define TR_GPS_COORDS_FORMAT           TR("GPS Coords", "GPS座標形式")
 #define TR_VARIO                       TR("Vario", "バリオメーター")
 #define TR_PITCH_AT_ZERO               "ゼロ ピッチ"
@@ -723,6 +737,8 @@
 #define TR_REPEAT_AT_ZERO              "ゼロ リピート"
 #define TR_BATT_CALIB                  TR("Batt. calib", "バッテリー\nキャリブレーション")
 #define TR_VOLTAGE                     TR("Voltage", "電圧ソース")
+#define TR_MODULE_SENSOR_VOLTAGE       "電圧"
+#define TR_MODULE_SENSOR_CURRENT       "電流"
 #define TR_SELECT_MODEL                "モデル選択"
 #define TR_SELECT_MODE                 "モード選択"
 #define TR_CREATE_MODEL                "モデル作成"
@@ -752,7 +768,6 @@
 #define TR_NO_FILES_ON_SD              "SDにファイルがありません!!"
 #define TR_NO_SDCARD                   "SDカードがありません"
 #define TR_WAITING_FOR_RX              "受信機から応答を待っています..."
-#define TR_WAITING_FOR_TX              "送信機から応答を待っています..."
 #define TR_WAITING_FOR_MODULE          TR("Waiting module", "モジュールから応答を待っています...")
 #define TR_NO_TOOLS                    "ツールはありません"
 #define TR_NORMAL                      "標準"
@@ -763,10 +778,6 @@
 #define TR_FLEX_868                    "FLEX 868MHz"
 #define TR_16CH_WITHOUT_TELEMETRY      TR("16CH without telem.", "16CH テレメトリーなし")
 #define TR_16CH_WITH_TELEMETRY         TR("16CH with telem.", "16CH テレメトリーあり")
-#define TR_EXT_ANTENNA                 "外部アンテナ"
-#define TR_PIN                         "ピン"
-#define TR_UPDATE_RX_OPTIONS           "受信オプションをアップデートしますか ?"
-#define TR_UPDATE_TX_OPTIONS           "送信オプションをアップデートしますか ?"
 #define TR_MODULES_RX_VERSION          BUTTON("モジュール / 受信機バージョン")
 #define TR_SHOW_MIXER_MONITORS         "チャンネルミキサーの表示"
 #define TR_MENU_MODULES_RX_VERSION     "モジュール / 受信機バージョン"
@@ -775,11 +786,7 @@
 #define TR_STICKS_POTS_SLIDERS         "スティック/ダイヤル/スライダー"
 #define TR_RF_PROTOCOL                 "RFプロトコル"
 #define TR_MODULE_OPTIONS              "モジュールオプション"
-#define TR_POWER                       "出力"
-#define TR_NO_TX_OPTIONS               "送信オプションなし"
 #define TR_RTC_BATT                    "内蔵電池"
-#define TR_POWER_METER_EXT             "出力メーター\n(外部)"
-#define TR_POWER_METER_INT             "出力メーター\n(内部)"
 #define TR_SPECTRUM_ANALYSER_EXT       "スペクトラム\n(外部)"
 #define TR_SPECTRUM_ANALYSER_INT       "スペクトラム\n(内部)"
 #define TR_GHOST_MODULE_CONFIG         "Ghost module config"
@@ -930,9 +937,6 @@
 #define TR_INTERNALRF                  "内部RFモジュール"
 #define TR_INTERNAL_MODULE             TR("Int. module", "内部モジュール")
 #define TR_EXTERNAL_MODULE             TR("Ext. module", "外部モジュール")
-#define TR_EDGETX_UPGRADE_REQUIRED     "EdgeTXアップグレードが必要です"
-#define TR_TELEMETRY_DISABLED          "テレメトリー無効"
-#define TR_MORE_OPTIONS_AVAILABLE      "その他のオプション"
 #define TR_EXTERNALRF                  "外部RFモジュール"
 #define TR_FAILSAFE                    TR("Failsafe", "Failsafeモード")
 #define TR_FAILSAFESET                 "FAILSAFE設定"
@@ -943,9 +947,6 @@
 #define TR_NONE                        "なし"
 #define TR_NONE_UPPERCASE              "なし"
 #define TR_MENUSENSOR                  "センサー"
-#define TR_POWERMETER_PEAK             "ピーク"
-#define TR_POWERMETER_POWER            "出力"
-#define TR_POWERMETER_ATTN             "Attn"
 #define TR_POWERMETER_FREQ             "周波数"
 #define TR_MENUTOOLS                   "ツール"
 #define TR_MIC_RECORDER                "Mic recorder"
@@ -964,7 +965,6 @@
 #define TR_TURN_OFF_RECEIVER           "受信機 電源OFF"
 #define TR_STOPPING                    "停止中..."
 #define TR_MENU_SPECTRUM_ANALYSER      "スペクトラムアナライザー"
-#define TR_MENU_POWER_METER            "出力メーター"
 #define TR_SENSOR                      "センサー"
 #define TR_COUNTRY_CODE                "カントリーコード"
 #define TR_USBMODE                     "USBモード"
@@ -1005,7 +1005,6 @@
 #define TR_BYTES                       "バイト"
 #define TR_MODULE_BIND                 BUTTON(TR("Bnd", "Bind"))
 #define TR_MODULE_UNBIND               BUTTON("バインド解除")
-#define TR_POWERMETER_ATTN_NEEDED     "減衰器が必要です"
 #define TR_PXX2_SELECT_RX              "受信機選択"
 #define TR_PXX2_DEFAULT                "<default>"
 #define TR_BT_SELECT_DEVICE            "デバイス選択"
@@ -1021,7 +1020,6 @@
 #define TR_REGISTER                    BUTTON(TR("Reg", "登録"))
 #define TR_MODULE_RANGE                BUTTON(TR("Rng", "受信強度"))
 #define TR_RANGE_TEST                  "受信強度テスト"
-#define TR_RECEIVER_OPTIONS            TR("REC. OPTIONS", "受信機オプション")
 #define TR_RESET_BTN                   BUTTON("リセット")
 #define TR_KEYS_BTN                    BUTTON("キー")
 #define TR_ANALOGS_BTN                 BUTTON(TR("Anas", "アナログ"))
@@ -1034,7 +1032,7 @@
 #define TR_MODELIDUNIQUE               "IDはユニークです"
 #define TR_MODULE                      "モジュール"
 #define TR_RX_NAME                     "受信名称"
-#define TR_TELEMETRY_TYPE              TR("Type", "テレメトリータイプ")
+#define TR_TELEMETRY_TYPE              TR("Tel. type", "テレメトリータイプ")
 #define TR_TELEMETRY_SENSORS           "センサー"
 #define TR_VALUE                       "値"
 #define TR_PERIOD                      "ピリオド"
@@ -1170,7 +1168,6 @@
 #define TR_OTA_UPDATE                  "OTAアップデート..."
 #define TR_MODULE_RESET                "モジュールリセット..."
 #define TR_UNSUPPORTED_RX              "未サポート受信機"
-#define TR_OTA_UPDATE_ERROR            "OTAアップデートエラー"
 #define TR_DEVICE_RESET                "デバイスリセット..."
 #define TR_ALTITUDE                    "高度"
 #define TR_SCALE                       "スケール"
@@ -1289,6 +1286,7 @@
 #define TR_VOICE_SWEDISH                "スウェーデン-SV"
 #define TR_VOICE_TAIWANESE              "中文-TW"
 #define TR_VOICE_JAPANESE               "日本-JP"
+#define TR_VOICE_ARABIC                 "アラビア-AR"
 #define TR_VOICE_HEBREW                 "ヘブライ-HE"
 #define TR_VOICE_UKRAINIAN              "ウクライナ-UK"
 #define TR_VOICE_KOREAN                 "韓国語"

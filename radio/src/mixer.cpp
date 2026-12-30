@@ -46,6 +46,7 @@
 uint8_t s_mixer_first_run_done = false;
 
 int8_t  virtualInputsTrims[MAX_INPUTS];
+bool    virtualInputsTrimsReversed[MAX_INPUTS];
 int16_t anas [MAX_INPUTS] = {0};
 int16_t trims[MAX_TRIMS] = {0};
 int32_t chans[MAX_OUTPUT_CHANNELS] = {0};
@@ -64,24 +65,38 @@ int16_t ex_chans[MAX_OUTPUT_CHANNELS] = {0}; // Outputs (before LIMITS) of the l
 int16_t cyc_anas[3] = {0};
 #endif
 
+// Source value in tenths of a percent
+static int32_t getSourceValuePrec1(int16_t src)
+{
+  int32_t result = getValue(src);
+  int idx = abs(src);
+  if (idx >= MIXSRC_FIRST_GVAR && idx <= MIXSRC_LAST_GVAR) {
+    // Gvars without decimal precision are whole percent
+    if (g_model.gvars[idx - MIXSRC_FIRST_GVAR].prec == 0)
+      result = result * 10;
+    return result;
+  }
+  return calcRESXto1000(result);
+}
+
 // TOOD: find better home for this.
 int32_t getSourceNumFieldValue(int16_t val, int16_t min, int16_t max)
 {
   int32_t result;
   SourceNumVal v; v.rawValue = val;
-  if (v.isSource) {
-    result = getValue(v.value);
-    if (abs(v.value) >= MIXSRC_FIRST_GVAR && v.value <= MIXSRC_LAST_GVAR) {
-      // Mimic behviour of GET_GVAR_PREC1
-      if (g_model.gvars[abs(v.value) - MIXSRC_FIRST_GVAR].prec == 0)
-        result = result * 10;
-    } else {
-      result = calcRESXto1000(result);
-    }
-  } else {
+  if (v.isSource)
+    result = getSourceValuePrec1(v.value);
+  else
     result = v.value * 10;
-  }
   return limit<int>(min * 10, result, max * 10);
+}
+
+int32_t getLimitNumFieldValue(uint16_t val, int32_t numOffset, int32_t min,
+                              int32_t max)
+{
+  LimitNumVal v; v.rawValue = val;
+  if (!v.isSource) return v.value + numOffset;
+  return limit<int32_t>(min, getSourceValuePrec1(v.value), max);
 }
 
 // #define EXTENDED_EXPO
@@ -239,6 +254,13 @@ void applyExpos(int16_t * anas, uint8_t mode, int16_t ovwrIdx, int16_t ovwrValue
           virtualInputsTrims[cur_chn] = src - MIXSRC_FIRST_STICK;
         else
           virtualInputsTrims[cur_chn] = -1;
+        // a negative weight or a decreasing custom curve (incl. !CVn)
+        // reverses the input, so its trim must follow
+        bool reversed = (weight < 0);
+        if (ed->curve.type == CURVE_REF_CUSTOM && ed->curve.value &&
+            applyCurve(RESX, ed->curve) < applyCurve(-RESX, ed->curve))
+          reversed = !reversed;
+        virtualInputsTrimsReversed[cur_chn] = reversed;
         // if (srcRaw < 0) v = -v;
         anas[cur_chn] = v;
       } else {
@@ -393,6 +415,9 @@ getvalue_t _getValue(mixsrc_t i, bool* valid)
   }
   else if (i == MIXSRC_TILT_Y) {
     return gyroScaledY();
+  }
+  else if (i == MIXSRC_G_FORCE) {
+    return gyroScaledG();
   }
 #endif
 
@@ -749,9 +774,15 @@ int getSourceTrimOrigin(int source)
 int getSourceTrimValue(int source, int stickValue=0)
 {
   int rv = 0;
-  auto origin = getSourceTrimOrigin(abs(source));
+  auto absSource = abs(source);
+  auto origin = getSourceTrimOrigin(absSource);
   if (origin >= 0) {
-    rv = getStickTrimValue(origin, stickValue);
+    if (absSource >= MIXSRC_FIRST_INPUT && absSource <= MIXSRC_LAST_INPUT &&
+        virtualInputsTrimsReversed[absSource - MIXSRC_FIRST_INPUT]) {
+      rv = -getStickTrimValue(origin, -stickValue);
+    } else {
+      rv = getStickTrimValue(origin, stickValue);
+    }
     if (source < 0) rv = -rv;
   }
   return rv;
@@ -788,8 +819,11 @@ void evalFlightModeMixes(uint8_t mode, uint8_t tick10ms)
 {
   evalInputs(mode);
 
-  if (tick10ms)
+  if (tick10ms) {
+    PERF_START(MIXER_LS);
     evalLogicalSwitches(mode==e_perout_mode_normal);
+    PERF_STOP(MIXER_LS);
+  }
 
 #if defined(HELI)
   if (modelHeliEnabled()) {
@@ -1166,13 +1200,55 @@ void evalFlightModeMixes(uint8_t mode, uint8_t tick10ms)
 
 
 #define MAX_ACT 0xffff
-uint8_t lastFlightMode = 255; // TODO reinit everything here when the model changes, no???
+uint8_t lastFlightMode = 255;
+
+// set by flightReset(): boot, model load, session reset
+static bool mixerPrimePending = true;
+static uint8_t mixerPrimePass;
+static uint8_t mixerPrimeTicks;
+
+void mixerPrimeNextRun()
+{
+  mixerPrimePass = 0;
+  mixerPrimeTicks = 0;
+  mixerPrimePending = true;
+}
+
+// After flightReset() the logical switches are all false, and those reading
+// channels see ex_chans from before: 0 at boot, the previous model's values
+// after a model load. Flight modes selected through them would go through
+// modes the model is not in, each change starting a fade (#5976). Settle the
+// flight mode first: one mixer pass per cycle, without output, followed by
+// the logical switches, until the flight mode no longer changes. A priming
+// cycle costs no more than a normal one. Returns true once settled.
+static bool mixerPrimeStep()
+{
+  constexpr uint8_t MAX_PRIMING_PASSES = 3;
+
+  uint8_t fm = getFlightMode();
+  if (fm != mixerCurrentFlightMode) {
+    logicalSwitchesCopyState(mixerCurrentFlightMode, fm);
+    mixerCurrentFlightMode = fm;
+  } else if (mixerPrimePass > 0) {
+    return true;
+  }
+  if (mixerPrimePass == MAX_PRIMING_PASSES) return true;
+  mixerPrimePass++;
+
+  evalFlightModeMixes(e_perout_mode_inactive_flight_mode, 0);
+  for (uint8_t i = 0; i < MAX_OUTPUT_CHANNELS; i++)
+    ex_chans[i] = chans[i] / 256;
+  evalLogicalSwitches(false);
+  return false;
+}
 
 tmr10ms_t flightModeTransitionTime;
 uint8_t   flightModeTransitionLast = 255;
 
-void evalMixes(uint8_t tick10ms)
+bool evalMixes(uint8_t tick10ms)
 {
+  PERF_START(MIXER_EVAL);
+
   int32_t sum_chans512[MAX_OUTPUT_CHANNELS];
 
   static uint16_t fp_act[MAX_FLIGHT_MODES] = {0};
@@ -1184,10 +1260,25 @@ void evalMixes(uint8_t tick10ms)
   _poll_switches();
 #endif
 
+  if (mixerPrimePending) {
+    // the 10ms ticks of the priming cycles go to the first real pass
+    mixerPrimeTicks = min<uint16_t>(255, mixerPrimeTicks + tick10ms);
+    if (!mixerPrimeStep()) return false;
+    mixerPrimePending = false;
+    // SWSRC_ONE (startup special functions) only lasts for this first real
+    // pass, and special functions only run on 10ms ticks: this pass counts
+    // as one, even when no 10ms tick elapsed since the flight reset
+    tick10ms = max<uint8_t>(1, mixerPrimeTicks);
+    // the settled flight mode applies at once, without a fade
+    flightModesFade = 0;
+    memclear(fp_act, sizeof(fp_act));
+    lastFlightMode = 255;
+  }
+
   uint8_t fm = getFlightMode();
 
   if (lastFlightMode != fm) {
-    flightModeTransitionTime = get_tmr10ms();
+    flightModeTransitionTime = timersGet10msTick();
 
     if (lastFlightMode == 255) {
       fp_act[fm] = MAX_ACT;
@@ -1209,7 +1300,8 @@ void evalMixes(uint8_t tick10ms)
     lastFlightMode = fm;
   }
 
-  if (flightModeTransitionTime && get_tmr10ms() > flightModeTransitionTime+SWITCHES_DELAY()) {
+  if (flightModeTransitionTime &&
+      (tmr10ms_t)(timersGet10msTick() - flightModeTransitionTime) > (tmr10ms_t)SWITCHES_DELAY()) {
     flightModeTransitionTime = 0;
     if (fm != flightModeTransitionLast) {
       if (flightModeTransitionLast != 255) {
@@ -1219,6 +1311,9 @@ void evalMixes(uint8_t tick10ms)
       flightModeTransitionLast = fm;
     }
   }
+
+  // timed separately: a fade evaluates the mixes of every fading FM
+  const bool fading = flightModesFade != 0;
 
   int32_t weight = 0;
   if (flightModesFade) {
@@ -1243,6 +1338,7 @@ void evalMixes(uint8_t tick10ms)
   // must be done after mixing because some functions use the inputs/channels values
   // must be done before limits because of the applyLimit function: it checks for safety switches which would be not initialized otherwise
   if (tick10ms) {
+    PERF_START(MIXER_SF);
     if (radioGFEnabled()) {
       evalFunctions(g_eeGeneral.customFn, globalFunctionsContext);
     } else {
@@ -1260,6 +1356,7 @@ void evalMixes(uint8_t tick10ms)
       }
     }
 #endif
+    PERF_STOP(MIXER_SF);
   }
 
   //========== LIMITS ===============
@@ -1302,6 +1399,9 @@ void evalMixes(uint8_t tick10ms)
       }
     }
   }
+
+  PERF_STOP_AS(MIXER_EVAL, fading ? PERF_MIXER_EVAL_FADE : PERF_MIXER_EVAL);
+  return true;
 }
 
 #if defined(THRTRACE)
@@ -1316,15 +1416,13 @@ void doMixerPeriodicUpdates()
 {
   static tmr10ms_t lastTMR = 0;
 
-  tmr10ms_t tmr10ms = get_tmr10ms();
+  tmr10ms_t tmr10ms = timersGet10msTick();
 
-  uint8_t tick10ms = (tmr10ms >= lastTMR ? tmr10ms - lastTMR : 1);
-  // handle tick10ms overrun
-  // correct overflow handling costs a lot of code; happens only each 11 min;
-  // therefore forget the exact calculation and use only 1 instead; good compromise
+  tmr10ms_t elapsed = tmr10ms - lastTMR;  // wrap safe
+  uint8_t tick10ms = elapsed > 255 ? 255 : elapsed;
   lastTMR = tmr10ms;
 
-  DEBUG_TIMER_START(debugTimerMixes10ms);
+  PERF_START(MIXER_PERIODIC);
   if (tick10ms) {
     /* Throttle trace */
     int16_t val;
@@ -1384,7 +1482,9 @@ void doMixerPeriodicUpdates()
       s_cnt_100ms -= 10;
       s_cnt_1s += 1;
 
+      PERF_START(MIXER_LS_TICK);
       logicalSwitchesTimerTick();
+      PERF_STOP(MIXER_LS_TICK);
       checkTrainerSignalWarning();
 
       if (s_cnt_1s >= 10) { // 1sec
@@ -1443,7 +1543,7 @@ void doMixerPeriodicUpdates()
     checkTrims();
   }
 
-  DEBUG_TIMER_STOP(debugTimerMixes10ms);
+  PERF_STOP(MIXER_PERIODIC);
 
   s_mixer_first_run_done = true;
 }

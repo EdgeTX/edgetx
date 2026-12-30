@@ -44,10 +44,40 @@ void getModelPath(char * path, const char * filename, const char* pathName)
   strcpy(&path[len + 1], filename);
 }
 
+#if defined(STORAGE_MODELSLIST)
 static void forceSave()
 {
   storageDirty(EE_GENERAL);
   storageDirty(EE_MODEL);
+  storageCheck(true);
+}
+#endif
+
+// Whether the file of the current model exists
+static bool currentModelFileExists()
+{
+#if defined(STORAGE_MODELSLIST)
+  char path[sizeof(MODELS_PATH) + LEN_MODEL_FILENAME + 1];
+  getModelPath(path, g_eeGeneral.currModelFilename, MODELS_PATH);
+  FILINFO fno;
+  return f_stat(path, &fno) == FR_OK;
+#else
+  return modelExists(g_eeGeneral.currModel);
+#endif
+}
+
+// After storageFormat(): write the default radio settings, and the default
+// model only where there is no model file yet. Radio settings that cannot be
+// read are no reason to lose a model: the current model is loaded from its
+// file afterwards.
+static void saveDefaults()
+{
+  storageDirty(EE_GENERAL);
+  if (currentModelFileExists()) {
+    storageDirtyMsk &= ~EE_MODEL;  // set by setModelDefaults()
+  } else {
+    storageDirty(EE_MODEL);
+  }
   storageCheck(true);
 }
 
@@ -63,23 +93,23 @@ static void storageEraseAll()
 {
   TRACE("storageEraseAll");
 
+  // g_eeGeneral was zeroed, so restore display defaults
 #if defined(COLORLCD)
   // the theme has not been loaded before
   ThemePersistance::instance()->loadDefaultTheme();
+  g_eeGeneral.blOffBright = 20;
+#elif defined(LCD_CONTRAST_DEFAULT)
+  g_eeGeneral.contrast = LCD_CONTRAST_DEFAULT;
 #endif
 
   // Init backlight mode before entering alert screens
   requiredBacklightBright = BACKLIGHT_FORCED_ON;
 
-#if defined(PCBHORUS)
-  g_eeGeneral.blOffBright = 20;
-#endif
-
   ALERT(STR_STORAGE_WARNING, STR_BAD_RADIO_DATA, AU_BAD_RADIODATA);
-  RAISE_ALERT(STR_STORAGE_WARNING, STR_STORAGE_FORMAT, STR_PRESS_ANY_KEY_TO_SKIP, AU_NONE);
+  ALERT(STR_STORAGE_WARNING, STR_STORAGE_FORMAT, AU_NONE);
 
   storageFormat();
-  forceSave();
+  saveDefaults();
 }
 
 void storageCheck(bool immediately)
@@ -221,15 +251,14 @@ void storageReadAll()
       simuCreateDefaultSettings = false;
       storageFormat();
       g_eeGeneral.chkSum = evalChkSum();
-      forceSave();
+      saveDefaults();
     } else
 #endif
     storageEraseAll();
   }
 #if !defined(STORAGE_MODELSLIST)
-  else {
-    loadModelHeaders();
-  }
+  // also after new radio settings: the models are still there
+  loadModelHeaders();
 #endif
 
   if (g_eeGeneral.uiLanguage[0] == 0)

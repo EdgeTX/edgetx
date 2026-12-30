@@ -32,13 +32,6 @@ if(HELI)
   set(GUI_SRC ${GUI_SRC} ../common/stdlcd/model_heli.cpp)
 endif()
 
-if(PXX2)
-  set(GUI_SRC
-    ${GUI_SRC}
-    ../common/stdlcd/radio_power_meter.cpp
-    )
-endif()
-
 if(GHOST)
   set(GUI_SRC
     ${GUI_SRC}
@@ -46,7 +39,14 @@ if(GHOST)
     )
 endif()
 
-if(PXX2 OR MULTIMODULE)
+if(AFHDS3)
+  set(GUI_SRC
+    ${GUI_SRC}
+    ../common/stdlcd/model_afhds3_options.cpp
+    )
+endif()
+
+if(MULTIMODULE)
   set(GUI_SRC
     ${GUI_SRC}
     ../common/stdlcd/radio_spectrum_analyser.cpp
@@ -56,8 +56,6 @@ endif()
 if(PXX2)
   set(GUI_SRC
     ${GUI_SRC}
-    ../common/stdlcd/model_module_options.cpp
-    ../common/stdlcd/model_receiver_options.cpp
     )
 endif()
 

@@ -30,6 +30,10 @@
 #include "options.h"
 #include "static.h"
 
+#if !defined(SIMU)
+#include "cpu_id.h"
+#endif
+
 #if defined(CROSSFIRE)
 #include "mixer_scheduler.h"
 #endif
@@ -50,7 +54,6 @@ char* getVersion(char* str, PXX2Version version)
 
 static const lv_coord_t col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(2),
                                      LV_GRID_TEMPLATE_LAST};
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
 
 class VersionDialog : public BaseDialog
 {
@@ -99,7 +102,7 @@ class VersionDialog : public BaseDialog
 #endif
 
     // define grid layout
-    FlexGridLayout grid(col_dsc, row_dsc);
+    FlexGridLayout grid(col_dsc);
 
     auto g = lv_group_get_default();
     lv_group_set_editing(g, true);
@@ -274,11 +277,10 @@ class VersionDialog : public BaseDialog
             rx_ver += "\n";
           }
 
-          // Receiver model
-          uint8_t modelId = reusableBuffer.hardwareAndSettings.modules[module]
-                                .receivers[receiver]
-                                .information.modelID;
-          rx_n += getPXX2ReceiverName(modelId);
+          // Receiver name, as bound in the model
+          const char* rxName =
+              g_model.moduleData[module].pxx2.receiverName[receiver];
+          rx_n.append(rxName, strnlen(rxName, PXX2_LEN_RX_NAME));
 
           // Receiver version
           rx_ver +=
@@ -415,6 +417,26 @@ void RadioVersionPage::build(Window* window)
     if (i > 0) version += ", ";
     version += options[i];
   }
+
+  version += nl;
+  version += "MCU: ";
+#if defined(SIMU)
+  // placeholder so the simulator shows the same lines as the radio
+  version += "Simulator";
+#else
+  char cpu[48];
+  getCPUInfo(cpu, sizeof(cpu));
+  version += cpu;
+#endif
+
+#if defined(STM32F429xx) && !defined(SIMU)
+  // Early F42x/43x silicon: USB may crash the radio (ES0206 2.2.14, #5899)
+  if (cpuHasPA12FlashErrata()) {
+    version += nl;
+    version += "Early CPU rev: USB may crash radio";
+    if (firmwareUsesFlashBank2()) version += " (B2)";
+  }
+#endif
 
 #if defined(RADIO_T15)
   version += nl;

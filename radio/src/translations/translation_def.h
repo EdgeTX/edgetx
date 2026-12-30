@@ -83,9 +83,13 @@
 #define TR_SBUS_PROTOCOLS               TR("No Telem", "No Telemetry"),"SPort"
 #define TR_MULTI_POWER                  "1.6mW","2.0mW","2.5mW","3.2mW","4.0mW","5.0mW","6.3mW","7.9mW","10mW","13mW","16mW","20mW","25mW","32mW","40mW","50mW"
 #define TR_MULTI_WBUS_MODE              "WBUS","PPM"
-#define TR_SPORT_MODES                  STR_SPORT,"F.PORT",STR_FBUS
-#define TR_AFHDS3_PROTOCOLS             "PWM/IBUS","PWM/SBUS","PPM/IBUS","PPM/SBUS"
 #define TR_AFHDS3_POWERS                "25mW","50mW","100mW","250mW","500mW","1W","2W"
+#define TR_AFHDS3_PHY_MODES             TR("Classic 18","Classic 18ch"),TR("C-Fast 10","C-Fast 10ch"),TR("Routine 18","Routine 18ch"),TR("Fast 8","Fast 8ch"),TR("Lora 12","Lora 12ch")
+#define TR_AFHDS3_REGIONS               "CE","FCC"
+#define TR_AFHDS3_BUS_TYPES_V0          "iBUS OUT","iBUS IN","SBUS"
+#define TR_AFHDS3_PORT_TYPES_V1         "PWM","PPM","SBUS","iBUS IN","iBUS OUT","iBUS2"
+#define TR_AFHDS3_PWM_FREQS_V0          TR_ANALOG_SERVO,TR_DIGITAL_SERVO,TR_MULTI_CUSTOM
+#define TR_AFHDS3_PWM_FREQS_V1          TR_ANALOG_SERVO,TR_DIGITAL_SERVO,"SR833HZ","SFR1000HZ",TR_MULTI_CUSTOM
 #define TR_FLYSKY_PULSE_PROTO           "PWM","PPM"
 #define TR_FLYSKY_SERIAL_PROTO          "iBUS","SBUS"
 #define TR_PPM_POL                      "-","+"
@@ -136,6 +140,7 @@
 #define TR_FS_COLOR_LIST            SA9(TR_FS_COLOR_LIST)
 
 #define TR_STATUS_LED_COLORS        SA3(TR_STATUS_LED_COLORS)
+#define TR_TRAINER_JACK_MODES       SA2(TR_TRAINER_JACK_MODES)
 #define TR_VUSBJOYSTICK_CH_AXIS     SA9(TR_VUSBJOYSTICK_CH_AXIS)
 
 #define TR_POTTYPES                 SA8(TR_POTTYPES)
@@ -171,6 +176,7 @@
 #define TR_VBEEPMODE                SA4(TR_VBEEPMODE)
 #define TR_TRNCHN                   SA4(TR_TRNCHN)
 #define TR_USBMODES                 SA4(TR_USBMODES)
+#define TR_MODEL_USBMODES           SA5(TR_MODEL_USBMODES)
 #define TR_COUNTDOWNVALUES          SA4(TR_COUNTDOWNVALUES)
 #define TR_VCURVETYPE               SA4(TR_VCURVETYPE)
 #define TR_VTELEMSCREENTYPE         SA4(TR_VTELEMSCREENTYPE)
@@ -188,7 +194,7 @@
 #define TR_TRNMODE                  SA3(TR_TRNMODE)
 #define TR_VPERSISTENT              SA3(TR_VPERSISTENT)
 #define TR_COUNTRY_CODES            SA3(TR_COUNTRY_CODES)
-#define TR_JACK_MODES               SA3(TR_COUNTRY_CODES)
+#define TR_JACK_MODES               SA3(TR_JACK_MODES)
 #define TR_VDISPLAYTRIMS            SA3(TR_VDISPLAYTRIMS)
 #define TR_ADCFILTERVALUES          SA3(TR_ADCFILTERVALUES)
 #define TR_VMLTPX                   SA3(TR_VMLTPX)
@@ -225,7 +231,7 @@
 #define TR_SPORT_UPDATE_POWER_MODES SA2(TR_SPORT_UPDATE_POWER_MODES)
 #define TR_VUSBJOYSTICK_EXTMODE     SA2(TR_VUSBJOYSTICK_EXTMODE)
 #define TR_SUBTRIMMODES             SA2(TR_SUBTRIMMODES)
-#define TR_IMU_VSRCRAW              SA2(TR_IMU_VSRCRAW)
+#define TR_IMU_VSRCRAW              SA3(TR_IMU_VSRCRAW)
 
 #define TR_EXIT_BTN     BUTTON(TR_EXIT)
 #define TR_MAIN_VIEW_1  TR_MAIN_VIEW_X "1"

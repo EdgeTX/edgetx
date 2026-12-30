@@ -161,6 +161,7 @@ class GeneralSettings {
       AUX_SERIAL_TELE_MIRROR,
       AUX_SERIAL_TELE_IN,
       AUX_SERIAL_SBUS_TRAINER,
+      AUX_SERIAL_SBUS_TRAINER_INV,
       AUX_SERIAL_LUA,
       AUX_SERIAL_CLI,
       AUX_SERIAL_GPS,
@@ -319,6 +320,7 @@ class GeneralSettings {
     bool disableTrainerPoweroffAlarm;
     unsigned int usbMode;
     bool usbChargeDisabled;
+    unsigned int trainerTipOnly;
     unsigned int hatsMode;
     unsigned int stickDeadZone;
     unsigned int jackMode;

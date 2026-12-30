@@ -42,7 +42,6 @@ LV_STYLE_CONST_SINGLE_INIT(EdgeTxStyles::bg_opacity_20, LV_STYLE_BG_OPA,
 LV_STYLE_CONST_SINGLE_INIT(EdgeTxStyles::bg_opacity_50, LV_STYLE_BG_OPA,
                            LV_OPA_50);
 LV_STYLE_CONST_SINGLE_INIT(EdgeTxStyles::bg_opacity_75, LV_STYLE_BG_OPA, 187);
-LV_STYLE_CONST_SINGLE_INIT(EdgeTxStyles::bg_opacity_90, LV_STYLE_BG_OPA, 230);
 LV_STYLE_CONST_SINGLE_INIT(EdgeTxStyles::bg_opacity_cover, LV_STYLE_BG_OPA,
                            LV_OPA_COVER);
 LV_STYLE_CONST_SINGLE_INIT(EdgeTxStyles::fg_opacity_transparent, LV_STYLE_OPA,
@@ -262,6 +261,7 @@ EdgeTxStyles::EdgeTxStyles()
   lv_style_init(&outline_color_normal);
   lv_style_init(&outline_color_focus);
   lv_style_init(&outline_color_edit);
+  lv_style_init(&outline_color_warning);
   lv_style_init(&graph_border);
   lv_style_init(&graph_dashed);
   lv_style_init(&graph_line);
@@ -365,6 +365,8 @@ void EdgeTxStyles::applyColors()
                              makeLvColor(COLOR_THEME_FOCUS));
   lv_style_set_outline_color(&outline_color_edit,
                              makeLvColor(COLOR_THEME_EDIT));
+  lv_style_set_outline_color(&outline_color_warning,
+                             makeLvColor(COLOR_THEME_WARNING));
 }
 
 static EdgeTxStyles* mainStyles = nullptr;
@@ -430,7 +432,7 @@ void etx_solid_bg(lv_obj_t* obj, LcdColorIndex bg_color,
 void etx_font(lv_obj_t* obj, FontIndex fontIdx, lv_style_selector_t selector)
 {
   // Remove old style first
-  for (int i = 0; i < TOTAL_COLOR_COUNT; i += 1)
+  for (int i = 0; i < FONTS_COUNT; i += 1)
     lv_obj_remove_style(obj, &styles->font[i], selector);
   etx_obj_add_style(obj, styles->font[fontIdx], selector);
 }
@@ -584,12 +586,16 @@ void etx_std_ctrl_colors(lv_obj_t* obj, lv_style_selector_t selector)
 
   etx_obj_add_style(obj, styles->border_color[COLOR_THEME_FOCUS_INDEX],
                     selector | LV_STATE_FOCUSED);
+  etx_obj_add_style(obj, styles->border_color[COLOR_THEME_WARNING_INDEX],
+                    selector | ETX_STATE_WARNING);
 
   etx_bg_color(obj, COLOR_THEME_ACTIVE_INDEX, selector | LV_STATE_CHECKED);
   etx_txt_color(obj, COLOR_THEME_PRIMARY1_INDEX, selector | LV_STATE_CHECKED);
 
   etx_obj_add_style(obj, styles->outline_color_focus,
                     selector | LV_STATE_FOCUSED);
+  etx_obj_add_style(obj, styles->outline_color_warning,
+                    selector | ETX_STATE_WARNING);
 }
 
 void etx_std_settings(lv_obj_t* obj, lv_style_selector_t selector)

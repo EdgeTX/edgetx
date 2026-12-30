@@ -22,6 +22,7 @@
 #include "radio_hardware.h"
 
 #include "edgetx.h"
+#include "choice.h"
 #include "getset_helpers.h"
 #include "hal/adc_driver.h"
 #include "hw_extmodule.h"
@@ -52,8 +53,6 @@ static const lv_coord_t col_dsc[] = {LV_GRID_FR(13), LV_GRID_FR(19),
 static const lv_coord_t col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(2),
                                      LV_GRID_TEMPLATE_LAST};
 #endif
-
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
 
 RadioHardwarePage::RadioHardwarePage(const PageDef& pageDef) :
     PageGroupItem(pageDef, PAD_TINY)
@@ -136,7 +135,7 @@ const static SetupLineDef setupLines[] = {
                        GET_SET_INVERTED(g_eeGeneral.disableRtcWarning));
 
       // RTC Batt display
-      new DynamicNumber<uint16_t>(
+      new DynamicNumber(DN_UNSIGNED, 
           parent,
           {x + ToggleSwitch::TOGGLE_W + PAD_SMALL, y + PAD_SMALL + 1, 0, 0},
           [] { return getRTCBatteryVoltage(); }, COLOR_THEME_PRIMARY1_INDEX, PREC2,
@@ -148,6 +147,13 @@ const static SetupLineDef setupLines[] = {
     STR_DEF(STR_JITTER_FILTER),
     [](Window* parent, coord_t x, coord_t y) {
       new ToggleSwitch(parent, {x, y, 0, 0}, GET_SET_INVERTED(g_eeGeneral.noJitterFilter));
+      if (g_model.jitterFilter != OVERRIDE_GLOBAL) {
+        std::string s(STR_MODEL);
+        s += " - ";
+        s += STR_ADCFILTERVALUES[g_model.jitterFilter];
+        new StaticText(parent, {x + ToggleSwitch::TOGGLE_W + PAD_MEDIUM, y + PAD_SMALL + 1, 0, 0},
+                       s.c_str(), COLOR_THEME_SECONDARY1_INDEX);
+      }
     }
   },
 #if defined(AUDIO_MUTE_GPIO)
@@ -156,6 +162,21 @@ const static SetupLineDef setupLines[] = {
     STR_DEF(STR_AUDIO_MUTE),
     [](Window* parent, coord_t x, coord_t y) {
       new ToggleSwitch(parent, {x, y, 0, 0}, GET_SET_DEFAULT(g_eeGeneral.audioMuteEnable));
+    }
+  },
+#endif
+#if defined(TRAINER_JACK_CROSSOVER)
+  {
+    // Trainer jack wiring: crossover lead vs mono / straight lead
+    STR_DEF(STR_TRAINER_JACK_MODE),
+    [](Window* parent, coord_t x, coord_t y) {
+      new Choice(parent, {x, y, 0, 0}, STR_TRAINER_JACK_MODES, 0, 1,
+                 GET_DEFAULT(g_eeGeneral.trainerTipOnly), [=](int32_t newValue) {
+                   g_eeGeneral.trainerTipOnly = newValue;
+                   SET_DIRTY();
+                   // restarted on the new contacts by checkTrainerSettings()
+                   stopTrainer();
+                 });
     }
   },
 #endif
@@ -189,7 +210,7 @@ void RadioHardwarePage::build(Window* window)
 
   SetupLine::showLines(window, 0, SubPage::EDT_X, padding, setupLines);
 
-  FlexGridLayout grid(col_dsc, row_dsc, PAD_TINY);
+  FlexGridLayout grid(col_dsc, PAD_TINY);
 
 #if defined(HARDWARE_INTERNAL_MODULE)
   new Subtitle(window, STR_INTERNALRF);

@@ -147,16 +147,16 @@ ConfirmDialog::ConfirmDialog(const char* title,
 
   auto box = new Window(form, rect_t{});
   box->padAll(PAD_TINY);
-  box->setFlexLayout(LV_FLEX_FLOW_ROW, 40, LV_PCT(100), LV_SIZE_CONTENT);
-  lv_obj_set_flex_align(box->getLvObj(), LV_FLEX_ALIGN_CENTER,
+  box->setFlexLayout(LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(box->getLvObj(), LV_FLEX_ALIGN_SPACE_EVENLY,
                         LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_SPACE_BETWEEN);
 
-  new TextButton(box, rect_t{0, 0, 96, 0}, STR_NO, [=]() -> int8_t {
+  new TextButton(box, {0, 0, BTN_W, 0}, STR_NO, [=]() -> int8_t {
     onCancel();
     return 0;
   });
 
-  new TextButton(box, rect_t{0, 0, 96, 0}, STR_YES, [=]() -> int8_t {
+  new TextButton(box, {0, 0, BTN_W, 0}, STR_YES, [=]() -> int8_t {
     this->closeWindow();
     this->confirmHandler();
     return 0;
@@ -191,28 +191,25 @@ LabelDialog::LabelDialog(const char *label, int length, const char* title,
   etx_solid_bg(hdr->getLvObj(), COLOR_THEME_SECONDARY1_INDEX);
   hdr->padAll(PAD_MEDIUM);
 
-  auto box = new Window(form, rect_t{});
+  auto box = new Window(form, {0, 0, LV_PCT(100), LV_SIZE_CONTENT});
   box->padAll(PAD_MEDIUM);
-  box->setFlexLayout(LV_FLEX_FLOW_ROW, 40, LV_PCT(100), LV_SIZE_CONTENT);
-  lv_obj_set_flex_align(box->getLvObj(), LV_FLEX_ALIGN_CENTER,
-                        LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_SPACE_BETWEEN);
 
-  auto edit = new TextEdit(box, rect_t{0, 0, LV_PCT(100), 0}, this->label, length);
+  auto edit = new TextEdit(box, {0, 0, LV_PCT(100), 0}, this->label, length);
   if (excludedChars)
     edit->setExcludedCharacters(excludedChars);
 
   box = new Window(form, rect_t{});
   box->padAll(PAD_MEDIUM);
-  box->setFlexLayout(LV_FLEX_FLOW_ROW, 40, LV_PCT(100), LV_SIZE_CONTENT);
-  lv_obj_set_flex_align(box->getLvObj(), LV_FLEX_ALIGN_CENTER,
+  box->setFlexLayout(LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(box->getLvObj(), LV_FLEX_ALIGN_SPACE_EVENLY,
                         LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_SPACE_BETWEEN);
 
-  new TextButton(box, rect_t{0, 0, 96, 0}, STR_CANCEL, [=]() {
+  new TextButton(box, {0, 0, BTN_W, 0}, STR_CANCEL, [=]() {
     closeWindow();
     return 0;
   });
 
-  new TextButton(box, rect_t{0, 0, 96, 0}, STR_SAVE, [=]() {
+  new TextButton(box, {0, 0, BTN_W, 0}, STR_SAVE, [=]() {
     closeWindow();
     if (saveHandler != nullptr) saveHandler(this->label);
     return 0;

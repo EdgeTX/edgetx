@@ -23,9 +23,15 @@
 #include "mixer_scheduler.h"
 #include "hal/adc_driver.h"
 #include "hal/switch_driver.h"
+#include "hal/usb_driver.h"
 #include "hal/module_port.h"
 #include "hal/rgbleds.h"
 #include "switches.h"
+
+#if defined(AFHDS3)
+#include "pulses/afhds3.h"
+#include "pulses/afhds3_config.h"
+#endif
 
 #if defined(USBJ_EX)
 #include "usb_joystick.h"
@@ -129,6 +135,7 @@ enum MenuModelSetupItems {
 #endif
   ITEM_MODEL_SETUP_BEEP_CENTER,
   ITEM_MODEL_SETUP_USE_JITTER_FILTER,
+  ITEM_MODEL_SETUP_USB_MODE,
 #if defined(PXX2)
   ITEM_MODEL_SETUP_REGISTRATION_ID,
 #endif
@@ -156,9 +163,7 @@ enum MenuModelSetupItems {
   ITEM_MODEL_SETUP_INTERNAL_MODULE_OPTIONS,
 #if defined(MULTIMODULE)
   ITEM_MODEL_SETUP_INTERNAL_MODULE_AUTOBIND,
-#if defined(MANUFACTURER_FRSKY)
   ITEM_MODEL_SETUP_INTERNAL_MODULE_DISABLE_TELEM,
-#endif
   ITEM_MODEL_SETUP_INTERNAL_MODULE_DISABLE_MAPPING,
 #endif
 #if defined(EXTERNAL_ANTENNA)
@@ -190,10 +195,12 @@ enum MenuModelSetupItems {
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_SYNCSTATUS,
 #endif
 #if defined(AFHDS3)
-  ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS_PROTOCOL,
+  ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_PHY_MODE,
+  ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_REGION,
+  ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_OPTIONS,
+  ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_SENSORS,
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_MODE,
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_STATUS,
-  ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_POWER_STATUS,
 #endif
 #if defined(DSMP)
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_DSMP_STATUS,
@@ -203,16 +210,13 @@ enum MenuModelSetupItems {
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_NOT_ACCESS_RXNUM_BIND_RANGE,
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_PXX2_MODEL_NUM,
 #if defined(AFHDS3)
-  ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_RX_FREQ,
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_ACTUAL_POWER,
 #endif
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_POWER,
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_OPTIONS,
 #if defined(MULTIMODULE)
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_AUTOBIND,
-#if defined(MANUFACTURER_FRSKY)
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_DISABLE_TELEM,
-#endif
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_DISABLE_MAPPING,
 #endif
 
@@ -289,7 +293,11 @@ static uint8_t VIEWOPT_ROW(uint8_t value) { return expandState.viewOpt ? value :
 #define MODEL_SETUP_2ND_COLUMN           (LCD_W-11*FW)
 #define MODEL_SETUP_SET_FAILSAFE_OFS     7*FW-2
 
+#if defined(LUA)  // module options are a Lua tool
 #define IF_PXX2_MODULE(module, xxx)      (isModulePXX2(module) ? (uint8_t)(xxx) : HIDDEN_ROW)
+#else
+#define IF_PXX2_MODULE(module, xxx)      HIDDEN_ROW
+#endif
 #define IF_NOT_PXX2_MODULE(module, xxx)  (isModulePXX2(module) ? HIDDEN_ROW : (uint8_t)(xxx))
 #define IF_ACCESS_MODULE_RF(module, xxx) (isModuleRFAccess(module) ? (uint8_t)(xxx) : HIDDEN_ROW)
 #define IF_NOT_ACCESS_MODULE_RF(module, xxx) (isModuleRFAccess(module) ? HIDDEN_ROW : (uint8_t)(xxx))
@@ -436,7 +444,7 @@ void onModelAntennaSwitchConfirm(const char * result)
   #define TRAINER_BLUETOOTH_ROW          (g_model.trainerData.mode == TRAINER_MODE_MASTER_BLUETOOTH ? TRAINER_BLUETOOTH_M_ROW : (g_model.trainerData.mode == TRAINER_MODE_SLAVE_BLUETOOTH ? TRAINER_BLUETOOTH_S_ROW : HIDDEN_ROW))
   #define TRAINER_PPM_PARAMS_ROW         (g_model.trainerData.mode == TRAINER_MODE_SLAVE ? (uint8_t)2 : HIDDEN_ROW)
   #define TRAINER_ROWS                   LABEL(Trainer), 0, IF_BT_TRAINER_ON(TRAINER_BLUETOOTH_ROW), TRAINER_CHANNELS_ROW, TRAINER_PPM_PARAMS_ROW
-#elif defined(PCBX7) || defined(PCBX9LITE)
+#elif defined(PCBX7) || defined(PCBX9LITE) || defined(PCBN14)
   #if defined(BLUETOOTH)
     #define TRAINER_BLUETOOTH_ROW        (g_model.trainerData.mode == TRAINER_MODE_MASTER_BLUETOOTH ? TRAINER_BLUETOOTH_M_ROW : (g_model.trainerData.mode == TRAINER_MODE_SLAVE_BLUETOOTH ? TRAINER_BLUETOOTH_S_ROW : HIDDEN_ROW)),
   #else
@@ -551,7 +559,9 @@ void editTimerCountdown(int timerIdx, coord_t y, LcdFlags attr, event_t event)
     MULTIMODULE_TYPE_ROWS(EXTERNAL_MODULE)         /* PROTOCOL */ \
     MULTIMODULE_SUBTYPE_ROWS(EXTERNAL_MODULE)      /* SUBTYPE */  \
     MULTIMODULE_STATUS_ROWS(EXTERNAL_MODULE)  \
-    AFHDS3_PROTOCOL_ROW(EXTERNAL_MODULE)  \
+    AFHDS3_TYPE_ROWS(EXTERNAL_MODULE)  \
+    AFHDS3_OPTIONS_ROW(EXTERNAL_MODULE)  \
+    AFHDS3_SENSORS_ROW(EXTERNAL_MODULE)  \
     AFHDS3_MODE_ROWS(EXTERNAL_MODULE) \
     DSMP_STATUS_ROWS(EXTERNAL_MODULE) \
     MODULE_CHANNELS_ROWS(EXTERNAL_MODULE),  \
@@ -843,6 +853,7 @@ void menuModelSetup(event_t event)
     uint8_t(NAVIGATION_LINE_BY_LINE | (adcGetInputOffset(ADC_INPUT_FLEX + 1) - 1)), // Center beeps
 
     0, // ADC Jitter filter
+    0, // USB mode
 
     REGISTRATION_ID_ROWS
 
@@ -1121,9 +1132,8 @@ void menuModelSetup(event_t event)
       case ITEM_MODEL_SETUP_GROUP4_ALWAYS_ON:
         {
           uint8_t group = (k - ITEM_MODEL_SETUP_GROUP1_ALWAYS_ON) / 3 + 1;
-          lcdDrawText(INDENT_WIDTH * 2, y, STR_GROUP_ALWAYS_ON);
           int groupAlwaysOn = g_model.cfsGroupAlwaysOn(group);
-          groupAlwaysOn = editCheckBox(groupAlwaysOn, MODEL_SETUP_2ND_COLUMN, y, nullptr, attr, event);
+          groupAlwaysOn = editCheckBox(groupAlwaysOn, MODEL_SETUP_2ND_COLUMN, y, STR_GROUP_ALWAYS_ON, attr, event, INDENT_WIDTH * 2);
           if (attr && checkIncDec_Ret) {
             g_model.cfsSetGroupAlwaysOn(group, groupAlwaysOn);
             setGroupSwitchState(group);
@@ -1415,6 +1425,10 @@ void menuModelSetup(event_t event)
 
       case ITEM_MODEL_SETUP_USE_JITTER_FILTER:
         g_model.jitterFilter = editChoice(MODEL_SETUP_2ND_COLUMN, y, STR_JITTER_FILTER, STR_ADCFILTERVALUES, g_model.jitterFilter, 0, 2, attr, event);
+        break;
+
+      case ITEM_MODEL_SETUP_USB_MODE:
+        g_model.usbMode = editChoice(MODEL_SETUP_2ND_COLUMN, y, STR_USBMODE, STR_MODEL_USBMODES, g_model.usbMode, USBMODE_GLOBAL, USB_MAX_MODE + 1, attr, event);
         break;
 
 
@@ -1734,12 +1748,17 @@ void menuModelSetup(event_t event)
 #endif
 
 #if defined(AFHDS3) && defined(HARDWARE_EXTERNAL_MODULE)
-      case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS_PROTOCOL:
-        lcdDrawTextIndented(y, STR_PROTOCOL);
-        lcdDrawTextAtIndex(MODEL_SETUP_2ND_COLUMN, y, STR_AFHDS3_PROTOCOLS, g_model.moduleData[EXTERNAL_MODULE].subType, attr);
-        if (attr && s_editMode > 0 && menuHorizontalPosition == 0) {
-          CHECK_INCDEC_MODELVAR(event, g_model.moduleData[moduleIdx].subType, AFHDS_SUBTYPE_FIRST, AFHDS_SUBTYPE_LAST);
-        }
+      case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_PHY_MODE:
+        editAfhds3PhyMode(MODEL_SETUP_2ND_COLUMN, y, EXTERNAL_MODULE, attr, event);
+        break;
+      case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_REGION:
+        editAfhds3Region(MODEL_SETUP_2ND_COLUMN, y, EXTERNAL_MODULE, attr, event);
+        break;
+      case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_OPTIONS:
+        editAfhds3Options(MODEL_SETUP_2ND_COLUMN, y, EXTERNAL_MODULE, attr, event);
+        break;
+      case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_SENSORS:
+        editAfhds3Sensors(MODEL_SETUP_2ND_COLUMN, y, EXTERNAL_MODULE, attr, event);
         break;
       case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_MODE:
         lcdDrawTextIndented(y, STR_TELEMETRY_TYPE);
@@ -1881,7 +1900,7 @@ void menuModelSetup(event_t event)
       }
 #endif
 
-#if defined(PCBX7) || defined(PCBX9LITE) || defined(PCBXLITE)
+#if defined(PCBX7) || defined(PCBX9LITE) || defined(PCBXLITE) || defined(PCBN14)
       case ITEM_MODEL_SETUP_TRAINER_PPM_PARAMS:
         lcdDrawTextIndented(y, STR_PPMFRAME);
         lcdDrawText(MODEL_SETUP_2ND_COLUMN+3*FW, y, STR_MS);
@@ -1959,8 +1978,7 @@ void menuModelSetup(event_t event)
         lcdDrawTextIndented(y, STR_OPTIONS);
         lcdDrawText(MODEL_SETUP_2ND_COLUMN, y, STR_SET, attr);
         if (event == EVT_KEY_BREAK(KEY_ENTER) && attr) {
-          g_moduleIdx = CURRENT_MODULE_EDITED(k);
-          pushMenu(menuModelModuleOptions);
+          runAccessTool(PXX2_TX_OPTIONS_SCRIPT);
         }
         break;
 
@@ -2251,11 +2269,11 @@ void menuModelSetup(event_t event)
           }
           else if (multi_proto == MODULE_SUBTYPE_MULTI_DSM2) {
             optionValue = optionValue & 0x01;
-            editCheckBox(optionValue, MODEL_SETUP_2ND_COLUMN, y, "", LEFT | attr, event);
+            editCheckBox(optionValue, MODEL_SETUP_2ND_COLUMN, y, nullptr, LEFT | attr, event);
           }
           else {
             if (min == 0 && max == 1)
-              editCheckBox(optionValue, MODEL_SETUP_2ND_COLUMN, y, "", LEFT | attr, event);
+              editCheckBox(optionValue, MODEL_SETUP_2ND_COLUMN, y, nullptr, LEFT | attr, event);
             else
               lcdDrawNumber(MODEL_SETUP_2ND_COLUMN, y, optionValue, LEFT | attr);
           }
@@ -2291,6 +2309,7 @@ void menuModelSetup(event_t event)
         break;
       }
 
+#if defined(HARDWARE_EXTERNAL_MODULE) || defined(HARDWARE_INTERNAL_MODULE)
 #if defined(INTERNAL_MODULE_MULTI)
       case ITEM_MODEL_SETUP_INTERNAL_MODULE_POWER:
 #endif
@@ -2368,9 +2387,13 @@ void menuModelSetup(event_t event)
 #if defined(AFHDS3)
       else if (isModuleAFHDS3(EXTERNAL_MODULE)) {
         lcdDrawTextIndented(y, STR_RF_POWER);
-        lcdDrawTextAtIndex(MODEL_SETUP_2ND_COLUMN, y, STR_AFHDS3_POWERS, g_model.moduleData[EXTERNAL_MODULE].afhds3.runPower, LEFT | attr);
-        if (attr)
-          CHECK_INCDEC_MODELVAR(event, g_model.moduleData[EXTERNAL_MODULE].afhds3.runPower, afhds3::RUN_POWER::RUN_POWER_FIRST, afhds3::RUN_POWER::RUN_POWER_LAST);
+        lcdDrawTextAtIndex(MODEL_SETUP_2ND_COLUMN, y, STR_AFHDS3_POWERS, g_model.moduleData[EXTERNAL_MODULE].afhds3.rfPower, LEFT | attr);
+        if (attr) {
+          CHECK_INCDEC_MODELVAR_ZERO(event, g_model.moduleData[EXTERNAL_MODULE].afhds3.rfPower, AFHDS3_FRM303_POWER_MAX);
+          if (checkIncDec_Ret) {
+            DIRTY_CMD(afhds3::getConfig(EXTERNAL_MODULE), afhds3::DirtyConfig::DC_RX_CMD_TX_PWR);
+          }
+        }
       }
 #endif
 
@@ -2402,13 +2425,15 @@ void menuModelSetup(event_t event)
         }
         break;
 
-#if defined(MANUFACTURER_FRSKY)
+#if defined(HARDWARE_INTERNAL_MODULE)
       case ITEM_MODEL_SETUP_INTERNAL_MODULE_DISABLE_TELEM:
+#endif
+#if defined(HARDWARE_EXTERNAL_MODULE)
       case ITEM_MODEL_SETUP_EXTERNAL_MODULE_DISABLE_TELEM:
+#endif
 
         g_model.moduleData[moduleIdx].multi.disableTelemetry = editCheckBox(g_model.moduleData[moduleIdx].multi.disableTelemetry, MODEL_SETUP_2ND_COLUMN, y, STR_DISABLE_TELEM, attr, event, INDENT_WIDTH);
         break;
-#endif
 
 #if defined(HARDWARE_INTERNAL_MODULE)
       case ITEM_MODEL_SETUP_INTERNAL_MODULE_DISABLE_MAPPING:
@@ -2421,19 +2446,9 @@ void menuModelSetup(event_t event)
 #endif
 
 #if defined(AFHDS3) && defined(HARDWARE_EXTERNAL_MODULE)
-      case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_RX_FREQ:
-        lcdDrawTextIndented(y, STR_AFHDS3_RX_FREQ);
-        lcdDrawNumber(MODEL_SETUP_2ND_COLUMN, y, g_model.moduleData[EXTERNAL_MODULE].afhds3.rxFreq(), attr | LEFT);
-        if (attr) {
-          uint16_t rxFreq = g_model.moduleData[EXTERNAL_MODULE].afhds3.rxFreq();
-          CHECK_INCDEC_MODELVAR(event, rxFreq, MIN_FREQ, MAX_FREQ);
-          g_model.moduleData[EXTERNAL_MODULE].afhds3.setRxFreq(rxFreq);
-        }
-        break;
-
       case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_ACTUAL_POWER:
         lcdDrawTextIndented(y, STR_AFHDS3_ACTUAL_POWER);
-        lcdDrawTextAtIndex(MODEL_SETUP_2ND_COLUMN, y, STR_AFHDS3_POWERS, actualAfhdsRunPower(EXTERNAL_MODULE), LEFT);
+        lcdDrawTextAtIndex(MODEL_SETUP_2ND_COLUMN, y, STR_AFHDS3_POWERS, afhds3::get_current_rfpower_level(EXTERNAL_MODULE), LEFT);
         break;
 #endif
 
@@ -2484,16 +2499,7 @@ void menuModelSetup(event_t event)
           break;
         }
 #endif
-
-#if defined(AFHDS3) && defined(HARDWARE_EXTERNAL_MODULE)
-      case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_POWER_STATUS: {
-        lcdDrawTextIndented(y, STR_AFHDS3_POWER_SOURCE);
-        char statusText[64];
-        getModuleSyncStatusString(moduleIdx, statusText);
-        lcdDrawText(MODEL_SETUP_2ND_COLUMN, y, statusText);
-        break;
-      }
-#endif
+#endif // defined(HARDWARE_EXTERNAL_MODULE) || defined(HARDWARE_INTERNAL_MODULE)
 
 #if 0
       case ITEM_MODEL_SETUP_PPM2_PROTOCOL:

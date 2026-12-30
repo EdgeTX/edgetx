@@ -24,6 +24,13 @@ set(ROTARY_ENCODER YES)
 set(HARDWARE_EXTERNAL_MODULE YES)
 set(NANO OFF)
 
+# DFU mode in the bootloader (firmware area of the internal flash), entered
+# with the CLI command "reboot dfu"
+option(BOOTLOADER_DFU "DFU mode in the bootloader" OFF)
+if(BOOTLOADER_DFU)
+  add_definitions(-DBOOTLOADER_DFU)
+endif()
+
 # for size report script
 set(CPU_TYPE_FULL STM32F429xI)
 set(TARGET_LINKER_DIR stm32f429_sdram)
@@ -111,6 +118,8 @@ if (PCB STREQUAL X10)
     set(AUX2_SERIAL OFF)
     set(CSD203_SENSOR ON)
     set(CI1302_SENSOR ON)
+    set(USB_CHARGER YES)
+    set(V16_CHARGE_UI ON)
     set(FLYSKY_GIMBAL ON)
     add_definitions(-DIMU_ICM42627)
     add_definitions(-DIMU_SC7U22)
@@ -340,6 +349,9 @@ set(FIRMWARE_SRC
 
 if (MULTIMODULE)
   add_definitions(-DMULTI_PROTOLIST)
+  set(SRC ${SRC}
+    io/multi_protolist.cpp
+    )
 endif()
 
 if(CI1302_SENSOR)
@@ -350,8 +362,12 @@ if(CI1302_SENSOR)
   add_definitions(-DVOICE_CONTROL_SENSOR)
 endif()
 
+if(V16_CHARGE_UI)
+  add_definitions(-DV16_CHARGE_UI)
+  set(SRC ${SRC} ${TARGET_SRC_DIR}/charge_ui.cpp)
+endif()
+
 set(SRC ${SRC}
   io/frsky_firmware_update.cpp
   io/multi_firmware_update.cpp
-  io/multi_protolist.cpp
 )

@@ -55,6 +55,27 @@ bool mixerSchedulerWaitForTrigger(uint8_t timeoutMs)
 
 #if !defined(SIMU)
 
+#include "timers_driver.h"
+
+// How long after the last overrun the mixer still counts as overloaded:
+// longer than the gaps between overruns during a flight mode fade
+#define MIXER_OVERLOAD_HOLD_MS 250
+
+static volatile uint32_t _last_overrun_ms = 0;
+static volatile bool _overrun_seen = false;
+
+void mixerSchedulerOverrun()
+{
+  _last_overrun_ms = timersGetMsTick();
+  _overrun_seen = true;
+}
+
+bool mixerSchedulerIsOverloaded()
+{
+  return _overrun_seen &&
+         timersGetMsTick() - _last_overrun_ms < MIXER_OVERLOAD_HOLD_MS;
+}
+
 // Global trigger flag
 
 // Mixer schedule

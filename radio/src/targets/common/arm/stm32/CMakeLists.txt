@@ -104,6 +104,10 @@ if(NOT NATIVE_BUILD)
     target_sources(stm32_drivers PUBLIC
       ${STM32_DRIVER_DIR}/stm32_spi.cpp
     )
+    elseif(CPU_TYPE STREQUAL STM32H5)
+    target_sources(stm32_drivers PUBLIC
+            ${STM32_DRIVER_DIR}/stm32_spi_h5.cpp
+    )
   elseif(CPU_TYPE STREQUAL STM32H7 OR CPU_TYPE STREQUAL STM32H7RS)
     target_sources(stm32_drivers PUBLIC
       ${STM32_DRIVER_DIR}/stm32_spi_h7.cpp
@@ -123,6 +127,8 @@ if(NOT NATIVE_BUILD)
   )
 
   add_dependencies(stm32_drivers hal_settings hal_pwm_sticks)
+  add_dependencies(stm32_drivers_w_dbg_fw hal_settings hal_pwm_sticks)
+  add_dependencies(stm32_drivers_w_dbg_bl hal_settings hal_pwm_sticks)
   add_dependencies(stm32usb_device_bl hal_settings hal_usb_descriptor)
   add_dependencies(stm32usb_device_fw hal_settings hal_usb_descriptor)
 

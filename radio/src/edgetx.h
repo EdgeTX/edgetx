@@ -240,7 +240,7 @@ inline void RAISE_ALERT(const char *title, const char *msg, const char *info,
 }
 inline void ALERT(const char *title, const char *msg, uint8_t sound)
 {
-  raiseAlert(title, msg, STR_PRESS_ANY_KEY_TO_SKIP, sound);
+  raiseAlert(title, msg, STR_OK, sound);
 }
 
 #else // !COLORLCD && GUI
@@ -277,8 +277,11 @@ extern uint32_t availableMemory();
 
 
 void evalFlightModeMixes(uint8_t mode, uint8_t tick10ms);
-void evalMixes(uint8_t tick10ms);
-void doMixerCalculations();
+// returns false while priming: no outputs computed, nothing to send
+bool evalMixes(uint8_t tick10ms);
+// the next evalMixes() calls settle the flight mode before producing outputs
+void mixerPrimeNextRun();
+bool doMixerCalculations();
 void doMixerPeriodicUpdates();
 
 void checkTrims();
@@ -349,18 +352,17 @@ void calcStatusLedBright(int16_t source);
 #if defined(STATUS_LED_COLORS)
 void checkStatusLed();
 void statusLedSetPhase(uint8_t phase);
+void statusLedInvalidate();
 uint8_t statusLedPhaseColor(uint8_t phase);
 bool statusLedColorAvailable(int color);
 #endif
 
-uint16_t isqrt32(uint32_t n);
+#include "maths.h"
 
 void setDefaultOwnerId();
 void generalDefault();
 void generalDefaultSwitches();
 void generalDefaultUILanguage();
-
-uint32_t hash(const void * ptr, uint32_t size);
 
 #define calc100to256_16Bits(x) calc100to256(x)
 #define calc100toRESX_16Bits(x) calc100toRESX(x)
@@ -462,7 +464,8 @@ inline bool isFunctionActive(uint8_t func)
   return globalFunctionsContext.isFunctionActive(func) || modelFunctionsContext.isFunctionActive(func);
 }
 void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext);
-void evalUIFunctions(CustomFunctionData * functions, CustomFunctionsContext & functionsContext);
+void evalUISpecialFunctions(bool runActions);
+void suspendUISpecialFunctions(bool suspend);
 inline void customFunctionsReset()
 {
   globalFunctionsContext.reset();
@@ -718,16 +721,13 @@ union ReusableBuffer
   };
 #endif
 
-  struct {
 #if !defined(COLORLCD)
+  struct {
     scriptInfo script[NUM_BODY_LINES];
     uint8_t oldOffset;
     uint8_t linesCount;
-#endif
-#if defined(PXX2)
-    ModuleInformation modules[NUM_MODULES];
-#endif
   } radioTools;
+#endif
 
   struct {
     uint8_t bars[LCD_W];
@@ -754,14 +754,6 @@ union ReusableBuffer
     uint8_t buttonAction;
   } ghostMenu;
 #endif
-
-  struct {
-    uint32_t freq;
-    int16_t power;
-    int16_t peak;
-    uint8_t attn;
-    uint8_t dirty;
-  } powerMeter;
 
   struct {
     uint8_t maxNameLen;

@@ -49,9 +49,6 @@ static std::string getFMTrimStr(uint8_t mode, bool spacer)
 static const lv_coord_t line_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1),
                                           LV_GRID_TEMPLATE_LAST};
 
-static const lv_coord_t line_row_dsc[] = {LV_GRID_CONTENT,
-                                          LV_GRID_TEMPLATE_LAST};
-
 #if LANDSCAPE
 static const lv_coord_t trims_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1),
                                            LV_GRID_TEMPLATE_LAST};
@@ -149,7 +146,7 @@ class FlightModeEdit : public Page
     header->setTitle(STR_MENUFLIGHTMODES);
     header->setTitle2(title2);
 
-    FlexGridLayout grid(line_col_dsc, line_row_dsc, PAD_TINY);
+    FlexGridLayout grid(line_col_dsc, PAD_TINY);
     body->setFlexLayout();
 
     FlightModeData* p_fm = &g_model.flightModeData[index];
@@ -183,7 +180,7 @@ class FlightModeEdit : public Page
     line = body->newLine(grid);
     new StaticText(line, rect_t{}, STR_TRIMS);
 
-    FlexGridLayout trim_grid(trims_col_dsc, line_row_dsc, PAD_SMALL);
+    FlexGridLayout trim_grid(trims_col_dsc, PAD_SMALL);
 
     for (int t = 0; t < keysGetMaxTrims(); t++) {
       if ((t % TRIMS_PER_LINE) == 0) {
@@ -469,11 +466,6 @@ ModelFlightModesPage::ModelFlightModesPage(const PageDef& pageDef) :
     PageGroupItem(pageDef)
 {
 }
-
-static const lv_coord_t fmt_col_dsc[] = {LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
-
-static const lv_coord_t fmt_row_dsc[] = {LV_GRID_CONTENT,
-                                         LV_GRID_TEMPLATE_LAST};
 
 void ModelFlightModesPage::build(Window* form)
 {

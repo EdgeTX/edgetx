@@ -70,6 +70,7 @@ nav:
       - Sequoia / Tahoe: building/macos-sequoia.md
       - Sonoma: building/macos-sonoma.md
       - Catalina: building/macos-catalina.md
+      - macOS (Docker): building/macos-docker.md
     - Reference:
       - Compilation Options: building/compilation-options.md
     - Obsolete:
@@ -98,6 +99,7 @@ nav:
     - External Module Protocols: development/external-module-protocols.md
     - YAML Parser/Generator: development/yaml-parser-generator.md
     - Mixer Synchronisation: development/mixer-synchronisation.md
+    - Header Guidelines: development/header-guidelines.md
 
 exclude_docs: |
   README.md

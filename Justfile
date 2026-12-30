@@ -31,8 +31,8 @@ cfn-sort:
     tools/cfn_sorter.sh
 
 # FLAVOR is a semicolon-separated target list; empty uses the script's default.
-# Recreates ./build from scratch, and needs the libclang version from the
-# edgetx-dev container.
+# Uses build/gen-yaml as scratch space (other build/ trees are left alone),
+# and needs the libclang version from the edgetx-dev container.
 [doc('Regenerate the YAML parsers (radio/src/storage/yaml/yaml_datastructs_*.cpp)')]
 [group('codegen')]
 gen-yaml FLAVOR='':
@@ -51,9 +51,17 @@ gen-radios:
 gen-simstr:
     m4 radio/src/translations/simstr.m4 radio/src/translations/string_list.h > radio/src/translations/sim_string_list.h
 
-[doc('Regenerate the YAML parsers, LVGL fonts, cfn sort order, radio list and simulator string list')]
+# Needs: rsvg-convert 2.52.5 exactly (librsvg2-bin in the jammy based dev
+# container; convert-gfx.py refuses other versions) and the pillow and rich
+# Python packages.
+[doc('Regenerate the colorlcd icon PNGs (radio/src/bitmaps/{320x240,480x272,800x480})')]
 [group('codegen')]
-codegen: gen-fonts cfn-sort gen-yaml gen-radios gen-simstr
+gen-icons:
+    python3 tools/convert-gfx.py make all
+
+[doc('Regenerate the YAML parsers, LVGL fonts, cfn sort order, radio list, simulator string list and icons')]
+[group('codegen')]
+codegen: gen-fonts cfn-sort gen-yaml gen-radios gen-simstr gen-icons
 
 # Needs: python3 only.
 [doc('Check every referenced RADIO_* macro can be defined')]
@@ -68,9 +76,16 @@ check-hw-defs:
     cd radio/util/hw_defs && python3 json_validator.py ../../src/boards/hw_defs
     cd radio/util/hw_defs && python3 test_templates.py ../../src/boards/hw_defs
 
-[doc('Run the RADIO_* macro and hw_defs checks')]
+# Needs: the pillow and rich Python packages and git; not rsvg-convert, as the
+# hashes are computed for the pinned version without running it.
+[doc('Check the colorlcd icon PNGs are up to date with their SVG sources')]
 [group('checks')]
-check: check-radio-macros check-hw-defs
+check-icons:
+    python3 tools/convert-gfx.py status --check
+
+[doc('Run the RADIO_* macro, hw_defs and icon checks')]
+[group('checks')]
+check: check-radio-macros check-hw-defs check-icons
 
 [doc('Regenerate the LVGL fonts in the dev container')]
 [group('codegen (docker)')]
@@ -101,9 +116,14 @@ docker-gen-radios:
 docker-gen-simstr:
     {{ _docker }} m4 radio/src/translations/simstr.m4 radio/src/translations/string_list.h > radio/src/translations/sim_string_list.h
 
+[doc('Regenerate the colorlcd icon PNGs in the dev container')]
+[group('codegen (docker)')]
+docker-gen-icons:
+    {{ _docker }} python3 tools/convert-gfx.py make all
+
 [doc('Regenerate everything in the dev container')]
 [group('codegen (docker)')]
-docker-codegen: docker-gen-fonts docker-cfn-sort docker-gen-yaml docker-gen-radios docker-gen-simstr
+docker-codegen: docker-gen-fonts docker-cfn-sort docker-gen-yaml docker-gen-radios docker-gen-simstr docker-gen-icons
 
 [doc('Run the checks in the dev container')]
 [group('checks (docker)')]
@@ -111,3 +131,4 @@ docker-check:
     {{ _docker }} python3 tools/check_radio_macros.py
     {{ _docker }} sh -c 'cd radio/util/hw_defs && python3 json_validator.py ../../src/boards/hw_defs'
     {{ _docker }} sh -c 'cd radio/util/hw_defs && python3 test_templates.py ../../src/boards/hw_defs'
+    {{ _docker }} python3 tools/convert-gfx.py status --check

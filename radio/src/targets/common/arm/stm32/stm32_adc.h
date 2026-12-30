@@ -30,8 +30,18 @@ struct stm32_adc_input_t {
   GPIO_TypeDef* GPIOx;
   uint32_t      GPIO_Pin;
   uint32_t      ADC_Channel;
+  // bit0: inverted when not a slider (pot, pot w/ detent, multipos, switch)
+  // bit1: inverted when configured as a slider
   uint8_t       inverted;
 };
+
+static inline bool stm32_adc_input_inverted(const stm32_adc_input_t& input,
+                                            uint8_t idx)
+{
+  uint8_t mask = input.inverted;
+  if (mask == 0 || mask == 3) return mask != 0;
+  return (mask >> (adcIsSliderInput(idx) ? 1 : 0)) & 1;
+}
 
 struct stm32_adc_t {
   ADC_TypeDef*         ADCx;
@@ -43,6 +53,7 @@ struct stm32_adc_t {
   uint8_t              offset;
   uint8_t              n_channels;
   uint8_t              sample_time;
+  uint32_t             common_clock;  // 0 = driver default
 };
 
 struct stm32_adc_gpio_t {

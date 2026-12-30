@@ -163,6 +163,17 @@ class UsbSDConnected : public Window
 static UsbSDConnected* usbConnectedWindow = nullptr;
 #endif
 
+#if defined(STM32) && !defined(SIMU)
+// Model USB mode takes priority, falling back to the radio setting
+static uint8_t getModelUsbMode()
+{
+  uint8_t mode = g_model.usbMode == USBMODE_GLOBAL ? g_eeGeneral.USBMode
+                                                   : g_model.usbMode - 1;
+  // e.g. serial selected on a target without USB serial
+  return mode > USB_MAX_MODE ? USB_UNSELECTED_MODE : mode;
+}
+#endif
+
 void handleUsbConnection()
 {
 #if defined(STM32) && !defined(SIMU)
@@ -189,10 +200,11 @@ void handleUsbConnection()
 
   if (!_usbDisabled && !usbStarted() && usbPlugged()) {
     if (getSelectedUsbMode() == USB_UNSELECTED_MODE) {
-      if (g_eeGeneral.USBMode == USB_UNSELECTED_MODE) {
+      uint8_t usbMode = getModelUsbMode();
+      if (usbMode == USB_UNSELECTED_MODE) {
         openUsbMenu();
       } else {
-        setSelectedUsbMode(g_eeGeneral.USBMode);
+        setSelectedUsbMode(usbMode);
       }
     }
 
@@ -429,9 +441,9 @@ void guiMain(event_t evt)
 
   luaDoGc(lsWidgets, false);
 
-  DEBUG_TIMER_START(debugTimerLua);
+  PERF_START(UI_LUA);
   luaTask(false);
-  DEBUG_TIMER_STOP(debugTimerLua);
+  PERF_STOP(UI_LUA);
 
   t0 = get_tmr10ms() - t0;
   if (t0 > maxLuaDuration) {
@@ -558,7 +570,11 @@ __attribute__((weak)) void customUIActions() {}
 
 void perMain()
 {
-  DEBUG_TIMER_START(debugTimerPerMain1);
+#if defined(CLI_INPUT_INJECT)
+  cliCheckModelRequest();
+#endif
+
+  PERF_START(UI_PERIODIC);
 
   checkSpeakerVolume();
 
@@ -575,7 +591,7 @@ void perMain()
 
   checkTrainerSettings();
   periodicTick();
-  DEBUG_TIMER_STOP(debugTimerPerMain1);
+  PERF_STOP(UI_PERIODIC);
 
   checkBacklight();
 #if defined(STATUS_LED_COLORS)
@@ -637,13 +653,10 @@ void perMain()
   bindButtonHandler(evt);
 #endif
 
-  if (radioGFEnabled())
-    evalUIFunctions(g_eeGeneral.customFn, globalFunctionsContext);
-  if (modelSFEnabled())
-    evalUIFunctions(g_model.customFn, modelFunctionsContext);
+  evalUISpecialFunctions(true);
 
 #if defined(GUI)
-  DEBUG_TIMER_START(debugTimerGuiMain);
+  PERF_START(UI_GUI);
 #if defined(COLORLCD)
 
   // Radio specific UI actions
@@ -653,7 +666,7 @@ void perMain()
 #else
   guiMain(evt);
 #endif
-  DEBUG_TIMER_STOP(debugTimerGuiMain);
+  PERF_STOP(UI_GUI);
 #endif
 
 #if defined(PCBX9E) && !defined(SIMU)
