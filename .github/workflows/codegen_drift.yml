@@ -17,6 +17,8 @@ on:
       - 'radio/src/cfn_sort.cpp'
       # LVGL fonts
       - 'radio/src/fonts/**'
+      - 'radio/src/gui/colorlcd/font_codec.h'
+      - 'radio/src/gui/colorlcd/packed_fonts.h'
       # shared: the i18n headers feed both the fonts and the cfn sort order
       - 'radio/src/translations/i18n/**'
       # YAML parsers
@@ -117,6 +119,8 @@ jobs:
               - '.github/workflows/codegen_drift.yml'
               - '.github/actions/codegen_drift/action.yml'
               - 'radio/src/fonts/**'
+              - 'radio/src/gui/colorlcd/font_codec.h'
+              - 'radio/src/gui/colorlcd/packed_fonts.h'
               - 'radio/src/translations/i18n/**'
             yaml:
               - '.github/workflows/codegen_drift.yml'

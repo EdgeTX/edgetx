@@ -26,8 +26,11 @@
 #endif
 
 #include "fonts.h"
+
+#include "font_codec.h"
+#include "hal/watchdog_driver.h"
 #include "lz4/lz4.h"
-#include "lz4_fonts.h"
+#include "packed_fonts.h"
 #include "translations/tts/tts.h"
 
 #if !defined(BOOT)
@@ -35,20 +38,53 @@
 extern "C" {
 
 // All languages use the same font for LXL & XXL size
-extern const etxLz4Font lv_font_en_bold_LXL;
-extern const etxLz4Font lv_font_en_bold_XXL;
+extern const etxPackedFont lv_font_en_bold_LXL;
+extern const etxPackedFont lv_font_en_bold_XXL;
 
 } // extern "C"
 
 struct etxLvglFont {
-  const etxLz4Font* lz4Font;
+  const etxPackedFont* packedFont;
   lv_font_t*        lvglFont;
   bool              loaded;
 };
 
 static bool fontAllocFailed = false;
 
-#define BUFSIZE(x) (((x) + 15) & 0xFFFFFFF0)
+/*
+  Unpacked font, stored in SDRAM.
+
+  Followed in memory by:
+    - unpacked tables (glyph descriptors, character maps & kerning)
+    - unpacked glyph bitmaps
+*/
+struct etxUnpackedFont {
+  lv_font_t font;  // must be first: LVGL callbacks get a pointer to it
+  lv_font_fmt_txt_dsc_t dsc;
+  lv_font_fmt_txt_glyph_cache_t cache;
+  lv_font_fmt_txt_kern_classes_t kernClasses;
+  const etxPackedFont* packedFont;
+  lv_font_fmt_txt_cmap_t cmaps[];
+};
+
+// Buffer size needed for an unpacked font
+static int getBufferSize(const etxPackedFont* packedFont)
+{
+  int size = sizeof(etxUnpackedFont) +
+             packedFont->cmap_num * sizeof(lv_font_fmt_txt_cmap_t) +
+             packedFont->tables_size + packedFont->bitmap_size;
+  return (size + 15) & ~15;
+}
+
+static uint8_t* allocFontBuffer(int size)
+{
+#if defined(SIMU)
+  return (uint8_t*)malloc(size);
+#else
+  void* b = sbrk(size);
+  return (b == (void*)-1) ? nullptr : (uint8_t*)b;
+#endif
+}
 
 #if !defined(ALL_LANGS)
 
@@ -56,11 +92,11 @@ extern "C" {
 
 #define FONT_TABLE(x)                                   \
   extern const lv_font_t lv_font_##x##_STD;             \
-  extern const etxLz4Font lv_font_##x##_bold_STD;       \
-  extern const etxLz4Font lv_font_##x##_XXS;            \
-  extern const etxLz4Font lv_font_##x##_XS;             \
-  extern const etxLz4Font lv_font_##x##_L;              \
-  extern const etxLz4Font lv_font_##x##_bold_XL;        \
+  extern const etxPackedFont lv_font_##x##_bold_STD;    \
+  extern const etxPackedFont lv_font_##x##_XXS;         \
+  extern const etxPackedFont lv_font_##x##_XS;          \
+  extern const etxPackedFont lv_font_##x##_L;           \
+  extern const etxPackedFont lv_font_##x##_bold_XL;     \
   static etxLvglFont fontTable[FONTS_COUNT] = { \
       { nullptr,       (lv_font_t*)&lv_font_##x##_STD,  true },   /* FONT_STD_INDEX */ \
       { &lv_font_##x##_bold_STD,    nullptr,            false },  /* FONT_BOLD_INDEX */ \
@@ -103,11 +139,11 @@ FONT_TABLE(en)
 #if defined(ENABLE_FALLBACK)
 // Fallback fonts - language fonts only contain language specific characters
 extern const lv_font_t lv_font_en_STD;
-extern const etxLz4Font lv_font_en_bold_STD;
-extern const etxLz4Font lv_font_en_XXS;
-extern const etxLz4Font lv_font_en_XS;
-extern const etxLz4Font lv_font_en_L;
-extern const etxLz4Font lv_font_en_bold_XL;
+extern const etxPackedFont lv_font_en_bold_STD;
+extern const etxPackedFont lv_font_en_XXS;
+extern const etxPackedFont lv_font_en_XS;
+extern const etxPackedFont lv_font_en_L;
+extern const etxPackedFont lv_font_en_bold_XL;
 static etxLvglFont en_fontTable[FONTS_COUNT] = {
   { nullptr,     (lv_font_t*)&lv_font_en_STD, true },   /* FONT_STD_INDEX */
   { &lv_font_en_bold_STD,    nullptr,         false },  /* FONT_BOLD_INDEX */
@@ -126,8 +162,8 @@ int getSize(etxLvglFont* fonts)
 {
   int sz = 0;
   for (int i = FONT_STD_INDEX; i < FONTS_COUNT; i += 1) {
-    if (fonts[i].lz4Font) {
-      sz += BUFSIZE(fonts[i].lz4Font->lvglFontBufSize);
+    if (fonts[i].packedFont) {
+      sz += getBufferSize(fonts[i].packedFont);
     }
   }
   return sz;
@@ -136,9 +172,9 @@ int getSize(etxLvglFont* fonts)
 uint8_t* allocBuf(etxLvglFont* fonts, uint8_t* b)
 {
   for (int i = FONT_STD_INDEX; i < FONTS_COUNT; i += 1) {
-    if (fonts[i].lz4Font) {
+    if (fonts[i].packedFont) {
       fonts[i].lvglFont = (lv_font_t*)b;
-      b += BUFSIZE(fonts[i].lz4Font->lvglFontBufSize);
+      b += getBufferSize(fonts[i].packedFont);
     }
   }
   return b;
@@ -147,7 +183,7 @@ uint8_t* allocBuf(etxLvglFont* fonts, uint8_t* b)
 void forceStd(etxLvglFont* fonts)
 {
   for (int i = FONT_STD_INDEX; i < FONTS_COUNT; i += 1) {
-    if (fonts[i].lz4Font) {
+    if (fonts[i].packedFont) {
       fonts[i].lvglFont = fonts[FONT_STD_INDEX].lvglFont;
       fonts[i].loaded = true;
     }
@@ -158,7 +194,7 @@ void initFontBuffers()
 {
   if (fontTable[FONT_BOLD_INDEX].lvglFont || fontAllocFailed) return;
 
-  // Calc max size needed for all compressed fonts
+  // Calc max size needed for all packed fonts
   int sz = 0;
 #if defined(ENABLE_FALLBACK)
   sz += getSize(en_fontTable);
@@ -166,11 +202,7 @@ void initFontBuffers()
   sz += getSize(fontTable);
 
   // Allocate buffer and assign to fonts
-#if defined(SIMU)
-  uint8_t* b = (uint8_t*)malloc(sz);
-#else
-  uint8_t* b = (uint8_t*)sbrk(sz);
-#endif
+  uint8_t* b = allocFontBuffer(sz);
   if (b) {
 #if defined(ENABLE_FALLBACK)
     b = allocBuf(en_fontTable, b);
@@ -194,11 +226,11 @@ extern "C" {
 
 #define FONT_TABLE(x)                                 \
   extern const lv_font_t lv_font_##x##_STD;           \
-  extern const etxLz4Font lv_font_##x##_bold_STD;     \
-  extern const etxLz4Font lv_font_##x##_XXS;          \
-  extern const etxLz4Font lv_font_##x##_XS;           \
-  extern const etxLz4Font lv_font_##x##_L;            \
-  extern const etxLz4Font lv_font_##x##_bold_XL;      \
+  extern const etxPackedFont lv_font_##x##_bold_STD;  \
+  extern const etxPackedFont lv_font_##x##_XXS;       \
+  extern const etxPackedFont lv_font_##x##_XS;        \
+  extern const etxPackedFont lv_font_##x##_L;         \
+  extern const etxPackedFont lv_font_##x##_bold_XL;   \
   static etxLvglFont x##_fontTable[FONTS_COUNT] = { \
       { nullptr,       (lv_font_t*)&lv_font_##x##_STD,  true },   /* FONT_STD_INDEX */ \
       { &lv_font_##x##_bold_STD,    nullptr,            false },  /* FONT_BOLD_INDEX */ \
@@ -261,9 +293,9 @@ void setLanguageFont(int idx)
   if (fontTable != etxFonts[idx]) {
     fontTable = etxFonts[idx];
     if (fontTable != en_fontTable) {
-      // Force fonts to be decompressed.
+      // Force fonts to be unpacked again.
       for (int i = FONT_STD_INDEX; i < FONTS_COUNT; i += 1) {
-        if ((fontTable[i].lz4Font != nullptr) && (i != FONT_XXL_INDEX)) {
+        if ((fontTable[i].packedFont != nullptr) && (i != FONT_XXL_INDEX)) {
           fontTable[i].loaded = false;
         }
       }
@@ -277,40 +309,36 @@ uint32_t getMaxFontSize(int fontIdx)
   uint32_t max = 0;
   for (int l = 0; l < LANG_COUNT; l += 1) {
     if (etxFonts[l] != en_fontTable) {
-      if (etxFonts[l][fontIdx].lz4Font->lvglFontBufSize > max)
-        max = etxFonts[l][fontIdx].lz4Font->lvglFontBufSize;
+      uint32_t size = getBufferSize(etxFonts[l][fontIdx].packedFont);
+      if (size > max) max = size;
     }
   }
-  return BUFSIZE(max);
+  return max;
 }
 
 void initFontBuffers()
 {
   if (en_fontTable[FONT_BOLD_INDEX].lvglFont || fontAllocFailed) return;
 
-  // Calc max size needed for all compressed fonts
+  // Calc max size needed for all packed fonts
   int sz = 0;
   for (int i = FONT_STD_INDEX; i < FONTS_COUNT; i += 1) {
-    if (en_fontTable[i].lz4Font) {
+    if (en_fontTable[i].packedFont) {
       // EN data
-      sz += BUFSIZE(en_fontTable[i].lz4Font->lvglFontBufSize);
+      sz += getBufferSize(en_fontTable[i].packedFont);
       // Shared buf for other languages
       sz += getMaxFontSize(i);
     }
   }
 
   // Allocate buffer and assign to fonts
-#if defined(SIMU)
-  uint8_t* b = (uint8_t*)malloc(sz);
-#else
-  uint8_t* b = (uint8_t*)sbrk(sz);
-#endif
+  uint8_t* b = allocFontBuffer(sz);
   if (b) {
     for (int i = FONT_STD_INDEX; i < FONTS_COUNT; i += 1) {
-      if (en_fontTable[i].lz4Font) {
+      if (en_fontTable[i].packedFont) {
         // EN data
         en_fontTable[i].lvglFont = (lv_font_t*)b;
-        b += BUFSIZE(en_fontTable[i].lz4Font->lvglFontBufSize);
+        b += getBufferSize(en_fontTable[i].packedFont);
         // All languages except EN use the same buffer for the uncompressed data (only one active)
         ar_fontTable[i].lvglFont = (lv_font_t*)b;
         cn_fontTable[i].lvglFont = (lv_font_t*)b;
@@ -340,115 +368,154 @@ void initFontBuffers()
 #endif
 
 /*
-  Decompress an LZ4 font and build LVGL font structures.
-*/
-void decompressFont(int idx, etxLvglFont* fonts)
-{
-  // Check if already decompressed
-  if (fonts[idx].loaded) return;
+  Unpacking is done in 3 steps, as the glyphs are slow to decode, and quite a
+  few fonts are never used, or only for characters found in the fallback font:
 
-  const etxLz4Font* etxFont = fonts[idx].lz4Font;
+    1. loadFont():      font metrics, when the font is selected
+    2. unpackTables():  glyph descriptors & character maps, when the first
+                        character is looked up
+    3. unpackBitmaps(): glyph bitmaps, when the first glyph is drawn
+
+  LVGL, and thus all of this, is only used from the UI task.
+*/
+
+static uint8_t* getUnpackedTables(etxUnpackedFont* unpacked)
+{
+  return (uint8_t*)&unpacked->cmaps[unpacked->packedFont->cmap_num];
+}
+
+// Slow enough to be worth optimizing for speed
+#if defined(__GNUC__) && !defined(__clang__)
+__attribute__((optimize("O2")))
+#endif
+static void unpackBitmaps(etxUnpackedFont* unpacked)
+{
+  const etxPackedFont* packedFont = unpacked->packedFont;
+  uint8_t* bitmaps = getUnpackedTables(unpacked) + packedFont->tables_size;
+
+  static FontCodecModel model;
+  fontCodecInitModel(&model);
+
+  FontCodecDecoder decoder;
+  fontCodecInitDecoder(&decoder, packedFont->bitmaps);
+
+  const lv_font_fmt_txt_glyph_dsc_t* glyph = unpacked->dsc.glyph_dsc;
+  for (int i = 0; i < packedFont->glyph_cnt; i += 1, glyph += 1) {
+    fontCodecDecodeGlyph(&decoder, &model, &bitmaps[glyph->bitmap_index],
+                         glyph->box_w, glyph->box_h);
+
+    // This may take a few 100 ms, possibly with the mixer task being paused
+    WDG_RESET();
+  }
+
+  unpacked->dsc.glyph_bitmap = bitmaps;
+}
+
+static void unpackTables(etxUnpackedFont* unpacked)
+{
+  const etxPackedFont* packedFont = unpacked->packedFont;
+  uint8_t* tables = getUnpackedTables(unpacked);
+
+  LZ4_decompress_safe((const char*)packedFont->tables, (char*)tables,
+                      packedFont->packed_tables_size, packedFont->tables_size);
+
+  // Rebuild the lv_font_fmt_txt_dsc_t structure
+  lv_font_fmt_txt_dsc_t* dsc = &unpacked->dsc;
+  dsc->glyph_dsc = (lv_font_fmt_txt_glyph_dsc_t*)tables;
+  dsc->cmaps = unpacked->cmaps;
+  dsc->kern_scale = packedFont->kern_scale;
+  dsc->cmap_num = packedFont->cmap_num;
+  dsc->bpp = packedFont->bpp;
+  dsc->kern_classes = packedFont->kern_classes;
+  dsc->bitmap_format = packedFont->bitmap_format;
+  dsc->cache = &unpacked->cache;
+
+  // Rebuild the lv_font_fmt_txt_kern_classes_t structure (optional)
+  if (packedFont->kern_classes) {
+    lv_font_fmt_txt_kern_classes_t* kern = &unpacked->kernClasses;
+    kern->class_pair_values = (int8_t*)&tables[packedFont->class_pair_values];
+    kern->left_class_mapping = &tables[packedFont->left_class_mapping];
+    kern->right_class_mapping = &tables[packedFont->right_class_mapping];
+    kern->left_class_cnt = packedFont->left_class_cnt;
+    kern->right_class_cnt = packedFont->right_class_cnt;
+    dsc->kern_dsc = kern;
+  }
+
+  // Rebuild the lv_font_fmt_txt_cmap_t structure array
+  for (int i = 0; i < packedFont->cmap_num; i += 1) {
+    const etxFontCmap* src = &packedFont->cmaps[i];
+    lv_font_fmt_txt_cmap_t* cmap = &unpacked->cmaps[i];
+    if (src->unicode_list)
+      cmap->unicode_list = (uint16_t*)&tables[src->unicode_list];
+    if (src->glyph_id_ofs_list)
+      cmap->glyph_id_ofs_list = &tables[src->glyph_id_ofs_list];
+    cmap->range_start = src->range_start;
+    cmap->range_length = src->range_length;
+    cmap->glyph_id_start = src->glyph_id_start;
+    cmap->list_length = src->list_length;
+    cmap->type = src->type;
+  }
+}
+
+// LVGL callbacks used until the font is unpacked: they replace themselves with
+// the standard ones on first use
+
+static const uint8_t* unpackAndGetBitmap(const lv_font_t* font,
+                                         uint32_t letter)
+{
+  unpackBitmaps((etxUnpackedFont*)font);
+  ((lv_font_t*)font)->get_glyph_bitmap = lv_font_get_bitmap_fmt_txt;
+  return lv_font_get_bitmap_fmt_txt(font, letter);
+}
+
+static bool unpackAndGetGlyphDsc(const lv_font_t* font,
+                                 lv_font_glyph_dsc_t* dsc_out, uint32_t letter,
+                                 uint32_t letter_next)
+{
+  unpackTables((etxUnpackedFont*)font);
+  ((lv_font_t*)font)->get_glyph_dsc = lv_font_get_glyph_dsc_fmt_txt;
+  return lv_font_get_glyph_dsc_fmt_txt(font, dsc_out, letter, letter_next);
+}
+
+/*
+  Prepare a packed font to be used by LVGL.
+*/
+void loadFont(int idx, etxLvglFont* fonts)
+{
+  // Check if already loaded
+  if (fonts[idx].loaded) return;
 
   // Init SDRAM buffer
   initFontBuffers();
-  uint8_t* data = (uint8_t*)fonts[idx].lvglFont;
-  memset(data, 0, etxFont->lvglFontBufSize);
 
-  // Pointer to next free area in data block
-  uint8_t* next = data;
+  // The STD font is used instead if the allocation failed
+  if (fonts[idx].loaded) return;
 
-  // 'Create' lv_font_t structure
-  lv_font_t* lvglFont = (lv_font_t*)next;
-  next += sizeof(lv_font_t);
+  const etxPackedFont* packedFont = fonts[idx].packedFont;
+  etxUnpackedFont* unpacked = (etxUnpackedFont*)fonts[idx].lvglFont;
+  memset(unpacked, 0,
+         sizeof(etxUnpackedFont) +
+             packedFont->cmap_num * sizeof(lv_font_fmt_txt_cmap_t));
+  unpacked->packedFont = packedFont;
 
-  // 'Create' lv_font_fmt_txt_dsc_t structure
-  lv_font_fmt_txt_dsc_t* lvglFontDsc = (lv_font_fmt_txt_dsc_t*)next;
-  next += sizeof(lv_font_fmt_txt_dsc_t);
-
-  // 'Create' lv_font_fmt_txt_glyph_cache_t structure
-  lv_font_fmt_txt_glyph_cache_t* lvglCache =
-      (lv_font_fmt_txt_glyph_cache_t*)next;
-  next += sizeof(lv_font_fmt_txt_glyph_cache_t);
-
-  // 'Create' lv_font_fmt_txt_kern_classes_t structure (optional)
-  lv_font_fmt_txt_kern_classes_t* lvglKernClasses = nullptr;
-  if (etxFont->kern_classes) {
-    lvglKernClasses = (lv_font_fmt_txt_kern_classes_t*)next;
-    next += sizeof(lv_font_fmt_txt_kern_classes_t);
-  }
-
-  // 'Create' lv_font_fmt_txt_cmap_t structure array
-  lv_font_fmt_txt_cmap_t* lvglCmaps = (lv_font_fmt_txt_cmap_t*)next;
-  next += sizeof(lv_font_fmt_txt_cmap_t) * etxFont->cmap_num;
-
-  // Decompress the compressed data into the remaining space
-  // 'next' is now the start of the uncompressed data
-  LZ4_decompress_safe((const char*)etxFont->compressed, (char*)next,
-                      etxFont->comp_size, etxFont->uncomp_size);
-
-  // Rebuild the lv_font_t structure
-  // Relocate pointers
-  lvglFont->get_glyph_dsc = lv_font_get_glyph_dsc_fmt_txt;
-  lvglFont->get_glyph_bitmap = lv_font_get_bitmap_fmt_txt;
-  lvglFont->dsc = lvglFontDsc;
-  // Fill in other properties
-  lvglFont->line_height = etxFont->line_height;
-  lvglFont->base_line = etxFont->base_line;
-  lvglFont->subpx = etxFont->subpx;
-  lvglFont->underline_position = etxFont->underline_position;
-  lvglFont->underline_thickness = etxFont->underline_thickness;
-
-  // Rebuild the lv_font_fmt_txt_dsc_t structure
-  // Relocate pointers
-  lvglFontDsc->glyph_bitmap = &next[etxFont->glyph_bitmap];
-  lvglFontDsc->glyph_dsc = (lv_font_fmt_txt_glyph_dsc_t*)&next[0];
-  lvglFontDsc->cmaps = lvglCmaps;
-  lvglFontDsc->kern_dsc = lvglKernClasses;
-  lvglFontDsc->kern_classes = etxFont->kern_classes;
-  lvglFontDsc->bitmap_format = etxFont->bitmap_format;
-  lvglFontDsc->cache = lvglCache;
-  // Fill in other properties
-  lvglFontDsc->kern_scale = etxFont->kern_scale;
-  lvglFontDsc->cmap_num = etxFont->cmap_num;
-  lvglFontDsc->bpp = etxFont->bpp;
-
-  // Rebuild the lv_font_fmt_txt_kern_classes_t structure
-  if (etxFont->kern_classes) {
-    // Relocate pointers
-    lvglKernClasses->class_pair_values =
-        (int8_t*)&next[etxFont->class_pair_values];
-    lvglKernClasses->left_class_mapping = &next[etxFont->left_class_mapping];
-    lvglKernClasses->right_class_mapping = &next[etxFont->right_class_mapping];
-    // Fill in other properties
-    lvglKernClasses->left_class_cnt = etxFont->left_class_cnt;
-    lvglKernClasses->right_class_cnt = etxFont->right_class_cnt;
-  }
-
-  // Rebuild the lv_font_t lv_font_fmt_txt_cmap_t structure array
-  for (int i = 0; i < etxFont->cmap_num; i += 1) {
-    // Relocate pointers
-    if (etxFont->cmaps[i].unicode_list)
-      lvglCmaps[i].unicode_list =
-          (uint16_t*)&next[etxFont->cmaps[i].unicode_list];
-    if (etxFont->cmaps[i].glyph_id_ofs_list)
-      lvglCmaps[i].glyph_id_ofs_list =
-          &next[etxFont->cmaps[i].glyph_id_ofs_list];
-    // Fill in other properties
-    lvglCmaps[i].range_start = etxFont->cmaps[i].range_start;
-    lvglCmaps[i].range_length = etxFont->cmaps[i].range_length;
-    lvglCmaps[i].glyph_id_start = etxFont->cmaps[i].glyph_id_start;
-    lvglCmaps[i].list_length = etxFont->cmaps[i].list_length;
-    lvglCmaps[i].type = etxFont->cmaps[i].type;
-  }
+  lv_font_t* lvglFont = &unpacked->font;
+  lvglFont->get_glyph_dsc = unpackAndGetGlyphDsc;
+  lvglFont->get_glyph_bitmap = unpackAndGetBitmap;
+  lvglFont->dsc = &unpacked->dsc;
+  lvglFont->line_height = packedFont->line_height;
+  lvglFont->base_line = packedFont->base_line;
+  lvglFont->subpx = packedFont->subpx;
+  lvglFont->underline_position = packedFont->underline_position;
+  lvglFont->underline_thickness = packedFont->underline_thickness;
 
 #if defined(ENABLE_FALLBACK)
-  if (fonts[idx].lz4Font != en_fontTable[idx].lz4Font) {
-    decompressFont(idx, en_fontTable);
+  if (packedFont != en_fontTable[idx].packedFont) {
+    loadFont(idx, en_fontTable);
     lvglFont->fallback = en_fontTable[idx].lvglFont;
   }
 #endif
 
-  if (idx == FONT_BOLD_INDEX && fonts[idx].lz4Font == &lv_font_en_bold_STD) {
+  if (idx == FONT_BOLD_INDEX && packedFont == &lv_font_en_bold_STD) {
     // EN BOLD font falls back to EN STD for missing chars
     lvglFont->fallback = fonts[FONT_STD_INDEX].lvglFont;
   }
@@ -479,7 +546,7 @@ const lv_font_t* getFont(LcdFlags flags)
 #else
   auto fontIndex = FONT_INDEX(flags);
   if (fontIndex >= FONTS_COUNT) return fontTable[FONT_STD_INDEX].lvglFont;
-  decompressFont(fontIndex, fontTable);
+  loadFont(fontIndex, fontTable);
   return fontTable[fontIndex].lvglFont;
 #endif
 }

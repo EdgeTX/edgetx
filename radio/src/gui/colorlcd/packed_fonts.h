@@ -24,9 +24,12 @@
 #include <stdint.h>
 
 /*
-    Structures for handling LZ4 compressed versions of LVGL fonts
-    Compressed data is uncompressed at runtime and these structures
-    then used to rebuild the LVGL font structures.
+    Structures for handling packed versions of LVGL fonts.
+
+    The data is unpacked at runtime when needed, and these structures are then
+    used to rebuild the LVGL font structures. It is split in 2 parts:
+      - tables (glyph descriptors, character maps & kerning), LZ4 compressed
+      - glyph bitmaps, see font_codec.h
 
     Note: this is dependant on the LVGL font structure formats. If
           the LVGL version changes, re-check the LVGL font structures.
@@ -40,15 +43,19 @@ typedef struct {
     uint16_t list_length;               // lv_font_fmt_txt_cmap_t.list_length
     uint16_t type;                      // lv_font_fmt_txt_cmap_t.type
 
-    // Offsets into uncompressed data to relocate pointers at runtime
+    // Offsets into unpacked tables to relocate pointers at runtime
     uint32_t unicode_list;              // lv_font_fmt_txt_cmap_t.unicode_list
     uint32_t glyph_id_ofs_list;         // lv_font_fmt_txt_cmap_t.glyph_id_ofs_list
 
 } etxFontCmap;
 
 typedef struct {
-    uint32_t uncomp_size;               // Uncompressed data size
-    uint32_t comp_size;                 // Compressed data size
+    uint32_t tables_size;               // Unpacked size of the tables
+    uint32_t packed_tables_size;        // Packed size of the tables
+    uint32_t bitmap_size;               // Unpacked size of the glyph bitmaps
+
+    // Number of glyphs, including the reserved one at index 0
+    uint16_t glyph_cnt;
 
     // Properties used to reconstitute the various LVGL font structures
     uint8_t line_height;                // lv_font_t.line_height
@@ -66,16 +73,13 @@ typedef struct {
     uint8_t left_class_cnt;             // lv_font_fmt_txt_kern_classes_t.left_class_cnt
     uint8_t right_class_cnt;            // lv_font_fmt_txt_kern_classes_t.right_class_cnt
 
-    // Offsets into uncompressed data to relocate pointers at runtime
-    // Note: lv_font_fmt_txt_dsc_t.glyph_dsc is always at the start of the uncompressed data
-    uint32_t glyph_bitmap;              // lv_font_fmt_txt_dsc_t.glyph_bitmap
-
+    // Offsets into unpacked tables to relocate pointers at runtime
+    // Note: lv_font_fmt_txt_dsc_t.glyph_dsc is always at the start of the tables
     uint32_t class_pair_values;         // lv_font_fmt_txt_kern_classes_t.class_pair_values
     uint32_t left_class_mapping;        // lv_font_fmt_txt_kern_classes_t.left_class_mapping
     uint32_t right_class_mapping;       // lv_font_fmt_txt_kern_classes_t.right_class_mapping
 
-    // Pointers to cmaps, compressed data and buffer for uncompressed data
     const etxFontCmap* cmaps;
-    const uint8_t* compressed;
-    uint32_t lvglFontBufSize;
-} etxLz4Font;
+    const uint8_t* tables;              // LZ4 compressed
+    const uint8_t* bitmaps;             // see font_codec.h
+} etxPackedFont;
