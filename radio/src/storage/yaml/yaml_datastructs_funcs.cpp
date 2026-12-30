@@ -56,11 +56,7 @@ static inline void check_yaml_funcs()
 {
   static_assert(offsetof(ModuleData, ppm) == 4,"");
   check_size<ModuleData, 29>();
-#if defined(STM32H7) || defined(STM32H7RS) || defined(STM32H5)
-  static_assert(MAX_GVARS == 15,"");
-#else
-  static_assert(MAX_GVARS == 9,"");
-#endif
+  static_assert(MAX_GVARS == 15 || MAX_GVARS == 9,"");
 }
 
 static bool w_semver(void* user, uint8_t* data, uint32_t bitoffs,
@@ -224,7 +220,7 @@ static uint32_t r_mixSrcRaw(const YamlNode* node, const char* val, uint8_t val_l
       val += 3; val_len -= 3;
       // parse int and ignore closing ')'
       return yaml_str2uint(val, val_len) + MIXSRC_FIRST_GVAR;
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
     } else if (val_len > 2 &&
                val[0] == 'G' &&
                val[1] == 'R' &&
@@ -379,7 +375,7 @@ static bool w_mixSrcRaw(const YamlNode* node, uint32_t val, yaml_writer_func wf,
              && val <= MIXSRC_LAST_SWITCH) {
         str = switchGetDefaultName(val - MIXSRC_FIRST_SWITCH);
     }
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
     else if (val >= MIXSRC_FIRST_CUSTOMSWITCH_GROUP
              && val <= MIXSRC_LAST_CUSTOMSWITCH_GROUP) {
         str = fsSwitchGroupGetCanonicalName(val - MIXSRC_FIRST_CUSTOMSWITCH_GROUP);
@@ -1628,7 +1624,7 @@ static const NameArray nameArrays[] = {
     NAME_ARRAY("curves", ModelData, curveNames),
     NAME_ARRAY("flightModeData", ModelData, flightModeNames),
     NAME_ARRAY("gvars", ModelData, gvarNames),
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
     NAME_ARRAY("customSwitches", ModelData, customSwitchNames),
     NAME_ARRAY("switchNames", ModelData, customSwitchNames),  // old key
 #endif
@@ -2189,7 +2185,7 @@ static void r_customFn(void* user, uint8_t* data, uint32_t bitoffs,
   case FUNC_LOGS: // 10th of seconds
     CFN_PARAM(cfn) = yaml_str2uint(val, l_sep);
     break;
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
   case FUNC_PUSH_CUST_SWITCH:
     CFN_CS_INDEX(cfn) = yaml_str2uint_ref(val, val_len); // SW index
 
@@ -2390,7 +2386,7 @@ static bool w_customFn(void* user, uint8_t* data, uint32_t bitoffs,
     if (!wf(opaque, str, strlen(str))) return false;
     break;
 
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
   case FUNC_PUSH_CUST_SWITCH:
     str = yaml_unsigned2str(CFN_CS_INDEX(cfn)); // SW index
     if (!wf(opaque, str, strlen(str))) return false;
@@ -2917,7 +2913,7 @@ static void r_serialMode(void* user, uint8_t* data, uint32_t bitoffs,
                 (m << port_nr * SERIAL_CONF_BITS_PER_PORT);
 }
 
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
 
 static uint16_t getIdx(void *user)
 {
@@ -2931,7 +2927,7 @@ static const struct YamlNode struct_cfsNameConfig[] = {
   YAML_END
 };
 
-#if defined(FUNCTION_SWITCHES_RGB_LEDS)
+#if defined(DATA_FUNCTION_SWITCHES_RGB_LEDS)
 static void r_cfs_on_color_r(void* user, uint8_t* data, uint32_t bitoffs,
                              const char* val, uint8_t val_len)
 {
@@ -3062,7 +3058,7 @@ bool cfsGroupIsActive(void* user, uint8_t* data, uint32_t bitoffs)
 {
   auto tw = reinterpret_cast<YamlTreeWalker*>(user);
   uint16_t idx = tw->getElmts();
-  return idx > 0 && idx <= NUM_FUNCTIONS_GROUPS;
+  return idx > 0 && idx <= DATA_FUNCTION_SWITCH_GROUPS;
 }
 #endif
 

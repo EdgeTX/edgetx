@@ -24,6 +24,7 @@
 #if !defined(CFN_ONLY)
 
 #include "board.h"
+#include "data_layout.h"
 #include "storage/yaml/yaml_defs.h"
 #include "gvars.h"
 
@@ -40,7 +41,7 @@
 #define LABELS_LENGTH 99  // Maximum length of the label string
 #define LABEL_LENGTH 16
 
-#if defined(COLORLCD)
+#if defined(DATA_COLORLCD)
   #define MAX_MODELS                   60
   #define MAX_OUTPUT_CHANNELS          32 // number of real output channels CH1-CH32
   #define MAX_FLIGHT_MODES             9
@@ -53,11 +54,7 @@
   #define MIN_TRAINER_CHANNELS         4
   #define DEF_TRAINER_CHANNELS         8
   #define MAX_TRAINER_CHANNELS         16
-#if defined(STM32H7)
-  #define MAX_TELEMETRY_SENSORS        99
-#else
-  #define MAX_TELEMETRY_SENSORS        60
-#endif
+  #define MAX_TELEMETRY_SENSORS        DATA_COLORLCD_SENSORS
   #define MAX_CUSTOM_SCREENS           10
 #elif defined(PCBX9D) || defined(PCBX9DP) || defined(PCBX9E)
   #define MAX_MODELS                   60
@@ -104,7 +101,7 @@ enum CurveType {
 #define MIN_POINTS_PER_CURVE           2
 #define MAX_POINTS_PER_CURVE           17
 
-#if defined(COLORLCD)
+#if defined(DATA_COLORLCD)
   #define LEN_MODEL_NAME               15
   #define LEN_TIMER_NAME               8
   #define LEN_FLIGHT_MODE_NAME         10
@@ -399,7 +396,7 @@ enum PotsWarnMode {
 // Maximum number analog inputs by type
 #define MAX_STICKS        4
 
-#if defined(COLORLCD)
+#if defined(DATA_COLORLCD)
   #define MAX_POTS        16
 #else
   #define MAX_POTS        8
@@ -417,7 +414,7 @@ enum PotsWarnMode {
 #define MAX_FLEX_SWITCHES 0
 #endif
 
-#if NUM_TRIMS > 6
+#if DATA_TRIMS > 6
 #define MAX_TRIMS 8
 #else
 #define MAX_TRIMS 6
@@ -492,11 +489,9 @@ enum MixSources {
   MIXSRC_FIRST_INPUT SKIP = MIXSRC_FIRST,
   MIXSRC_LAST_INPUT SKIP = MIXSRC_FIRST_INPUT + MAX_INPUTS - 1,
 
-#if defined(LUA_INPUTS)
   MIXSRC_FIRST_LUA SKIP,
   MIXSRC_LAST_LUA SKIP =
       MIXSRC_FIRST_LUA + (MAX_SCRIPTS * MAX_SCRIPT_OUTPUTS) - 1,
-#endif
 
   // Semantic sticks
   MIXSRC_FIRST_STICK SKIP,
@@ -505,13 +500,13 @@ enum MixSources {
   MIXSRC_FIRST_POT SKIP,
   MIXSRC_LAST_POT SKIP = MIXSRC_FIRST_POT + MAX_POTS - 1,
 
-#if defined(IMU)
+#if defined(DATA_IMU)
   MIXSRC_TILT_X,
   MIXSRC_TILT_Y,
   MIXSRC_G_FORCE,
 #endif
 
-#if defined(PCBHORUS)
+#if defined(DATA_SPACEMOUSE)
   MIXSRC_FIRST_SPACEMOUSE SKIP,
   MIXSRC_SPACEMOUSE_A = MIXSRC_FIRST_SPACEMOUSE,
   MIXSRC_SPACEMOUSE_B,
@@ -525,12 +520,12 @@ enum MixSources {
   MIXSRC_MIN,
   MIXSRC_MAX,
 
-#if defined(LUMINOSITY_SENSOR)
+#if defined(DATA_LUMINOSITY_SENSOR)
   MIXSRC_LIGHT,
 #endif
 
 // Must stay below MIXSRC_LAST or the mixer's source picker can't offer them
-#if defined(VOICE_CONTROL_SENSOR)
+#if defined(DATA_VOICE_CONTROL_SENSOR)
   MIXSRC_VGR,
   MIXSRC_VFL,
   MIXSRC_LAST_VOICE SKIP = MIXSRC_VFL,
@@ -545,9 +540,9 @@ enum MixSources {
   MIXSRC_FIRST_SWITCH SKIP,
   MIXSRC_LAST_SWITCH SKIP = MIXSRC_FIRST_SWITCH + MAX_SWITCHES - 1,
 
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
   MIXSRC_FIRST_CUSTOMSWITCH_GROUP SKIP,
-  MIXSRC_LAST_CUSTOMSWITCH_GROUP SKIP = MIXSRC_FIRST_CUSTOMSWITCH_GROUP + NUM_FUNCTIONS_GROUPS - 1,
+  MIXSRC_LAST_CUSTOMSWITCH_GROUP SKIP = MIXSRC_FIRST_CUSTOMSWITCH_GROUP + DATA_FUNCTION_SWITCH_GROUPS - 1,
 #endif
   MIXSRC_FIRST_LOGICAL_SWITCH SKIP,
   MIXSRC_LAST_LOGICAL_SWITCH SKIP = MIXSRC_FIRST_LOGICAL_SWITCH + MAX_LOGICAL_SWITCHES - 1,
@@ -642,7 +637,7 @@ enum CountDownModes {
   COUNTDOWN_BEEPS,
   COUNTDOWN_VOICE,
   COUNTDOWN_NON_HAPTIC_LAST = COUNTDOWN_VOICE,
-#if defined(HAPTIC)
+#if defined(DATA_HAPTIC)
   COUNTDOWN_HAPTIC,
   COUNTDOWN_BEEPS_AND_HAPTIC,
   COUNTDOWN_VOICE_AND_HPTIC,
@@ -689,7 +684,7 @@ enum HatsMode {
   HATSMODE_GLOBAL
 };
 
-#if defined(STM32F2) || defined(STM32F4)
+#if defined(DATA_UART_SAMPLE_MODE)
 enum UartSampleModes {
   UART_SAMPLE_MODE_NORMAL = 0,
   UART_SAMPLE_MODE_ONEBIT,
@@ -769,21 +764,21 @@ enum Functions {
   FUNC_BACKLIGHT,
   FUNC_SCREENSHOT,
   FUNC_RACING_MODE,
-#if defined(COLORLCD) || defined(CFN_ONLY)
+#if defined(DATA_COLORLCD) || defined(CFN_ONLY)
   FUNC_DISABLE_TOUCH,
 #endif
   FUNC_SET_SCREEN,
   FUNC_DISABLE_AUDIO_AMP,
   FUNC_RGB_LED,
-#if defined(VIDEO_SWITCH) || defined(CFN_ONLY)
+#if defined(DATA_VIDEO_SWITCH) || defined(CFN_ONLY)
   FUNC_LCD_TO_VIDEO,
 #endif
-#if defined(FUNCTION_SWITCHES) || defined(CFN_ONLY)
+#if defined(DATA_FUNCTION_SWITCHES) || defined(CFN_ONLY)
   FUNC_PUSH_CUST_SWITCH,
 #endif
   FUNC_DISABLE_KEYS,
   FUNC_TEST, // MUST remain last
-#if defined(DEBUG)
+#if defined(DATA_FUNC_TEST)
   FUNC_MAX SKIP
 #else
   FUNC_MAX SKIP = FUNC_TEST

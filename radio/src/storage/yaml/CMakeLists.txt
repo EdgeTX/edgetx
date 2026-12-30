@@ -116,6 +116,7 @@ add_custom_target(yaml_data
     COMMAND ${PYTHON_EXECUTABLE} ${YAML_GEN} ${YAML_GEN_ARGS} > ${YAML_GEN_OUTPUT}
     DEPENDS ${RADIO_DIRECTORY}/src/datastructs.h
             ${RADIO_DIRECTORY}/src/dataconstants.h
+            ${RADIO_DIRECTORY}/src/data_layout.h
             ${RADIO_DIRECTORY}/src/myeeprom.h
             ${RADIO_DIRECTORY}/util/generate_yaml.py
 )

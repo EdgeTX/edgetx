@@ -30,6 +30,15 @@
 #include "pagegroup.h"
 #include "widget.h"
 
+static LAYOUT_VAL_SCALED(MENU_HEADER_BUTTONS_LEFT, 47)
+
+static_assert(MAX_TOPBAR_ZONES ==
+              (LCD_W - MENU_HEADER_BUTTONS_LEFT - 1 + TOPBAR_ZONE_WIDTH / 2) /
+                  TOPBAR_ZONE_WIDTH,
+              "MAX_TOPBAR_ZONES does not match the theme");
+static_assert(MAX_TOPBAR_ZONES <= DATA_TOPBAR_ZONES,
+              "Too many top bar zones for the data layout");
+
 //-----------------------------------------------------------------------------
 
 void TopBarPersistentData::clearZone(int idx)

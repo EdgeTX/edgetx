@@ -124,6 +124,7 @@ static uint8_t imuHwInvertMask()
   return mask;
 }
 
+#if defined(DATA_IMU)
 // User-selectable inversion, stored verbatim and defaulting to off.
 bool getImuInversion(uint8_t axis)
 {
@@ -137,11 +138,15 @@ void setImuInversion(uint8_t axis, bool value)
   else
     g_eeGeneral.imuInvert &= ~(1 << axis);
 }
+#endif
 
 // Effective inversion applied to sensor data: hardware correction XOR user choice.
 static bool imuAxisInverted(uint8_t axis)
 {
-  uint8_t effective = g_eeGeneral.imuInvert ^ imuHwInvertMask();
+  uint8_t effective = imuHwInvertMask();
+#if defined(DATA_IMU)
+  effective ^= g_eeGeneral.imuInvert;
+#endif
   return (effective >> axis) & 1;
 }
 

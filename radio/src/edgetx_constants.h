@@ -21,12 +21,14 @@
 
 #pragma once
 
+#include "data_layout.h"
+
 enum SwitchConfig {
   SWITCH_NONE,
   SWITCH_TOGGLE,
   SWITCH_2POS,
   SWITCH_3POS,
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
   SWITCH_GLOBAL,
 #endif
   SWITCH_none = SWITCH_NONE,

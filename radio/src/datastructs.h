@@ -24,6 +24,16 @@
 #if !defined(BOOT)
 #include "datastructs_private.h"
 
+// The board must fit the data layout. The switch and ADC drivers check the
+// number of switches and pots.
+static_assert(NUM_TRIMS <= MAX_TRIMS, "Too many trims");
+#if defined(FUNCTION_SWITCHES)
+static_assert(NUM_FUNCTIONS_SWITCHES <= DATA_FUNCTION_SWITCHES,
+              "Too many function switches");
+static_assert(NUM_FUNCTIONS_GROUPS <= DATA_FUNCTION_SWITCH_GROUPS,
+              "Too many function switch groups");
+#endif
+
 /* Compile time check to test structure size has not changed *
    Changing the size of one of the eeprom structs may cause wrong data to
    be loaded. Error out if the struct size changes.

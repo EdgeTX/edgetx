@@ -180,7 +180,7 @@ static bool isSourcePotAvailable(int source) {
   return IS_POT_SLIDER_AVAILABLE(source);
 }
 
-#if defined(PCBHORUS)
+#if defined(DATA_SPACEMOUSE)
 static bool isSourceSpacemouseAvailable(int source) {
 #if defined(SPACEMOUSE)
   return serialGetModePort(UART_MODE_SPACEMOUSE) >= 0;
@@ -222,7 +222,7 @@ static bool isSourceFuncSwitchAvailable(int source) {
 }
 #endif
 
-#if defined(IMU)
+#if defined(DATA_IMU)
 static bool isSourceGForceAvailable(int) {
   return imuHasGForce();
 }
@@ -272,14 +272,14 @@ static struct sourceAvailableCheck sourceChecks[] = {
   { MIXSRC_FIRST_LUA, MIXSRC_LAST_LUA, SRC_LUA, isSourceLuaAvailable },
   { MIXSRC_FIRST_STICK, MIXSRC_LAST_STICK, SRC_STICK, isSourceStickAvailable },
   { MIXSRC_FIRST_POT, MIXSRC_LAST_POT, SRC_POT, isSourcePotAvailable },
-#if defined(IMU)
+#if defined(DATA_IMU)
   { MIXSRC_TILT_X, MIXSRC_TILT_Y, SRC_TILT, sourceIsAvailable },
   { MIXSRC_G_FORCE, MIXSRC_G_FORCE, SRC_TILT, isSourceGForceAvailable },
 #endif
 #if defined(LUMINOSITY_SENSOR)
   { MIXSRC_LIGHT, MIXSRC_LIGHT, SRC_LIGHT, sourceIsAvailable },
 #endif
-#if defined(PCBHORUS)
+#if defined(DATA_SPACEMOUSE)
   { MIXSRC_FIRST_SPACEMOUSE, MIXSRC_LAST_SPACEMOUSE, SRC_SPACEMOUSE, isSourceSpacemouseAvailable },
 #endif
   { MIXSRC_MIN, MIXSRC_MAX, SRC_MINMAX, sourceIsAvailable },
@@ -669,7 +669,7 @@ bool isAssignableFunctionAvailable(int function, bool modelFunctions)
 #else
       return false;
 #endif
-#if !defined(HAPTIC)
+#if !defined(DATA_HAPTIC)
     case FUNC_HAPTIC:
       return false;
 #endif
@@ -690,11 +690,11 @@ bool isAssignableFunctionAvailable(int function, bool modelFunctions)
     case FUNC_RGB_LED:
       return false;
 #endif
-#if !defined(DEBUG)
+#if !defined(DATA_FUNC_TEST)
     case FUNC_TEST:
       return false;
 #endif
-#if defined(FUNCTION_SWITCHES) || defined(CFN_ONLY)
+#if defined(DATA_FUNCTION_SWITCHES) || defined(CFN_ONLY)
     case FUNC_PUSH_CUST_SWITCH:
       return modelFunctions;
 #endif

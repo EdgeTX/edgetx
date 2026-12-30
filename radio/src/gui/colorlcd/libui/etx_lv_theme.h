@@ -137,6 +137,8 @@ enum PaddingSize {
     constexpr int name = portrait;
 #endif
 
+constexpr coord_t TOPBAR_ZONE_WIDTH = LAYOUT_SCALE(WIDE_LAYOUT ? 74 : 70);
+
 /**********************
  * GLOBAL PROTOTYPES
  **********************/

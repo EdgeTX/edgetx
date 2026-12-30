@@ -751,7 +751,7 @@ const char* funcGetLabel(uint8_t func)
   case FUNC_VARIO:
     return STR_SF_VARIO;
 #endif
-#if defined(HAPTIC)
+#if defined(DATA_HAPTIC)
   case FUNC_HAPTIC:
     return STR_SF_HAPTIC;
 #endif
@@ -787,7 +787,7 @@ const char* funcGetLabel(uint8_t func)
   case FUNC_LCD_TO_VIDEO:
     return STR_SF_LCD_TO_VIDEO;
 #endif
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
   case FUNC_PUSH_CUST_SWITCH:
     return STR_SF_PUSH_CUST_SWITCH;
 #endif

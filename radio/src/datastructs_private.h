@@ -34,7 +34,7 @@
 #include "debug.h"
 #include "bitfield.h"
 
-#if defined(COLORLCD)
+#if defined(DATA_COLORLCD)
 #include "datastructs_screen.h"
 #include "quick_menu_def.h"
 #endif
@@ -55,12 +55,12 @@
   #define TARANIS_PCBX9E_FIELD(x)
 #endif
 
-#if defined(PCBHORUS)
-  #define N_HORUS_FIELD(x)
-  #define HORUS_FIELD(x) x;
-#else
+#if defined(DATA_CURR_MODEL)
   #define N_HORUS_FIELD(x) x;
   #define HORUS_FIELD(x)
+#else
+  #define N_HORUS_FIELD(x)
+  #define HORUS_FIELD(x) x;
 #endif
 
 #include "storage/yaml/yaml_defs.h"
@@ -387,7 +387,7 @@ PACK(struct RFAlarmData {
 
 typedef int16_t ls_telemetry_value_t;
 
-#if !defined(COLORLCD)
+#if !defined(DATA_COLORLCD)
 PACK(struct FrSkyBarData {
   source_t source CUST(r_mixSrcRaw,w_mixSrcRaw);
   ls_telemetry_value_t barMin;           // minimum for bar display
@@ -731,7 +731,7 @@ struct RGBLedColor {
   }
 };
 
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
 enum booleanEnum {
   BOOL_OFF,
   BOOL_ON
@@ -741,17 +741,17 @@ PACK(struct customSwitch {
   CUST_IDX(sw, cfs_idx_read, cfs_idx_write);
   CUST_ATTR(name, r_name, w_name);
   uint8_t type:3 ENUM(SwitchConfig);
-#if NUM_FUNCTIONS_GROUPS > 3
+#if DATA_FUNCTION_SWITCH_GROUPS > 3
   uint8_t group:3;
 #else
   uint8_t group:2;
 #endif
   uint8_t start:2 ENUM(fsStartPositionType);
   uint8_t state:1;
-#if defined(FUNCTION_SWITCHES_RGB_LEDS)
+#if defined(DATA_FUNCTION_SWITCHES_RGB_LEDS)
   uint8_t onColorLuaOverride:1 ENUM(booleanEnum);
   uint8_t offColorLuaOverride:1 ENUM(booleanEnum);
-#if NUM_FUNCTIONS_GROUPS > 3
+#if DATA_FUNCTION_SWITCH_GROUPS > 3
   uint8_t spare:5 SKIP;
 #else
   uint8_t spare:6 SKIP;
@@ -760,15 +760,15 @@ PACK(struct customSwitch {
   RGBLedColor onColor FUNC(isAlwaysActive);
   RGBLedColor offColor FUNC(isAlwaysActive);
 #else
-#if NUM_FUNCTIONS_GROUPS > 3
+#if DATA_FUNCTION_SWITCH_GROUPS > 3
   uint8_t spare:7 SKIP;
 #endif
 #endif
 });
 #endif
 
-#if defined(FUNCTION_SWITCHES)
-#if defined(FUNCTION_SWITCHES_RGB_LEDS)
+#if defined(DATA_FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES_RGB_LEDS)
   #define FUNCTION_SWITCHS_RGB_LEDS_FIELDS \
     CUST_ARRAY(functionSwitchLedONColor, struct_cfsOnColorConfig, NUM_FUNCTIONS_SWITCHES, nullptr); \
     CUST_ARRAY(functionSwitchLedOFFColor, struct_cfsOffColorConfig, NUM_FUNCTIONS_SWITCHES, nullptr);
@@ -782,7 +782,7 @@ PACK(struct customSwitch {
     CUST_ATTR(functionSwitchLogicalState, r_functionSwitchLogicalState, nullptr); \
     CUST_ARRAY(switchNames, struct_cfsNameConfig, NUM_FUNCTIONS_SWITCHES, nullptr); \
     FUNCTION_SWITCHS_RGB_LEDS_FIELDS \
-    customSwitch customSwitches[NUM_FUNCTIONS_SWITCHES] FUNC(isAlwaysActive) NO_IDX; \
+    customSwitch customSwitches[DATA_FUNCTION_SWITCHES] FUNC(isAlwaysActive) NO_IDX; \
     uint8_t cfsGroupOn ARRAY(1, struct_cfsGroupOn, cfsGroupIsActive); \
     uint8_t sfPushState SKIP;
 #else
@@ -869,7 +869,7 @@ PACK(struct ModelCoreData {
   uint8_t   usbMode:3 ENUM(ModelUsbMode);
   uint8_t   throttleReversed:1;
   uint8_t   disableTelemetryWarning:1;
-#if defined(USE_HATS_AS_KEYS)
+#if defined(DATA_HATS_MODE)
   uint8_t   hatsMode:2 ENUM(HatsMode);
 #else
   uint8_t   spare1:2 SKIP;
@@ -950,7 +950,7 @@ PACK(struct ModelCoreData {
   SwitchConfig getSwitchType(uint8_t n);
   void setSwitchType(uint8_t n, SwitchConfig v);
 
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
   uint8_t getSwitchGroup(uint8_t n);
   fsStartPositionType getSwitchStart(uint8_t n);
   void setSwitchStart(uint8_t n, fsStartPositionType v);
@@ -965,7 +965,7 @@ PACK(struct ModelCoreData {
   bool cfsSFState(uint8_t n);
   void cfsSetSFState(uint8_t n, bool v);
   void cfsResetSFState();
-#if defined(FUNCTION_SWITCHES_RGB_LEDS)
+#if defined(DATA_FUNCTION_SWITCHES_RGB_LEDS)
   RGBLedColor& getSwitchOnColor(uint8_t n);
   RGBLedColor& getSwitchOffColor(uint8_t n);
   bool getSwitchOnColorLuaOverride(uint8_t n);
@@ -1007,7 +1007,7 @@ PACK(struct ModelData : ModelCoreData {
   uint8_t disableThrottleWarning:1;
   uint8_t enableCustomThrottleWarning:1;
   uint8_t potsWarnMode:2 ENUM(PotsWarnMode);
-#if defined(COLORLCD)
+#if defined(DATA_COLORLCD)
   uint8_t radioThemesDisabled:2 ENUM(ModelOverridableEnable);
   uint8_t flagsSpare:7 SKIP;  // padding to 8-bit aligment
 #else
@@ -1031,8 +1031,8 @@ PACK(struct ModelData : ModelCoreData {
   char curveNames[MAX_CURVES][LEN_CURVE_NAME] SKIP;
   char flightModeNames[MAX_FLIGHT_MODES][LEN_FLIGHT_MODE_NAME] SKIP;
   char gvarNames[MAX_GVARS][LEN_GVAR_NAME] SKIP;
-#if defined(FUNCTION_SWITCHES)
-  char customSwitchNames[NUM_FUNCTIONS_SWITCHES][LEN_SWITCH_NAME] SKIP;
+#if defined(DATA_FUNCTION_SWITCHES)
+  char customSwitchNames[DATA_FUNCTION_SWITCHES][LEN_SWITCH_NAME] SKIP;
 #endif
 
   SCRIPT_DATA
@@ -1041,7 +1041,7 @@ PACK(struct ModelData : ModelCoreData {
 
   TARANIS_PCBX9E_FIELD(uint8_t toplcdTimer)
 
-#if defined(COLORLCD)
+#if defined(DATA_COLORLCD)
 #if defined(YAML_GENERATOR)
   CustomScreenData screenData[MAX_CUSTOM_SCREENS] FUNC(screen_is_active);
   TopBarPersistentData topbarData FUNC(isAlwaysActive);
@@ -1124,9 +1124,9 @@ PACK(struct switchDef {
   CUST_IDX(sw, sw_idx_read, sw_idx_write);
   CUST_ATTR(name, r_name, w_name);
   uint8_t type:3 ENUM(SwitchConfig);
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
   uint8_t start:2 ENUM(fsStartPositionType) FUNC(switch_is_cfs);
-#if defined(FUNCTION_SWITCHES_RGB_LEDS)
+#if defined(DATA_FUNCTION_SWITCHES_RGB_LEDS)
   uint8_t onColorLuaOverride:1 ENUM(booleanEnum) FUNC(switch_is_cfs);
   uint8_t offColorLuaOverride:1 ENUM(booleanEnum) FUNC(switch_is_cfs);
   uint8_t spare:1 SKIP;
@@ -1140,7 +1140,7 @@ PACK(struct switchDef {
 #endif
 });
 
-#if defined(COLORLCD)
+#if defined(DATA_COLORLCD)
 #define MAX_KEY_SHORTCUTS 6
 #define MAX_QM_FAVORITES 12
 PACK(struct KeyShortcut {
@@ -1160,7 +1160,7 @@ PACK(struct RadioCoreData {
   CUST_ATTR(telemetryBaudrate, r_telemetryBaudrate, nullptr);
   uint8_t internalModuleBaudrate:3;
   int8_t timezoneMinutes:3;    // -3 to +3 ==> (-45 to 45 minutes in 15 minute increments)
-#if defined(USE_HATS_AS_KEYS)
+#if defined(DATA_HATS_MODE)
   uint8_t hatsMode:2 ENUM(HatsMode);
 #else
   uint8_t hatsModeSpare:2 SKIP;
@@ -1189,14 +1189,14 @@ PACK(struct RadioCoreData {
   int8_t hapticMode:2 CUST(r_beeperMode,w_beeperMode);
   int8_t hapticStrength:3 CUST(r_5pos,w_5pos);
   uint8_t keyLockEnabled:1;
-#if defined(COLORLCD)
+#if defined(DATA_COLORLCD)
   // 0 = trainer in/out on their own jack contacts (crossover lead, default),
   // 1 = both on the tip (mono / straight lead). TRAINER_JACK_CROSSOVER only
   uint8_t trainerTipOnly:1;
 #else
   uint8_t trainerTipOnlySpare:1 SKIP;
 #endif
-#if defined(USB_CHARGE_CONTROL)
+#if defined(DATA_USB_CHARGE_CONTROL)
   // 0 = charge while USB active (default), 1 = hold the charger off while USB
   // is plugged in SD/Joystick/VCP mode
   uint8_t usbChargeDisabled:1;
@@ -1245,19 +1245,19 @@ PACK(struct RadioCoreData {
   CUST_ATTR(rotEncDirection, r_rotEncDirection, nullptr);
   uint8_t  rotEncMode:3;
 
-#if defined(STM32F2) || defined(STM32F4)
+#if defined(DATA_UART_SAMPLE_MODE)
   int8_t uartSampleMode:2; // See UartSampleModes
 #else
   uint8_t uartSampleModeSpare:2 SKIP;
 #endif
 
-#if defined(STICK_DEAD_ZONE)
+#if defined(DATA_STICK_DEAD_ZONE)
   uint8_t  stickDeadZone:3;
 #else
   uint8_t  stickDeadZoneSpare:3 SKIP;
 #endif
 
-#if defined(IMU)
+#if defined(DATA_IMU)
   int8_t imuMax;
   int8_t imuOffset;
   uint8_t imuInvert;  // user inversion, default off; XORed with hal.h IMU_INVERT_X/Y at apply time (bit0=X, bit1=Y)
@@ -1278,7 +1278,7 @@ PACK(struct RadioCoreData {
   uint8_t statusLedSpare:2 SKIP;
 #endif
 
-#if defined(STATUS_LED_PWM)
+#if defined(DATA_STATUS_LED_PWM)
   // dimming, so that 0 (what older settings load as) is full brightness
   uint8_t statusLedDim;
   int16_t statusLedSrc:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx);
@@ -1287,11 +1287,11 @@ PACK(struct RadioCoreData {
 
   SwitchConfig switchType(uint8_t n);
   void switchSetType(uint8_t n, SwitchConfig v);
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
   uint8_t switchGroup(uint8_t n) { return 0; }
   fsStartPositionType switchStart(uint8_t n);
   void switchSetStart(uint8_t n, fsStartPositionType v);
-#if defined(FUNCTION_SWITCHES_RGB_LEDS)
+#if defined(DATA_FUNCTION_SWITCHES_RGB_LEDS)
   RGBLedColor& switchOnColor(uint8_t n);
   RGBLedColor& switchOffColor(uint8_t n);
   bool cfsOnColorLuaOverride(uint8_t n);
@@ -1322,7 +1322,7 @@ PACK(struct RadioData : RadioCoreData {
   uint8_t modelTelemetryDisabled:1;
   uint8_t modelQuickSelect:1;
   uint8_t oneLogPerDay:1;
-#if defined(COLORLCD)
+#if defined(DATA_COLORLCD)
   uint8_t labelSingleSelect:1;  // 0 = multi-select, 1 = single select labels
   uint8_t labelMultiMode:1;     // 0 = match all labels (AND), 1 = match any labels (OR)
   uint8_t favMultiMode:1;       // 0 = match all (AND), 1 = match any (OR)
@@ -1337,7 +1337,7 @@ PACK(struct RadioData : RadioCoreData {
 #endif
 
   N_HORUS_FIELD(uint8_t contrast);
-#if defined(COLORLCD)
+#if defined(DATA_COLORLCD)
   uint8_t blOffBright;
 #else
   uint8_t backlightColor;
@@ -1366,7 +1366,7 @@ PACK(struct RadioData : RadioCoreData {
   int8_t   wavVolume:4 CUST(r_5pos,w_5pos);
   int8_t   varioVolume:4 CUST(r_5pos,w_5pos);
   int8_t   backgroundVolume:4 CUST(r_5pos,w_5pos);
-#if defined(COLORLCD)
+#if defined(DATA_COLORLCD)
   char currModelFilename[LEN_MODEL_FILENAME+1];
   char selectedTheme[SELECTED_THEME_NAME_LEN];
   KeyShortcut keyShortcuts[MAX_KEY_SHORTCUTS];
@@ -1386,7 +1386,7 @@ PACK(struct RadioData : RadioCoreData {
   bool switchHasCustomName(uint8_t n);
   char* switchName(uint8_t n);
 
-#if defined(COLORLCD)
+#if defined(DATA_COLORLCD)
   int getKeyShortcutNum(event_t event);
   event_t getKeyShortcutEvent(int n);
   QMPage getKeyShortcut(event_t event);

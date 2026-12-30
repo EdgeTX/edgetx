@@ -82,6 +82,11 @@ uint8_t switchGetSwitchFromCustomIdx(uint8_t idx)
 }
 #else
 bool switchIsCustomSwitch(int sw) { return false; }
+#if defined(DATA_FUNCTION_SWITCHES)
+// The layout has function switches, the board has none
+uint8_t switchGetCustomSwitchIdx(uint8_t sw) { return 0xFF; }
+uint8_t switchGetSwitchFromCustomIdx(uint8_t idx) { return switchGetMaxSwitches(); }
+#endif
 #endif
 
 uint8_t switchGetMaxSwitches()
