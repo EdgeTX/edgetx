@@ -17,9 +17,35 @@ option(FLIGHT_MODES "Flight Modes" ON)
 option(CURVES "Curves" ON)
 option(GVARS "Global variables" ON)
 
+# Split build role: NONE (classic radio, simu) or RT (real-time core).
+# One build directory per role.
+set(SPLIT_ROLES NONE RT)
+set(SPLIT_ROLE "NONE" CACHE STRING "Split build role, one of: ${SPLIT_ROLES}")
+set_property(CACHE SPLIT_ROLE PROPERTY STRINGS ${SPLIT_ROLES})
+if(NOT SPLIT_ROLE IN_LIST SPLIT_ROLES)
+  message(FATAL_ERROR "Unknown SPLIT_ROLE '${SPLIT_ROLE}', one of: ${SPLIT_ROLES}")
+endif()
+if(DEFINED CACHE{SPLIT_ROLE_BUILD} AND NOT SPLIT_ROLE STREQUAL SPLIT_ROLE_BUILD)
+  message(FATAL_ERROR "Build directory is configured for SPLIT_ROLE '${SPLIT_ROLE_BUILD}', "
+    "not '${SPLIT_ROLE}': use one build directory per role")
+endif()
 option(SPLIT_PROFILE "Use the data layout of the split roles in a build without a split, for tests" OFF)
 if(SPLIT_PROFILE)
+  if(NOT SPLIT_ROLE STREQUAL NONE)
+    message(FATAL_ERROR "SPLIT_PROFILE needs SPLIT_ROLE NONE: the split roles always use this layout")
+  endif()
   add_definitions(-DSPLIT_PROFILE)
+endif()
+set(SPLIT_ROLE_BUILD "${SPLIT_ROLE}" CACHE INTERNAL "SPLIT_ROLE this build directory was configured for")
+if(SPLIT_ROLE STREQUAL RT)
+  add_definitions(-DRTIF_ROLE_RT -DRTIF_SPLIT)
+  set(GUI OFF CACHE BOOL "GUI enabled" FORCE)
+  set(LUA OFF CACHE BOOL "Enable LUA support" FORCE)
+  set(LUA_MIXER OFF CACHE BOOL "Enable LUA mixer/model scripts support" FORCE)
+  set(DANGEROUS_MODULE_FUNCTIONS OFF CACHE BOOL "Dangerous module functions (RangeCheck / Bind / Module OFF, etc.) available" FORCE)
+  set(BOOTLOADER OFF CACHE BOOL "Include Bootloader" FORCE)
+  set(CLI OFF CACHE BOOL "Command Line Interface" FORCE)
+  set(USB_SERIAL OFF CACHE BOOL "Enable USB serial (CDC)" FORCE)
 endif()
 
 option(GUI "GUI enabled" ON)
@@ -174,8 +200,12 @@ add_dependencies(board_bl hal_settings hal_pwm_sticks hal_keys stm32_keys)
 
 include(hal/CMakeLists.txt)
 
+# The RT keeps the bitmap targets (bootloader board libraries depend on
+# them) but drops them from RADIO_DEPENDENCIES below
 add_subdirectory(bitmaps)
-add_subdirectory(fonts)
+if(NOT SPLIT_ROLE STREQUAL RT)
+  add_subdirectory(fonts)
+endif()
 
 if(CPU_TYPE STREQUAL STM32H7 OR CPU_TYPE STREQUAL STM32H7RS)
   include(targets/common/arm/stm32/h7/CMakeLists.txt)
@@ -250,16 +280,21 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
 include_directories(${CMAKE_CURRENT_BINARY_DIR}/bitmaps/${BITMAPS_DIR})
 
-include(gui/CMakeLists.txt)
+# gui/CMakeLists.txt adds GUI sources, LVGL and COLORLCD even with GUI OFF: the RT skips it
+if(NOT SPLIT_ROLE STREQUAL RT)
+  include(gui/CMakeLists.txt)
+endif()
 
 # TODO: move to storage/
 set(SRC ${SRC} storage/storage_common.cpp)
-set(SRC ${SRC} storage/sdcard_common.cpp)
-set(SRC ${SRC} storage/sdcard_yaml.cpp)
-include(storage/yaml/CMakeLists.txt)
-if(STORAGE_MODELSLIST)
-  set(SRC ${SRC} storage/modelslist.cpp)
-  add_definitions(-DSTORAGE_MODELSLIST)
+if(NOT SPLIT_ROLE STREQUAL RT)
+  set(SRC ${SRC} storage/sdcard_common.cpp)
+  set(SRC ${SRC} storage/sdcard_yaml.cpp)
+  include(storage/yaml/CMakeLists.txt)
+  if(STORAGE_MODELSLIST)
+    set(SRC ${SRC} storage/modelslist.cpp)
+    add_definitions(-DSTORAGE_MODELSLIST)
+  endif()
 endif()
 
 if(RTC_BACKUP_RAM AND NOT WASI)
@@ -617,7 +652,64 @@ else()
   endif(WARNINGS_AS_ERRORS)
 endif()
 
-if(SPLIT_PROFILE)
+# Split role source lists
+if(SPLIT_ROLE STREQUAL RT)
+  # The RT has no audio, SD card, FatFs, USB modes, file based firmware updates,
+  # bootloader, translations, names, vario or defaults for a new model; these are
+  # added regardless of GUI
+  set(RT_REMOVED_SRC
+    audio.cpp logs.cpp sdcard.cpp lib_file.cpp model_audio.cpp pdm_wav_recorder.cpp
+    hal/storage.cpp hal/fatfs_diskio.cpp disk_cache.cpp ${FATFS_DIR}/ff.c ${FATFS_DIR}/ffunicode.c
+    hal/usb_driver.cpp
+    $<TARGET_OBJECTS:stm32usb> $<TARGET_OBJECTS:stm32usb_device_fw>
+    pulses/pxx2_ota.cpp io/frsky_firmware_update.cpp io/multi_firmware_update.cpp
+    io/bootloader_flash.cpp model_init.cpp names.cpp vario.cpp
+    )
+  # REMOVE_ITEM ignores a name that no longer exists. The file lists the object
+  # paths, for tools/split-gates.sh --map.
+  set(REMOVED_OBJ "")
+  foreach(REMOVED_SRC ${RT_REMOVED_SRC})
+    if(REMOVED_SRC MATCHES "^\\$<TARGET_OBJECTS:(.+)>$")
+      string(APPEND REMOVED_OBJ "/${CMAKE_MATCH_1}.dir/\n")
+    else()
+      get_filename_component(REMOVED_PATH "${REMOVED_SRC}" ABSOLUTE)
+      if(NOT EXISTS "${REMOVED_PATH}")
+        message(FATAL_ERROR "RT_REMOVED_SRC: ${REMOVED_SRC} does not exist")
+      endif()
+      file(RELATIVE_PATH REMOVED_PATH "${CMAKE_CURRENT_SOURCE_DIR}" "${REMOVED_PATH}")
+      string(APPEND REMOVED_OBJ "/${REMOVED_PATH}.o\n")
+    endif()
+  endforeach()
+  file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/rt_removed_obj.txt "${REMOVED_OBJ}")
+  foreach(SRC_LIST SRC FIRMWARE_SRC)
+    list(REMOVE_ITEM ${SRC_LIST} ${RT_REMOVED_SRC})
+    list(FILTER ${SRC_LIST} EXCLUDE REGEX "^translations/|bootloader/loadboot\\.cpp$")
+  endforeach()
+  # FatFs disk drivers (SD card, SPI flash) of the board driver libraries
+  foreach(LIB board stm32_drivers stm32_drivers_w_dbg_fw)
+    if(TARGET ${LIB})
+      get_target_property(LIB_SRC ${LIB} SOURCES)
+      if(LIB_SRC)
+        list(FILTER LIB_SRC EXCLUDE REGEX "/(diskio_[a-z_]+|sdcard_spi)\\.cpp$")
+        set_target_properties(${LIB} PROPERTIES SOURCES "${LIB_SRC}")
+      endif()
+    endif()
+  endforeach()
+  set(SRC ${SRC} keys.cpp maths.cpp rtif/rtif_link.cpp rtif/rt/rtif_rt.cpp
+    rtif/rt/rtif_rt_audio.cpp rtif/rt/rtif_rt_cmd.cpp
+    rtif/rt/rtif_rt_link.cpp rtif/rt/rtif_rt_lua.cpp
+    rtif/rt/rtif_rt_port.cpp
+    rtif/rt/rtif_rt_state.cpp rtif/rt/rtif_rt_patch.cpp
+    rtif/rt/rtif_rt_owned.cpp
+    rtif/rt/rtif_rt_store.cpp
+    rtif/rt/rtif_rt_sync.cpp
+    rtif/rt/rtif_rt_tunnel.cpp rtif/rtif_owned.cpp)
+  if(BITMAPS_TARGET)
+    list(REMOVE_ITEM RADIO_DEPENDENCIES ${BITMAPS_TARGET})
+  endif()
+endif()
+
+if(SPLIT_PROFILE OR NOT SPLIT_ROLE STREQUAL NONE)
   set(SRC ${SRC} rtif/rt_image.cpp rtif/rtif_limits.cpp)
 endif()
 
@@ -634,6 +726,29 @@ if(SPLIT_PROFILE)
   )
   add_dependencies(rt_image_data
     hal_settings hal_pwm_sticks hal_keys hal_keys_lock hal_adc_inputs)
+endif()
+
+if(NOT SPLIT_ROLE STREQUAL NONE)
+  set(SRC ${SRC} rtif/rtif_frame.cpp rtif/rtif_proto.cpp)
+
+  # Runs at every build, but writes the header only if the sources changed.
+  # Without BYPRODUCTS, Ninja compiles its users one build too late.
+  add_custom_target(rtif_build_id
+    COMMAND ${PYTHON_EXECUTABLE} ${RADIO_DIRECTORY}/util/rtif_build_id.py
+      ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}/rtif_build_id.h
+    BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/rtif_build_id.h
+  )
+  set(RADIO_DEPENDENCIES ${RADIO_DEPENDENCIES} rtif_build_id)
+endif()
+
+# The RT role must not get these back through target files or DEBUG
+if(SPLIT_ROLE STREQUAL RT)
+  get_directory_property(RT_DEFS COMPILE_DEFINITIONS)
+  foreach(DEF LUA DANGEROUS_MODULE_FUNCTIONS CLI USB_SERIAL)
+    if(DEF IN_LIST RT_DEFS)
+      message(FATAL_ERROR "SPLIT_ROLE RT requires ${DEF} off")
+    endif()
+  endforeach()
 endif()
 
 if(NATIVE_BUILD)
@@ -715,7 +830,7 @@ if(SDRAM)
   # Target with SDRAM do not need a custom allocator for now
   # as the custom allocator has alignement issues
   message("Target has SDRAM, do not use BIN_ALLOCATOR")
-else()
+elseif(NOT SPLIT_ROLE STREQUAL RT)
   # Nano's malloc does work well with lua, use our own
   add_definitions(-DUSE_CUSTOM_ALLOCATOR)
   set(SRC ${SRC} lua/custom_allocator.cpp)
@@ -732,7 +847,9 @@ add_subdirectory(thirdparty/printf)
 
 add_executable(firmware ${SRC})
 link_libraries(firmware -lstdc++)
-add_dependencies(firmware ${RADIO_DEPENDENCIES})
+if(RADIO_DEPENDENCIES)
+  add_dependencies(firmware ${RADIO_DEPENDENCIES})
+endif()
 set_target_properties(firmware PROPERTIES EXCLUDE_FROM_ALL TRUE)
 
 if(ARCH STREQUAL ARM)

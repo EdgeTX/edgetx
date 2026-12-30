@@ -104,9 +104,18 @@ Valid values: `CN` `CZ` `DA` `DE` `EN` `ES` `FI` `FR` `HE` `HU` `IT` `JP` `KO` `
 
 A split radio runs the mixer and the user interface as two programs, see [Maintaining the RT/UI Split](../development/rt-ui-split-maintenance.md).
 
+### `SPLIT_ROLE`
+
+Selects the program. Each value needs a build directory of its own. Default: `NONE`
+
+| Value | Description |
+|-------|-------------|
+| `NONE` | Radio without a split |
+| `RT` | The part with the mixer and the modules; the board must support it |
+
 ### `SPLIT_PROFILE`
 
-Gives a build the data layout of a split radio, for unit tests. Not for a firmware. Default: `OFF`
+Gives a build with `SPLIT_ROLE=NONE` the data layout of a split radio, for unit tests. Not for a firmware. Default: `OFF`
 
 ---
 

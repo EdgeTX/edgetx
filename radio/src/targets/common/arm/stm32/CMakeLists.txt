@@ -176,7 +176,8 @@ if(CSD203_SENSOR)
 endif()
 
 
-if(DEBUG OR CLI OR USB_SERIAL)
+# The RT role has no USB serial, not even in DEBUG builds
+if((DEBUG OR CLI OR USB_SERIAL) AND NOT SPLIT_ROLE STREQUAL RT)
   add_definitions(-DUSB_SERIAL)
   message("-- Adding support for USB serial")
 endif()
