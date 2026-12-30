@@ -28,7 +28,7 @@
 
 #include <cmath>
 
-#define MAX_HID_REPORTDESC 160
+#define MAX_HID_REPORTDESC 192  // the longest one has 189 bytes
 #define MAX_HID_REPORT 80
 
 uint8_t* _hidReportDesc = nullptr;
