@@ -97,6 +97,7 @@ class PageGroupHeaderBase : public Window
 {
  public:
   PageGroupHeaderBase(Window* parent, coord_t height, EdgeTxIcon icon, const char* parentTitle, PageGroupBase* menu);
+  ~PageGroupHeaderBase() override;
 
   void setTitle(const char* title);
   void setIcon(EdgeTxIcon newIcon);
