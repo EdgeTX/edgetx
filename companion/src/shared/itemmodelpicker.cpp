@@ -28,15 +28,16 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
                                  const int value,
                                  FilteredItemModel * baseModel,
                                  const AutoSelectToggle posNeg,
-                                 const AutoSelectGroups groups,
-                                 const bool clearButton) :
+                                 const AutoSelectGroups groups) :
   QDialog(parent),
+  AutoWidget(parent),
   ui(new Ui::ItemModelPicker),
   m_groupModel(nullptr),
   m_posNegModel(nullptr),
   m_initialValue(value),
   m_group(-1),
-  m_filterPositive(true)
+  m_filterPositive(true),
+  m_valueChanged(nullptr)
 {
   ui->setupUi(this);
   setWindowTitle(title);
@@ -71,22 +72,18 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
       this->ui->btnPosNeg->setText(this->m_filterPositive ? posNeg.neg.second : posNeg.pos.second);
   });
 
-  if (clearButton) {
-    ui->btnClear->setVisible(clearButton);
-    // TODO do something eg set value to 0 and call btnAll
-    connect(ui->btnClear, &QPushButton::clicked, this, [this, posNeg] ()
-    {
-      this->m_filterPositive = true;
-      this->m_groupModel->setFilterFlags(0);
-      this->m_posNegModel->setFilterFlags(posNeg.pos.first);
+  connect(ui->btnDefault, &QPushButton::clicked, this, [this, posNeg] ()
+  {
+    this->m_filterPositive = true;
+    this->m_groupModel->setFilterFlags(0);
+    this->m_posNegModel->setFilterFlags(posNeg.pos.first);
 
-      if (ui->listView->model() && ui->listView->model()->rowCount() > 0) {
-        ui->listView->setCurrentIndex(ui->listView->model()->index(0, 0));
-      }
+    if (ui->listView->model() && ui->listView->model()->rowCount() > 0) {
+      ui->listView->setCurrentIndex(ui->listView->model()->index(0, 0));
+    }
 
-      this->ui->btnAll->clicked();
-    });
-  }
+    this->ui->btnAll->clicked();
+  });
 
   if (posNeg.pos.first) {
     ui->btnPosNeg->setText(posNeg.neg.second);
@@ -175,14 +172,23 @@ void ItemModelPicker::accept()
   if (selected.count() > 0 && selected.at(0).isValid()) {
     int newvalue = selected.at(0).data(AbstractItemModel::IMDR_Id).toInt();
 
-    if (newvalue != m_initialValue)
-      emit changed(newvalue);
+    if (newvalue != m_initialValue) {
+      if (m_valueChanged)
+        m_valueChanged(newvalue);
+
+      emit valueChanged(newvalue);
+    }
   } else {
     QMessageBox::information(this, CPN_STR_APP_NAME, tr("Nothing selected"));
     return;
   }
 
   QDialog::accept();
+}
+
+void ItemModelPicker::setBindValueChanged(std::function<void(int)> pred)
+{
+  m_valueChanged = std::move(pred);
 }
 
 void ItemModelPicker::updateView(const int value)

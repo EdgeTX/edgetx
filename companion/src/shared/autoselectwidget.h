@@ -21,6 +21,7 @@
 
 #pragma once
 
+#include "autowidget.h"
 #include "autolineedit.h"
 #include "autopushbutton.h"
 #include "filtereditemmodels.h"
@@ -41,31 +42,30 @@ struct AutoSelectToggle {
 };
 
 template <typename T>
-class AutoSelectWidget : public QWidget
+class AutoSelectWidget : public AutoWidget
 {
   public:
     explicit AutoSelectWidget(QWidget * parent = nullptr);
     virtual ~AutoSelectWidget();
 
+    virtual void updateValue() override;
+
   public slots:
     void onButtonClicked();
+    void onPickerValueChanged(int value);
 
   protected:
-    void init(T & field, const QString title,
-              AbstractItemModel * itemModel, const int filter,
-              const AutoSelectToggle posNeg, const AutoSelectGroups groups,
-              const bool clearButton = false);
+    void setFieldInit(T & field, const QString title,
+                      AbstractItemModel * itemModel, const int filter,
+                      const AutoSelectToggle posNeg, const AutoSelectGroups groups,
+                      AbstractPanel * panel = nullptr);
 
   private:
     T *m_field;
-    int m_value;
     QString m_title;
-    FilteredItemModel *m_filteredModel;
+    FilteredItemModel *m_baseModel;
     AutoSelectToggle m_posNeg;
     AutoSelectGroups m_groups;
-    bool m_clearButton;
     AutoLineEdit *m_lineEdit;
     AutoPushButton *m_pushButton;
-
-    void setLineEditText();
 };

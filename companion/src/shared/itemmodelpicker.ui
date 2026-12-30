@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>464</width>
-    <height>320</height>
+    <height>267</height>
    </rect>
   </property>
   <property name="sizePolicy">
@@ -75,20 +75,6 @@
          </property>
         </widget>
        </item>
-       <item row="9" column="0" colspan="3">
-        <widget class="QPushButton" name="btnClear">
-         <property name="text">
-          <string>Clear</string>
-         </property>
-        </widget>
-       </item>
-       <item row="0" column="0" colspan="3">
-        <widget class="QPushButton" name="btnAll">
-         <property name="text">
-          <string>All</string>
-         </property>
-        </widget>
-       </item>
        <item row="2" column="1">
         <widget class="QPushButton" name="btn05">
          <property name="text">
@@ -107,13 +93,6 @@
         <widget class="QPushButton" name="btn02">
          <property name="text">
           <string>btn2</string>
-         </property>
-        </widget>
-       </item>
-       <item row="10" column="0" colspan="3">
-        <widget class="QPushButton" name="btnPosNeg">
-         <property name="text">
-          <string>pos/neg</string>
          </property>
         </widget>
        </item>
@@ -199,6 +178,27 @@
           </size>
          </property>
         </spacer>
+       </item>
+       <item row="0" column="2">
+        <widget class="QPushButton" name="btnDefault">
+         <property name="text">
+          <string>Default</string>
+         </property>
+        </widget>
+       </item>
+       <item row="0" column="0">
+        <widget class="QPushButton" name="btnAll">
+         <property name="text">
+          <string>All</string>
+         </property>
+        </widget>
+       </item>
+       <item row="0" column="1">
+        <widget class="QPushButton" name="btnPosNeg">
+         <property name="text">
+          <string>pos/neg</string>
+         </property>
+        </widget>
        </item>
       </layout>
      </item>

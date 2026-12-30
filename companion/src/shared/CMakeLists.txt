@@ -20,7 +20,9 @@ set(${PROJECT_NAME}_NAMES
   autoprecisioncombobox
   autopushbutton
   autoslider
+  autosource
   autospinbox
+  # autoswitch
   autotimeedit
   curveimagewidget
   curvedialog
@@ -55,10 +57,6 @@ set(${PROJECT_NAME}_SRCS
   autowidget.cpp
   autoselectwidget.h
   autoselectwidget.cpp
-  autosource.h
-  autosource.cpp
-  # autoswitch.h
-  # autoswitch.cpp
   curveinterpolation.h
   curveinterpolation.cpp
   curveimage.h

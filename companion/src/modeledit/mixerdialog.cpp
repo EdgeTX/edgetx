@@ -56,7 +56,9 @@ MixerDialog::MixerDialog(QWidget *parent, ModelData & model, MixData * mixdata, 
                                                          "RawSource");
 
   //  TESTING ONLY
-  ui->newAutoSource->init(md->srcRaw, sharedItemModels->getItemModel(AbstractItemModel::IMID_RawSource), RawSource::AllSrcGrpsExclNone, true);
+  ui->newAutoSource->setField(md->srcRaw,
+                              sharedItemModels->getItemModel(AbstractItemModel::IMID_RawSource),
+                              RawSource::AllSrcGrpsExclNone);
   //  ============
 
   ui->sourceCB->setSizeAdjustPolicy(QComboBox::AdjustToContents);

@@ -22,7 +22,8 @@
 #include "autosource.h"
 
 AutoSource::AutoSource(QWidget * parent) :
-  AutoSelectWidget<RawSource>(parent)
+  QWidget(parent),
+  AutoSelectWidget<RawSource>(this)   // must use this as the placholder for the child layout
 {
 }
 
@@ -30,8 +31,9 @@ AutoSource::~AutoSource()
 {
 }
 
-void AutoSource::init(RawSource & src, AbstractItemModel * itemModel,
-                      const RawSource::FilterGroups filter, const bool clearButton)
+void AutoSource::setField(RawSource & src, AbstractItemModel * itemModel,
+                          const RawSource::FilterGroups filter,
+                          AbstractPanel * panel)
 {
   const AutoSelectToggle posneg = {
     { RawSource::PositiveGroup,    tr("Positive") },
@@ -57,5 +59,6 @@ void AutoSource::init(RawSource & src, AbstractItemModel * itemModel,
     { RawSource::MixScriptsGroup,  tr("Scripts") }
   };
 
-  AutoSelectWidget::init(src, tr("Sources"), itemModel, (int)filter, posneg, groups, clearButton);
+  AutoSelectWidget<RawSource>::setFieldInit(src, tr("Sources"), itemModel, (int)filter,
+                                            posneg, groups, panel);
 }

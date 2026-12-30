@@ -23,14 +23,22 @@
 
 #include "autoselectwidget.h"
 
-class AutoSource : public AutoSelectWidget<RawSource>
+// creates a read-only text box and push button within a horizontal layout
+// to manage the display and editing of RawSource values
+class AutoSource : public QWidget, public AutoSelectWidget<RawSource>
 {
+  Q_OBJECT
+
   public:
     explicit AutoSource(QWidget * parent = nullptr);
     virtual ~AutoSource();
 
-    void init(RawSource & src, AbstractItemModel * itemModel,
-              const RawSource::FilterGroups filter, const bool clearButton = false);
+    void setField(RawSource & src, AbstractItemModel * itemModel,
+                  const RawSource::FilterGroups filter,
+                  AbstractPanel * panel = nullptr);
+
+  signals:
+    void currentDataChanged(int value);
 
   private:
 };

@@ -26,72 +26,77 @@
 
 template <typename T>
 AutoSelectWidget<T>::AutoSelectWidget(QWidget * parent) :
-  QWidget(parent),
+  AutoWidget(parent),
   m_field(nullptr),
-  m_filteredModel(nullptr)
+  m_baseModel(nullptr)
 {
-  m_lineEdit = new AutoLineEdit(this);
-  // set properties
+  QHBoxLayout *layout = new QHBoxLayout(parent);
+  layout->setContentsMargins(0, 0, 0, 0);
+
+  m_lineEdit = new AutoLineEdit(parent);
   m_lineEdit->setFixedWidth(100);
   m_lineEdit->setReadOnly(true);
 
-  m_pushButton = new AutoPushButton(this);
-  // set properties
-  m_pushButton->setFixedWidth(25);
-
-  QHBoxLayout *layout = new QHBoxLayout(this);
-  layout->setContentsMargins(0, 0, 0, 0);
   layout->addWidget(m_lineEdit);
+
+  m_pushButton = new AutoPushButton(parent);
+  m_pushButton->setFixedWidth(25);
+  m_pushButton->setBindClicked([this] { this->onButtonClicked(); } );
+
   layout->addWidget(m_pushButton);
 }
 
 template <typename T>
 AutoSelectWidget<T>::~AutoSelectWidget()
 {
-  if (m_filteredModel)
-    delete m_filteredModel;
+  if (m_baseModel)
+    delete m_baseModel;
 }
 
 template <typename T>
-void AutoSelectWidget<T>::init(T & field, const QString title,
-                               AbstractItemModel * itemModel, const int filter,
-                               const AutoSelectToggle posNeg, const AutoSelectGroups groups,
-                               const bool clearButton)
+void AutoSelectWidget<T>::setFieldInit(T & field,
+                                       const QString title,
+                                       AbstractItemModel * itemModel,
+                                       const int filter,
+                                       const AutoSelectToggle posNeg,
+                                       const AutoSelectGroups groups,
+                                       AbstractPanel * panel)
 {
+  setPanel(panel);
   m_field = &field;
-  m_value = m_field->toValue();
   m_title = title;
-  m_filteredModel = new FilteredItemModel(itemModel, filter);
+  // apply the primary use case filter for the widget
+  // this establishes the list of all valid items and
+  // from which all subset filters are based
+  m_baseModel = new FilteredItemModel(itemModel, filter);
   m_posNeg = posNeg;
   m_groups = groups;
-  m_clearButton = clearButton;
-  setLineEditText();
-  connect(m_pushButton, &QPushButton::clicked, this, &AutoSelectWidget<T>::onButtonClicked);
+  updateValue();
 }
 
 template <typename T>
 void AutoSelectWidget<T>::onButtonClicked()
 {
-  ItemModelPicker *picker = new ItemModelPicker(this, m_title, m_value,
-                                m_filteredModel, m_posNeg, m_groups, m_clearButton);
-
-  connect(picker, &ItemModelPicker::changed, this, [this] (int value) {
-    this->m_value = value;
-    this->setLineEditText();
-    // TODO update the source m_field !!!!!!
+  ItemModelPicker *picker = new ItemModelPicker(m_lineEdit, m_title, m_field->toValue(),
+                                                m_baseModel, m_posNeg, m_groups);
+  picker->setBindValueChanged([this] (int value) {
+    *this->m_field = T(value);
+    this->updateValue();
+    this->runPostChanged();
   });
-
   picker->exec();
   picker->deleteLater();
 }
 
 template <typename T>
-void AutoSelectWidget<T>::setLineEditText()
+void AutoSelectWidget<T>::updateValue()
 {
-  QModelIndexList list = m_filteredModel->match(m_filteredModel->index(0, 0),
-                                                AbstractItemModel::IMDR_Id,
-                                                m_value, 1, Qt::MatchExactly);
-  m_lineEdit->setText(list.count() > 0 ? list.at(0).data().toString() : "");
+  setLock(true);
+  QModelIndexList list = m_baseModel->match(m_baseModel->index(0, 0),
+                                            AbstractItemModel::IMDR_Id,
+                                            m_field->toValue(), 1, Qt::MatchExactly);
+  m_lineEdit->setText(list.count() > 0 ? list.at(0).data().toString() : CPN_STR_UNKNOWN_ITEM);
+  setLock(false);
 }
 
 // Explicitly instantiate the exact types used:

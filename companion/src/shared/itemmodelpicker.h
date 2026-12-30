@@ -29,7 +29,7 @@ namespace Ui {
   class ItemModelPicker;
 }
 
-class ItemModelPicker : public QDialog
+class ItemModelPicker : public QDialog, public AutoWidget
 {
     Q_OBJECT
 
@@ -38,16 +38,24 @@ class ItemModelPicker : public QDialog
                     const int value,
                     FilteredItemModel * baseModel,
                     const AutoSelectToggle posNeg,
-                    const AutoSelectGroups groups,
-                    const bool clearButton = false);
+                    const AutoSelectGroups groups);
 
     virtual ~ItemModelPicker();
+
+    // unused
+    virtual void updateValue() override {}
+
+    // called when OK button clicked and value has changed from
+    // from time of loading the dialog
+    // enables passing the new value by optional function call to non Q_OBJECT widgets
+    // emit valueChanged(int) is called in the same circumstances for Q_OBJECT widgets
+    void setBindValueChanged(std::function<void(int value)> pred);
 
   public slots:
     virtual void accept() Q_DECL_OVERRIDE;
 
   signals:
-    void changed(int value);
+    void valueChanged(int value);
 
   private:
     Ui::ItemModelPicker *ui;
@@ -56,6 +64,8 @@ class ItemModelPicker : public QDialog
     const int m_initialValue;
     int m_group;
     bool m_filterPositive;
+
+    std::function<void(int value)> m_valueChanged;
 
     void updateView(const int value);
 };
