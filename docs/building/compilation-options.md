@@ -112,6 +112,7 @@ Selects the program. Each value needs a build directory of its own. Default: `NO
 |-------|-------------|
 | `NONE` | Radio without a split |
 | `RT` | The part with the mixer and the modules; the board must support it |
+| `UI` | The part with the screen, the storage and Lua, as a simulator; only for radios with a colour screen |
 
 ### `SPLIT_PROFILE`
 
