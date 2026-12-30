@@ -183,11 +183,9 @@ void Window::eventHandler(lv_event_t *e)
   switch (code) {
     case LV_EVENT_SCROLL: {
       lv_obj_t *target = lv_event_get_target_obj(e);
-      // LVGL 9 sends LV_EVENT_SCROLL without a delta. Save the position
-      // before a possible nested scroll event.
+      const auto* movement = static_cast<const lv_point_t*>(lv_event_get_param(e));
+      const auto delta = movement ? movement->y : 0;
       const auto scroll_y = lv_obj_get_scroll_y(target);
-      const auto delta = previousScrollY - scroll_y;
-      previousScrollY = scroll_y;
       // exclude pointer based scrolling (only focus scrolling)
       if (!lv_obj_is_scrolling(target) && ((windowFlags & NO_FORCED_SCROLL) == 0)) {
         lv_coord_t scroll_bottom = lv_obj_get_scroll_bottom(target);

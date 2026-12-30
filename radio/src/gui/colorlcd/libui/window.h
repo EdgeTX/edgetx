@@ -219,7 +219,6 @@ class Window
 
   FocusHandler focusHandler;
   ScrollHandler scrollHandler;
-  lv_coord_t previousScrollY = 0;
 
   void deleteChildren();
 
