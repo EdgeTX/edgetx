@@ -143,6 +143,7 @@ void RadioCalibrationPage::buildBody(Window *window)
   window->padAll(PAD_ZERO);
 
   menuCalibrationState = CALIB_START;
+  RTIF_CALIB_START();
 
   // The two sticks
 
@@ -225,6 +226,7 @@ void RadioCalibrationPage::onCancel()
   if (menuCalibrationState != CALIB_START &&
       menuCalibrationState != CALIB_STORE) {
     menuCalibrationState = CALIB_START;
+    RTIF_CALIB_START();
     setState();
   } else {
     Page::onCancel();

@@ -377,7 +377,7 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
                 }
 #if defined(HAPTIC)
                 else if (CFN_FUNC(cfn) == FUNC_HAPTIC) {
-                  haptic.event(AU_SPECIAL_SOUND_LAST + CFN_PARAM(cfn));
+                  RTIF_HAPTIC(AU_SPECIAL_SOUND_LAST + CFN_PARAM(cfn));
                 }
 #endif
                 else {

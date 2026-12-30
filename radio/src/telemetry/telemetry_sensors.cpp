@@ -652,6 +652,7 @@ int setTelemetryValue(TelemetryProtocol protocol, uint16_t id, uint8_t subId,
       default:
         return index;
     }
+    RTIF_PATCH(RTIF_TARGET_MODEL, &g_model.telemetrySensors[index], sizeof(TelemetrySensor));
     telemetryItems[index].setValue(g_model.telemetrySensors[index], value, unit, prec);
     return index;
   }
@@ -659,7 +660,7 @@ int setTelemetryValue(TelemetryProtocol protocol, uint16_t id, uint8_t subId,
     allowNewSensors = false;
 #if !defined(COLORLCD)
     // Not safe on color LCD - handled in telemetry page instead
-    POPUP_WARNING(STR_TELEMETRYFULL);
+    RTIF_POPUP(RTIF_POPUP_TELEMETRY_FULL, POPUP_WARNING(STR_TELEMETRYFULL));
 #endif
     return -1;
   }

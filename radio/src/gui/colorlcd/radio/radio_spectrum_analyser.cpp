@@ -378,7 +378,7 @@ void RadioSpectrumAnalyser::init()
     reusableBuffer.spectrumAnalyser.moduleOFF = true;
     // this needs to be set BEFORE the module is set to prevent proto list
     // scanning
-    moduleState[moduleIdx].mode = MODULE_MODE_SPECTRUM_ANALYSER;
+    RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_SPECTRUM_ANALYSER);
     setModuleType(INTERNAL_MODULE, MODULE_TYPE_MULTIMODULE);
   } else {
     reusableBuffer.spectrumAnalyser.moduleOFF = false;
@@ -403,14 +403,14 @@ void RadioSpectrumAnalyser::init()
 
 void RadioSpectrumAnalyser::start()
 {
-  moduleState[moduleIdx].mode = MODULE_MODE_SPECTRUM_ANALYSER;
+  RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_SPECTRUM_ANALYSER);
 }
 
 void RadioSpectrumAnalyser::stop()
 {
 #if defined(MULTIMODULE)
   if (isModuleMultimodule(moduleIdx)) {
-    moduleState[moduleIdx].mode = MODULE_MODE_NORMAL;
+    RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_NORMAL);
     if (reusableBuffer.spectrumAnalyser.moduleOFF)
       setModuleType(INTERNAL_MODULE, MODULE_TYPE_NONE);
   }

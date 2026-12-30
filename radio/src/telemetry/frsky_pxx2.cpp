@@ -71,7 +71,7 @@ static void processGetHardwareInfoFrame(uint8_t module, const uint8_t * frame)
     if (!globalData.upgradeModulePopup && destination->information.modelID == PXX2_MODULE_ISRM_S_X10S &&
         destination->information.swVersion.major == 0 && destination->information.swVersion.minor == 1 && destination->information.swVersion.revision < 5) {
       globalData.upgradeModulePopup = 1;
-      POPUP_WARNING(STR_MODULE_UPGRADE_ALERT);
+      RTIF_POPUP(RTIF_POPUP_MODULE_INFO_UPGRADE, POPUP_WARNING(STR_MODULE_UPGRADE_ALERT));
     }
   }
   else if (index < PXX2_MAX_RECEIVERS_PER_MODULE) {
@@ -125,7 +125,7 @@ static void processRegisterFrame(uint8_t module, const uint8_t * frame)
           mod.registerStep = REGISTER_OK;
           moduleState[module].mode = MODULE_MODE_NORMAL;
 #if !defined(COLORLCD)
-          POPUP_INFORMATION(STR_REG_OK);
+          RTIF_POPUP(RTIF_POPUP_REGISTER_OK, POPUP_INFORMATION(STR_REG_OK));
 #endif
         }
       }
@@ -220,7 +220,7 @@ static void processAuthenticationFrame(uint8_t module, const uint8_t * frame,
   if (frame[0] == 4 && PXX2_AUTH_REFUSED_FLAG == frame[4]) {
     if (!globalData.upgradeModulePopup) {
       globalData.upgradeModulePopup = 1;
-      POPUP_INFORMATION(STR_AUTH_FAILURE);
+      RTIF_POPUP(RTIF_POPUP_MODULE_AUTH_FAILURE, POPUP_INFORMATION(STR_AUTH_FAILURE));
     }
     TRACE("[authFailed]\r\n", authenticateFrames);
     return;
@@ -245,7 +245,7 @@ static void processAuthenticationFrame(uint8_t module, const uint8_t * frame,
   if (!globalData.upgradeModulePopup) {
     if (globalData.authenticationCount >= 2) {
       globalData.upgradeModulePopup = 1;
-      POPUP_WARNING(STR_MODULE_UPGRADE_ALERT);
+      RTIF_POPUP(RTIF_POPUP_MODULE_AUTH_UPGRADE, POPUP_WARNING(STR_MODULE_UPGRADE_ALERT));
     }
     else {
       globalData.authenticationCount += 1;

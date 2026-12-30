@@ -46,7 +46,7 @@ BindChoiceMenu::BindChoiceMenu(uint8_t moduleIdx,
   }
   setTitle(STR_SELECT_MODE);
   setCancelHandler([=] {
-    moduleState[moduleIdx].mode = MODULE_MODE_NORMAL;
+    RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_NORMAL);
     onCancelFn();
   });
 }
@@ -84,6 +84,6 @@ void BindChoiceMenu::onSelect(BindChanMode mode)
     md->pxx.receiverHigherChannels = receiverHigherChannels;
   }
 
-  moduleState[moduleIdx].mode = MODULE_MODE_BIND;
+  RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_BIND);
   if (onPressHandler) onPressHandler();
 }

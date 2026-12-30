@@ -96,12 +96,14 @@ TrainerPulsesData trainerPulsesData __DMA_NO_CACHE;
 
 void pulsesStart()
 {
+  RTIF_RT_ONLY();
   telemetryStart();
   mixerTaskStart();
 }
 
 void pulsesStop()
 {
+  RTIF_RT_ONLY();
   telemetryStop();
   mixerTaskStop();
 

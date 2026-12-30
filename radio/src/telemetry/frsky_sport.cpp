@@ -275,7 +275,7 @@ void sportProcessTelemetryPacketWithoutCrc(uint8_t module, uint8_t origin, const
     if (dataId == RSSI_ID) {
       data = SPORT_DATA_U8(packet);
       if (data > 0) {
-        telemetryStreaming = TELEMETRY_TIMEOUT10ms; // reset counter only if valid packets are being detected
+        RTIF_SET_TELEM_STREAMING(TELEMETRY_TIMEOUT10ms); // reset counter only if valid packets are being detected
         telemetryData.telemetryValid |= originMask;
       }
       else {

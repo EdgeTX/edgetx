@@ -615,6 +615,7 @@ void evalTrims()
 // TODO: move to analogs.cpp
 void evalInputs(uint8_t mode)
 {
+  RTIF_RT_ONLY();
   BeepANACenter anaCenter = 0;
 
 #if defined(STICK_DEAD_ZONE)
@@ -822,6 +823,7 @@ uint8_t mixerCurrentFlightMode;
 
 void evalFlightModeMixes(uint8_t mode, uint8_t tick10ms)
 {
+  RTIF_RT_ONLY();
   evalInputs(mode);
 
   if (tick10ms) {
@@ -1252,6 +1254,7 @@ uint8_t   flightModeTransitionLast = 255;
 
 bool evalMixes(uint8_t tick10ms)
 {
+  RTIF_RT_ONLY();
   PERF_START(MIXER_EVAL);
 
   int32_t sum_chans512[MAX_OUTPUT_CHANNELS];

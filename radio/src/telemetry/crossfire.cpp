@@ -303,7 +303,7 @@ void processCrossfireTelemetryFrame(uint8_t module, uint8_t* rxBuffer,
         if (i == RX_QUALITY_INDEX) {
           if (value) {
             telemetryData.rssi.set(value);
-            telemetryStreaming = TELEMETRY_TIMEOUT10ms;
+            RTIF_SET_TELEM_STREAMING(TELEMETRY_TIMEOUT10ms);
             telemetryData.telemetryValid |= 1 << module;
           }
           else {
@@ -418,6 +418,7 @@ void processCrossfireTelemetryFrame(uint8_t module, uint8_t* rxBuffer,
           md->crsf.crsfArmingMode = ARMING_MODE_CH5;
           md->crsf.crsfArmingTrigger = SWSRC_NONE;
 
+          RTIF_PATCH(RTIF_TARGET_MODEL, md, sizeof(ModuleData));
           storageDirty(EE_MODEL);
         }
 
@@ -425,7 +426,7 @@ void processCrossfireTelemetryFrame(uint8_t module, uint8_t* rxBuffer,
       }
 
       // destination address and CRC are skipped
-      pushTelemetryDataToQueues(rxBuffer + 1, rxBufferCount - 2);
+      RTIF_TUNNEL_RX(module, rxBuffer + 1, rxBufferCount - 2);
       break;
 #endif
   }

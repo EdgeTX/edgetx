@@ -1194,6 +1194,7 @@ static bool resumeLua(bool init, bool allowLcdUsage)
           sio -> outputs[j].value = lua_tointeger(lsScripts, -1);
           lua_pop(lsScripts, 1);
         }
+        RTIF_LUA_HAS_RUN(ref - SCRIPT_MIX_FIRST);
       } else
 #endif
 #if !defined(COLORLCD)
@@ -1310,6 +1311,7 @@ bool luaTask(bool allowLcdUsage)
       break;
 #endif
   }
+  RTIF_LUA_CYCLE_END();
   return scriptWasRun;
 }
 
@@ -1384,6 +1386,7 @@ void luaInit()
       memclear(scriptInternalData, sizeof(scriptInternalData));
       memclear(scriptInputsOutputs, sizeof(scriptInputsOutputs));
       luaScriptsCount = 0;
+      RTIF_LUA_CLEARED();
 
       // protect libs and constants registration
       PROTECT_LUA() {

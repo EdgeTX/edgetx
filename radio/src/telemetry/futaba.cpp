@@ -207,7 +207,7 @@ void processFutabaPacket(const uint8_t* data, uint8_t len)
     processSlots(first, last);
   }
 
-  telemetryStreaming = TELEMETRY_TIMEOUT10ms;
+  RTIF_SET_TELEM_STREAMING(TELEMETRY_TIMEOUT10ms);
 }
 
 void futabaSetDefault(int index, uint16_t id, uint8_t subId, uint8_t instance)

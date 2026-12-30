@@ -84,7 +84,7 @@ void frskyDProcessPacket(uint8_t module, const uint8_t *packet, uint8_t len)
 
       // reset counter only if valid packets are being detected
       telemetryData.rssi.set(packet[3]);
-      telemetryStreaming = TELEMETRY_TIMEOUT10ms;
+      RTIF_SET_TELEM_STREAMING(TELEMETRY_TIMEOUT10ms);
       break;
     }
 

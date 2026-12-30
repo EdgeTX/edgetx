@@ -256,7 +256,7 @@ class ModuleWindow : public Window
             if (rangeButton) rangeButton->check(false);
           }
           if (moduleState[moduleIdx].mode == MODULE_MODE_BIND) {
-            moduleState[moduleIdx].mode = MODULE_MODE_NORMAL;
+            RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_NORMAL);
   #if defined(MULTIMODULE)
             if (isModuleMultimodule(moduleIdx)) {
               setMultiBindStatus(moduleIdx, MULTI_BIND_NONE);
@@ -280,7 +280,7 @@ class ModuleWindow : public Window
               setMultiBindStatus(moduleIdx, MULTI_BIND_INITIATED);
             }
   #endif
-            moduleState[moduleIdx].mode = MODULE_MODE_BIND;
+            RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_BIND);
             if (isModuleELRS(moduleIdx))
               AUDIO_PLAY(AU_SPECIAL_SOUND_CHEEP); // Since ELRS bind is just one frame, we need to play the sound manually
   #if defined(AFHDS2)
@@ -302,7 +302,7 @@ class ModuleWindow : public Window
           if (isModuleMultimodule(moduleIdx) &&
               getMultiBindStatus(moduleIdx) == MULTI_BIND_FINISHED) {
             setMultiBindStatus(moduleIdx, MULTI_BIND_NONE);
-            moduleState[moduleIdx].mode = MODULE_MODE_NORMAL;
+            RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_NORMAL);
             bindButton->check(false);
           }
   #endif
@@ -313,13 +313,13 @@ class ModuleWindow : public Window
         rangeButton->setPressHandler([=]() -> uint8_t {
           if (moduleState[moduleIdx].mode == MODULE_MODE_BIND) {
             bindButton->check(false);
-            moduleState[moduleIdx].mode = MODULE_MODE_NORMAL;
+            RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_NORMAL);
           }
           if (moduleState[moduleIdx].mode == MODULE_MODE_RANGECHECK) {
-            moduleState[moduleIdx].mode = MODULE_MODE_NORMAL;
+            RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_NORMAL);
             return 0;
           } else {
-            moduleState[moduleIdx].mode = MODULE_MODE_RANGECHECK;
+            RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_RANGECHECK);
   #if defined(AFHDS2)
             if (isModuleAFHDS2A(moduleIdx)) {
               resetPulsesAFHDS2();
@@ -367,10 +367,10 @@ class ModuleWindow : public Window
       rangeButton = new TextButton(box, rect_t{}, STR_MODULE_RANGE);
       rangeButton->setPressHandler([=]() -> uint8_t {
         if (moduleState[moduleIdx].mode == MODULE_MODE_RANGECHECK) {
-          moduleState[moduleIdx].mode = MODULE_MODE_NORMAL;
+          RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_NORMAL);
           return 0;
         } else {
-          moduleState[moduleIdx].mode = MODULE_MODE_RANGECHECK;
+          RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_RANGECHECK);
           startRSSIDialog();
           return 1;
         }
@@ -546,7 +546,7 @@ class ModuleWindow : public Window
 
     rssiDialog->onClosing([this, closeHandler]() {
       rangeButton->check(false);
-      moduleState[moduleIdx].mode = MODULE_MODE_NORMAL;
+      RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_NORMAL);
       if (closeHandler) closeHandler();
     });
   }

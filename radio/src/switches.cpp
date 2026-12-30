@@ -755,6 +755,11 @@ bool getSwitch(swsrc_t swtch, uint8_t flags)
   else if (cs_idx == SWSRC_TRAINER_CONNECTED) {
     result = isTrainerConnected();
   }
+#if defined(DATA_SPLIT)
+  else if (cs_idx == SWSRC_UI_LINK) {
+    result = RTIF_UI_LINK();
+  }
+#endif
   else if (cs_idx >= SWSRC_FIRST_SENSOR) {
     // Out of range switches behave like a switch that doesn't exist
     result = cs_idx <= SWSRC_LAST_SENSOR &&

@@ -275,7 +275,7 @@ void Pxx2Pulses::setupAccessBindFrame(uint8_t module)
       destination->step = BIND_OK;
       moduleState[module].mode = MODULE_MODE_NORMAL;
 #if !defined(COLORLCD)
-      POPUP_INFORMATION(STR_BIND_OK); // TODO rather use the new callback
+      RTIF_POPUP(RTIF_POPUP_BIND_OK, POPUP_INFORMATION(STR_BIND_OK)); // TODO rather use the new callback
 #endif
     }
     return;

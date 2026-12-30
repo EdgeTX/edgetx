@@ -143,7 +143,7 @@ void processMLinkPacket(const uint8_t * packet, bool multi)
           setTelemetryValue(PROTOCOL_TELEMETRY_MLINK, MLINK_LQI, 0, address, mlinkLQI, UNIT_RAW, 0);
           telemetryData.rssi.set(mlinkLQI);
           if (mlinkLQI > 0) {
-            telemetryStreaming = 2*TELEMETRY_TIMEOUT10ms;
+            RTIF_SET_TELEM_STREAMING(2*TELEMETRY_TIMEOUT10ms);
           }
           break;
       }
@@ -154,7 +154,7 @@ void processMLinkPacket(const uint8_t * packet, bool multi)
     setTelemetryValue(PROTOCOL_TELEMETRY_MLINK, MLINK_LQI, 0, 0, mlinkLQI, UNIT_RAW, 0);
     telemetryData.rssi.set(mlinkLQI);
     if (mlinkLQI > 0) {
-      telemetryStreaming = 2*TELEMETRY_TIMEOUT10ms;     // extended to 2s due to slow Mlink RSSI update rate
+      RTIF_SET_TELEM_STREAMING(2*TELEMETRY_TIMEOUT10ms);     // extended to 2s due to slow Mlink RSSI update rate
     }
     setTelemetryValue(PROTOCOL_TELEMETRY_MLINK, MLINK_LOSS, 0, 0, packet[7], UNIT_RAW, 0);
   }

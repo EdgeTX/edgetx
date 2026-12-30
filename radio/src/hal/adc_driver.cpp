@@ -240,6 +240,9 @@ void adcCalibStore()
 {
   disableUncalibratedXPots();
   g_eeGeneral.chkSum = evalChkSum();
+  RTIF_PATCH(RTIF_TARGET_RADIO, g_eeGeneral.calib, sizeof(g_eeGeneral.calib));
+  RTIF_PATCH(RTIF_TARGET_RADIO, &g_eeGeneral.potsConfig, sizeof(g_eeGeneral.potsConfig));
+  RTIF_PATCH(RTIF_TARGET_RADIO, &g_eeGeneral.chkSum, sizeof(g_eeGeneral.chkSum));
   storageDirty(EE_GENERAL);
 }
 

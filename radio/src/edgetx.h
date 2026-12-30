@@ -23,6 +23,7 @@
 
 #include <stdlib.h>
 #include "definitions.h"
+#include "rtif/rtif_macros.h"
 #include "edgetx_types.h"
 #include "edgetx_helpers.h"
 #include "touch.h"
