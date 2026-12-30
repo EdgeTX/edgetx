@@ -22,6 +22,7 @@
 #pragma once
 
 #include <functional>
+#include "value_flags.h"
 #include "lcd.h"
 #include "keys.h"
 #include "telemetry/telemetry_sensors.h"

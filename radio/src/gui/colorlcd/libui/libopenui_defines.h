@@ -18,10 +18,11 @@
 
 #pragma once
 
+#include "value_flags.h"
+
 // Used by Lua API
 #define INVERS                         0x01u
 #define BLINK                          0x1000u
-#define TIMEHOUR                       0x2000u
 #define VTOP                           0x00u
 #define VBOTTOM                        0x200u
 
@@ -36,8 +37,6 @@
 
 /* drawNumber flags */
 #define LEADING0                       0x10u
-#define PREC1                          0x20u
-#define PREC2                          0x30u
 #define MODE(flags)                    ((((int8_t)(flags) & 0x30) - 0x10) >> 4)
 
 /* telemetry flags */
