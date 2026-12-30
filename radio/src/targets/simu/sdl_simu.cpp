@@ -91,6 +91,9 @@ static SDL_Window* window;
 static SDL_Renderer* renderer;
 static SDL_Texture* screen_frame_buffer;
 
+// Kiosk mode: only the radio screen, filling the window
+static bool kiosk_mode = false;
+
 static GimbalState stick_left = {{0.5f, 0.5f}, false};
 static GimbalState stick_right = {{0.5f, 0.5f}, false};
 
@@ -267,6 +270,19 @@ static bool handleEvents()
         event.window.event == SDL_WINDOWEVENT_CLOSE &&
         event.window.windowID == SDL_GetWindowID(window))
       return false;
+
+    // Only of a mobile system. Taken from the queue and not in the event filter:
+    // only then SDL has restored the drawing context
+    if (event.type == SDL_APP_DIDENTERBACKGROUND) {
+#if defined(HARDWARE_TOUCH)
+      // A finger that is still down would become a long press
+      if (touch_sent_down) touchPanelUp();
+      touch_sent_down = false;
+#endif
+      setDisplayInBackground(true);
+    } else if (event.type == SDL_APP_DIDENTERFOREGROUND) {
+      setDisplayInBackground(false);
+    }
   }
 
   redraw();
@@ -577,6 +593,11 @@ static void draw_screen()
   };
 
   auto size = calc_screen_size();
+  if (kiosk_mode) {
+    // center the scaled screen in the window
+    auto avail = ImGui::GetContentRegionAvail();
+    ImGui::SetCursorPos(ImVec2((avail.x - size.x) / 2, (avail.y - size.y) / 2));
+  }
   SimuScreen(desc, (ImTextureID)screen_frame_buffer, size, get_bg_color(),
              (LCD_DEPTH == 16 && !isBacklightEnabled()) ?
              IM_COL32(0,0,0,127) : IM_COL32_BLACK_TRANS);
@@ -612,7 +633,8 @@ static int calc_min_width()
 static void redraw()
 {
   refreshDisplay(screen_frame_buffer);
-    
+  if (isDisplayInBackground()) return;
+
   // Start the Dear ImGui frame
   ImGui_ImplSDLRenderer2_NewFrame();
   ImGui_ImplSDL2_NewFrame();
@@ -630,14 +652,19 @@ static void redraw()
 
   bool show_win = true;
 
+  if (kiosk_mode) {
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+  }
   if (ImGui::Begin("Main window", &show_win, flags)) {
-    draw_controls();
+    if (!kiosk_mode) draw_controls();
 #if defined(RTIF_ROLE_UI)
     ImGui::Text("RT: %s", rtHostStatus().c_str());
 #endif
     draw_screen();
   }
   ImGui::End();
+  if (kiosk_mode) ImGui::PopStyleVar(2);
 
   // Rendering
   ImGui::Render();
@@ -659,7 +686,7 @@ static void redraw()
   SDL_RenderPresent(renderer);
 
   // Adjust window size
-  if (show_win) {
+  if (show_win && !kiosk_mode) {
     int min_w = calc_min_width();
     int w, h;
     SDL_GetWindowMinimumSize(window, &w, &h);
@@ -721,6 +748,8 @@ int main(int argc, char* argv[])
   if (args.hasWidth()) {
     window_width = args.getWidth();
   }
+
+  if (args.isKiosk()) kiosk_mode = true;
 
   // Setup SDL
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) != 0) {

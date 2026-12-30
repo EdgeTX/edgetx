@@ -9,6 +9,7 @@ private:
   std::string storage_path;
   std::string settings_path;
   bool help_requested = false;
+  bool kiosk = false;
   std::string program_name;
 
 public:
@@ -20,6 +21,7 @@ public:
 
   // Getters
   bool isHelpRequested() const;
+  bool isKiosk() const;
   int getWidth() const;
   int getHeight() const;
   const std::string &getStoragePath() const;

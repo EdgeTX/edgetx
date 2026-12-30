@@ -23,3 +23,8 @@
 
 // display methods
 void refreshDisplay(SDL_Texture* screen);
+
+// In the background (Android) nothing may draw: SDL has no drawing context
+// there. refreshDisplay() then only lets the UI go on.
+void setDisplayInBackground(bool background);
+bool isDisplayInBackground();
