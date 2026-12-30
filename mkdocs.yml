@@ -36,7 +36,11 @@ markdown_extensions:
   - abbr
   - admonition
   - pymdownx.details
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
@@ -100,6 +104,7 @@ nav:
     - YAML Parser/Generator: development/yaml-parser-generator.md
     - Mixer Synchronisation: development/mixer-synchronisation.md
     - Header Guidelines: development/header-guidelines.md
+    - RT/UI Split Interface: development/rt-ui-interface-spec.md
 
 exclude_docs: |
   README.md
