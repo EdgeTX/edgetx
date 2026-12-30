@@ -320,11 +320,16 @@ FRESULT f_open(FIL* fil, const TCHAR* name, BYTE flag)
 
 FRESULT f_close(FIL* fil)
 {
+  FRESULT result = FR_OK;
   if (fil && fil->obj.fs) {
-    delete reinterpret_cast<_simu_FIL*>(fil->obj.fs);
+    _simu_FIL* sf = reinterpret_cast<_simu_FIL*>(fil->obj.fs);
+    // Writes the last bytes
+    sf->stream->close();
+    if (sf->stream->fail()) result = FR_DISK_ERR;
+    delete sf;
     fil->obj.fs = nullptr;
   }
-  return FR_OK;
+  return result;
 }
 
 FRESULT f_read(FIL* fil, void* data, UINT size, UINT* read)
@@ -337,6 +342,8 @@ FRESULT f_read(FIL* fil, void* data, UINT size, UINT* read)
       *read = static_cast<UINT>(sf->stream->gcount());
       fil->fptr += *read;
       sf->stream->clear();
+      // Not bad(): only libstdc++ sets it after a read error, libc++ does not
+      if (*read < size && fil->fptr < f_size(fil)) return FR_DISK_ERR;
     }
   }
   return FR_OK;
