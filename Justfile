@@ -18,7 +18,7 @@ default:
     @just --list
 
 # Needs: lv_font_conv (npm), python3, gcc, and the lvgl submodule checked out.
-[doc('Regenerate the LVGL fonts (radio/src/fonts/lvgl/{std,sml,lrg}/lv_font_*.c)')]
+[doc('Regenerate the LVGL fonts (radio/src/fonts/lvgl/{std,sml,lrg,xlg}/lv_font_*.c)')]
 [group('codegen')]
 gen-fonts:
     radio/src/fonts/lvgl/make_fonts.sh

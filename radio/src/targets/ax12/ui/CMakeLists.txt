@@ -1,4 +1,5 @@
-# RadioMaster AX12 Android UI: the colour LCD UI at the 1280x720 panel.
+# RadioMaster AX12 Android UI: the colour LCD UI at the 1280x720 panel, with
+# its own layout scale, fonts (fonts/lvgl/xlg) and bitmaps (bitmaps/1280x720).
 # Native builds only (included by targets/ax12/CMakeLists.txt). From the
 # TX16SMK3 target, without the hardware the AX12 lacks and without the
 # firmware-only settings.
