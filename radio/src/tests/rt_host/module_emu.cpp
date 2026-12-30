@@ -23,6 +23,9 @@
 #include "pulses/pulses.h"
 #include "telemetry/telemetry.h"
 #include "tests/rt_host/os_stepped.h"
+#if defined(PCBAX12)
+#include "targets/ax12/rt_module.h"
+#endif
 
 #if defined(RTIF_ROLE_RT)
 #include "rtif/rt/rtif_rt.h"
@@ -35,7 +38,7 @@ struct Uart {
   std::deque<uint8_t> rx;
   std::deque<uint8_t> tx;  // not sent yet
   uint32_t sentBits;       // of the first byte in tx, times 1000
-  void (*onIdle)(void*);
+  void (*onIdle)(void*);   // only the AX12 has it, see crossfire_irq.h
   void* idleParam;
 };
 
@@ -49,6 +52,18 @@ static Module modules[NUM_MODULES];
 
 static void* uartInit(void* hw_def, const etx_serial_init* params)
 {
+#if defined(PCBAX12)
+  const Module& bay = modules[EXTERNAL_MODULE];
+  const Uart& internal = modules[INTERNAL_MODULE].uart;
+  if (!rtModuleMayOpen(hw_def == &internal ? INTERNAL_MODULE : EXTERNAL_MODULE))
+    return nullptr;
+  // As targets/common/arm/at32: both modules have the same UART. Only a Multi
+  // module has another one, to send.
+  if ((hw_def != &bay.uart && (internal.baudrate || bay.sport.baudrate)) ||
+      (params->encoding != ETX_Encoding_8N1 &&
+       params->encoding != ETX_Encoding_8E2))
+    return nullptr;
+#endif
   Uart& uart = *(Uart*)hw_def;
   if (uart.baudrate) steppedFail("opens a UART that is open");
   uart = {params->baudrate, {}, {}, 0, nullptr, nullptr};
@@ -64,6 +79,11 @@ static bool uartTxCompleted(void* ctx) { return ((Uart*)ctx)->tx.size() <= 1; }
 static void uartSendBuffer(void* ctx, const uint8_t* data, uint32_t size)
 {
   if (!uartTxCompleted(ctx)) steppedFail("sends while the UART is busy");
+#if defined(PCBAX12)
+  if (!(ctx == &modules[EXTERNAL_MODULE].uart ? rtMultiPasses(data, size)
+                                              : rtModulePasses(data, size)))
+    return;
+#endif
   Uart& uart = *(Uart*)ctx;
   uart.tx.insert(uart.tx.end(), data, data + size);
   for (Module& m : modules)
@@ -78,6 +98,9 @@ static int uartCopyRxBuffer(void* ctx, uint8_t* buf, uint32_t len)
     buf[n] = uart.rx.front();
     uart.rx.pop_front();
   }
+#if defined(PCBAX12)
+  rtModuleReceived(buf, n);
+#endif
   return n;
 }
 
@@ -178,7 +201,11 @@ static const etx_serial_port_t auxPort = {"AUX1", &uartDriver, &auxUart,
                                           nullptr};
 const etx_serial_port_t* auxSerialGetPort(int port)
 {
+#if defined(PCBAX12)
+  return nullptr;
+#else
   return port == SP_AUX1 ? &auxPort : nullptr;
+#endif
 }
 uint32_t moduleEmuAuxBaudrate() { return auxUart.baudrate; }
 #else
@@ -192,7 +219,11 @@ static const etx_module_port_t externalPorts[] = {
     {
         .port = ETX_MOD_PORT_UART,
         .type = ETX_MOD_TYPE_SERIAL,
+#if defined(PCBAX12)
+        .dir_flags = ETX_MOD_DIR_TX,
+#else
         .dir_flags = ETX_MOD_DIR_TX_RX | ETX_MOD_FULL_DUPLEX,
+#endif
         .drv = {.serial = &uartDriver},
         .hw_def = &modules[EXTERNAL_MODULE].uart,
         .set_inverted = setInverted,
@@ -210,7 +241,16 @@ static const etx_module_port_t externalPorts[] = {
 template <int module>
 static void setPower(uint8_t on)
 {
+#if defined(PCBAX12)
+  rtModuleSupply(on);
+#endif
   modules[module].state.supply = on;
+#if defined(PCBAX12)
+  // They drive the same line
+  if (modules[INTERNAL_MODULE].state.supply &&
+      modules[EXTERNAL_MODULE].state.supply)
+    steppedFail("both modules have supply");
+#endif
   uint32_t pins = 0;
   for (int i = 0; i < NUM_MODULES; i++) pins |= modules[i].state.supply << i;
   rtSetRfPins(pins);

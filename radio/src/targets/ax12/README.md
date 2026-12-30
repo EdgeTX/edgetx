@@ -36,7 +36,14 @@ cable is plugged in. The format is that of the active model: the classic one wit
 model. The PC gets new values only while the mixer runs. The connector has no other
 function in EdgeTX.
 
+## Tests on a PC
+
+| Command | What it tests |
+|---|---|
 | `radio/src/targets/ax12/tests/run.sh` | protection of the flash, delays, UART, USB joystick, detection of an update by the original app |
+| `radio/src/tests/rtif/run.sh rt` | the RT firmware as a program, also for this radio |
+| `radio/src/targets/ax12/tests/test_rt_image_header.py` | header of the image |
+
 ## Limits
 
 - Modules: the internal one (CRSF), or a CRSF or multi-protocol module (MPM) in the

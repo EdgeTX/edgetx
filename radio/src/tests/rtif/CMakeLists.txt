@@ -63,6 +63,7 @@ add_executable(rtif-rt-tests EXCLUDE_FROM_ALL
   ${CORE_SRC}
   ../rt_host/os_stepped.cpp
   test_rt_afhds3.cpp
+  test_rt_ax12.cpp
   test_rt_cmd.cpp
   test_rt_commit.cpp
   test_rt_confirm.cpp

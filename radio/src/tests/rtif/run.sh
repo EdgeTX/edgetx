@@ -51,6 +51,7 @@ MODE=${1:-}
 COMPARISONS="UiCompare|Reference"  # with an EdgeTX without a split
 SWITCHES_TESTS="UiFunctionSwitches|$COMPARISONS"
 OTHER_BOARD="RtWithoutVibrator.*:RtFunctionSwitches*.*"  # tests for it
+AX12="RtAx12*"  # tests for the build for the AX12
 
 build() { # build <directory> <target> [cmake args...]
   local dir=$1 target=$2
@@ -61,11 +62,11 @@ build() { # build <directory> <target> [cmake args...]
 }
 
 # With the dead zone, which these boards do not have. The settings switch it on.
-build_host() { # build_host <directory> <board> <HAPTIC>
+build_host() { # build_host <directory> <board> <HAPTIC> [PCB]
   # shellcheck disable=SC2086
   cmake -S "$REPO" -B "$1" -DEdgeTX_SUPERBUILD=OFF -DNATIVE_BUILD=ON \
-    -DDISABLE_COMPANION=ON -DSPLIT_ROLE=RT -DPCB=X10 \
-    -DPCBREV="$2" -DHAPTIC="$3" \
+    -DDISABLE_COMPANION=ON -DSPLIT_ROLE=RT -DPCB="${4:-X10}" \
+    ${2:+-DPCBREV="$2"} ${3:+-DHAPTIC="$3"} \
     -DCMAKE_CXX_FLAGS="-DSTICK_DEAD_ZONE -DDEFAULT_STICK_DEADZONE=0" \
     ${CMAKE_ARGS:-}
   cmake --build "$1" --target rt-host --parallel "${JOBS:-4}"
@@ -130,9 +131,11 @@ case "$MODE" in
     [ $# -eq 1 ] || usage
     build_host "$BUILD/rt-host" TX16S ON
     build_host "$BUILD/rt-host-switches" T15 OFF
+    build_host "$BUILD/rt-host-ax12" "" "" AX12
     build "$BUILD/rt" rtif-rt-tests -DRT_HOST_DIR="$BUILD/rt-host"
-    run_rt "$BUILD/rt-host" "-$OTHER_BOARD"
+    run_rt "$BUILD/rt-host" "-$OTHER_BOARD:$AX12"
     run_rt "$BUILD/rt-host-switches" "$OTHER_BOARD"
+    run_rt "$BUILD/rt-host-ax12" "$AX12"
     ;;
 
   ui)

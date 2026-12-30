@@ -31,6 +31,13 @@
 #include "os/time.h"
 #include "rtif/rt/rtif_rt.h"
 #include "rtif/rt/rtif_rt_store.h"
+#if defined(PCBAX12)
+#include "targets/ax12/rt_boot.h"
+#include "targets/ax12/rt_ui.h"
+#include "targets/ax12/tests/step_ax12.h"
+#include "targets/ax12/boot_frames.h"
+#include "targets/common/arm/stm32/stm32_exti_driver.h"
+#endif
 #include "targets/simu/simulib.h"
 #include "tasks/mixer_task.h"
 #include "telemetry/telemetry_sensors.h"
@@ -47,6 +54,9 @@ static StepIn& in = stepIn;
 static std::vector<TestCall>& calls = stepCalls;
 static StepOut& out = stepOut;
 static TestData data;
+#if defined(PCBAX12)
+volatile RtDiag rtDiag;
+#endif
 
 // ---- Values from the test
 
@@ -72,6 +82,9 @@ static int linkGetByte(void* ctx, uint8_t* byte)
 {
   if (rxPos == rx.size()) return 0;
   *byte = rx[rxPos++];
+#if defined(PCBAX12)
+  rtUiByte(ctx, *byte);
+#endif
   return 1;
 }
 
@@ -84,6 +97,25 @@ static const etx_serial_driver_t linkDriver = {
 const etx_serial_port_t rtifLinkPort = {"link", &linkDriver, nullptr, nullptr};
 uint32_t boardLinkSeed() { return 0x12345678; }
 void boardPattern(uint8_t pattern) { out.patterns[pattern]++; }
+
+#if defined(PCBAX12)
+// Made-up data pages of the original firmware at their address, see boot_frames.h
+static void mapOriginalData()
+{
+  constexpr uintptr_t PAGE = ORIGINAL_DATA & ~0xFFFu;
+  constexpr size_t SIZE = ORIGINAL_DATA - PAGE + ORIGINAL_DATA_SIZE;
+  void* mapped = mmap((void*)PAGE, SIZE, PROT_READ | PROT_WRITE,
+                      MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
+  if (mapped != (void*)PAGE) steppedFail("no memory for the data pages");
+  uint8_t* data = (uint8_t*)(uintptr_t)ORIGINAL_DATA;
+  for (uint32_t i = 0; i < ORIGINAL_DATA_SIZE; i++)
+    data[i] = i * 7 + i / 251;
+  const uint32_t mixes = 503, sysId = 0x230226, date = 123456;
+  memcpy(data + 0x800, &mixes, 4);
+  memcpy(data + 0x1000, &sysId, 4);
+  memcpy(data + 0x100C, &date, 4);
+}
+#endif
 
 static uint32_t bridgeBytes;
 void boardModuleBridge(bool on) { out.bridge = on; }
@@ -147,6 +179,17 @@ static void fillData()
   data.functionSwitches = 0;
   for (int i = 0; i < DATA_FUNCTION_SWITCHES; i++)
     data.functionSwitches |= g_model.customSwitches[i].state << i;
+#if defined(PCBAX12)
+  for (int i = 0; i < STEP_MODULES; i++) {
+    const ModuleSyncStatus& status = getModuleSyncStatus(i);
+    data.askedPeriodUs[i] = status.isValid() ? status.refreshRate : 0;
+  }
+  Ax12Data board;
+  memcpy(&board.module, (const void*)&rtModuleDiag, sizeof(rtModuleDiag));
+  memcpy(&board.rt, (const void*)&rtDiag, sizeof(rtDiag));
+  board.rt.linkResets = rtifLinkResets();
+  memcpy(data.board, &board, sizeof(board));
+#endif
 }
 
 // ---- Memory that survives the end of the program
@@ -187,12 +230,20 @@ static void startMemory(uint32_t cause)
       steppedFail("cannot read the no-init file");
     close(fd);
   }
+#if defined(PCBAX12)
+  // The program does it, and a module has no supply after a reset
+  rtSetResetCause(rtBoot((cause & RESET_POWER_ON ? CTRLSTS_POWER_ON : 0) |
+                         (cause & RESET_WATCHDOG ? CTRLSTS_WATCHDOG : 0) |
+                         (cause & RESET_SOFTWARE ? CTRLSTS_SOFTWARE : 0) |
+                         (cause & RESET_PIN ? CTRLSTS_PIN : 0)));
+#else
   if (cause & RESET_POWER_ON) {
     rtNoInit.boot = {};
     rtNoInit.magic = 0;
   }
   if (cause) rtNoInit.boot.resetCause.set(cause);
   moduleEmuStart(rtNoInit.boot.rfPins.get());
+#endif
 }
 
 struct Waiting {
@@ -303,6 +354,24 @@ static void execute(const TestCall& call)
     case TestCall::NO_MEMORY:
       noMemory = call.value;
       break;
+#if defined(PCBAX12)
+    case TestCall::BOARD:
+      if (call.index == AX12_MODULE_FRAME) {
+        rtModulePasses((const uint8_t*)call.text, call.part);
+      } else if (call.index == AX12_MULTI_FRAME) {
+        uint8_t frame[UINT8_MAX] = {(uint8_t)call.value};
+        rtMultiPasses(frame, call.part);
+      } else {
+        static int count;
+        stm32_exti_trigger_swi(0);
+        stm32_exti_enable(0, 0, [] { count++; });
+        stm32_exti_trigger_swi(0);
+        stm32_exti_disable(0);
+        stm32_exti_trigger_swi(0);
+        if (count != 1) steppedFail("the software interrupt is wrong");
+      }
+      break;
+#endif
     case TestCall::AT_POINT:
       break;  // see executeCalls()
     case TestCall::READ_IMAGES:
@@ -425,6 +494,9 @@ int main(int argc, char** argv)
     noInitPath = argv[1];
     startMemory(atoi(argv[2]));
   }
+#if defined(PCBAX12)
+  mapOriginalData();
+#endif
   g_tmr10ms = 1;  // special functions take 0 as "never"
   simuMain();
   while (receive()) {

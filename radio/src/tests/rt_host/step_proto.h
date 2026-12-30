@@ -28,6 +28,7 @@ constexpr int STEP_CHANNELS = 32;
 constexpr int STEP_TIMERS = 3;
 constexpr int STEP_SENSORS = 99;
 constexpr int STEP_PATTERNS = 17;  // numbers 1 to 16
+constexpr int STEP_BOARD_SIZE = 256;
 constexpr int STEP_RADIO_SIZE = 918;
 constexpr int STEP_MODEL_SIZE = 6161;
 
@@ -69,6 +70,7 @@ struct TestCall {
     TEST_STATE,    // state of modules, trainer and timers: test_images.h
     RESET,         // as from a fault handler
     NO_MEMORY,     // value 1: the RT cannot allocate a list of protocols
+    BOARD,         // call index of the board, see the header in its tests
     AT_POINT,      // the next calls of this step wait until the program is
                    // at this point (Point index) for the time value, from 1
   };
@@ -138,6 +140,8 @@ struct TestData {
   uint16_t chkSum;
   uint8_t bindStatus[STEP_MODULES];  // of a Multi module
   uint8_t functionSwitches;          // state, one bit for each
+  uint16_t askedPeriodUs[STEP_MODULES];  // by the module, 0: not now
+  uint8_t board[STEP_BOARD_SIZE];    // see the header in the tests of the board
 };
 
 // Followed by the bytes for the UARTs of the link and of the modules, and the
