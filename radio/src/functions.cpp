@@ -56,7 +56,7 @@ void testFunc()
 }
 #endif
 
-PLAY_FUNCTION(playValue, mixsrc_t idx)
+PLAY_FUNCTION(playValue, mixsrc_t idx, getvalue_t val)
 {
   if (IS_FAI_FORBIDDEN(idx))
     return;
@@ -64,7 +64,6 @@ PLAY_FUNCTION(playValue, mixsrc_t idx)
   if (idx == MIXSRC_NONE)
     return;
 
-  getvalue_t val = getValue(idx);
   idx = abs(idx); // Don't need negative form any longer
 
   if (idx >= MIXSRC_FIRST_TELEM) {

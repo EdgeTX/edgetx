@@ -289,6 +289,7 @@ void doMixerPeriodicUpdates();
 void checkTrims();
 extern uint8_t currentBacklightBright;
 void perMain();
+void periodicTick();
 
 getvalue_t getValue(mixsrc_t i, bool* valid = nullptr);
 

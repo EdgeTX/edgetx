@@ -1060,6 +1060,26 @@ void checkSwitches()
 }
 #endif // GUI
 
+void setStickySwitch(uint8_t i, bool s)
+{
+  LogicalSwitchData * ls = lswAddress(i);
+  if (ls->func == LS_FUNC_STICKY) {
+    for (uint8_t fm=0; fm<MAX_FLIGHT_MODES; fm++) {
+      ls_sticky_struct & lastValue = (ls_sticky_struct &)LS_LAST_VALUE(fm, i);
+      lastValue.state = s;
+      bool now;
+      if (s)
+        now = getSwitch(ls->v2);
+      else
+        now = getSwitch(ls->v1);
+      if (now)
+        lastValue.last |= 1;
+      else
+        lastValue.last &= ~1;
+    }
+  }
+}
+
 void logicalSwitchesTimerTick()
 {
 #if (MAX_LOGICAL_SWITCHES != 64)
@@ -1068,24 +1088,7 @@ void logicalSwitchesTimerTick()
   // Read messages from Lua in the buffer and flick switches
   uint8_t msg = luaSetStickySwitchBuffer.read();
   while(msg) {
-    uint8_t i = msg & 0x3F;
-    uint8_t s = msg >> 7;
-    LogicalSwitchData * ls = lswAddress(i);
-    if (ls->func == LS_FUNC_STICKY) {
-      for (uint8_t fm=0; fm<MAX_FLIGHT_MODES; fm++) {
-        ls_sticky_struct & lastValue = (ls_sticky_struct &)LS_LAST_VALUE(fm, i);
-        lastValue.state = s;
-        bool now;
-        if (s)
-          now = getSwitch(ls->v2);
-        else
-          now = getSwitch(ls->v1);
-        if (now)
-          lastValue.last |= 1;
-        else
-          lastValue.last &= ~1;
-      }
-    }
+    setStickySwitch(msg & 0x3F, msg >> 7);
     msg = luaSetStickySwitchBuffer.read();
   }
 

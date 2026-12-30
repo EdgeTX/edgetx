@@ -993,24 +993,7 @@ void audioTimerCountdown(uint8_t timer, int value)
     }
   }
 #if defined(HAPTIC)
-  if ( (g_model.timers[timer].countdownBeep == COUNTDOWN_HAPTIC) ||
-       (g_model.timers[timer].extraHaptic) ) {
-    if (value == 0) {
-      haptic.play(15, 3, PLAY_NOW);
-    }
-    else if (value > 0 && value <= TIMER_COUNTDOWN_START(timer)) {
-      haptic.play(10, 0, PLAY_NOW);
-    }
-    else if (value == 30) {
-      haptic.play(10, 3, PLAY_REPEAT(2) | PLAY_NOW);
-    }
-    else if (value == 20) {
-      haptic.play(10, 3, PLAY_REPEAT(1) | PLAY_NOW);
-    }
-    else if (value == 10) {
-      haptic.play(10, 3, PLAY_NOW);
-    }
-  }
+  countdownHaptic(timer, value);
 #endif
 }
 

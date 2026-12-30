@@ -55,6 +55,7 @@ void storageCheck(bool immediately);
 //
 void storageDirty(uint8_t msk);
 void storageFlushCurrentModel();
+void storageSavePersistentValues();  // timers and calculated sensors
 void postRadioSettingsLoad();
 void preModelLoad();
 void postModelLoad(bool alarms);

@@ -605,7 +605,7 @@ void playModelName();
 #define IS_PLAY_TIME()           (flags & PLAY_TIME)
 #define IS_PLAY_LONG_TIMER()     (flags & PLAY_LONG_TIMER)
 #define IS_PLAYING(id)           audioQueue.isPlaying((id))
-#define PLAY_VALUE(v, id)        playValue((v), (id), USE_SETTINGS_VOLUME)
+#define PLAY_VALUE(v, id)        playValue((v), getValue(v), (id), USE_SETTINGS_VOLUME)
 #define PLAY_FILE(f, flags, id)  audioQueue.playFile((f), (flags), (id), USE_SETTINGS_VOLUME)
 #define STOP_PLAY(id)            audioQueue.stopPlay((id))
 
