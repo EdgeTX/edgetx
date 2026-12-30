@@ -98,6 +98,9 @@ Type 0x12 RadioLink/DumboRC P raw command payload
 */
 
 void processMultiTelemetryData(uint8_t data, uint8_t module);
+// Only the UI of a split radio: a packet from the type on that the RT has
+// received, for the status and the scripts. The sensors are on the RT.
+void multiPacketFromRt(uint8_t module, const uint8_t * packet, uint8_t len);
 
 #define MULTI_SCANNER_MAX_CHANNEL 249
 

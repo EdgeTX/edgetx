@@ -233,9 +233,12 @@ bool UiLink::add(const Msg& m)
   if (m.type != LINK_RESET) addLinkReset();
   const bool reliable = m.type == MSG_STATE_SUMMARY ||
                         m.type >= MSG_EV_AUDIO;  // of the types from the RT
+  // The packets of a module must not take all places while nobody reads
+  const int limit =
+      m.type == MSG_TUN_TELEM_RX ? STATE_ENTRIES / 2 : STATE_ENTRIES;
   if ((resetDue_ && m.type != LINK_RESET) ||
       (reliable ? reliable_ == RELIABLE_ENTRIES
-                : count_ - reliable_ == STATE_ENTRIES)) {
+                : count_ - reliable_ >= limit)) {
     reliable ? counters_.refused++ : counters_.dropped++;
     return false;
   }

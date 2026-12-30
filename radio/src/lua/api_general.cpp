@@ -1064,17 +1064,16 @@ external one. With a PXX2 (ACCESS) module, the module picks the receiver.
 
 static bool _supports_sport(uint8_t module)
 {
-  return IS_NATIVE_FRSKY_PROTOCOL(module) ||
+  return
+#if !defined(RTIF_ROLE_UI)  // the RT takes nothing for these modules
+    IS_NATIVE_FRSKY_PROTOCOL(module) ||
+#endif
     (isModuleMultimodule(module) &&
      (IS_D16_MULTI(module) || IS_ACCESS_MULTI(module) || IS_R9_MULTI(module)));
 }
 
 static int luaSportTelemetryPush(lua_State * L)
 {
-#if defined(RTIF_ROLE_UI)
-  lua_pushnil(L);  // the RT takes only CRSF frames
-  return 1;
-#else
   bool extmod = _supports_sport(EXTERNAL_MODULE);
   bool intmod = _supports_sport(INTERNAL_MODULE);
   
@@ -1125,7 +1124,6 @@ static int luaSportTelemetryPush(lua_State * L)
 
   lua_pushboolean(L, false);
   return 1;
-#endif
 }
 
 #if defined(PXX2)

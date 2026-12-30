@@ -21,9 +21,13 @@
 #include "hal/adc_driver.h"
 #include "hal/switch_driver.h"
 #include "inactivity_timer.h"
+#if defined(MULTI_PROTOLIST)
+#include "io/multi_protolist.h"
+#endif
 #include "os/sleep.h"
 #include "os/task.h"
 #include "os/time.h"
+#include "pulses/multi.h"
 #include "rtif/ui/rtif_ui_parts.h"
 #include "rtif/ui/rtif_ui_port.h"
 #include "rtif_build_id.h"
@@ -31,6 +35,7 @@
 #include "tasks.h"
 #include "tasks/mixer_task.h"
 #include "telemetry/crossfire.h"
+#include "telemetry/multi.h"
 #include "telemetry/telemetry.h"
 #include "telemetry/telemetry_sensors.h"
 #include "trainer.h"
@@ -291,6 +296,24 @@ static void applySub(const uint8_t* p)
   if (mask & SUB_TRAINER) readAll(p, trainerInput);
 }
 
+static void applyTunnel(const uint8_t* p, uint8_t len)
+{
+  const uint8_t module = read<TunTelem>(p).module;
+  if (module >= NUM_MODULES) return;
+  len -= sizeof(TunTelem);
+  const bool isMulti = isModuleMultimodule(module);
+  // A change of the type is on its way, the packet can be from either module
+  if (isMulti !=
+      (moduleState[module].protocol == PROTOCOL_CHANNELS_MULTIMODULE))
+    return;
+  if (!isMulti)
+    pushTelemetryDataToQueues((uint8_t*)p, len);
+#if defined(MULTIMODULE)
+  else
+    multiPacketFromRt(module, p, len);
+#endif
+}
+
 static void apply(const UiLink::Entry& e)
 {
   const uint8_t* p = e.payload;
@@ -304,6 +327,12 @@ static void apply(const UiLink::Entry& e)
     case MSG_SYNC_ACK:
       rtifUiSyncAck(read<SyncAck>(p));
       return;
+#if defined(MULTI_PROTOLIST)
+    case MSG_EV_MULTI_LIST:
+      MultiRfProtocols::instance(read<EvMultiList>(p).module)
+          ->addListPart(p, e.len - sizeof(EvMultiList));
+      return;
+#endif
   }
   if (loading) return;
   switch (e.type) {
@@ -347,8 +376,7 @@ static void apply(const UiLink::Entry& e)
       applySub(p);
       break;
     case MSG_TUN_TELEM_RX:
-      pushTelemetryDataToQueues((uint8_t*)p + sizeof(TunTelem),
-                                e.len - sizeof(TunTelem));
+      applyTunnel(p, e.len);
       break;
   }
 }
@@ -412,6 +440,39 @@ static void updateHeartbeat()
   uiLink.setHeartbeat(uiHeartbeat);
 }
 
+#if defined(MULTIMODULE) && defined(LUA)
+// The bytes of the scripts for a Multi module. On other radios its driver takes
+// them for the next frame.
+static void sendMultiBytes()
+{
+  if (loading) return;
+  // Not before the RT has the protocol that they are for
+  static int protocols[NUM_MODULES];
+  bool changed = false;
+  for (uint8_t i = 0; i < NUM_MODULES; i++) {
+    const int protocol =
+        isModuleMultimodule(i) ? g_model.moduleData[i].multi.rfProtocol + 1 : 0;
+    changed |= protocol != protocols[i];
+    protocols[i] = protocol;
+  }
+  if (changed) {
+    uiLink.resetTunnel();
+    rtifUiSyncSettle();
+  }
+  if (!rtifUiSyncSettled() || !rtifUiTunnelReady()) return;
+  for (uint8_t i = 0; i < NUM_MODULES; i++) {
+    const MultiModuleStatus& status = getMultiModuleStatus(i);
+    if (!isModuleMultimodule(i) || !status.isValid() || status.minor < 3 ||
+        status.isBufferFull())
+      continue;
+    uint8_t bytes[PROTO_MULTI_TX];
+    uint8_t* end = bytes;
+    sendLuaData(end, i);
+    if (rtifUiSendTunnel(i, bytes, end - bytes)) return;
+  }
+}
+#endif
+
 static const char* bannerText()
 {
   if (const char* notice = rtifUiNotice()) return notice;
@@ -448,6 +509,9 @@ void rtifUiPoll()
       break;
   }
   rtifUiLuaOutputs();
+#if defined(MULTIMODULE) && defined(LUA)
+  sendMultiBytes();
+#endif
   rtifUiSyncPoll();
   rtifUiEvalRequests();
   if (linkLost) firstInputs = true;

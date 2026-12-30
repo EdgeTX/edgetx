@@ -273,7 +273,8 @@ if(g_model.rssiSource) {
     storageDirty(EE_MODEL);
 #endif
 
-#if defined(MULTIMODULE) && defined(MULTI_PROTOLIST)
+// The RT does not repeat a list that is still right
+#if defined(MULTIMODULE) && defined(MULTI_PROTOLIST) && !defined(RTIF_ROLE_UI)
   MultiRfProtocols::removeInstance(EXTERNAL_MODULE);
 #endif
 

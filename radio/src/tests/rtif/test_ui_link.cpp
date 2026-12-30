@@ -438,6 +438,21 @@ TEST_F(UiLinkTest, StateMessagesDoNotTakeTheSpaceOfReliableOnes)
   EXPECT_EQ(link.counters().dropped, 5u);
 }
 
+// The packets of a module come more often than the state
+TEST_F(UiLinkTest, TunnelMessagesLeavePlacesForTheState)
+{
+  connect();
+  for (int i = 0; i < UiLink::STATE_ENTRIES; i++)
+    state(MSG_TUN_TELEM_RX, Bytes{1, 1, 0});
+  line.run(200);
+  EXPECT_EQ(link.counters().dropped, UiLink::STATE_ENTRIES / 2u);
+  for (int i = 0; i < UiLink::STATE_ENTRIES / 2; i++)
+    state(MSG_ST_INPUTS, inputs(0));
+  line.run(200);
+  EXPECT_EQ(link.counters().dropped, UiLink::STATE_ENTRIES / 2u);
+  EXPECT_EQ(takeTypes().size(), UiLink::STATE_ENTRIES + 0u);
+}
+
 TEST_F(UiLinkTest, MarksTheEntriesOfANewSession)
 {
   connect();

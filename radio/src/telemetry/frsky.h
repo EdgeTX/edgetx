@@ -97,6 +97,9 @@ void processHubPacket(uint8_t id, int16_t value);
 void frskyDProcessPacket(uint8_t module, const uint8_t *packet, uint8_t len);
 
 // FrSky S.PORT Telemetry Protocol
+bool checkSportPacket(const uint8_t * packet);
+// Only the packets that are for scripts and not for a sensor
+void sportToLua(const uint8_t * packet);
 bool sportProcessTelemetryPacket(uint8_t module, const uint8_t * packet, uint8_t len);
 void sportProcessTelemetryPacket(uint16_t id, uint8_t subId, uint8_t instance,
                                  uint32_t data, TelemetryUnit unit = UNIT_RAW);

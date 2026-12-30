@@ -255,6 +255,20 @@ static void sportSetRB3040State(uint16_t id, uint8_t subId, uint8_t instance, ui
   }
 }
 
+#if defined(LUA)
+void sportToLua(const uint8_t * packet)
+{
+  SportTelemetryPacket luaPacket;
+  memcpy(luaPacket.raw, packet, sizeof(luaPacket.raw));
+  luaPacket.physicalId &= 0x1F;
+  if (luaPacket.primId == 0x32 ||
+      (luaPacket.primId == DATA_FRAME &&
+       luaPacket.dataId >= DIY_STREAM_FIRST_ID &&
+       luaPacket.dataId <= DIY_STREAM_LAST_ID))
+    pushTelemetryDataToQueues(luaPacket.raw, sizeof(SportTelemetryPacket));
+}
+#endif
+
 void sportProcessTelemetryPacketWithoutCrc(uint8_t module, uint8_t origin, const uint8_t * packet)
 {
   uint8_t physicalId = packet[0] & 0x1F;
@@ -392,12 +406,7 @@ void sportProcessTelemetryPacketWithoutCrc(uint8_t module, uint8_t origin, const
         }
         else if (dataId >= DIY_STREAM_FIRST_ID && dataId <= DIY_STREAM_LAST_ID) {
 #if defined(LUA)
-          SportTelemetryPacket luaPacket;
-          luaPacket.physicalId = physicalId;
-          luaPacket.primId = primId;
-          luaPacket.dataId = dataId;
-          luaPacket.value = data;
-          pushTelemetryDataToQueues(luaPacket.raw, sizeof(SportTelemetryPacket));
+          sportToLua(packet);
 #endif
         }
         else if (dataId >= RB3040_CH1_2_FIRST_ID && dataId <= RB3040_CH7_8_LAST_ID) {
@@ -427,13 +436,8 @@ void sportProcessTelemetryPacketWithoutCrc(uint8_t module, uint8_t origin, const
     }
   }
 #if defined(LUA)
-  else if (primId == 0x32) {
-    SportTelemetryPacket luaPacket;
-    luaPacket.physicalId = physicalId;
-    luaPacket.primId = primId;
-    luaPacket.dataId = dataId;
-    luaPacket.value = data;
-    pushTelemetryDataToQueues(luaPacket.raw, sizeof(SportTelemetryPacket));
+  else {
+    sportToLua(packet);
   }
 #endif
 }

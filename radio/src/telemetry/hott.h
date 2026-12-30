@@ -25,3 +25,5 @@ void hottSetDefault(int index, uint16_t id, uint8_t subId, uint8_t instance);
 
 // Used by multi protocol
 void processHottPacket(const uint8_t * packet);
+// Text for the script that shows the menus of a device. False: it does not run
+bool hottToLua(const uint8_t * packet);

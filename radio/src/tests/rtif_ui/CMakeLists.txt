@@ -42,6 +42,7 @@ add_executable(ui-tests EXCLUDE_FROM_ALL
   test_ui_luamix.cpp
   test_ui_mirror.cpp
   test_ui_model.cpp
+  test_ui_multi.cpp
   test_ui_owned.cpp
   test_ui_requests.cpp
   test_ui_rt.cpp

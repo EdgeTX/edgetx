@@ -21,6 +21,7 @@ radio/src/gui/colorlcd/radio/radio_hardware.cpp
 radio/src/gui/colorlcd/radio/radio_sdmanager.cpp
 radio/src/gui/colorlcd/radio/radio_setup.cpp
 radio/src/gui/colorlcd/radio/radio_spectrum_analyser.cpp
+radio/src/gui/colorlcd/radio/radio_tools.cpp
 radio/src/lua/api_general.cpp
 radio/src/lua/api_model.cpp
 radio/src/lua/interface.cpp

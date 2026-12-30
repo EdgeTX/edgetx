@@ -258,9 +258,7 @@ void per10ms()
   getPeriodicLuxSensorValue();
 #endif
 
-#if !defined(RTIF_ROLE_UI)
   outputTelemetryBuffer.per10ms();
-#endif
 
   heartbeat |= HEART_TIMER_10MS;
 
