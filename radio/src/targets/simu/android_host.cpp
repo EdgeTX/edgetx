@@ -30,6 +30,10 @@
 #include "android_storage.h"
 #include "simulib.h"
 
+#if defined(RT_UPDATE)
+#include "rt_update.h"
+#endif
+
 static SDL_Renderer* renderer;
 
 // ---- Crash
@@ -258,3 +262,28 @@ bool androidHostOpenStorage(SDL_Renderer* windowRenderer,
   simuFatfsSetPaths(folder.c_str(), nullptr);
   return true;
 }
+
+// ---- Installation of the RT firmware
+
+#if defined(RT_UPDATE)
+bool rtUpdateHasCharger(int& percent)
+{
+  const SDL_PowerState state = SDL_GetPowerInfo(nullptr, &percent);
+  return state == SDL_POWERSTATE_CHARGING || state == SDL_POWERSTATE_CHARGED;
+}
+
+bool rtUpdateIsAppActive(const char* package)
+{
+  return callActivity("isAppActive", "(Ljava/lang/String;)Z", package);
+}
+
+void rtUpdateOpenAppSettings(const char* package)
+{
+  callActivity("openAppSettings", "(Ljava/lang/String;)Z", package);
+}
+
+void rtUpdateStartWithRadio(bool on)
+{
+  callActivity("startWithRadio", "(Z)Z", on);
+}
+#endif

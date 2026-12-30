@@ -7,7 +7,7 @@ Android system of the radio. Both are connected by a serial port.
 | Folder | Content |
 |---|---|
 | `.` | board of the RT; `layout.ld` has the use of the flash and the RAM |
-| `ui` | UI: board, serial port to the RT |
+| `ui` | UI: board, serial port to the RT, installation of the RT firmware |
 | `tests` | tests of single source files and of the app with a simulated processor on a PC, check of the linked RT firmware |
 
 The drivers of the processor are in `targets/common/arm/at32`.
@@ -34,11 +34,13 @@ Build it from the same state of the sources, because RT and UI of different buil
 not work together:
 
 ```shell
-OUT=build/ax12-app android/build.sh
+OUT=build/ax12-app android/build.sh \
+  -DRT_IMAGE="$PWD/build/ax12-rt/arm-none-eabi/firmware.bin"
 ```
 
-The app cannot install the RT firmware, it needs one that is already there. For
-requirements and installation see [android/README.md](../../../../android/README.md).
+The app carries the RT firmware and installs it. Without `-DRT_IMAGE` it can only use
+one that is already there. For requirements, installation and
+the way back to the original firmware see [android/README.md](../../../../android/README.md).
 
 ## USB joystick
 

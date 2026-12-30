@@ -38,6 +38,10 @@
 #include "mixer_scheduler.h"
 #endif
 
+#if defined(RT_UPDATE)
+#include "rt_update.h"
+#endif
+
 #if defined(PXX2)
 char* getVersion(char* str, PXX2Version version)
 {
@@ -463,4 +467,17 @@ void RadioVersionPage::build(Window* window)
                     new VersionDialog();
                     return 0;
                   });
+
+#if defined(RT_UPDATE)
+  new TextButton(infoBox, {0, 0, LV_PCT(100), 0}, STR_RT_UPDATE_INSTALL, [=]() {
+    rtUpdateStart();
+    return 0;
+  });
+  if (rtUpdateHasOriginal())
+    new TextButton(infoBox, {0, 0, LV_PCT(100), 0}, STR_RT_UPDATE_TO_ORIGINAL,
+                   [=]() {
+                     rtUpdateRestore();
+                     return 0;
+                   });
+#endif
 }

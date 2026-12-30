@@ -83,6 +83,34 @@ add_definitions(
   -DNO_USB_SETTINGS       # Android owns USB, also as a serial port
 )
 
+# The RT firmware that the app carries (rt_bundle.h). An image that is damaged,
+# for another board or from another state of the sources stops the build.
+set(RT_IMAGE "" CACHE FILEPATH "UI role: firmware.bin of the RT for the app")
+if(RT_IMAGE)
+  if(NOT SPLIT_ROLE STREQUAL UI OR NOT RT_SERIAL_PORT)
+    message(FATAL_ERROR "RT_IMAGE needs SPLIT_ROLE UI and RT_SERIAL_PORT")
+  endif()
+  set(RT_IMAGE_TOOL ${RADIO_DIRECTORY}/util/rt_image_header.py)
+  set(RT_BUILD_ID ${CMAKE_CURRENT_BINARY_DIR}/rtif_build_id.h)
+  set(RT_BUNDLE_IMAGE ${CMAKE_CURRENT_BINARY_DIR}/rt_image.bin)
+  set(RT_BUNDLE_PARKING ${CMAKE_CURRENT_BINARY_DIR}/rt_parking_page.bin)
+  add_custom_command(
+    OUTPUT ${RT_BUNDLE_IMAGE} ${RT_BUNDLE_PARKING}
+    COMMAND ${PYTHON_EXECUTABLE} ${RT_IMAGE_TOOL} --board-id ${AX12_RT_BOARD_ID}
+      --build-id ${RT_BUILD_ID} --check ${RT_IMAGE}
+    COMMAND ${PYTHON_EXECUTABLE} ${RT_IMAGE_TOOL} --parking-page ${RT_BUNDLE_PARKING}
+    COMMAND ${CMAKE_COMMAND} -E copy ${RT_IMAGE} ${RT_BUNDLE_IMAGE}
+    DEPENDS ${RT_IMAGE} ${RT_IMAGE_TOOL} ${RT_BUILD_ID}
+  )
+  add_definitions(-DRT_UPDATE)
+  set(SRC ${SRC} targets/ax12/ui/rt_bundle.cpp targets/ax12/ui/rt_original.cpp
+    targets/ax12/ui/rt_update.cpp)
+  set_source_files_properties(targets/ax12/ui/rt_bundle.cpp PROPERTIES
+    COMPILE_DEFINITIONS
+      "RT_BUNDLE_IMAGE=\"${RT_BUNDLE_IMAGE}\";RT_BUNDLE_PARKING=\"${RT_BUNDLE_PARKING}\""
+    OBJECT_DEPENDS "${RT_BUNDLE_IMAGE};${RT_BUNDLE_PARKING}")
+endif()
+
 if(NOT UNEXPECTED_SHUTDOWN)
   add_definitions(-DNO_UNEXPECTED_SHUTDOWN)
 endif()

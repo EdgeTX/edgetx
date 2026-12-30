@@ -8,12 +8,16 @@ package org.edgetx.radio;
 
 import android.Manifest;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Process;
+import android.provider.Settings;
 import android.util.Log;
 
 import org.libsdl.app.SDLActivity;
@@ -83,6 +87,44 @@ public class EdgeTXActivity extends SDLActivity {
     @Override
     public void finish() {
         if (!shuttingDown) super.finish();
+    }
+
+    // The native code calls these three (android_host.cpp), in its own threads
+
+    /** Installed, and neither stopped nor disabled */
+    public boolean isAppActive(String name) {
+        try {
+            ApplicationInfo info = getPackageManager().getApplicationInfo(name, 0);
+            return info.enabled && (info.flags & ApplicationInfo.FLAG_STOPPED) == 0;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    public boolean openAppSettings(String name) {
+        try {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", name, null)));
+            return true;
+        } catch (RuntimeException e) {  // it would end the native code
+            Log.w(TAG, "settings of " + name, e);
+            return false;
+        }
+    }
+
+    public boolean startWithRadio(boolean on) {
+        ComponentName receiver = new ComponentName(this, EdgeTXBootReceiver.class);
+        PackageManager manager = getPackageManager();
+        try {
+            manager.setComponentEnabledSetting(receiver,
+                on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                    : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP);
+            return true;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "start with the radio", e);
+            return false;
+        }
     }
 
     @Override

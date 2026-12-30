@@ -19,7 +19,8 @@
 # (run from the EdgeTX source root)
 #
 # The options go to CMake, which keeps them in the build directory. So they
-# need an OUT of their own.
+# need an OUT of their own, for example
+#   OUT=build-android-rt android/build.sh -DRT_IMAGE=<firmware.bin>
 set -euo pipefail
 
 INSTALL=
