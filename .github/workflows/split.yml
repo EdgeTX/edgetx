@@ -1,0 +1,44 @@
+---
+name: Split roles
+on:
+  push:
+    branches:
+      - 'main'
+      - '[0-9]+.[0-9]+'
+    paths: &trigger-paths
+      - '.github/workflows/split.yml'
+      - 'cmake/FetchGtest.cmake'
+      - 'radio/src/crc.*'
+      - 'radio/src/rtif/**'
+      - 'radio/src/tests/rtif/**'
+  pull_request:
+    paths: *trigger-paths
+
+# protocol: the tests of the RT/UI link with the sanitizers, and the coverage of
+# its core, see radio/src/tests/rtif/run.sh.
+permissions:
+  contents: read
+
+jobs:
+  protocol:
+    name: Protocol tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LLVM_VERSION: 18
+    steps:
+      - name: Check out the PR
+        uses: actions/checkout@v7
+
+      - name: Install clang
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            "clang-$LLVM_VERSION" "llvm-$LLVM_VERSION" \
+            "libclang-rt-$LLVM_VERSION-dev"
+
+      - name: Run the tests
+        run: radio/src/tests/rtif/run.sh test
+
+      - name: Check the coverage
+        run: radio/src/tests/rtif/run.sh cov
