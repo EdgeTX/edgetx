@@ -145,6 +145,7 @@ TEST(RtStates, BindStatusOfAMultiModule)
   RtLink l("basic");
   call(l.rt, TestCall::MODULE_TYPE, 1, TYPE_MULTI);
   l.connectUi();
+  l.line.run(3500);  // the scan for protocols, without an answer
   EXPECT_EQ(setMode(l, 1, MODE_BIND), STATUS_OK);
   EXPECT_EQ(l.read().bindStatus[1], 1);
   EXPECT_EQ(setMode(l, 1, MODE_NORMAL), STATUS_OK);

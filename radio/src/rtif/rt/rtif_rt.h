@@ -136,8 +136,13 @@ bool rtifPopup(RtifPopupMsgId msgId);
 void rtifTrimMoved(uint8_t idx);
 
 void rtifPatch(RtifTarget target, const void * ptr, uint16_t size);
-// A Crossfire frame of the module, without address and CRC
-void rtifTunnelRx(uint8_t module, const uint8_t * data, int length);
+// A Crossfire frame of the module, without address and CRC. always: also
+// without a subscription, for a packet of a Multi module
+void rtifTunnelRx(uint8_t module, const uint8_t * data, int length,
+                  bool always = false);
+// For the driver of a Multi module: writes the additional bytes of the UI for
+// the next frame, at most 8, and returns their number
+uint8_t rtifMultiBytes(uint8_t module, uint8_t * to);
 // Vibration by a special function: here, or in the UI if it has the vibrator
 void rtifHaptic(uint8_t event);
 

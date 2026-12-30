@@ -222,6 +222,14 @@ void rtTestPoint(RtTestPoint point) { atPoint(point); }
 static_assert((int)TEST_POINT_STORE == TestCall::POINT_STORE &&
               (int)TEST_POINT_FLASH_END == TestCall::POINT_FLASH_END);
 
+// The block for the protocols of a Multi module, see CMakeLists.txt
+static bool noMemory;
+extern "C" void* __real_malloc(size_t size);
+extern "C" void* __wrap_malloc(size_t size)
+{
+  return noMemory && size == 4096 ? nullptr : __real_malloc(size);
+}
+
 static void execute(const TestCall& call)
 {
   static const char* const tasks[] = {"mixer", "timer", "menus", "link"};
@@ -323,6 +331,9 @@ static void execute(const TestCall& call)
       break;
     case TestCall::RESET:
       NVIC_SystemReset();
+    case TestCall::NO_MEMORY:
+      noMemory = call.value;
+      break;
     case TestCall::SLEEP:
       sleep_ms(call.value);
       break;

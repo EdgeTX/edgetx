@@ -557,6 +557,23 @@ static void processMultiTelemetryPaket(const uint8_t * packet, uint8_t module)
   }
 }
 
+#if defined(RTIF_ROLE_RT)
+// The UI needs these packets for the status, the menus and the scripts
+static void forwardToUi(uint8_t module, const uint8_t * packet)
+{
+  switch (packet[0]) {
+    case MultiStatus:
+    case FrSkySportTelemetry:
+    case SpektrumTelemetry:
+    case HottTelemetry:
+    case ConfigTelemetry:
+    case LuaPipeTelemetry:
+      rtifTunnelRx(module, packet, packet[1] + 2, true);
+      break;
+  }
+}
+#endif
+
 void MultiModuleStatus::getStatusString(char * statusText) const
 {
   if (!isValid()) {
@@ -647,6 +664,9 @@ static void processMultiTelemetryByte(const uint8_t data, uint8_t module)
 #endif
     // Packet is complete, process it
     processMultiTelemetryPaket(rxBuffer, module);
+#if defined(RTIF_ROLE_RT)
+    forwardToUi(module, rxBuffer);
+#endif
     setMultiTelemetryBufferState(module, NoProtocolDetected);
   }
 }
@@ -692,6 +712,12 @@ void processMultiTelemetryData(uint8_t data, uint8_t module)
         rxBuffer[rxBufferCount++] = data;
         if (rxBufferCount > 5 && rxBuffer[0] == rxBufferCount - 1) {
           processMultiStatusPacket(rxBuffer + 1, module, rxBuffer[0]);
+#if defined(RTIF_ROLE_RT)
+          // As the packet of the other format: the type goes first
+          memmove(rxBuffer + 1, rxBuffer, rxBufferCount);
+          rxBuffer[0] = MultiStatus;
+          forwardToUi(module, rxBuffer);
+#endif
           rxBufferCount = 0;
           setMultiTelemetryBufferState(module, NoProtocolDetected);
         }

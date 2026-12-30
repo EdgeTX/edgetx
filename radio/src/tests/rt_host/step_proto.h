@@ -74,6 +74,7 @@ struct TestCall {
                        // than now, HANG: value ms
     RESET,             // as from a fault handler
     SLEEP,             // the task that is running sleeps for value ms
+    NO_MEMORY,         // value 1: the RT cannot allocate a list of protocols
     AT_POINT,          // the next calls of this step wait until the program is
                        // at this point (Point index) for the time value, from 1
   };

@@ -74,6 +74,7 @@ add_executable(rtif-rt-tests EXCLUDE_FROM_ALL
   test_rt_load.cpp
   test_rt_lua.cpp
   test_rt_modules.cpp
+  test_rt_multi.cpp
   test_rt_owned.cpp
   test_rt_patch.cpp
   test_rt_port.cpp

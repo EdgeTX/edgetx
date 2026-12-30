@@ -386,6 +386,11 @@ static Status setMode(const CmdSetModuleMode& c)
     default:
       return STATUS_UNSUPPORTED;
   }
+#if defined(MULTIMODULE)
+  // The end of the scan sets the mode NORMAL
+  if (isModuleMultimodule(c.module) && isMultiModeScanning(c.module))
+    return c.mode == MODULE_MODE_NORMAL ? STATUS_OK : STATUS_EBUSY;
+#endif
   rtifCloseModule(c.module);
   changeModuleMode(c.module, (ModuleSettingsMode)c.mode);
   return STATUS_OK;

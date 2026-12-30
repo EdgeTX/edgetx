@@ -46,6 +46,7 @@ static void sendFrameProtocolHeader(uint8_t*& p_buf, uint8_t module, bool failsa
 static void sendChannels(uint8_t*& p_buf, uint8_t module);
 static void sendD16BindOption(uint8_t*& p_buf, uint8_t module);
 #if defined(LUA)
+static void sendLuaData(uint8_t*& p_buf, uint8_t module);
 static void sendSport(uint8_t*& p_buf, uint8_t module);
 static void sendHott(uint8_t*& p_buf, uint8_t module);
 static void sendConfig(uint8_t*& p_buf, uint8_t module);
@@ -180,26 +181,10 @@ static void setupPulsesMulti(uint8_t*& p_buf, uint8_t module)
       if ((IS_D16_MULTI(module) || IS_R9_MULTI(module)) && moduleState[module].mode == MODULE_MODE_BIND) {
         sendD16BindOption(p_buf, module);//1 byte of additional data
       }
-#if defined(LUA)
-      // SPort send
-      if ((IS_D16_MULTI(module) || IS_ACCESS_MULTI(module)) &&
-          outputTelemetryBuffer.destination == TELEMETRY_ENDPOINT_SPORT && outputTelemetryBuffer.size) {
-        sendSport(p_buf, module);       //8 bytes of additional data
-      }
-      else if (IS_HOTT_MULTI(module)) {
-        sendHott(p_buf, module);        //1 byte of additional data
-      }
-      else if (IS_CONFIG_MULTI(module)) {
-        sendConfig(p_buf, module);      //7 bytes of additional data
-      }
-      else if (IS_DSM_MULTI(module)) {
-        sendDSM(p_buf, module);         //7 bytes of additional data
-      }
-      else {
-        // Raw Lua payload, any protocol: the multiBuffer tag tells
-        // (RadioLink / DumboRC commands, FrSky ACCESS receiver settings)
-        sendLuaPipe(p_buf, module);     //1..8 bytes of raw payload
-      }
+#if defined(RTIF_ROLE_RT)
+      p_buf += rtifMultiBytes(module, p_buf);
+#elif defined(LUA)
+      sendLuaData(p_buf, module);
 #endif
     }
   }
@@ -244,8 +229,12 @@ static void* multiInit(uint8_t module)
   getMultiModuleStatus(module).failsafeChecked = false;
   getMultiModuleStatus(module).flags = 0;
 
-#if defined(MULTI_PROTOLIST) && !defined(RTIF_ROLE_RT)
+#if defined(MULTI_PROTOLIST)
+#if defined(RTIF_ROLE_RT)
+  if (!rtContinues()) {
+#else
   if (!UNEXPECTED_SHUTDOWN()) {
+#endif
     TRACE("enablePulsesInternalModule(): trigger scan");
     MultiRfProtocols::instance(module)->triggerScan();
   }
@@ -420,6 +409,29 @@ void sendD16BindOption(uint8_t*& p_buf, uint8_t module)
 }
 
 #if defined(LUA)
+void sendLuaData(uint8_t*& p_buf, uint8_t module)
+{
+  // SPort send
+  if ((IS_D16_MULTI(module) || IS_ACCESS_MULTI(module)) &&
+      outputTelemetryBuffer.destination == TELEMETRY_ENDPOINT_SPORT && outputTelemetryBuffer.size) {
+    sendSport(p_buf, module);       //8 bytes of additional data
+  }
+  else if (IS_HOTT_MULTI(module)) {
+    sendHott(p_buf, module);        //1 byte of additional data
+  }
+  else if (IS_CONFIG_MULTI(module)) {
+    sendConfig(p_buf, module);      //7 bytes of additional data
+  }
+  else if (IS_DSM_MULTI(module)) {
+    sendDSM(p_buf, module);         //7 bytes of additional data
+  }
+  else {
+    // Raw Lua payload, any protocol: the multiBuffer tag tells
+    // (RadioLink / DumboRC commands, FrSky ACCESS receiver settings)
+    sendLuaPipe(p_buf, module);     //1..8 bytes of raw payload
+  }
+}
+
 void sendSport(uint8_t*& p_buf, uint8_t module)
 {
   // example: B7 30 30 0C 80 00 00 00 13

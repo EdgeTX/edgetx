@@ -48,6 +48,7 @@ enum TestField : uint8_t {
   FIELD_SUB_TYPE,        // module
   FIELD_MODULE_ID,       // module, header.modelId
   FIELD_PHY_MODE,        // module
+  FIELD_MULTI_PROTOCOL,  // module, multi.rfProtocol
   FIELD_CRSF_BAUDRATE,   // module, index in CROSSFIRE_BAUDRATES
   FIELD_SENSOR_ID,       // sensor
   FIELD_SENSOR_LABEL,    // sensor: first character

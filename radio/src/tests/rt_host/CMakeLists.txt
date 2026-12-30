@@ -46,4 +46,5 @@ set_source_files_properties(${RADIO_SRC_DIR}/pulses/afhds3.cpp
   PROPERTIES COMPILE_OPTIONS -fno-sanitize=alignment)
 target_compile_options(rt-host PRIVATE -DSIMU -DNATIVE_THREADS -DRT_USB_JOYSTICK
   ${RT_HOST_OPTIONS} ${RT_HOST_SANITIZERS})
-target_link_options(rt-host PRIVATE -Wl,--gc-sections ${RT_HOST_SANITIZERS})
+target_link_options(rt-host PRIVATE -Wl,--gc-sections -Wl,--wrap=malloc
+  ${RT_HOST_SANITIZERS})

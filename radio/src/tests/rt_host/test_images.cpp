@@ -256,6 +256,9 @@ void setTestField(TestField field, int index, int value)
     case FIELD_PHY_MODE:
       module.afhds3.phyMode = value;
       break;
+    case FIELD_MULTI_PROTOCOL:
+      module.multi.rfProtocol = value;
+      break;
     case FIELD_CRSF_BAUDRATE:
       module.crsf.telemetryBaudrate = CROSSFIRE_INDEX_TO_STORE(value);
       break;

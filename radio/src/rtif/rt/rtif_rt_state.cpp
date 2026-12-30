@@ -137,7 +137,7 @@ static uint8_t fillSlow(uint8_t* p)
   }
   s.allowNewSensors = allowNewSensors;
   s.trainerState = trainerStatus;
-  s.telemCredit = outputTelemetryBuffer.isAvailable();
+  s.telemCredit = rtifTunnelCredit();
   return sizeof(s);
 }
 

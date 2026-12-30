@@ -138,6 +138,11 @@ void rtifOwnedHeartbeat(uint32_t uiLoopCounter);
 // ---- Telemetry tunnel, in rtif_rt_tunnel.cpp. For the link task.
 
 void rtifTunnelTx(const uint8_t* payload, uint8_t len);
+// Also while the UI cannot send yet: the last one only waits for a frame of the
+// module, and the UI would hold the next one until the following ST_SLOW
+bool rtifTunnelCredit();
+// For housekeeping, with the mixer locked: drops what waits for a module
+void rtifTunnelClear();
 void rtifTunnelSubscribe(bool on);
 // Builds the next frame of a module and returns its length, 0 = none
 size_t rtifTunnelMessage(rtif::Link& link, uint8_t* msg);

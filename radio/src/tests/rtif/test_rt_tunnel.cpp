@@ -107,7 +107,8 @@ TEST(RtTunnel, OnlyToACrossfireModule)
   l.rt.calls.push_back({TestCall::MODULE_TYPE, 1, 0, MULTI, {}});
   l.line.run(100);
   l.modules.other[1].clear();
-  const Bytes frame = crossfireFrame(MODULE, PARAMETER, {1, 2, 3});
+  // Longer than the bytes that a Multi module takes
+  const Bytes frame = crossfireFrame(MODULE, PARAMETER, {1, 2, 3, 4, 5, 6});
   l.send(1, frame);
   l.line.run(50);
   EXPECT_EQ(l.dropped(), 1u);
@@ -134,6 +135,25 @@ TEST(RtTunnel, OnlyWithACredit)
   l.line.run(700);
   EXPECT_EQ(l.modules.other[0], first);
   EXPECT_EQ(l.ui.slow.telemCredit, 1);
+}
+
+// Whenever ST_SLOW is built
+TEST(RtTunnel, CreditWhileAFrameWaitsShortly)
+{
+  for (int phase = 0; phase < 100; phase += 20) {
+    SCOPED_TRACE(phase);
+    TunnelTest l;
+    l.line.run(phase);
+    l.rt.calls.push_back(
+        {TestCall::BLOCK_TASK, TestCall::TASK_MIXER, 0, 30, {}});
+    const Bytes frame = crossfireFrame(MODULE, PARAMETER, {1});
+    l.send(0, frame);
+    for (int ms = 0; ms < 200; ms++) {
+      l.line.step();
+      ASSERT_EQ(l.ui.slow.telemCredit, 1) << ms;
+    }
+    EXPECT_EQ(l.modules.other[0], frame);
+  }
 }
 
 TEST(RtTunnel, DistanceOfFrames)

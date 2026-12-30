@@ -26,6 +26,9 @@
 #include "edgetx.h"
 #include "hal/adc_driver.h"
 #include "inactivity_timer.h"
+#if defined(MULTI_PROTOLIST)
+#include "io/multi_protolist.h"
+#endif
 #include "os/sleep.h"
 #include "os/task.h"
 #include "os/time.h"
@@ -260,6 +263,25 @@ static void sendMask(uint8_t& mask, uint8_t bits, uint8_t type, uint8_t payload)
   scheduler_resume();
 }
 
+#if defined(MULTI_PROTOLIST)
+// The lists of protocols of the Multi modules. Half of the FIFO stays free for
+// the other messages.
+static void sendMultiLists()
+{
+  if (!link.buildMatch()) return;
+  static uint8_t payload[sizeof(EvMultiList) + PROTO_MULTI_LIST];
+  for (uint8_t i = 0; i < NUM_MODULES; i++) {
+    payload[offsetof(EvMultiList, module)] = i;
+    while (link.room() > DIM(fifo) / 2) {
+      const uint8_t len = MultiRfProtocols::nextListPart(
+          i, payload + sizeof(EvMultiList));
+      if (!len) break;
+      link.send(MSG_EV_MULTI_LIST, payload, sizeof(EvMultiList) + len);
+    }
+  }
+}
+#endif
+
 volatile bool rtifRebootReady;
 
 static void sendEvents()
@@ -294,6 +316,9 @@ static void sendEvents()
       scheduler_resume();
     }
   }
+#if defined(MULTI_PROTOLIST)
+  sendMultiLists();
+#endif
 }
 
 static void onLink(void*, LinkEvent event)
@@ -306,6 +331,9 @@ static void onLink(void*, LinkEvent event)
   }
   if (event != PEER_RESTART)
     rtifSyncLink(event == LINK_UP && link.buildMatch());
+#if defined(MULTI_PROTOLIST)
+  if (event == LINK_UP) MultiRfProtocols::resendLists();
+#endif
   if (event == PEER_RESTART) {
     scheduler_suspend();
     monitor.newBootId();

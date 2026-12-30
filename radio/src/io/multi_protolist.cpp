@@ -35,6 +35,10 @@
 
 #include "edgetx.h" // reusableBuffer
 #include "os/time.h"
+#if defined(RTIF_ROLE_RT)
+#include "os/task.h"
+#include "rtif/rtif_proto.h"
+#endif
 
 #include <algorithm>
 
@@ -71,7 +75,7 @@ constexpr uint32_t MULTI_PROTOLIST_START_TIMEOUT = 3000; // 3s
 
 MultiRfProtocols::MultiRfProtocols(unsigned int moduleIdx) : moduleIdx(moduleIdx)
 {
-#if defined(SIMU)
+#if defined(SIMU_HARDWARE)
   // prevent scanning from starting on simu
   fillBuiltinProtos();
 #endif
@@ -130,6 +134,124 @@ void MultiRfProtocols::RfProto::fillSubProtoList(const char *const *str, int n)
     subProtos.emplace_back(str[i]);
   }
 }
+
+#if defined(RTIF_ROLE_RT)
+
+// ---- Lists for the UI. The link task reads them while the scheduler is
+// suspended. The scan adds its answers without that: the link task does not
+// read a list in the state LIST_NONE.
+
+#define LIST_SIZE 4096
+
+// LIST_NONE: no scan has ended since the start or since the new model.
+// LIST_EMPTY: first the number 0, then LIST_SEND
+enum ListState : uint8_t { LIST_NONE, LIST_EMPTY, LIST_SEND, LIST_SENT };
+
+static struct {
+  uint8_t* block;  // of LIST_SIZE: the length of each answer, the answer
+  uint16_t size;
+  uint16_t sent;  // of size
+  ListState state;
+} lists[NUM_MODULES];
+
+// False: no memory. The list is empty then.
+static bool beginList(unsigned int moduleIdx)
+{
+  auto& list = lists[moduleIdx];
+  if (!list.block) list.block = (uint8_t*)malloc(LIST_SIZE);
+  scheduler_suspend();
+  list.size = list.sent = 0;
+  list.state = list.block ? LIST_NONE : LIST_EMPTY;
+  scheduler_resume();
+  return list.block;
+}
+
+static void endList(unsigned int moduleIdx, bool complete)
+{
+  auto& list = lists[moduleIdx];
+  scheduler_suspend();
+  if (!complete) list.size = 0;
+  list.sent = 0;
+  list.state = list.size ? LIST_SEND : LIST_EMPTY;
+  scheduler_resume();
+}
+
+uint8_t MultiRfProtocols::nextListPart(unsigned int moduleIdx, uint8_t* data)
+{
+  auto& list = lists[moduleIdx];
+  uint8_t len = 0;
+  scheduler_suspend();
+  if (list.state == LIST_EMPTY) {
+    len = 1;
+    *data = 0;
+    list.state = LIST_SEND;
+  } else if (list.state == LIST_SEND) {
+    if (list.sent < list.size) {
+      len = list.block[list.sent];
+      memcpy(data, list.block + list.sent + 1, len);
+      list.sent += 1 + len;
+    } else {
+      len = 1;
+      *data = rtif::PROTO_MULTI_LIST_END;
+      list.state = LIST_SENT;
+    }
+  }
+  scheduler_resume();
+  return len;
+}
+
+void MultiRfProtocols::resendLists()
+{
+  scheduler_suspend();
+  for (auto& list : lists) {
+    list.sent = 0;
+    if (list.state != LIST_NONE)
+      list.state = list.size ? LIST_SEND : LIST_EMPTY;
+  }
+  scheduler_resume();
+}
+
+// False: it does not fit, or there are more answers than numbers of protocols.
+// Without this limit, a module that always answers would never get channels.
+bool MultiRfProtocols::keepReply(const uint8_t* packet, uint8_t len)
+{
+  if (currentProto == MULTI_INVALID_PROTO - 1) return false;
+  // The number of protocols comes first and alone. Another answer with one
+  // byte would begin a new list, and it has no name.
+  if (currentProto == MULTI_INVALID_PROTO)
+    len = 1;
+  else if (len == 1)
+    return true;
+  auto& list = lists[moduleIdx];
+  if (len > rtif::PROTO_MULTI_LIST || list.size + 1 + len > LIST_SIZE)
+    return false;
+  list.block[list.size] = len;
+  memcpy(list.block + list.size + 1, packet, len);
+  list.size += 1 + len;
+  return true;
+}
+
+void MultiRfProtocols::abortScan()
+{
+  scanState = ScanEnd;  // first: the timer task can still get an answer
+  timer_stop(&_protoScanTimers[moduleIdx]);
+  fillBuiltinProtos();
+}
+
+void MultiRfProtocols::endScan(unsigned int moduleIdx)
+{
+  MultiRfProtocols* protos = _instance[moduleIdx];
+  if (protos && protos->isScanning()) protos->abortScan();
+}
+
+void MultiRfProtocols::forgetScan(unsigned int moduleIdx)
+{
+  endScan(moduleIdx);
+  removeInstance(moduleIdx);
+  lists[moduleIdx].state = LIST_NONE;
+}
+
+#endif  // RTIF_ROLE_RT
 
 MultiRfProtocols* MultiRfProtocols::instance(unsigned int moduleIdx)
 {
@@ -215,6 +337,12 @@ bool MultiRfProtocols::triggerScan()
   if (scanState == ScanStop
       && moduleState[moduleIdx].mode == MODULE_MODE_NORMAL) {
 
+#if defined(RTIF_ROLE_RT)
+    if (!beginList(moduleIdx)) {
+      scanState = ScanEnd;
+      return false;
+    }
+#endif
     proto2idx.clear();
     protoList.clear();
     scanState = ScanBegin;
@@ -244,11 +372,20 @@ bool MultiRfProtocols::scanReply(const uint8_t* packet, uint8_t len)
     case Scanning:
       if (packet && len) {
         uint8_t replyProtoId = *packet;
+#if defined(RTIF_ROLE_RT)
+        if (replyProtoId != MULTI_INVALID_PROTO && !keepReply(packet, len)) {
+          abortScan();
+          return false;
+        }
+#endif
         len--;
         packet++;
 
         // new status received
         if (replyProtoId != MULTI_INVALID_PROTO) {
+#if defined(RTIF_ROLE_RT)
+          scanState = Scanning;
+#else
           if (currentProto == MULTI_INVALID_PROTO) {
             //TRACE("# of protos: %d", totalProtos);
             totalProtos = replyProtoId;
@@ -272,6 +409,7 @@ bool MultiRfProtocols::scanReply(const uint8_t* packet, uint8_t len)
               totalProtos--;
             }
           }
+#endif
 
           currentProto++;
           lastScan = time_get_ms();
@@ -282,6 +420,9 @@ bool MultiRfProtocols::scanReply(const uint8_t* packet, uint8_t len)
           return true;
 
         } else {
+#if defined(RTIF_ROLE_RT)
+          endList(moduleIdx, true);
+#endif
           scanState = ScanEnd;
           setModuleMode(moduleIdx, MODULE_MODE_NORMAL);
           auto scanTimer = &_protoScanTimers[moduleIdx];
@@ -317,7 +458,9 @@ bool MultiRfProtocols::scanReply(const uint8_t* packet, uint8_t len)
 
 void MultiRfProtocols::fillBuiltinProtos()
 {
-#if !defined(RTIF_ROLE_RT)
+#if defined(RTIF_ROLE_RT)
+  endList(moduleIdx, false);  // the UI has the built-in list
+#else
   const mm_protocol_definition* pdef =
       getMultiProtocolDefinition(MODULE_SUBTYPE_MULTI_FIRST);
 
@@ -358,7 +501,7 @@ void MultiRfProtocols::fillBuiltinProtos()
   proto2idx.clear();
   for (unsigned int i = 0; i < protoList.size(); i++)
     proto2idx[protoList[i].proto] = i;
-#endif // !RTIF_ROLE_RT
+#endif
 
   scanState = ScanEnd;
   setModuleMode(moduleIdx, MODULE_MODE_NORMAL);
