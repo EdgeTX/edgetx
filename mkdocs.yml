@@ -105,6 +105,7 @@ nav:
     - Mixer Synchronisation: development/mixer-synchronisation.md
     - Header Guidelines: development/header-guidelines.md
     - RT/UI Split Interface: development/rt-ui-interface-spec.md
+    - RT/UI Split Maintenance: development/rt-ui-split-maintenance.md
 
 exclude_docs: |
   README.md

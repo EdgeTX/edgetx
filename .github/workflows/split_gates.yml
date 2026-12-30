@@ -1,0 +1,29 @@
+---
+name: Split gates
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/split_gates.yml'
+      - 'tools/split-gates.sh'
+      - 'tools/split-gates/**'
+      - 'radio/src/**'
+
+# Static rules of the split roles, see tools/split-gates.sh
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    name: Gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the PR
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check the split rules
+        run: |
+          tools/split-gates.sh --self-test
+          tools/split-gates.sh --base "origin/$GITHUB_BASE_REF"

@@ -102,7 +102,7 @@ Valid values: `CN` `CZ` `DA` `DE` `EN` `ES` `FI` `FR` `HE` `HU` `IT` `JP` `KO` `
 
 ## Split Radio Options
 
-A split radio runs the mixer and the user interface as two programs.
+A split radio runs the mixer and the user interface as two programs, see [Maintaining the RT/UI Split](../development/rt-ui-split-maintenance.md).
 
 ### `SPLIT_PROFILE`
 

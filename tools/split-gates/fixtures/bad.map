@@ -1,0 +1,55 @@
+Discarded input sections
+
+ .text          0x00000000        0x0 CMakeFiles/firmware.dir/disk_cache.cpp.obj
+ .data          0x00000000        0x0 CMakeFiles/firmware.dir/disk_cache.cpp.obj
+ .bss           0x00000000        0x0 CMakeFiles/firmware.dir/disk_cache.cpp.obj
+ .text._ZN14DiskCacheBlockC2Ev
+                0x00000000        0xc CMakeFiles/firmware.dir/disk_cache.cpp.obj
+ .text._ZN14DiskCacheBlock4readEPhmj
+                0x00000000       0x2c CMakeFiles/firmware.dir/disk_cache.cpp.obj
+ .text._ZN14DiskCacheBlock4fillEPK15diskio_driver_thPhmj
+                0x00000000       0x32 CMakeFiles/firmware.dir/disk_cache.cpp.obj
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+FLASH            0x08000000         0x00200000         xr
+RAM              0x20000000         0x00030000         xrw
+CCM              0x10000000         0x00010000         xrw
+SDRAM            0xd0000000         0x00800000         xrw
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+
+.text           0x080201c0    0x3148c
+ .text._ZN9DiskCacheC2Ev
+                0x08020270       0x10 CMakeFiles/firmware.dir/disk_cache.cpp.obj
+ .text.startup._GLOBAL__sub_I_diskCache
+                0x08020280       0x28 CMakeFiles/firmware.dir/disk_cache.cpp.obj
+ .text._Z18gpsSetSerialDriverPvPK19etx_serial_driver_ti
+                0x080202a8       0x1c CMakeFiles/firmware.dir/gps.cpp.obj
+ .init_array    0x08051618        0x4 CMakeFiles/firmware.dir/disk_cache.cpp.obj
+
+.data           0x10000000      0x5d8 load address 0x08051ac0
+ .data._ZL11gpsProtocol
+                0x10000004        0x4 CMakeFiles/firmware.dir/gps.cpp.obj
+
+.bss            0x20000000     0x615c
+ .bss.diskCache
+                0x2000001c       0x1c CMakeFiles/firmware.dir/disk_cache.cpp.obj
+ .bss.gpsSerialCtx
+                0x20000038        0x4 CMakeFiles/firmware.dir/gps.cpp.obj
+ .bss.gpsSerialDrv
+                0x2000003c        0x4 CMakeFiles/firmware.dir/gps.cpp.obj
+ .bss.gpsData   0x20000040       0x20 CMakeFiles/firmware.dir/gps.cpp.obj
+
+.sdram          0xd0000000    0x40100
+ .sdram         0xd0000000    0x40100 CMakeFiles/firmware.dir/disk_cache.cpp.obj
+
+.ARM.attributes
+                0x00000000       0x30
+ .ARM.attributes
+                0x00000056       0x34 CMakeFiles/firmware.dir/disk_cache.cpp.obj
+ .ARM.attributes
+                0x0000008a       0x34 CMakeFiles/firmware.dir/gps.cpp.obj

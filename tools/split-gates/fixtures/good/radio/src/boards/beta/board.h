@@ -1,0 +1,1 @@
+#define RTIF_BOARD_ID 258  // 0x0102

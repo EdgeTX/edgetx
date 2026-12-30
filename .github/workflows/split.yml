@@ -1,7 +1,8 @@
 ---
 name: Split roles
 # The unit tests run with the layout of the split roles, so all sources of the
-# radio count except the GUI of the B&W radios.
+# radio count except the GUI of the B&W radios. The static rules are in
+# split_gates.yml.
 on:
   push:
     branches:
