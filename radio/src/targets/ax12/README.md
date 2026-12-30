@@ -56,6 +56,7 @@ function in EdgeTX.
 |---|---|
 | `radio/src/targets/ax12/tests/run.sh` | protection of the flash, delays, UART, USB joystick, detection of an update by the original app, sound of the app |
 | `radio/src/tests/rtif/run.sh rt` | the RT firmware as a program, also for this radio |
+| `FLAVOR=ax12 tools/commit-tests.sh` | the unit tests of EdgeTX with the hardware of this radio |
 | `radio/src/targets/ax12/tests/test_rt_image_header.py` | header of the image |
 | `radio/src/targets/ax12/tests/test_rt_iap.py` | protocol of the bootloader |
 | `radio/src/targets/ax12/tests/test_rt_serial_port.py` | serial port of the app; not as root |

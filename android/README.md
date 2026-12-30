@@ -48,6 +48,11 @@ with its original firmware see "From the original firmware to EdgeTX".
 
 The APK is `edgetx-AX12.apk` in `OUT`; use a new `OUT` when changing `ABI` or `API`.
 
+The workflow "Split roles" on GitHub also builds the app, with the RT firmware inside. It is
+the artifact `edgetx-ax12-app` of a run (the download needs a GitHub account). Each run
+signs with a new debug key, so Android refuses it as an update of an app from another
+build: uninstall that app first. On Android 9 the files in `/sdcard/EdgeTX` stay.
+
 All files of the app (SD card and settings) are in `/sdcard/EdgeTX`. Android asks once
 for the permission "Storage". On Android 10 and later the app cannot use this folder:
 there the files are in `/sdcard/Android/data/org.edgetx.radio/files`.

@@ -117,7 +117,7 @@ Selects the program. Each value needs a build directory of its own. Default: `NO
 
 ### `SPLIT_PROFILE`
 
-Gives a build with `SPLIT_ROLE=NONE` the data layout of a split radio, for unit tests. Not for a firmware. Default: `OFF`
+Gives a build with `SPLIT_ROLE=NONE` the data layout of a split radio, for unit tests. Not for a firmware. Default: `OFF`, but always on for a radio that exists only as a split radio (AX12)
 
 ---
 
