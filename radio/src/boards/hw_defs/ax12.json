@@ -1,0 +1,209 @@
+{
+  "identity": {
+    "manufacturer": "RadioMaster",
+    "model": "AX12",
+    "usb_manufacturer": "RM",
+    "usb_product": "AX12"
+  },
+  "adc_inputs": {
+    "adcs": [
+      {
+        "name": "MAIN",
+        "adc": "ADC1"
+      }
+    ],
+    "inputs": [
+      {
+        "name": "LH",
+        "type": "STICK",
+        "adc": "MAIN",
+        "gpio": "GPIOA",
+        "pin": "GPIO_PINS_5",
+        "channel": 5,
+        "inverted": true
+      },
+      {
+        "name": "LV",
+        "type": "STICK",
+        "adc": "MAIN",
+        "gpio": "GPIOA",
+        "pin": "GPIO_PINS_4",
+        "channel": 4
+      },
+      {
+        "name": "RV",
+        "type": "STICK",
+        "adc": "MAIN",
+        "gpio": "GPIOA",
+        "pin": "GPIO_PINS_0",
+        "channel": 0,
+        "inverted": true
+      },
+      {
+        "name": "RH",
+        "type": "STICK",
+        "adc": "MAIN",
+        "gpio": "GPIOA",
+        "pin": "GPIO_PINS_1",
+        "channel": 1
+      },
+      {
+        "name": "P1",
+        "type": "FLEX",
+        "adc": "MAIN",
+        "gpio": "GPIOA",
+        "pin": "GPIO_PINS_7",
+        "channel": 7,
+        "inverted": true,
+        "label": "S1",
+        "short_label": "1",
+        "default": "POT_CENTER"
+      },
+      {
+        "name": "P2",
+        "type": "FLEX",
+        "adc": "MAIN",
+        "gpio": "GPIOA",
+        "pin": "GPIO_PINS_6",
+        "channel": 6,
+        "inverted": true,
+        "label": "S2",
+        "short_label": "2",
+        "default": "POT"
+      },
+      {
+        "name": "VBAT",
+        "type": "VBAT",
+        "adc": "MAIN",
+        "gpio": "GPIOC",
+        "pin": "GPIO_PINS_4",
+        "channel": 14
+      }
+    ]
+  },
+  "switches": [
+    {
+      "name": "SA",
+      "type": "2POS",
+      "default": "2POS",
+      "is_cfs": false
+    },
+    {
+      "name": "SB",
+      "type": "3POS",
+      "default": "3POS",
+      "is_cfs": false
+    },
+    {
+      "name": "SC",
+      "type": "3POS",
+      "default": "3POS",
+      "is_cfs": false
+    },
+    {
+      "name": "SD",
+      "type": "2POS",
+      "default": "2POS",
+      "is_cfs": false
+    },
+    {
+      "name": "SE",
+      "type": "3POS",
+      "default": "3POS",
+      "is_cfs": false
+    },
+    {
+      "name": "SF",
+      "type": "3POS",
+      "default": "3POS",
+      "is_cfs": false
+    },
+    {
+      "name": "SW1",
+      "type": "2POS",
+      "default": "2POS",
+      "is_cfs": true,
+      "cfs_idx": 0
+    },
+    {
+      "name": "SW2",
+      "type": "2POS",
+      "default": "2POS",
+      "is_cfs": true,
+      "cfs_idx": 1
+    },
+    {
+      "name": "SW3",
+      "type": "2POS",
+      "default": "2POS",
+      "is_cfs": true,
+      "cfs_idx": 2
+    },
+    {
+      "name": "SW4",
+      "type": "2POS",
+      "default": "2POS",
+      "is_cfs": true,
+      "cfs_idx": 3
+    },
+    {
+      "name": "SW5",
+      "type": "2POS",
+      "default": "2POS",
+      "is_cfs": true,
+      "cfs_idx": 4
+    },
+    {
+      "name": "SW6",
+      "type": "2POS",
+      "default": "2POS",
+      "is_cfs": true,
+      "cfs_idx": 5
+    }
+  ],
+  "keys": [],
+  "trims": [
+    {
+      "name": "T1"
+    },
+    {
+      "name": "T2"
+    },
+    {
+      "name": "T3"
+    },
+    {
+      "name": "T4"
+    }
+  ],
+  "display": {
+    "lcd_w": 1280,
+    "lcd_h": 720,
+    "lcd_phys_w": 1280,
+    "lcd_phys_h": 720,
+    "lcd_depth": 16
+  },
+  "trainer": {
+    "no_trainer_ports": true
+  },
+  "hardware": {
+    "has_ext_module_support": true,
+    "has_int_module_support": true,
+    "cpu": "AT32F403ARCT7",
+    "cpu_type": "AT32F403A"
+  },
+  "timers": {
+    "cpu_freq": 240000000,
+    "peri1_frequency": 120000000,
+    "peri2_frequency": 120000000,
+    "timer_mult_apb1": 2,
+    "timer_mult_apb2": 2,
+    "ms_timer": "TMR9",
+    "ms_timer_irqn": "TMR1_BRK_TMR9_IRQn",
+    "ms_timer_irqhandler": "TMR1_BRK_TMR9_IRQHandler",
+    "mixer_scheduler_timer": "TMR10",
+    "mixer_scheduler_timer_freq": "(PERI2_FREQUENCY * TIMER_MULT_APB2)",
+    "mixer_scheduler_timer_irqn": "TMR1_OVF_TMR10_IRQn",
+    "mixer_scheduler_timer_irqhandler": "TMR1_OVF_TMR10_IRQHandler"
+  }
+}
