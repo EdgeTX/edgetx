@@ -44,6 +44,7 @@
 #if defined(MULTIMODULE)
   #include "hitec.h"
   #include "hott.h"
+  #include "futaba.h"
   #include "multi.h"
 #endif
 
@@ -633,6 +634,10 @@ int setTelemetryValue(TelemetryProtocol protocol, uint16_t id, uint8_t subId,
       case PROTOCOL_TELEMETRY_HOTT:
         hottSetDefault(index, id, subId, instance);
         break;
+
+      case PROTOCOL_TELEMETRY_FUTABA:
+        futabaSetDefault(index, id, subId, instance);
+        break;
 #endif
 
 #if defined(MULTIMODULE) || defined(PPM)
@@ -666,6 +671,16 @@ int setTelemetryValue(TelemetryProtocol protocol, uint16_t id, uint8_t subId,
 
 int setTelemetryValue(TelemetryProtocol protocol, uint16_t id, uint8_t subId, uint8_t instance, int32_t value, uint32_t unit, uint32_t prec)
 {
+#if PERF_ENABLED
+  // values from the modules only: Lua scripts run in another task
+  if (protocol != PROTOCOL_TELEMETRY_LUA) {
+    PERF_START(TELEMETRY_VALUE);
+    int index = setTelemetryValue<int32_t>(protocol, id, subId, instance,
+                                           value, unit, prec);
+    PERF_STOP(TELEMETRY_VALUE);
+    return index;
+  }
+#endif
   return setTelemetryValue<int32_t>(protocol, id, subId, instance, value, unit, prec);
 }
 
@@ -741,8 +756,8 @@ const UnitConversionRule unitConversionTable[] = {
 
   { UNIT_MILLILITERS, UNIT_FLOZ,                   100,  2957},
 
-  { UNIT_RADIANS, UNIT_DEGREE,                   10000,   175}, // 1 rad = 57.29578 deg
-  { UNIT_DEGREE, UNIT_RADIANS,                     175, 10000}, // 1 deg = ‪0,0174533‬ rad
+  { UNIT_RADIANS, UNIT_DEGREE,                    1547,    27}, // 1 rad = 57.29578 deg (1547 / 27 = 57.2963)
+  { UNIT_DEGREE, UNIT_RADIANS,                      27,  1547}, // 1 deg = 0.0174533 rad (27 / 1547 = 0.0174531)
 
   { 0, 0, 0, 0}   // termination
 };

@@ -149,9 +149,6 @@ struct ScriptInternalData {
   int run;
   int background;
   uint8_t instructions;
-#if defined(COLORLCD)  
-  bool useLvgl;
-#endif
 };
 
 struct ScriptInputsOutputs {
@@ -233,6 +230,7 @@ void luaUnregisterWidgets();
 
 bool readToolName(char * toolName, const char * filename);
 bool isRadioScriptTool(const char * filename);
+bool resolveRadioScriptTool(char* path, bool inFolder);
 
 struct LuaMemTracer {
   const char * script;

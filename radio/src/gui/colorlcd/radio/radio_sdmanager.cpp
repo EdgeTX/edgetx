@@ -124,23 +124,13 @@ class FrskyOtaFlashDialog : public BaseDialog
     }
 
     if (reusableBuffer.sdManager.otaUpdateInformation.step == BIND_INFO_REQUEST) {
-      uint8_t modelId = reusableBuffer.sdManager.otaUpdateInformation.receiverInformation.modelID;
-      if (isPXX2ReceiverOptionAvailable(modelId, RECEIVER_OPTION_OTA_TO_UPDATE_SELF)) {
-        char *tmp = strAppend(reusableBuffer.sdManager.otaReceiverVersion, STR_CURRENT_VERSION);
-        tmp = strAppendUnsigned(tmp, 1 + reusableBuffer.sdManager.otaUpdateInformation.receiverInformation.swVersion.major);
-        *tmp++ = '.';
-        tmp = strAppendUnsigned(tmp, reusableBuffer.sdManager.otaUpdateInformation.receiverInformation.swVersion.minor);
-        *tmp++ = '.';
-        tmp = strAppendUnsigned(tmp, reusableBuffer.sdManager.otaUpdateInformation.receiverInformation.swVersion.revision);
+      OtaUpdateInformation * info = &reusableBuffer.sdManager.otaUpdateInformation;
+      getPxx2OtaConfirmInfo(reusableBuffer.sdManager.otaReceiverVersion, *info);
 
-        updateConfirmDialog = new ConfirmDialog(getPXX2ReceiverName(modelId),
-                          std::string(reusableBuffer.sdManager.otaReceiverVersion).c_str(),
-                          [=]() { onUpdateConfirmation(); },
-                          [=]() { closeWindow(); });
-      } else {
-        closeWindow();
-        POPUP_WARNING(STR_OTA_UPDATE_ERROR, STR_UNSUPPORTED_RX);
-      }
+      updateConfirmDialog = new ConfirmDialog(info->candidateReceiversNames[info->selectedReceiverIndex],
+                        std::string(reusableBuffer.sdManager.otaReceiverVersion).c_str(),
+                        [=]() { onUpdateConfirmation(); },
+                        [=]() { closeWindow(); });
     }
   }
 
@@ -260,9 +250,7 @@ void RadioSdManagerPage::checkEvents()
     loadPreview -= 1;
     if (loadPreview == 0) {
       loading->hide();
-      auto filename = previewFilename;
-      previewFilename = nullptr;
-      preview->setFile(filename);
+      preview->setFile(previewFilename.c_str());
     }
   }
 }
@@ -524,6 +512,9 @@ void RadioSdManagerPage::fileAction(const char* path, const char* name,
       std::string to = dir + label + extension;
       f_rename((const TCHAR *)from.c_str(), (const TCHAR *)to.c_str());
       browser->refresh();
+      loadPreview = 0;
+      preview->setFile(nullptr);
+      loading->hide();
     });
   });
   menu->addLine(STR_DELETE_FILE, [=]() {

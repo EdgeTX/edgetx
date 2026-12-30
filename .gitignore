@@ -32,4 +32,4 @@ __pycache__/
 
 output/
 *.dmg
-.devcontainer/devcontainer-lock.json
+.devcontainer/**/devcontainer-lock.json

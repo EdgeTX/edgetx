@@ -1,6 +1,7 @@
 #!/usr/bin/python
 from __future__ import annotations
 import argparse
+import os
 import struct
 import sys
 
@@ -101,6 +102,11 @@ class UF2Writer:
             size += len(ext_bytes)
 
         fill = UF2_MAX_BLOCK_SIZE - size - 4
+        if fill < 0:
+            raise ValueError(
+                f"UF2 block @{addr:08X} too large: {size + 4} bytes "
+                f"(payload and extensions must fit in {UF2_MAX_BLOCK_SIZE})"
+            )
         self.out.write(b"\00" * fill)
         self.out.write(UF2_MAGIC_END)
         self.blockno += 1
@@ -112,6 +118,9 @@ class ELFReader:
         self.segments = self._get_merged_elf_segments()
 
     def _get_merged_elf_segments(self):
+        # Segments are written by load address (p_paddr). The ELF program
+        # headers are only ordered by run address (p_vaddr), if at all, so
+        # they are sorted here.
         def iter_segments():
             for i in range(self.elf.num_segments()):
                 segment = self.elf.get_segment(i)
@@ -121,39 +130,45 @@ class ELFReader:
                 if type == "PT_LOAD" and filesz > 0:
                     yield (i, addr, filesz)
 
-        def is_mergeable(last_addr, addr):
-            if last_addr is None:
-                return False
-            diff = addr - last_addr
-            return diff >= 0 and diff < 256
-
         segments = []
         last_addr = None
-        for i, addr, filesz in iter_segments():
-            if is_mergeable(last_addr, addr):
+        for i, addr, filesz in sorted(iter_segments(), key=lambda s: s[1]):
+            if last_addr is not None and addr < last_addr:
+                raise ValueError(
+                    f"segment {i} @{addr:08X} overlaps the previous one "
+                    f"(ending @{last_addr:08X})"
+                )
+
+            if last_addr is not None and addr - last_addr < DATA_BLOCK_SIZE:
+                # close enough: merge with the previous segment
                 saddr, size, chunks = segments[-1]
                 fill = addr - last_addr
                 if fill > 0:
-                    chunks.append((-1, fill))
+                    chunks.append((-1, fill, 0x00))
                     size += fill
-                chunks.append((i, filesz))
+                chunks.append((i, filesz, 0))
                 size += filesz
                 segments[-1] = (saddr, size, chunks)
                 last_addr = saddr + size
             else:
-                segments.append((addr, filesz, [(i, filesz)]))
+                # UF2 blocks must start on a block boundary (the bootloader
+                # ignores others): pad down to it with erased flash
+                pad = addr % DATA_BLOCK_SIZE
+                chunks = [(-1, pad, 0xFF)] if pad else []
+                chunks.append((i, filesz, 0))
+                segments.append((addr - pad, pad + filesz, chunks))
                 last_addr = addr + filesz
 
         return segments
 
     def iter_blocks(self, chunks, *, block_size=DATA_BLOCK_SIZE) -> Iterator[bytearray]:
         buffer = bytearray()
-        for i, size in chunks:
-            # fill buffer first
+        for i, size, fill in chunks:
+            # fill buffer first (i < 0: 'size' bytes of 'fill')
             if i >= 0:
                 buffer += self.elf.get_segment(i).data()
             else:
-                buffer += b"\x00" * size
+                buffer += bytes([fill]) * size
             # then drain it
             while len(buffer) >= block_size:
                 yield buffer[:block_size]
@@ -204,17 +219,21 @@ def write_uf2(
     reader: ELFReader, uf2: UF2Writer, insert_block: Optional[UF2InsertBlock] = None
 ):
     nblocks = reader.get_total_blocks() + (1 if insert_block else 0)
+
+    def write_insert_block(blk: UF2InsertBlock):
+        uf2._write_block(
+            blk.addr,
+            blk.payload,
+            nblocks,
+            flags=blk.flags,
+            extensions=blk.extensions,
+        )
+
     for addr, _, chunks in reader.segments:
         block_addr = addr
         for block in reader.iter_blocks(chunks):
             if insert_block and insert_block.insert_addr <= block_addr:
-                uf2._write_block(
-                    insert_block.addr,
-                    insert_block.payload,
-                    nblocks,
-                    flags=insert_block.flags,
-                    extensions=insert_block.extensions,
-                )
+                write_insert_block(insert_block)
                 insert_block = None
 
             if len(block) < DATA_BLOCK_SIZE:
@@ -222,6 +241,12 @@ def write_uf2(
 
             uf2._write_block(block_addr, block, nblocks)
             block_addr += len(block)
+
+    # Nothing at or after the insert address: the block was counted in
+    # nblocks, so it must still be written (otherwise the bootloader never
+    # sees the last block and never completes)
+    if insert_block:
+        write_insert_block(insert_block)
 
 
 def elf_to_uf2(args: argparse.Namespace) -> None:
@@ -269,7 +294,7 @@ def parse_reboot_arg(arg: str) -> tuple[int, int, int] | Literal["auto"]:
         return arg
 
     addresses = arg.split(":")
-    if len(addresses) != 2:
+    if len(addresses) != 3:
         raise argparse.ArgumentTypeError("invalid addresses")
 
     try:
@@ -322,6 +347,9 @@ def main() -> None:
         elf_to_uf2(args)
     except Exception as e:
         print(e)
+        # don't leave a truncated file that looks like a firmware
+        args.output.close()
+        os.remove(args.output.name)
         sys.exit(-1)
     finally:
         args.input.close()

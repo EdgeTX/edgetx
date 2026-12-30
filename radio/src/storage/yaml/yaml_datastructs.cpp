@@ -36,6 +36,8 @@
  #else
   #include "yaml_datastructs_x10.cpp"
  #endif
+#elif defined(PCBGX10)
+ #include "yaml_datastructs_gx10.cpp"
 #elif defined(PCBTX15)
  #include "yaml_datastructs_tx15.cpp"
 #elif defined(PCBGX15)
@@ -84,6 +86,8 @@
  #else
   #include "yaml_datastructs_128x64.cpp"
  #endif
+#elif defined(PCBN14)
+  #include "yaml_datastructs_n14.cpp"
 #elif defined(PCBX9LITE)
  #include "yaml_datastructs_128x64.cpp"
 #elif defined(PCBXLITE) && !defined(PCBXLITES)

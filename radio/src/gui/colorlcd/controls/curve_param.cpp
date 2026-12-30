@@ -48,6 +48,16 @@ bool CurveChoice::onLongPress()
   return true;
 }
 
+void CurveChoice::checkEvents()
+{
+  Choice::checkEvents();
+  // CurveParam keeps this choice (hidden) while the ref is a diff or expo, and
+  // then the value is a percentage, not a curve number
+  if (!isVisible()) return;
+  int value = _getValue();
+  warning(value && !isCurveUsed(abs(value) - 1));
+}
+
 CurveParam::CurveParam(Window* parent, const rect_t& rect, CurveRef* ref,
                        std::function<void(int32_t)> setRefValue, int16_t sourceMin, mixsrc_t source) :
     Window(parent, rect), ref(ref)

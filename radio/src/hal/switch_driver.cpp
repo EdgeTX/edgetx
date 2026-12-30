@@ -30,6 +30,9 @@
 #if defined(VOICE_CONTROL_SENSOR)
 #include "drivers/CI1302_voice_integration.h"
 #endif
+#if defined(CLI)
+#include "cli.h"
+#endif
 
 // Board API
 void boardInitSwitches();
@@ -106,6 +109,13 @@ uint32_t switchState(uint8_t pos_idx)
 
 SwitchHwPos switchGetPosition(uint8_t sw_idx)
 {
+#if defined(CLI_INPUT_INJECT)
+  {
+    SwitchHwPos pos;
+    if (cliInjectedSwitch(sw_idx, &pos)) return pos;
+  }
+#endif
+
 #if defined(VOICE_CONTROL_SENSOR)
   SwitchHwPos pos;
   if (CI1302_voiceSwitchTryGetPosition(sw_idx, &pos)) {

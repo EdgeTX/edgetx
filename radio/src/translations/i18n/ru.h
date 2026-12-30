@@ -377,6 +377,7 @@
 
 #define TR_IMU_VSRCRAW_1             "TltX"
 #define TR_IMU_VSRCRAW_2             "TltY"
+#define TR_IMU_VSRCRAW_3             "Accl"
 #define TR_CYC_VSRCRAW_1             "CYC1"
 #define TR_CYC_VSRCRAW_2             "CYC2"
 #define TR_CYC_VSRCRAW_3             "CYC3"
@@ -727,12 +728,11 @@
 #define TR_MULTI_SERVOFREQ             TR("Частота серво", "Частота серво")
 #define TR_MULTI_MAX_THROW             TR("Макс. ход", "Вкл макс. ход")
 #define TR_MULTI_RFCHAN                TR("RF Канал", "Выбр RF канал")
-#define TR_AFHDS3_RX_FREQ              TR("Частота RX", "Частота RX")
 #define TR_AFHDS3_ONE_TO_ONE_TELEMETRY TR("Одноадрес/Телем", "Одноадрес/Телем")
 #define TR_AFHDS3_ONE_TO_MANY          "Мультикаст"
 #define TR_AFHDS3_ACTUAL_POWER         TR("Акт. мощность", "Фактич мощность")
-#define TR_AFHDS3_POWER_SOURCE         TR("Источ питания", "Источ питания")
 #define TR_IBUS2_SENSORS_MODE_ONLY     "Only in the iBUS2 mode can the sensors be set."
+#define TR_REGION                      "Регион"
 #define TR_GPS_COORDS_FORMAT           TR("Формат коорд GPS", "Формат коорд")
 #define TR_VARIO                       TR("Вариометр", "Вариометр")
 #define TR_PITCH_AT_ZERO               "Тоны при нуле"
@@ -771,7 +771,6 @@
 #define TR_NO_FILES_ON_SD              "Нет данных на SD карте!"
 #define TR_NO_SDCARD                   "Нет CD карты"
 #define TR_WAITING_FOR_RX              "Ожид приемника..."
-#define TR_WAITING_FOR_TX              "Ожид передатчика..."
 #define TR_WAITING_FOR_MODULE          TR("Ожид модуля", "Ожид модуля...")
 #define TR_NO_TOOLS                    "Отсут инструменты"
 #define TR_NORMAL                      "Обычный"
@@ -782,10 +781,6 @@
 #define TR_FLEX_868                    "Flex 868MHz"
 #define TR_16CH_WITHOUT_TELEMETRY      TR("16КН без телем", "16КН без телем")
 #define TR_16CH_WITH_TELEMETRY         TR("16КН с телем", "16КН с телем")
-#define TR_EXT_ANTENNA                 "Внеш антенна"
-#define TR_PIN                         "Pin"
-#define TR_UPDATE_RX_OPTIONS           "Обнов опции прием?"
-#define TR_UPDATE_TX_OPTIONS           "Обнов опции передат?"
 #define TR_MODULES_RX_VERSION          BUTTON("Модули / Версия пульта")
 #define TR_SHOW_MIXER_MONITORS         "Показ мониторы миксера"
 #define TR_MENU_MODULES_RX_VERSION     "МОДУЛИ / ВЕРСИЯ ПУЛЬТА"
@@ -794,11 +789,7 @@
 #define TR_STICKS_POTS_SLIDERS         "Стики/Потенц/Слайдеры"
 #define TR_RF_PROTOCOL                 "TX Протокол"
 #define TR_MODULE_OPTIONS              "Опции модуля"
-#define TR_POWER                       "Питание"
-#define TR_NO_TX_OPTIONS               "Отсут опции передат"
 #define TR_RTC_BATT                    "RTC АКБ"
-#define TR_POWER_METER_EXT             "Изм мощност (Внеш)"
-#define TR_POWER_METER_INT             "Изм мощност (Внут)"
 #define TR_SPECTRUM_ANALYSER_EXT       "Спек анализ (Внеш)"
 #define TR_SPECTRUM_ANALYSER_INT       "Спек анализ (Внут)"
 #define TR_GHOST_MODULE_CONFIG         "Ghost module config"
@@ -949,9 +940,6 @@
 #define TR_INTERNALRF                  "Внут TX"
 #define TR_INTERNAL_MODULE             TR("Внут. Модуль", "Внут Модуль")
 #define TR_EXTERNAL_MODULE             TR("Внеш. Модуль", "Внеш Модуль")
-#define TR_EDGETX_UPGRADE_REQUIRED     "EdgeTX требуется обновл"
-#define TR_TELEMETRY_DISABLED          "Телем. откл"
-#define TR_MORE_OPTIONS_AVAILABLE      "Доступно больше опций"
 #define TR_EXTERNALRF                  "Внеш TX"
 #define TR_FAILSAFE                    TR("Сбой", "Режим сбоя")
 #define TR_FAILSAFESET                 "Настройки сбоя"
@@ -962,9 +950,6 @@
 #define TR_NONE                        "Отсутствует"
 #define TR_NONE_UPPERCASE              "ОТСУТСТВУЕТ"
 #define TR_MENUSENSOR                  "Сенсор"
-#define TR_POWERMETER_PEAK             "Пиковое"
-#define TR_POWERMETER_POWER            "Мощность"
-#define TR_POWERMETER_ATTN             "Аттен"
 #define TR_POWERMETER_FREQ             "Частота"
 #define TR_MENUTOOLS                   "ИНСТРУМЕНТЫ"
 #define TR_MIC_RECORDER                "Запись микрофона"
@@ -983,7 +968,6 @@
 #define TR_TURN_OFF_RECEIVER           "Выкл приемник"
 #define TR_STOPPING                    "Остановка..."
 #define TR_MENU_SPECTRUM_ANALYSER      "АНАЛИЗАТОР СПЕКТРА"
-#define TR_MENU_POWER_METER            "ИЗМЕРИТЕЛЬ МОЩНОСТИ"
 #define TR_SENSOR                      "СЕНСОР"
 #define TR_COUNTRY_CODE                "Код страны"
 #define TR_USBMODE                     "Режим USB"
@@ -1024,7 +1008,6 @@
 #define TR_BYTES                       "Байты"
 #define TR_MODULE_BIND                 BUTTON(TR("Bnd", "Bind"))
 #define TR_MODULE_UNBIND               BUTTON("Unbind")
-#define TR_POWERMETER_ATTN_NEEDED     "Требуется аттенюатор"
 #define TR_PXX2_SELECT_RX              "Выбор RX"
 #define TR_PXX2_DEFAULT                "<По умолчанию>"
 #define TR_BT_SELECT_DEVICE            "Выбор устройства"
@@ -1040,7 +1023,6 @@
 #define TR_REGISTER                    BUTTON(TR("Рег", "Регистр"))
 #define TR_MODULE_RANGE                BUTTON(TR("Диап", "Диапазон"))
 #define TR_RANGE_TEST                  "Тест диапазона"
-#define TR_RECEIVER_OPTIONS            TR("ОПЦИИ ПРИЕМНИКА", "ОПЦИИ ПРИЕМНИКА")
 #define TR_RESET_BTN                   BUTTON("Сброс")
 #define TR_KEYS_BTN                    BUTTON("Кноп")
 #define TR_ANALOGS_BTN                 BUTTON(TR("Анлг", "Аналоги"))
@@ -1053,7 +1035,7 @@
 #define TR_MODELIDUNIQUE               "ID уникален"
 #define TR_MODULE                      "Модуль"
 #define TR_RX_NAME                     "Rx Имя"
-#define TR_TELEMETRY_TYPE              TR("Тип", "Тип")
+#define TR_TELEMETRY_TYPE              TR("Тип тел.", "Тип телеметрии")
 #define TR_TELEMETRY_SENSORS           "Сенсоры"
 #define TR_VALUE                       "Значен"
 #define TR_PERIOD                      "Период"
@@ -1189,7 +1171,6 @@
 #define TR_OTA_UPDATE                  "OTA-обновление..."
 #define TR_MODULE_RESET                "Сброс модуля..."
 #define TR_UNSUPPORTED_RX              "Непод приёмник"
-#define TR_OTA_UPDATE_ERROR            "Ошибка OTA-обновл"
 #define TR_DEVICE_RESET                "Сброс устройства..."
 #define TR_ALTITUDE                    "Высота"
 #define TR_SCALE                       "Масштаб"
@@ -1308,6 +1289,7 @@
 #define TR_VOICE_SWEDISH                "Шведский"
 #define TR_VOICE_TAIWANESE              TR("Тайван","Тайваньский")
 #define TR_VOICE_JAPANESE               "Японский"
+#define TR_VOICE_ARABIC                 "Арабский"
 #define TR_VOICE_HEBREW                 "Иврит"
 #define TR_VOICE_UKRAINIAN              TR("Украинс","Украинский")
 #define TR_VOICE_KOREAN                 "корейский"
@@ -1406,11 +1388,11 @@
 
 #define TR_THEME_EXISTS           "Уже есть каталог с таким названием"
 
-#define TR_DATE_TIME_WIDGET       "Дата и время"
-#define TR_RADIO_INFO_WIDGET      "Инфо о пульте"
-#define TR_LOW_BATT_COLOR         "Разряженная АКБ"
-#define TR_MID_BATT_COLOR         "Середина АКБ "
-#define TR_HIGH_BATT_COLOR        "Заряженная АКБ"
+#define TR_DATE_TIME_WIDGET       "Виджет даты"
+#define TR_RADIO_INFO_WIDGET      "Радио инфо"
+#define TR_LOW_BATT_COLOR         "АКБ разряжен"
+#define TR_MID_BATT_COLOR         "Средн уровень АКБ"
+#define TR_HIGH_BATT_COLOR        "АКБ заряжен"
 
 #define TR_WIDGET_SIZE            "Размер виджета"
 

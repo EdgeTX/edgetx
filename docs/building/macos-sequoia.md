@@ -53,6 +53,9 @@ If you plan to run the standalone simulator for debugging:
 brew install --cask xquartz
 ```
 
+!!! tip
+    To run the Linux builds of `simu`, Companion and Simulator without XQuartz, see [macOS (Docker)](macos-docker.md).
+
 # Download EdgeTX code
 
 - Checkout code

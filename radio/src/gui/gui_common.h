@@ -202,7 +202,7 @@ inline bool isMultiDisableTelemAvailable(uint8_t moduleIdx)
 }
 
 #define MULTIMODULE_MODULE_ROWS(moduleIdx)      (MULTIMODULE_PROTOCOL_KNOWN(moduleIdx) && !IS_RX_MULTI(moduleIdx)) ? (uint8_t) 0 : HIDDEN_ROW, (MULTIMODULE_PROTOCOL_KNOWN(moduleIdx) && isMultiDisableTelemAvailable(moduleIdx)) ? (uint8_t) 0 : HIDDEN_ROW, MULTI_DISABLE_CHAN_MAP_ROW(moduleIdx), // AUTOBIND, DISABLE TELEM, DISABLE CN.MAP
-#define MULTIMODULE_DSM_CLONED_RAW(moduleIdx)   isMultiProtocolDSMCloneAvailable(moduleIdx) ? (uint8_t) 0 : HIDDEN_ROW
+#define MULTIMODULE_DSM_CLONED_RAW(moduleIdx)   isMultiProtocolDSMCloneAvailable(moduleIdx) ? (uint8_t) 0 : HIDDEN_ROW,
 #define MULTIMODULE_TYPE_ROW(moduleIdx)         isModuleMultimodule(moduleIdx) ? MULTIMODULE_RFPROTO_COLUMNS(moduleIdx) : HIDDEN_ROW,
 #define MULTIMODULE_STATUS_ROWS(moduleIdx)      isModuleMultimodule(moduleIdx) ? TITLE_ROW : HIDDEN_ROW, (isModuleMultimodule(moduleIdx) && getModuleSyncStatus(moduleIdx).isValid()) ? TITLE_ROW : HIDDEN_ROW,
 #define MULTIMODULE_MODE_ROWS(moduleIdx)        (g_model.moduleData[moduleIdx].multi.customProto) ? (uint8_t) 3 : MULTIMODULE_HAS_SUBTYPE(moduleIdx) ? (uint8_t)2 : (uint8_t)1
@@ -225,11 +225,17 @@ inline bool isMultiDisableTelemAvailable(uint8_t moduleIdx)
 #endif
 
 #if defined(AFHDS3)
-#define AFHDS3_PROTOCOL_ROW(moduleIdx)          isModuleAFHDS3(moduleIdx) ? uint8_t(0) : HIDDEN_ROW,
-#define AFHDS3_MODE_ROWS(moduleIdx)             isModuleAFHDS3(moduleIdx) ? TITLE_ROW : HIDDEN_ROW, isModuleAFHDS3(moduleIdx) ? TITLE_ROW : HIDDEN_ROW, isModuleAFHDS3(moduleIdx) ? TITLE_ROW : HIDDEN_ROW,
-#define AFHDS3_MODULE_ROWS(moduleIdx)           isModuleAFHDS3(moduleIdx) ? uint8_t(0) : HIDDEN_ROW, isModuleAFHDS3(moduleIdx) ? TITLE_ROW : HIDDEN_ROW,
+// Phy mode + region: read-only while a receiver is connected (as on colour)
+#define AFHDS3_TYPE_ROW(moduleIdx)              (isModuleAFHDS3(moduleIdx) ? (afhds3::getConfig(moduleIdx)->others.isConnected ? READONLY_ROW : (uint8_t)0) : HIDDEN_ROW)
+#define AFHDS3_TYPE_ROWS(moduleIdx)             AFHDS3_TYPE_ROW(moduleIdx), AFHDS3_TYPE_ROW(moduleIdx),
+#define AFHDS3_OPTIONS_ROW(moduleIdx)           isModuleAFHDS3(moduleIdx) ? (uint8_t)0 : HIDDEN_ROW,
+#define AFHDS3_SENSORS_ROW(moduleIdx)           isModuleAFHDS3(moduleIdx) ? (uint8_t)0 : HIDDEN_ROW,
+#define AFHDS3_MODE_ROWS(moduleIdx)             isModuleAFHDS3(moduleIdx) ? TITLE_ROW : HIDDEN_ROW, isModuleAFHDS3(moduleIdx) ? TITLE_ROW : HIDDEN_ROW,
+#define AFHDS3_MODULE_ROWS(moduleIdx)           isModuleAFHDS3(moduleIdx) ? TITLE_ROW : HIDDEN_ROW,
 #else
-#define AFHDS3_PROTOCOL_ROW(moduleIdx)
+#define AFHDS3_TYPE_ROWS(moduleIdx)
+#define AFHDS3_OPTIONS_ROW(moduleIdx)
+#define AFHDS3_SENSORS_ROW(moduleIdx)
 #define AFHDS3_MODE_ROWS(moduleIdx)
 #define AFHDS3_MODULE_ROWS(moduleIdx)
 #endif

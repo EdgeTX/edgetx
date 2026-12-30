@@ -34,8 +34,7 @@ class RadioInfoWidget : public Widget
       Widget(factory, parent, rect, screenNum, zoneNum)
   {
     // Logs
-    logsIcon = new StaticIcon(this, W_LOG_X, PAD_THREE, ICON_DOT,
-                              COLOR_THEME_PRIMARY2_INDEX);
+    logsIcon = new DotIcon(this, W_LOG_X, PAD_THREE, COLOR_THEME_PRIMARY2_INDEX);
     logsIcon->hide();
 
     usbIcon =
@@ -206,7 +205,7 @@ class RadioInfoWidget : public Widget
   uint8_t lastVol = 0;
   uint8_t lastBatt = 0;
   uint8_t lastRSSI = 0;
-  StaticIcon* logsIcon;
+  DotIcon* logsIcon;
   StaticIcon* usbIcon;
 #if defined(AUDIO)
   StaticIcon* audioScale;
@@ -295,7 +294,7 @@ class InternalGPSWidget : public Widget
         new StaticIcon(this, width() / 2 - PAD_LARGE - PAD_TINY, ICON_H,
                        ICON_TOPMENU_GPS, COLOR_THEME_PRIMARY3_INDEX);
 
-    numSats = new DynamicNumber<uint16_t>(
+    numSats = new DynamicNumber(DN_UNSIGNED, 
         this, {0, 1, width(), SATS_H}, [=] { return gpsData.numSat; },
         COLOR_THEME_PRIMARY2_INDEX, CENTERED | FONT(XS));
   }
@@ -317,7 +316,7 @@ class InternalGPSWidget : public Widget
 
  protected:
   StaticIcon* icon;
-  DynamicNumber<uint16_t>* numSats;
+  DynamicNumber* numSats;
 
   static LAYOUT_VAL_SCALED(ICON_H, 19)
   static LAYOUT_VAL_SCALED(SATS_H, 12)

@@ -52,6 +52,17 @@ void mixerSchedulerEnableTrigger();
 // Disable the timer trigger
 void mixerSchedulerDisableTrigger();
 
+// Re-enable the timer trigger after a mixer run, dropping a trigger that
+// came while the mixer was running (returns true if one was dropped)
+bool mixerSchedulerRearmTrigger();
+
+// A mixer run overran its period (a trigger was dropped)
+void mixerSchedulerOverrun();
+
+// Did the mixer overrun its period recently? Module sync then holds the plain
+// refresh rate instead of chasing the phase with shorter periods.
+bool mixerSchedulerIsOverloaded();
+
 // Trigger mixer from heartbeat interrupt 
 void mixerSchedulerSoftTrigger();
 
@@ -71,6 +82,9 @@ void mixerSchedulerISRTrigger();
 
 #define mixerSchedulerEnableTrigger()
 #define mixerSchedulerDisableTrigger()
+#define mixerSchedulerRearmTrigger() (false)
+#define mixerSchedulerOverrun()
+#define mixerSchedulerIsOverloaded() (false)
 
 #define mixerSchedulerSoftTrigger()
 

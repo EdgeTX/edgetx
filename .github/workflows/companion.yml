@@ -21,6 +21,8 @@ on:
       - 'radio/src/targets/simu/CMakeLists.txt'
       - 'radio/src/targets/simu/pch_std.h'
       - 'cmake/wasm/CMakeLists.txt'
+      - 'cmake/FetchRsDfuLib.cmake'
+      - 'CMakeLists.txt'
       - 'cmake/FetchWamr.cmake'
       - 'cmake/wamr-*.patch'
 
@@ -40,6 +42,8 @@ on:
       - 'radio/src/targets/simu/CMakeLists.txt'
       - 'radio/src/targets/simu/pch_std.h'
       - 'cmake/wasm/CMakeLists.txt'
+      - 'cmake/FetchRsDfuLib.cmake'
+      - 'CMakeLists.txt'
       - 'cmake/FetchWamr.cmake'
       - 'cmake/wamr-*.patch'
 
@@ -63,12 +67,29 @@ jobs:
     uses: ./.github/workflows/wasm_modules.yml
 
   build-linux:
-    name: Linux Companion
-    runs-on: ubuntu-latest
+    # x86_64 keeps the original job and artifact names, so required status
+    # checks and anything fetching edgetx-cpn-linux-* keep working
+    name: Linux Companion${{ matrix.name-suffix }}
+    runs-on: ${{ matrix.runs-on }}
     needs: modules
     if: |
       (inputs.target == 'all' || inputs.target == 'linux' || inputs.target == '') &&
       (github.event_name != 'pull_request' || !contains(github.event.pull_request.labels.*.name, 'ci: skip-cpn-linux'))
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # ubuntu-latest is 26.04, but there is no arm64 equivalent label, so
+          # pin both to the same release
+          - runs-on: ubuntu-26.04
+            os: linux
+            name-suffix: ''
+          # edgetx-dev is multi-arch, so the same image tag pulls the arm64
+          # variant here
+          - runs-on: ubuntu-26.04-arm
+            os: linux-arm64
+            name-suffix: ' (arm64)'
 
     container:
       image: ghcr.io/edgetx/edgetx-dev:latest
@@ -91,11 +112,11 @@ jobs:
       - name: Setup and Build
         uses: ./.github/actions/build_companion
         with:
-          os: 'linux'
+          os: ${{ matrix.os }}
 
       - name: Run companion unit tests
         shell: bash
-        run: cmake --build build/native --target tests-companion --parallel
+        run: cmake --build build/ci-companion/native --target tests-companion --parallel
 
   build-macos:
     name: macOS Companion

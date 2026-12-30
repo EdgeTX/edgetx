@@ -57,7 +57,6 @@ static const lv_coord_t col_dsc[] = {LV_GRID_FR(2), LV_GRID_FR(3),
                                      LV_GRID_TEMPLATE_LAST};
 static const lv_coord_t col_dsc2[] = {LV_GRID_FR(4), LV_GRID_FR(3),
                                       LV_GRID_FR(3), LV_GRID_TEMPLATE_LAST};
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
 
 class LogicalSwitchEditPage : public Page
 {
@@ -112,8 +111,8 @@ class LogicalSwitchEditPage : public Page
 
     logicalSwitchOneWindow->clear();
     logicalSwitchOneWindow->setFlexLayout();
-    FlexGridLayout grid(col_dsc, row_dsc, PAD_TINY);
-    FlexGridLayout grid2(col_dsc2, row_dsc, PAD_TINY);
+    FlexGridLayout grid(col_dsc, PAD_TINY);
+    FlexGridLayout grid2(col_dsc2, PAD_TINY);
 
     LogicalSwitchData* cs = lswAddress(index);
     uint8_t cstate = lswFamily(cs->func);
@@ -270,7 +269,7 @@ class LogicalSwitchEditPage : public Page
     window->padLeft(PAD_SMALL);
     window->padRight(PAD_SMALL);
 
-    FlexGridLayout grid(col_dsc, row_dsc, PAD_TINY);
+    FlexGridLayout grid(col_dsc, PAD_TINY);
 
     LogicalSwitchData* cs = lswAddress(index);
 

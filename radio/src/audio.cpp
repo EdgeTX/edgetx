@@ -641,11 +641,62 @@ int ToneContext::mixBuffer(AudioBuffer * buffer, int volume, unsigned int fade)
   return result;
 }
 
+#if PERF_ENABLED
+// Audio underruns, whatever the driver: the output drains the queued audio
+// at the sample rate, so a buffer pushed after all the queued audio would
+// have been played came that late. Part of the gap may have been covered
+// by the driver's own DMA or codec buffer (VS1053: ~30 ms).
+static bool _perf_playing;
+static uint32_t _perf_deadline;  // cycles: when the queued audio runs out
+
+static inline uint32_t perf_audio_cycles(uint32_t samples)
+{
+  return samples * (SystemCoreClock / AUDIO_SAMPLE_RATE);
+}
+
+static void perf_audio_push(uint32_t samples)
+{
+  uint32_t now = ticksNow();
+  int32_t late = (int32_t)(now - _perf_deadline);
+  if (!_perf_playing || late > 0) {
+    // below 0.5 ms: drift between the CPU and audio clocks
+    if (_perf_playing &&
+        late > (int32_t)perf_audio_cycles(AUDIO_SAMPLE_RATE / 2000))
+      perfRecord(PERF_AUDIO_UNDERRUN, late);
+    _perf_deadline = now;
+  }
+  _perf_deadline += perf_audio_cycles(samples);
+  // no more than the FIFO and a buffer in the driver can be queued
+  uint32_t max_queued =
+      perf_audio_cycles((AUDIO_BUFFER_COUNT + 1) * AUDIO_BUFFER_SIZE);
+  if ((int32_t)(_perf_deadline - now) > (int32_t)max_queued)
+    _perf_deadline = now + max_queued;
+  _perf_playing = true;
+  PERF_COUNT(AUDIO_BUFFERS);
+}
+#define PERF_AUDIO_PUSH(samples) perf_audio_push(samples)
+#define PERF_AUDIO_IDLE() (_perf_playing = false)
+#else
+#define PERF_AUDIO_PUSH(samples) (void)0
+#define PERF_AUDIO_IDLE() (void)0
+#endif
+
 void AudioQueue::wakeup()
 {
-  DEBUG_TIMER_START(debugTimerAudioConsume);
+  PERF_START(AUDIO_CONSUME);
   audioConsumeCurrentBuffer();
-  DEBUG_TIMER_STOP(debugTimerAudioConsume);
+  PERF_STOP(AUDIO_CONSUME);
+
+  // SD starvation: the consumer (DMA) has drained the whole buffer FIFO while a
+  // WAV is still mid-file, i.e. the card couldn't feed the pipeline in time.
+  // (A FIFO that empties at the natural end of a track leaves the context
+  // FRAGMENT_EMPTY, so that normal case is not flagged.) Edge-trigger via the
+  // latch so we trace once per starvation event, not every 10ms while starved.
+  bool starved = buffersFifo.getNextFilledBuffer() == nullptr && normalContext.isFile();
+  if (starved && !_underrunReported) {
+    TRACE("audio underrun: SD too slow to feed pipeline");
+  }
+  _underrunReported = starved;
 
   AudioBuffer * buffer;
   while ((buffer = buffersFifo.getEmptyBuffer()) != nullptr) {
@@ -671,7 +722,13 @@ void AudioQueue::wakeup()
       normalContext.setFragment(fragmentsFifo.get());
       _audio_unlock();
     }
+    uint8_t normalPromptId = normalContext.getPromptId();
     result = normalContext.mixBuffer(buffer, g_eeGeneral.beepVolume, g_eeGeneral.wavVolume, fade);
+    // a prompt whose WAV just hit EOF (context now empty) is still draining
+    // from the FIFO/DMA: mark it so isPlaying() covers the tail.
+    if (normalPromptId && normalContext.isEmpty()) {
+      notePromptDrained(normalPromptId);
+    }
     if (result > 0) {
       size = max(size, result);
       fade += 1;
@@ -706,20 +763,24 @@ void AudioQueue::wakeup()
                                        VOLUME_LEVEL_MAX) +
                                       AUDIO_DATA_SILENCE);
         }
+        PERF_AUDIO_PUSH(buffer->size);
         buffersFifo.audioPushBuffer();
       } else {
+        PERF_AUDIO_IDLE();  // muted: nothing is queued
         break;
       }
 #else
+      PERF_AUDIO_PUSH(buffer->size);
       buffersFifo.audioPushBuffer();
 #endif
     } else {
+      PERF_AUDIO_IDLE();  // nothing left to play
       // break the endless loop
       break;
     }
-    DEBUG_TIMER_START(debugTimerAudioConsume);
+    PERF_START(AUDIO_CONSUME);
     audioConsumeCurrentBuffer();
-    DEBUG_TIMER_STOP(debugTimerAudioConsume);
+    PERF_STOP(AUDIO_CONSUME);
   }
 }
 
@@ -740,8 +801,29 @@ void AudioQueue::pause(uint16_t len)
   playTone(0, 0, len);
 }
 
+// How long (in 10ms ticks) isPlaying() keeps reporting a prompt as playing
+// after its WAV has been fully read, to cover the buffer FIFO / DMA drain.
+// Must exceed the FIFO depth + DMA double-buffer (AUDIO_BUFFER_COUNT + 2
+// buffers) so the prompt is never seen as "finished" while still audible.
+#define AUDIO_PROMPT_DRAIN_GRACE_10MS  5
+
+void AudioQueue::notePromptDrained(uint8_t id)
+{
+  _lastDrainedId = id;
+  _lastDrainedTime = get_tmr10ms();
+}
+
 bool AudioQueue::isPlaying(uint8_t id)
 {
+  // Keep the prompt "playing" through the FIFO/DMA drain tail: the WAV is
+  // marked drained when fully read, ~1 buffer ahead of the audio actually
+  // finishing. Without this, a repeat whose interval ~= the track length can
+  // re-trigger one tick early (heard as the track playing twice in a row).
+  if (id && id == _lastDrainedId &&
+      (tmr10ms_t)(get_tmr10ms() - _lastDrainedTime) < AUDIO_PROMPT_DRAIN_GRACE_10MS) {
+    return true;
+  }
+
   return normalContext.hasPromptId(id) ||
          (isFunctionActive(FUNCTION_BACKGND_MUSIC) && backgroundContext.hasPromptId(id)) ||
          fragmentsFifo.hasPromptId(id);

@@ -140,10 +140,11 @@ ui(new Ui::GeneralSetup)
   ui->adjustRTC->setChecked(generalSettings.adjustRTC);
   ui->usbModeCB->setCurrentIndex(generalSettings.usbMode);
 
-  // "Charge while radio on" is only available on RadioMaster radios
-  // that expose the charger-enable pin (rm-h750 based targets).
+  // "Charge while radio on" is only available on radios that expose a
+  // charger-enable pin (rm-h750 based targets and the BETAFPV N14).
   if (IS_RADIOMASTER_TX16SMK3(board) || IS_RADIOMASTER_TX15(board) ||
-      IS_RADIOMASTER_GX15(board)) {
+      IS_RADIOMASTER_GX15(board) || IS_RADIOMASTER_GX10(board) ||
+      IS_BETAFPV_N14(board)) {
     ui->usbChargeChkB->setChecked(!generalSettings.usbChargeDisabled); // Default is zero=checked
   }
   else {
@@ -308,6 +309,7 @@ void GeneralSetupPanel::on_timezoneLE_textEdited(const QString &text)
 
 // Copied from tts.h
 enum RadioLanguage {
+  LANG_AR,
   LANG_CN,
   LANG_CZ,
   LANG_DA,
@@ -335,6 +337,7 @@ enum RadioLanguage {
 // Order must match RadioLanguage
 // Note: these align with the radio NOT computer locales - TODO harmonise with ISO and one list!!!
 static const char* langStrings[][2] = {
+  { "Arabic", "ar" },
   { "Chinese", "cn" },
   { "Czech", "cz" },
   { "Danish", "da" },
@@ -374,6 +377,7 @@ void GeneralSetupPanel::populateTextLangCB(QComboBox* b, const char* currLang, b
   // Available text languages
   // B&W
   static RadioLanguage bwLangs[] = {
+    // LANG_AR,   // no fonts
     // LANG_CN,   // no fonts
     LANG_CZ,
     LANG_DA,
@@ -399,6 +403,7 @@ void GeneralSetupPanel::populateTextLangCB(QComboBox* b, const char* currLang, b
   };
   // Color
   static RadioLanguage colorLangs[] = {
+    LANG_AR,
     LANG_CN,
     LANG_CZ,
     LANG_DA,

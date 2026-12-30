@@ -68,3 +68,60 @@ TEST(Yaml, SkipBlankLines)
   EXPECT_EQ(YamlParser::CONTINUE_PARSING, yp.parse(chunk_3, sizeof(chunk_3) - 1));
   EXPECT_EQ(45, t.foo);
 }
+
+PACK(struct FlagStruct {
+  uint8_t flag:1;
+  uint8_t other:1;
+  uint8_t small:3;
+  uint8_t spare:3;
+});
+
+static const struct YamlNode struct_FlagStruct[] = {
+  YAML_UNSIGNED( "flag", 1 ),
+  YAML_UNSIGNED( "other", 1 ),
+  YAML_UNSIGNED( "small", 3 ),
+  YAML_PADDING( 3 ),
+  YAML_END
+};
+
+static const struct YamlNode struct_flags[] = {
+  YAML_STRUCT("flags", sizeof(FlagStruct) * 8, struct_FlagStruct, NULL),
+  YAML_END
+};
+
+static const struct YamlNode _flags_root_node = YAML_ROOT( struct_flags );
+
+static void parseFlags(FlagStruct& f, const char* yaml)
+{
+  memset(&f, 0, sizeof(f));
+
+  YamlTreeWalker tree;
+  tree.reset(&_flags_root_node, (uint8_t*)&f);
+
+  YamlParser yp;
+  yp.init(YamlTreeWalker::get_parser_calls(), &tree);
+  yp.set_eof();
+  EXPECT_EQ(YamlParser::CONTINUE_PARSING, yp.parse(yaml, strlen(yaml)));
+}
+
+// Unsigned fields that used to be signed (e.g. the RadioData *Disabled
+// flags) may have been saved as negative values by older firmware.
+TEST(Yaml, UnsignedReadsLegacyNegativeValues)
+{
+  FlagStruct f;
+
+  parseFlags(f, "flags:\n  flag: -1\n  other: 0\n  small: -1\n");
+  EXPECT_EQ(1, f.flag);
+  EXPECT_EQ(0, f.other);
+  EXPECT_EQ(7, f.small);
+
+  parseFlags(f, "flags:\n  flag: 1\n  other: 1\n  small: 5\n");
+  EXPECT_EQ(1, f.flag);
+  EXPECT_EQ(1, f.other);
+  EXPECT_EQ(5, f.small);
+
+  parseFlags(f, "flags:\n  flag: 0\n  other: -1\n  small: 0\n");
+  EXPECT_EQ(0, f.flag);
+  EXPECT_EQ(1, f.other);
+  EXPECT_EQ(0, f.small);
+}

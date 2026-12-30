@@ -1,9 +1,9 @@
 include(CMakeForceCompiler)
 include(Bitmaps)
 
-set(PCB_TYPES X9LITE X9LITES X7 XLITE XLITES X9D X9D+ X9E X10 X12S PL18 T15PRO T15H7 T18H7 ST16 PA01 TX15 GX15 TX16SMK3 T22 V12 H17 V15)
-set(RADIO_LANGUAGES CN CZ DA DE EN ES FI FR HE HU IT JP KO NL PL PT RU SE SK TW UA)
-set(TTS_LANGUAGES CN CZ DA DE EN ES FI FR HE HU IT JP KO NL PL PT RU SE SK TW UA)
+set(PCB_TYPES X9LITE X9LITES X7 XLITE XLITES X9D X9D+ X9E X10 X12S PL18 T15PRO T15H7 T18H7 ST16 PA01 TX15 GX15 GX10 TX16SMK3 T22 V12 H17 V15 N14)
+set(RADIO_LANGUAGES AR CN CZ DA DE EN ES FI FR HE IT JP KO NL PL PT RU SE SK TW UA)
+set(TTS_LANGUAGES AR CN CZ DA DE EN ES FI FR HE HU IT JP KO NL PL PT RU SE SK TW UA)
 
 set(PCB "X9D+" CACHE STRING "Radio type, one of: ${PCB_TYPES}")
 set_property(CACHE PCB PROPERTY STRINGS ${PCB_TYPES})
@@ -112,6 +112,10 @@ elseif(PCB STREQUAL H17)
   include(targets/h17/CMakeLists.txt)
 elseif(PCB STREQUAL T22)
   include(targets/t22/CMakeLists.txt)
+elseif(PCB STREQUAL GX10)
+  include(targets/gx10/CMakeLists.txt)
+elseif(PCB STREQUAL N14)
+  include(targets/n14/CMakeLists.txt)
 elseif(PCB STREQUAL STM32H7S78_DK)
   include(targets/stm32h7s78-dk/CMakeLists.txt)
 elseif(PCB STREQUAL X9E OR PCB STREQUAL X9D+ OR PCB STREQUAL X9D OR PCB STREQUAL X7 OR PCB STREQUAL X9LITE OR PCB STREQUAL X9LITES OR PCB STREQUAL XLITE OR PCB STREQUAL XLITES)
@@ -171,6 +175,10 @@ if(CPU_TYPE STREQUAL STM32H7 OR CPU_TYPE STREQUAL STM32H7RS)
   include(targets/common/arm/stm32/h7/CMakeLists.txt)
 endif()
 
+if(CPU_TYPE STREQUAL STM32H5)
+  include(targets/common/arm/stm32/h5/CMakeLists.txt)
+endif()
+
 if(CPU_TYPE STREQUAL STM32F4)
   include(targets/common/arm/stm32/f4/CMakeLists.txt)
 endif()
@@ -201,19 +209,32 @@ if(NATIVE_BUILD)
   include_directories(targets/simu)
 endif()
 
+if(NOT TRANSLATIONS IN_LIST RADIO_LANGUAGES)
+  message(FATAL_ERROR "Unknown TRANSLATIONS '${TRANSLATIONS}', must be one of: ${RADIO_LANGUAGES}")
+endif()
+
 foreach(LANGUAGE ${RADIO_LANGUAGES})
   if(TRANSLATIONS STREQUAL ${LANGUAGE})
     add_definitions(-DTRANSLATIONS_${LANGUAGE} -DTRANSLATIONS="${LANGUAGE}")
   endif()
 endforeach()
 
-set(RTL_LANGUAGES HE)
+set(RTL_LANGUAGES AR HE)
 if(TRANSLATIONS IN_LIST RTL_LANGUAGES)
   set(TRANSLATION_IS_RTL 1)
 else()
   set(TRANSLATION_IS_RTL 0)
 endif()
 add_definitions(-DTRANSLATION_IS_RTL=${TRANSLATION_IS_RTL})
+
+# Languages whose letters change shape with position (Arabic script)
+set(AP_LANGUAGES AR)
+if(TRANSLATIONS IN_LIST AP_LANGUAGES)
+  set(TRANSLATION_NEEDS_AP 1)
+else()
+  set(TRANSLATION_NEEDS_AP 0)
+endif()
+add_definitions(-DTRANSLATION_NEEDS_AP=${TRANSLATION_NEEDS_AP})
 
 set(SRC ${SRC} debug.cpp)
 
@@ -537,6 +558,7 @@ if(ALL_LANGUAGES)
   add_definitions(-DALL_LANGS)
   set(SRC
     ${SRC}
+    translations/sim/lang_ar.cpp
     translations/sim/lang_cn.cpp
     translations/sim/lang_cz.cpp
     translations/sim/lang_da.cpp
@@ -583,7 +605,7 @@ endforeach()
 add_definitions(-DCORRECT_NEGATIVE_SHIFTS)
 
 if(NOT MSVC)
-  set(WARNING_FLAGS "${WARNING_FLAGS} -Wall -Wno-address-of-packed-member -Wno-strict-aliasing -Wformat -Wreturn-type -Wunused -Wuninitialized -Wunknown-pragmas -Wno-switch -Wtype-limits")
+  set(WARNING_FLAGS "${WARNING_FLAGS} -Wall -Wno-address-of-packed-member -Wno-strict-aliasing -Wformat -Wreturn-type -Wunused -Wuninitialized -Wunknown-pragmas -Wno-switch -Wtype-limits -Wdouble-promotion")
   if(WARNINGS_AS_ERRORS)
     set(WARNING_FLAGS "${WARNING_FLAGS} -Werror")
   endif(WARNINGS_AS_ERRORS)
@@ -686,6 +708,8 @@ if(BOOTLOADER)
   set(RADIO_DEPENDENCIES ${RADIO_DEPENDENCIES} bootloader)
 endif()
 
+add_subdirectory(thirdparty/printf)
+
 add_executable(firmware ${SRC})
 link_libraries(firmware -lstdc++)
 add_dependencies(firmware ${RADIO_DEPENDENCIES})
@@ -694,6 +718,8 @@ set_target_properties(firmware PROPERTIES EXCLUDE_FROM_ALL TRUE)
 if(ARCH STREQUAL ARM)
   target_link_libraries(firmware PRIVATE cmsis)
 endif()
+
+target_link_libraries(firmware PRIVATE printf)
 
 target_compile_definitions(board PUBLIC FREE_RTOS)
 target_compile_definitions(board_lib PUBLIC FREE_RTOS)
@@ -742,6 +768,7 @@ endif()
 target_link_options(firmware PRIVATE
   -lm -T${LINKER_DIR}/${LINKER_SCRIPT}
   -Wl,-Map=firmware.map,--cref,--no-warn-mismatch,--gc-sections
+  -Wl,--wrap=strtof,--wrap=strtod
 )
 
 if(NANO)
@@ -775,12 +802,8 @@ if (DEFINED TARGET_PSRAM_START)
   )
 endif()
 
-if (LUA)
-  # Lua needs %g and %f
-  target_link_options(firmware PRIVATE
-    "SHELL:-u _printf_float" "SHELL:-u _scanf_float"
-  )
-endif()
+# _printf_float / _scanf_float no longer needed:
+# eyalroz/printf provides float formatting, custom strtof replaces newlib's
 
 if(ACCESS_DENIED)
   add_subdirectory(thirdparty/AccessDenied)
@@ -796,13 +819,21 @@ else()
   message("-- Bootloader contained in firmware binary")
 endif()
 
+# Keep newlib's double-precision conversion chain and scanf engine out
+add_custom_command(
+  TARGET firmware POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM} -DELF=$<TARGET_FILE:firmware>
+          -P ${CMAKE_SOURCE_DIR}/cmake/CheckFirmwareSymbols.cmake
+  VERBATIM
+  )
+
 if(FIRMWARE_FORMAT_UF2)
   if(VERSION_TAG)
     set(UF2_VERSION_STRING "edgetx-${VERSION_TAG} (${GIT_STR})")
   else()
     set(UF2_VERSION_STRING "edgetx-${VERSION_PREFIX}${VERSION}${VERSION_SUFFIX} (${GIT_STR})")
   endif()
-  
+
   add_custom_command(
     TARGET firmware POST_BUILD
     COMMAND ${PYTHON_EXECUTABLE} ${RADIO_DIRECTORY}/util/elf2uf2.py
@@ -847,6 +878,7 @@ if(CPU_FAMILY STREQUAL STM32)
       COMMAND ${CMAKE_COMMAND}
               -DRDFU_SUBCOMMAND=write -DRDFU_VENDOR=0483 -DRDFU_PRODUCT=df11
               -DRDFU_START_ADDRESS=0x08000000 -DRDFU_FILE=firmware.bin
+              -DRS_DFU_VERSION=${RS_DFU_VERSION}
               -P ${CMAKE_SOURCE_DIR}/cmake/RunRdfuCli.cmake
       DEPENDS firmware
       WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
@@ -857,6 +889,7 @@ if(CPU_FAMILY STREQUAL STM32)
     COMMAND ${CMAKE_COMMAND}
             -DRDFU_SUBCOMMAND=write -DRDFU_VENDOR=0483 -DRDFU_PRODUCT=df11
             -DRDFU_START_ADDRESS=0x08000000 -DRDFU_FILE=bootloader.bin
+            -DRS_DFU_VERSION=${RS_DFU_VERSION}
             -P ${CMAKE_SOURCE_DIR}/cmake/RunRdfuCli.cmake
     DEPENDS bootloader
     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
@@ -867,6 +900,7 @@ if(CPU_FAMILY STREQUAL STM32)
       COMMAND ${CMAKE_COMMAND}
               -DRDFU_SUBCOMMAND=write -DRDFU_VENDOR=0483 -DRDFU_PRODUCT=df11
               -DRDFU_FILE=firmware.uf2
+              -DRS_DFU_VERSION=${RS_DFU_VERSION}
               -P ${CMAKE_SOURCE_DIR}/cmake/RunRdfuCli.cmake
       DEPENDS firmware
       WORKING_DIRECTORY ${CMAKE_BINARY_DIR}

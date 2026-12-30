@@ -374,6 +374,7 @@
 
 #define TR_IMU_VSRCRAW_1             "TltX"
 #define TR_IMU_VSRCRAW_2             "TltY"
+#define TR_IMU_VSRCRAW_3             "Accl"
 
 #define TR_CYC_VSRCRAW_1             "CYC1"
 #define TR_CYC_VSRCRAW_2             "CYC2"
@@ -725,12 +726,11 @@
 #define TR_MULTI_SERVOFREQ             TR("舵机频率", "舵机更新频率")
 #define TR_MULTI_MAX_THROW             TR("Max. Throw", "Enable max. throw")
 #define TR_MULTI_RFCHAN                TR("频道", "选择射频频道")
-#define TR_AFHDS3_RX_FREQ              TR("RX freq.", "RX frequency")
 #define TR_AFHDS3_ONE_TO_ONE_TELEMETRY TR("Unicast/Tel.", "Unicast/Telemetry")
 #define TR_AFHDS3_ONE_TO_MANY          "Multicast"
 #define TR_AFHDS3_ACTUAL_POWER         TR("Act. pow", "Actual power")
-#define TR_AFHDS3_POWER_SOURCE         TR("Power src.", "Power source")
 #define TR_IBUS2_SENSORS_MODE_ONLY     "Only in the iBUS2 mode can the sensors be set."
+#define TR_REGION                      "地区"
 #define TR_GPS_COORDS_FORMAT           TR("方向角", "方向角格式")
 #define TR_VARIO                       TR("变化率", "高度变化率")
 #define TR_PITCH_AT_ZERO               "基准音调"
@@ -769,7 +769,6 @@
 #define TR_NO_FILES_ON_SD              "存储卡中没有文件!"
 #define TR_NO_SDCARD                   "存储卡未安装"
 #define TR_WAITING_FOR_RX              "等待接收机响应..."
-#define TR_WAITING_FOR_TX              "等待发射机响应..."
 #define TR_WAITING_FOR_MODULE          TR("等待模块", "等待模块响应...")
 #define TR_NO_TOOLS                    "无可用附加功能"
 #define TR_NORMAL                      "正常"
@@ -780,10 +779,6 @@
 #define TR_FLEX_868                    "Flex 868MHz"
 #define TR_16CH_WITHOUT_TELEMETRY      TR("16CH关回传", "16CH 禁用回传")
 #define TR_16CH_WITH_TELEMETRY         TR("16CH开回传", "16CH 开启回传")
-#define TR_EXT_ANTENNA                 "外置天线"
-#define TR_PIN                         "插针"
-#define TR_UPDATE_RX_OPTIONS           "是否升级接收机?"
-#define TR_UPDATE_TX_OPTIONS           "是否升级发射机?"
 #define TR_MODULES_RX_VERSION          BUTTON("模块/接收机版本")
 #define TR_SHOW_MIXER_MONITORS         "显示通道混控"
 #define TR_MENU_MODULES_RX_VERSION     "模块/接收机版本"
@@ -792,11 +787,7 @@
 #define TR_STICKS_POTS_SLIDERS         "摇杆(轴)/旋钮/滑块"
 #define TR_RF_PROTOCOL                 "射频协议"
 #define TR_MODULE_OPTIONS              "选项"
-#define TR_POWER                       "功率"
-#define TR_NO_TX_OPTIONS               "无发射机选项"
 #define TR_RTC_BATT                    "RTC电池电压"
-#define TR_POWER_METER_EXT             "功率计 (外置)"
-#define TR_POWER_METER_INT             "功率计 (内置)"
 #define TR_SPECTRUM_ANALYSER_EXT       "频谱仪 (外置)"
 #define TR_SPECTRUM_ANALYSER_INT       "频谱仪 (内置)"
 #define TR_GHOST_MODULE_CONFIG         "Ghost module config"
@@ -947,9 +938,6 @@
 #define TR_INTERNALRF                  "内置发射"
 #define TR_INTERNAL_MODULE             TR("内置发射", "内置发射")
 #define TR_EXTERNAL_MODULE             TR("外置发射", "外置发射")
-#define TR_EDGETX_UPGRADE_REQUIRED     "EdgeTX需要升级"
-#define TR_TELEMETRY_DISABLED          "禁用回传"
-#define TR_MORE_OPTIONS_AVAILABLE      "更多可用选项"
 #define TR_EXTERNALRF                  "外置发射"
 #define TR_FAILSAFE                    TR("失控保护", "失控保护模式")
 #define TR_FAILSAFESET                 "失控保护设置"
@@ -960,9 +948,6 @@
 #define TR_NONE                        "无效"
 #define TR_NONE_UPPERCASE              "无效"
 #define TR_MENUSENSOR                  "传感器"
-#define TR_POWERMETER_PEAK             "提取"
-#define TR_POWERMETER_POWER            "功率"
-#define TR_POWERMETER_ATTN             "衰减器"
 #define TR_POWERMETER_FREQ             "频率"
 #define TR_MENUTOOLS                   "扩展工具"
 #define TR_MIC_RECORDER                "麦克风录音"
@@ -981,7 +966,6 @@
 #define TR_TURN_OFF_RECEIVER           "请关闭接收机"
 #define TR_STOPPING                    "正在停止..."
 #define TR_MENU_SPECTRUM_ANALYSER      "频谱仪"
-#define TR_MENU_POWER_METER            "功率计"
 #define TR_SENSOR                      "传感器"
 #define TR_COUNTRY_CODE                "国别码"
 #define TR_USBMODE                     "USB模式"
@@ -1022,7 +1006,6 @@
 #define TR_BYTES                       "bytes"
 #define TR_MODULE_BIND                 BUTTON(TR("对频", "对频"))
 #define TR_MODULE_UNBIND               BUTTON("解绑")
-#define TR_POWERMETER_ATTN_NEEDED     "需要串联衰减器"
 #define TR_PXX2_SELECT_RX              "Select RX"
 #define TR_PXX2_DEFAULT                "<default>"
 #define TR_BT_SELECT_DEVICE            "选择设备"
@@ -1038,7 +1021,6 @@
 #define TR_REGISTER                    BUTTON(TR("注册", "注册"))
 #define TR_MODULE_RANGE                BUTTON(TR("测距", "测距"))
 #define TR_RANGE_TEST                  "距离测试(低功率)"
-#define TR_RECEIVER_OPTIONS            TR("选项", "接收机选项")
 #define TR_RESET_BTN                   BUTTON("复位")
 #define TR_KEYS_BTN                    BUTTON("按键")
 #define TR_ANALOGS_BTN                 BUTTON(TR("ADC", "ADC"))
@@ -1051,7 +1033,7 @@
 #define TR_MODELIDUNIQUE               "ID is unique"
 #define TR_MODULE                      "模块"
 #define TR_RX_NAME                     "接收机名称"
-#define TR_TELEMETRY_TYPE              TR("类型", "回传类型")
+#define TR_TELEMETRY_TYPE              TR("回传", "回传类型")
 #define TR_TELEMETRY_SENSORS           "传感器"
 #define TR_VALUE                       "数值"
 #define TR_PERIOD                      "周期"
@@ -1187,7 +1169,6 @@
 #define TR_OTA_UPDATE                  "OTA 更新..."
 #define TR_MODULE_RESET                "正在复位模块..."
 #define TR_UNSUPPORTED_RX              "不支持此接收机"
-#define TR_OTA_UPDATE_ERROR            "OTA 更新失败"
 #define TR_DEVICE_RESET                "正在复位设备..."
 #define TR_ALTITUDE                    "高度"
 #define TR_SCALE                       "比例"
@@ -1308,6 +1289,7 @@
 #define TR_VOICE_SWEDISH              "瑞典语"
 #define TR_VOICE_TAIWANESE            "中文-台湾国语"
 #define TR_VOICE_JAPANESE             "日文"
+#define TR_VOICE_ARABIC               "阿拉伯语"
 #define TR_VOICE_HEBREW               "希伯来语"
 #define TR_VOICE_UKRAINIAN            "乌克兰语"
 #define TR_VOICE_KOREAN               "韩语"
@@ -1424,3 +1406,5 @@
 #define TR_LONG_PRESS             "长按"
 #define TR_OPEN_QUICK_MENU        "打开快捷选项"
 #define TR_QUICK_MENU_FAVORITES   "编辑快捷选项"
+
+#define NOVAFLY_THEME_LUA_CN      "。三专业两久人仍令们会但你候先共再削勾匣即厂去受各四坐处如家少就层座得性惯我才担损授掉旧朝权束桨槽每永由画稍符第答简结绕绘绪缺臂致识该越软达返还闲际骤黑齿（），：？" 

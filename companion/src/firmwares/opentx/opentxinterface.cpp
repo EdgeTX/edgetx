@@ -83,7 +83,8 @@ int OpenTxFirmware::getCapability(::Capability capability)
     case FlightModes:
       return CPN_MAX_FLIGHT_MODES;
     case FlightModesName:
-      return 10;
+      return (Boards::getCapability((Board::Type)board, Board::LcdWidth) == 128 &&
+              Boards::getCapability((Board::Type)board, Board::LcdHeight) == 64 ? 6 : 10);
     case GlobalFunctions:
       return CPN_MAX_SPECIAL_FUNCTIONS;
     case Gvars:
@@ -93,7 +94,7 @@ int OpenTxFirmware::getCapability(::Capability capability)
     case Haptic:  // TODO remove with X9D
       return board != Board::BOARD_TARANIS_X9D || id.contains("haptic");
     case HasExpoNames:
-      return (IS_TARANIS_X9(board) ? 8 : 6);
+      return 6;
     case HasFailsafe:
       return 32;
     case HasFlySkyGimbals:
@@ -103,9 +104,12 @@ int OpenTxFirmware::getCapability(::Capability capability)
     case HasIntModuleELRS:
       return id.contains("internalelrs") || IS_RADIOMASTER_TX12_MK2(board) ||
              IS_IFLIGHT_COMMANDO8(board) || IS_RADIOMASTER_BOXER(board) ||
+             IS_IFLIGHT_C14(board) || IS_HELLORADIOSKY_V12(board) ||
+             IS_HELLORADIOSKY_V15(board) || IS_RADIOMASTER_TX16SMK3(board) ||
              IS_RADIOMASTER_POCKET(board) || IS_JUMPER_T20(board) ||
              IS_RADIOMASTER_MT12(board) || IS_RADIOMASTER_TX15(board) || IS_RADIOMASTER_GX15(board) || IS_JUMPER_T15PRO(board) || IS_JUMPER_T15H7(board) || IS_JUMPER_T22(board) || IS_JUMPER_T18H7(board) ||
-             IS_SENDUWING_H17(board);
+             IS_SENDUWING_H17(board) || IS_RADIOMASTER_GX10(board) || IS_RADIOMASTER_GX12(board) ||
+             IS_BETAFPV_N14(board);
     case HasIntModuleFlySky:
       return  id.contains("afhds2a") || id.contains("afhds3") ||
               IS_FLYSKY_NV14(board) || IS_FLYSKY_EL18(board) || IS_FAMILY_PL18(board);
@@ -117,7 +121,7 @@ int OpenTxFirmware::getCapability(::Capability capability)
               (IS_RADIOMASTER_POCKET(board) && !id.contains("internalelrs")) ||
               (IS_RADIOMASTER_MT12(board) && !id.contains("internalelrs"));
     case HasMixerNames:
-      return (IS_TARANIS_X9(board) ? 8 : 6);
+      return 6;
     case HasModelImage:
       return (board == BOARD_TARANIS_X9D || IS_TARANIS_PLUS(board) || board == BOARD_TARANIS_X9DP_2019 ||
               IS_FAMILY_HORUS_OR_T16(board) || Boards::getCapability(board, Board::HasColorLcd));
@@ -366,6 +370,13 @@ void registerOpenTxFirmwares()
   firmware->addOption("lua", Firmware::tr("Enable Lua custom scripts screen"));
   addOpenTxFontOptions(firmware);
   firmware->addOption(opt_bt);
+  registerOpenTxFirmware(firmware);
+  addOpenTxRfOptions(firmware, FLEX);
+
+  /* BETAFPV NexRadio 14 board */
+  firmware = new OpenTxFirmware(FIRMWAREID("n14"), Firmware::tr("NexRadio 14"), BOARD_BETAFPV_N14);
+  addOpenTxCommonOptions(firmware);
+  addOpenTxFontOptions(firmware);
   registerOpenTxFirmware(firmware);
   addOpenTxRfOptions(firmware, FLEX);
 
@@ -803,6 +814,12 @@ void registerOpenTxFirmwares()
   addOpenTxFrskyOptions(firmware);
   addOpenTxRfOptions(firmware, FLEX);
   firmware->addOption(opt_nogps);
+  registerOpenTxFirmware(firmware);
+
+  /* Radiomaster GX10 board */
+  firmware = new OpenTxFirmware(FIRMWAREID("gx10"), Firmware::tr("GX10"), BOARD_RADIOMASTER_GX10);
+  addOpenTxFrskyOptions(firmware);
+  addOpenTxRfOptions(firmware, FLEX);
   registerOpenTxFirmware(firmware);
 
   /* Radiomaster TX16S board */

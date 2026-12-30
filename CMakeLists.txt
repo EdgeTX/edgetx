@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.21)
 project(EdgeTX)
 
 set(VERSION_MAJOR "3")
-set(VERSION_MINOR "0")
+set(VERSION_MINOR "1")
 set(VERSION_REVISION "0")
 set(CODENAME "dev")
 string(TIMESTAMP BUILD_YEAR "%Y")
@@ -31,6 +31,9 @@ endif()
 
 set(VERSION_FAMILY ${VERSION_MAJOR}.${VERSION_MINOR})
 set(VERSION ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_REVISION})
+
+# rs-dfu release for Companion and the flash targets (also read by CI)
+set(RS_DFU_VERSION "v0.7.3")
 
 option(EdgeTX_SUPERBUILD "Cross-compile EdgeTX for each toolchain" ON)
 include(ExternalProject)

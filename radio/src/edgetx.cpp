@@ -154,6 +154,8 @@ void checkValidMCU(void)
   #define TARGET_IDCODE   0x463
 #elif defined(STM32H750xx) || defined(STM32H747xx) || defined(STM32H743xx)
   #define TARGET_IDCODE   0x450
+#elif defined(STM32H5)
+  #define TARGET_IDCODE   0x484   // STM32H562/H563/H573
 #elif defined(STM32H7RS)
   #define TARGET_IDCODE   0x485
 #else
@@ -176,8 +178,8 @@ void checkValidMCU(void)
 
 void per10ms()
 {
-  DEBUG_TIMER_START(debugTimerPer10ms);
-  DEBUG_TIMER_SAMPLE(debugTimerPer10msPeriod);
+  PERF_START(TIMER_10MS);
+  PERF_MARK(TIMER_10MS_PERIOD);
 
   g_tmr10ms++;
 
@@ -256,7 +258,7 @@ void per10ms()
 
   heartbeat |= HEART_TIMER_10MS;
 
-  DEBUG_TIMER_STOP(debugTimerPer10ms);
+  PERF_STOP(TIMER_10MS);
 }
 
 FlightModeData *flightModeAddress(uint8_t idx)
@@ -351,7 +353,8 @@ void generalDefault()
 #if defined(DEFAULT_INTERNAL_MODULE)
     g_eeGeneral.internalModule = DEFAULT_INTERNAL_MODULE;
     if (g_eeGeneral.internalModule == MODULE_TYPE_CROSSFIRE)
-      g_eeGeneral.internalModuleBaudrate = min(1, (int)CROSSFIRE_MAX_INTERNAL_BAUDRATE);  // 921k if possible
+      g_eeGeneral.internalModuleBaudrate = CROSSFIRE_INDEX_TO_STORE(
+          min<int>(DEFAULT_INT_CROSSFIRE_BR_IDX, (int)CROSSFIRE_MAX_INTERNAL_BAUDRATE));
 #endif
 
   adcCalibDefaults();
@@ -727,6 +730,17 @@ void checkStatusLed()
 #endif
 }
 
+void statusLedInvalidate()
+{
+  // the LED was turned off behind our back (e.g. RGB strip cleared):
+  // force the next checkStatusLed() to rewrite it
+  _statusLedColor = STATUS_LED_COLOR_DEFAULT;
+
+  // checkStatusLed() leaves the boot colour alone, so restore it here
+  // (the boot model load clears the strip)
+  if (_statusLedPhase == STATUS_LED_PHASE_BOOT) ledBoot();
+}
+
 void statusLedSetPhase(uint8_t phase)
 {
   // perMain does not run during the long operations that report an error
@@ -816,7 +830,7 @@ static void checkFailsafe()
   for (int i=0; i<NUM_MODULES; i++) {
 #if defined(MULTIMODULE)
     // use delayed check for MPM
-    if (isModuleMultimodule(i)) break;
+    if (isModuleMultimodule(i)) continue;
 #endif
     if (isModuleFailsafeAvailable(i)) {
       ModuleData & moduleData = g_model.moduleData[i];
@@ -1241,6 +1255,7 @@ void flightReset(uint8_t check)
   telemetryReset();
 
   s_mixer_first_run_done = false;
+  mixerPrimeNextRun();
 
   START_SILENCE_PERIOD();
 
@@ -1263,6 +1278,7 @@ void edgeTxClose(uint8_t shutdown)
 
   watchdogSuspend(2000/*20s*/);
   suspendI2CTasks = true;
+  suspendUISpecialFunctions(true);
 
   if (shutdown) {
     pulsesStop();
@@ -1345,6 +1361,8 @@ void edgeTxResume()
 #endif
 
   referenceSystemAudioFiles();
+
+  suspendUISpecialFunctions(false);
 }
 
 #define INSTANT_TRIM_MARGIN 10 /* around 1% */
@@ -1578,6 +1596,9 @@ uint8_t startOptions = 0;
 void edgeTxInit()
 {
   TRACE("edgeTxInit");
+
+  // the simulator can be restarted after edgeTxClose()
+  suspendUISpecialFunctions(false);
 
 #if defined(COLORLCD)
   // SD_CARD_PRESENT() does not work properly on most

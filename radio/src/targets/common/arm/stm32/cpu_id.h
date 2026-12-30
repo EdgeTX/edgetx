@@ -22,8 +22,22 @@
 #include <inttypes.h>
 #include "definitions.h"
 
+#include <stddef.h>
+
 EXTERN_C(void getCPUUniqueID(char * s));
 
 #define LEN_CPU_UID                    (3*8+2)
 
 extern const uint32_t * const cpu_uid;
+
+#if !defined(BOOT)
+// MCU family and silicon revision, e.g. "STM32F42x/43x rev 1 (0x1007)"
+void getCPUInfo(char* s, size_t len);
+
+// ES0206 2.2.14: PA12 in use (USB OTG_FS DP) + flash Bank 2 may corrupt
+// flash reads on STM32F42x/43x before silicon rev 3
+bool cpuHasPA12FlashErrata();
+
+// True if the running firmware image extends into flash Bank 2 (F42x/43x only)
+bool firmwareUsesFlashBank2();
+#endif

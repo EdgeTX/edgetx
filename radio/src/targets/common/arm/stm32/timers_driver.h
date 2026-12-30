@@ -33,6 +33,14 @@ void timersInit();
 uint32_t timersGetMsTick();
 uint32_t timersGetUsTick();
 
+// 10 ms ticks counted by the 1 ms timer interrupt. Unlike get_tmr10ms(),
+// advanced by per10ms() in the RTOS timer task, it keeps counting when that
+// task does not get the CPU: the mixer times everything it does with it, so
+// that a starved timer task cannot freeze fades, delays or the emergency
+// power off. Full 32 bit counter: differences are wrap safe as long as they
+// are computed as (tmr10ms_t)(now - then).
+tmr10ms_t timersGet10msTick();
+
 // declared "weak", to be implemented by application
 void per5ms();
 void per10ms();

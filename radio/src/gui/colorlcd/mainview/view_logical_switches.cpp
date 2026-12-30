@@ -46,9 +46,6 @@ static const lv_coord_t f_col_dsc[] = {
 
 #endif
 
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_CONTENT,
-                                     LV_GRID_TEMPLATE_LAST};
-
 void getsEdgeDelayParam(char* s, LogicalSwitchData* ls);
 
 class LogicalSwitchDisplayFooter : public Window
@@ -65,7 +62,7 @@ class LogicalSwitchDisplayFooter : public Window
     etx_solid_bg(lvobj, COLOR_THEME_SECONDARY1_INDEX);
 
     lv_obj_set_layout(lvobj, LV_LAYOUT_GRID);
-    lv_obj_set_grid_dsc_array(lvobj, f_col_dsc, row_dsc);
+    lv_obj_set_grid_dsc_array(lvobj, f_col_dsc, default_row_dsc);
     lv_obj_set_style_pad_row(lvobj, 0, 0);
     lv_obj_set_style_pad_column(lvobj, PAD_TINY, 0);
 

@@ -25,7 +25,53 @@
 #include "hal_keys_lock.h"
 
 Functions cfn_sorted[] = {
-#if defined(TRANSLATIONS_CN)
+#if defined(TRANSLATIONS_AR)
+  /* Trainer */ FUNC_TRAINER,
+  /* Trim فوري */ FUNC_INSTANT_TRIM,
+  /* Vario */ FUNC_VARIO,
+  /* إضاءة RGB */ FUNC_RGB_LED,
+  /* إعادة ضبط */ FUNC_RESET,
+  /* إيقاف المكبر */ FUNC_DISABLE_AUDIO_AMP,
+#if defined(DEBUG)
+  /* اختبار */ FUNC_TEST,
+#endif
+#if !OLED_SCREEN
+  /* الإضاءة */ FUNC_BACKLIGHT,
+#endif
+#if OLED_SCREEN
+  /* السطوع */ FUNC_BACKLIGHT,
+#endif
+#if defined(VIDEO_SWITCH)
+  /* الشاشة للفيديو */ FUNC_LCD_TO_VIDEO,
+#endif
+  /* الصوت */ FUNC_VOLUME,
+  /* اهتزاز */ FUNC_HAPTIC,
+#if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
+  /* بلا أزرار */ FUNC_DISABLE_KEYS,
+#endif
+#if defined(COLORLCD)
+  /* بلا لمس */ FUNC_DISABLE_TOUCH,
+#endif
+  /* تجاوز */ FUNC_OVERRIDE_CHANNEL,
+  /* تشغيل صوت */ FUNC_PLAY_SOUND,
+  /* تشغيل ملف */ FUNC_PLAY_TRACK,
+  /* تعديل */ FUNC_ADJUST_GVAR,
+  /* تعيين الشاشة */ FUNC_SET_SCREEN,
+  /* ربط الموديول */ FUNC_BIND,
+  /* سجلات SD */ FUNC_LOGS,
+  /* سكربت Lua */ FUNC_PLAY_SCRIPT,
+  /* ضبط */ FUNC_SET_TIMER,
+  /* ضبط Failsafe */ FUNC_SET_FAILSAFE,
+#if defined(FUNCTION_SWITCHES)
+  /* ضغط مفتاح */ FUNC_PUSH_CUST_SWITCH,
+#endif
+  /* فحص المدى */ FUNC_RANGECHECK,
+  /* لقطة شاشة */ FUNC_SCREENSHOT,
+  /* موسيقى */ FUNC_BACKGND_MUSIC,
+  /* موسيقى || */ FUNC_BACKGND_MUSIC_PAUSE,
+  /* نطق قيمة */ FUNC_PLAY_VALUE,
+  /* وضع السباق */ FUNC_RACING_MODE,
+#elif defined(TRANSLATIONS_CN)
 #if !OLED_SCREEN
   /* 背光 */ FUNC_BACKLIGHT,
 #endif
@@ -210,50 +256,50 @@ Functions cfn_sorted[] = {
   /* Vario */ FUNC_VARIO,
   /* Wert ansagen */ FUNC_PLAY_VALUE,
 #elif defined(TRANSLATIONS_ES)
+  /* Ajustar */ FUNC_ADJUST_GVAR,
+  /* Ajustar Failsafe */ FUNC_SET_FAILSAFE,
+  /* Ajustar pantalla principal */ FUNC_SET_SCREEN,
   /* Ajuste */ FUNC_SET_TIMER,
-  /* Ajuste */ FUNC_ADJUST_GVAR,
+  /* Anular */ FUNC_OVERRIDE_CHANNEL,
   /* Audio Amp Off */ FUNC_DISABLE_AUDIO_AMP,
   /* BgMúsica */ FUNC_BACKGND_MUSIC,
-  /* BgMúsica|| */ FUNC_BACKGND_MUSIC_PAUSE,
+  /* BgMúsica || */ FUNC_BACKGND_MUSIC_PAUSE,
 #if OLED_SCREEN
   /* Brillo */ FUNC_BACKLIGHT,
 #endif
   /* Captura */ FUNC_SCREENSHOT,
   /* CheckRango */ FUNC_RANGECHECK,
+  /* Comp. Instantáneo */ FUNC_INSTANT_TRIM,
   /* Enl.módulo */ FUNC_BIND,
   /* Entrenador */ FUNC_TRAINER,
-  /* Failsafe */ FUNC_SET_FAILSAFE,
-  /* Haptic */ FUNC_HAPTIC,
-  /* Instant Trim */ FUNC_INSTANT_TRIM,
 #if defined(VIDEO_SWITCH)
-  /* LCD to Video */ FUNC_LCD_TO_VIDEO,
+  /* LCD a Video */ FUNC_LCD_TO_VIDEO,
 #endif
   /* Lua Script */ FUNC_PLAY_SCRIPT,
 #if !OLED_SCREEN
   /* Luz Fondo */ FUNC_BACKLIGHT,
 #endif
-#if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
-  /* No Keys */ FUNC_DISABLE_KEYS,
+  /* Modo Carrera */ FUNC_RACING_MODE,
+#if defined(FUNCTION_SWITCHES)
+  /* Mover CS */ FUNC_PUSH_CUST_SWITCH,
 #endif
 #if defined(COLORLCD)
-  /* No Touch */ FUNC_DISABLE_TOUCH,
+  /* No Táctil */ FUNC_DISABLE_TOUCH,
+#endif
+#if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
+  /* No Teclas */ FUNC_DISABLE_KEYS,
 #endif
   /* Oir pista */ FUNC_PLAY_TRACK,
   /* Oir sonido */ FUNC_PLAY_SOUND,
   /* Oir valor */ FUNC_PLAY_VALUE,
-#if defined(FUNCTION_SWITCHES)
-  /* Push CS */ FUNC_PUSH_CUST_SWITCH,
-#endif
-  /* Racing Mode */ FUNC_RACING_MODE,
+  /* Registros SD */ FUNC_LOGS,
   /* Reset */ FUNC_RESET,
   /* RGB leds */ FUNC_RGB_LED,
-  /* SD Logs */ FUNC_LOGS,
-  /* Seguro */ FUNC_OVERRIDE_CHANNEL,
-  /* Set Main Screen */ FUNC_SET_SCREEN,
 #if defined(DEBUG)
   /* Test */ FUNC_TEST,
 #endif
   /* Vario */ FUNC_VARIO,
+  /* Vibrar */ FUNC_HAPTIC,
   /* Volumen */ FUNC_VOLUME,
 #elif defined(TRANSLATIONS_FI)
   /* Adjust */ FUNC_ADJUST_GVAR,

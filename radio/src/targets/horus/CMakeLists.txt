@@ -25,6 +25,13 @@ set(ROTARY_ENCODER YES)
 set(HARDWARE_EXTERNAL_MODULE YES)
 set(NANO OFF)
 
+# DFU mode in the bootloader (firmware area of the internal flash), entered
+# with the CLI command "reboot dfu"
+option(BOOTLOADER_DFU "DFU mode in the bootloader" OFF)
+if(BOOTLOADER_DFU)
+  add_definitions(-DBOOTLOADER_DFU)
+endif()
+
 # for size report script
 set(CPU_TYPE_FULL STM32F429xI)
 set(TARGET_LINKER_DIR stm32f429_sdram)
@@ -343,6 +350,9 @@ set(FIRMWARE_SRC
 
 if (MULTIMODULE)
   add_definitions(-DMULTI_PROTOLIST)
+  set(SRC ${SRC}
+    io/multi_protolist.cpp
+    )
 endif()
 
 if(CI1302_SENSOR)
@@ -361,5 +371,4 @@ endif()
 set(SRC ${SRC}
   io/frsky_firmware_update.cpp
   io/multi_firmware_update.cpp
-  io/multi_protolist.cpp
 )

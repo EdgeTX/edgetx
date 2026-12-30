@@ -107,10 +107,10 @@ bool isForcePowerOffRequested()
 {
   if (pwrOffPressed()) {
     if (timeForcePowerOffPressed == 0) {
-      timeForcePowerOffPressed = get_tmr10ms();
+      timeForcePowerOffPressed = timersGet10msTick();
     }
     else {
-      uint16_t delay = (uint16_t)get_tmr10ms() - timeForcePowerOffPressed;
+      uint16_t delay = (uint16_t)timersGet10msTick() - timeForcePowerOffPressed;
       if (delay > 1000/*10s*/) {
         return true;
       }
@@ -160,9 +160,6 @@ void mixerTask()
     gpio_clear(EXTMODULE_TX_GPIO);
 #endif
 
-    // re-enable trigger
-    mixerSchedulerEnableTrigger();
-
 #if defined(SIMU)
     if (pwrCheck() == e_power_off) {
       return;
@@ -178,24 +175,25 @@ void mixerTask()
     if (_mixer_running) {
 
       uint32_t t0 = timersGetUsTick();
+      PERF_MARK(MIXER_PERIOD);
+      PERF_START(MIXER);
 
-      DEBUG_TIMER_START(debugTimerMixer);
       mixerTaskLock();
 
-      doMixerCalculations();
+      bool outputs = doMixerCalculations();
 
       // Radio specific mixer actions
       customMixerActions();
 
-      pulsesSendChannels();
-      doMixerPeriodicUpdates();
-
-      // TODO: what are these for???
-      DEBUG_TIMER_START(debugTimerMixerCalcToUsage);
-      DEBUG_TIMER_SAMPLE(debugTimerMixerIterval);
+      // nothing to send while the mixer primes after a boot or model load;
+      // periodic updates wait too: s_mixer_first_run_done must stay false
+      // until the first real pass (startup special functions, SWSRC_ONE)
+      if (outputs) {
+        pulsesSendChannels();
+        doMixerPeriodicUpdates();
+      }
 
       mixerTaskUnlock();
-      DEBUG_TIMER_STOP(debugTimerMixer);
 
 #if defined(STM32) && !defined(SIMU)
       if (getSelectedUsbMode() == USB_JOYSTICK_MODE) {
@@ -207,18 +205,24 @@ void mixerTask()
       // so let's do it here.
       WDG_RESET();
 
+      PERF_STOP(MIXER);
       t0 = timersGetUsTick() - t0;
       if (t0 > maxMixerDuration)
         maxMixerDuration = t0;
     }
+
+    // Re-arm the trigger only now: when the run took longer than the period,
+    // the next one waits for the next period instead of starting right away
+    // (back to back runs would starve every lower priority task)
+    if (mixerSchedulerRearmTrigger()) mixerSchedulerOverrun();
   }
 }
 
-void doMixerCalculations()
+bool doMixerCalculations()
 {
   static tmr10ms_t lastTMR = 0;
 
-  tmr10ms_t tmr10ms = get_tmr10ms();
+  tmr10ms_t tmr10ms = timersGet10msTick();
 
 #if defined(HALL_SYNC) && !defined(SIMU)
   gpio_set(HALL_SYNC);
@@ -232,25 +236,23 @@ void doMixerCalculations()
   }
 #endif
 
-  uint8_t tick10ms = (tmr10ms >= lastTMR ? tmr10ms - lastTMR : 1);
-  // handle tick10ms overrun
-  // correct overflow handling costs a lot of code; happens only each 11 min;
-  // therefore forget the exact calculation and use only 1 instead; good compromise
+  tmr10ms_t elapsed = tmr10ms - lastTMR;  // wrap safe
+  uint8_t tick10ms = elapsed > 255 ? 255 : elapsed;
   lastTMR = tmr10ms;
 
-  DEBUG_TIMER_START(debugTimerGetAdc);
+  PERF_START(MIXER_ADC);
   getADC();
-  DEBUG_TIMER_STOP(debugTimerGetAdc);
+  PERF_STOP(MIXER_ADC);
 
-  DEBUG_TIMER_START(debugTimerGetSwitches);
+  PERF_START(MIXER_SWITCHES);
   getSwitchesPosition(!s_mixer_first_run_done);
-  DEBUG_TIMER_STOP(debugTimerGetSwitches);
+  PERF_STOP(MIXER_SWITCHES);
 
-  DEBUG_TIMER_START(debugTimerEvalMixes);
-  evalMixes(tick10ms);
-  DEBUG_TIMER_STOP(debugTimerEvalMixes);
+  bool outputs = evalMixes(tick10ms);
 
 #if defined(HALL_SYNC) && !defined(SIMU)
   gpio_clear(HALL_SYNC);
 #endif
+
+  return outputs;
 }

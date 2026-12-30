@@ -44,12 +44,6 @@ class NumberArea : public FormField
   
     setWindowFlag(NO_FOCUS | IS_EDIT_WINDOW);
 
-    // Cancel edit if this field loses focus (another field was selected)
-    setFocusHandler([=](bool focus) {
-      if (!focus && editMode)
-        Keyboard::hideKeyboard();
-    });
-
     update();
   }
 
@@ -65,16 +59,22 @@ class NumberArea : public FormField
 
   void changeEnd() override
   {
+    setEditMode(false);
+    hide();
+
     // Clear extra focus outline setting from parent field
     lv_obj_clear_state(parent->getLvObj(), LV_STATE_USER_1);
 
-    setEditMode(false);
-    hide();
+    // Move back to parent group
+    lv_group_add_obj((lv_group_t*)lv_obj_get_group(parent->getLvObj()), lvobj);
+
     if (changeHandler) changeHandler();
   }
 
   void openKeyboard()
   {
+    // Move to default active group
+    lv_group_add_obj(lv_group_get_default(), lvobj);
     update();
     show();
     lv_group_focus_obj(lvobj);
@@ -195,7 +195,7 @@ void NumberEdit::onClicked()
     if (edit == nullptr) {
       edit = new NumberArea(
           this,
-          {-(PAD_MEDIUM + 2), -(PAD_BORDER * 2),
+          {-(PAD_MEDIUM + PAD_BORDER), -(PAD_TINY + PAD_BORDER),
           lv_obj_get_width(lvobj), lv_obj_get_height(lvobj)},
           [=]() {
             update();
@@ -338,4 +338,53 @@ void NumberEdit::handleKBEvent(int n)
       break;
   }
   setValue(value);
+}
+
+void NumberEdit::setPrefix(const std::string& value)
+{
+  prefix = std::move(value);
+  update();
+}
+
+void NumberEdit::setSuffix(const std::string& value)
+{
+  suffix = std::move(value);
+  update();
+}
+
+void NumberEdit::setZeroText(const std::string& value)
+{
+  zeroText = std::move(value);
+  update();
+}
+
+void NumberEdit::setAvailableHandler(std::function<bool(int)> handler)
+{
+  isValueAvailable = std::move(handler);
+}
+
+void NumberEdit::setDisplayHandler(std::function<std::string(int value)> function)
+{
+  displayFunction = std::move(function);
+  update();
+}
+
+void NumberEdit::setSetValueHandler(std::function<void(int)> handler)
+{
+  _setValue = std::move(handler);
+}
+
+void NumberEdit::setGetValueHandler(std::function<int()> handler)
+{
+  _getValue = std::move(handler);
+}
+
+void NumberEdit::setOnEditedHandler(std::function<void(int)> handler)
+{
+  onEdited = std::move(handler);
+}
+
+void NumberEdit::setOnEditStartHandler(std::function<void()> handler)
+{
+  onEditStart = std::move(handler);
 }

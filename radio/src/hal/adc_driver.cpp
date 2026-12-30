@@ -27,6 +27,10 @@
 
 #include "edgetx.h"
 
+#if defined(CLI)
+#include "cli.h"
+#endif
+
 const etx_hal_adc_driver_t* _hal_adc_driver = nullptr;
 const etx_hal_adc_inputs_t* _hal_adc_inputs = nullptr;
 
@@ -434,9 +438,9 @@ void getADC()
   }
 #endif
 
-  DEBUG_TIMER_START(debugTimerAdcRead);
+  PERF_START(ADC_READ);
   if (!adcRead()) { TRACE("adcRead failed"); }
-  DEBUG_TIMER_STOP(debugTimerAdcRead);
+  PERF_STOP(ADC_READ);
 
   for (uint8_t x = 0; x < max_analogs; x++) {
 
@@ -476,6 +480,11 @@ void getADC()
 #endif
     }
 
+#if defined(CLI_INPUT_INJECT)
+    int16_t injected;
+    if (cliInjectedAnalog(x, &injected)) anaSetFiltered(x, injected);
+#endif
+
 #if defined(JITTER_MEASURE)
     if (JITTER_MEASURE_ACTIVE()) {
       avgJitter[x].measure(ANA_FILT(x));
@@ -500,6 +509,14 @@ uint8_t adcGetInputOffset(uint8_t type)
 {
   if (type > ADC_INPUT_ALL) return 0;
   return _hal_adc_inputs[type].offset;
+}
+
+bool adcIsSliderInput(uint8_t idx)
+{
+  auto offset = adcGetInputOffset(ADC_INPUT_FLEX);
+  if (idx < offset || idx >= offset + adcGetMaxInputs(ADC_INPUT_FLEX))
+    return false;
+  return IS_SLIDER(idx - offset);
 }
 
 uint8_t adcGetMaxCalibratedInputs()

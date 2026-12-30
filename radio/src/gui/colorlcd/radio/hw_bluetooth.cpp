@@ -33,14 +33,12 @@
 static const lv_coord_t col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(3),
                                      LV_GRID_TEMPLATE_LAST};
 
-static const lv_coord_t row_dsc[] = {LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
-
 class BTDetailsDialog : public BaseDialog
 {
  public:
   BTDetailsDialog() : BaseDialog(STR_BLUETOOTH, true)
   {
-    FlexGridLayout grid(col_dsc, row_dsc);
+    FlexGridLayout grid(col_dsc);
 
     if (g_eeGeneral.bluetoothMode == BLUETOOTH_TELEMETRY) {
       auto line = form->newLine(grid);

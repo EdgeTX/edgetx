@@ -300,9 +300,12 @@ void ModelCell::setDefaultName()
 {
   // Reset name back to default 'MODELxx' where 'xx' is the model number
   // from the file name
+  // strtol instead of sscanf: sscanf drags in the full scanf engine and
+  // newlib's double-precision strtod on non-nano (color) targets
   int idx = -1;
-  sscanf(modelFilename, "model%d", &idx);
-  if (idx > 0)
+  if (strncmp(modelFilename, "model", 5) == 0)
+    idx = (int)strtol(modelFilename + 5, nullptr, 10);
+  if (idx > 0 && idx < 1000000)  // fits modelName
     sprintf(modelName, "MODEL%02d" MODEL_FILENAME_SUFFIX, idx);
   else
     strAppend(modelName, modelFilename, LEN_MODEL_NAME);
@@ -606,8 +609,6 @@ bool ModelsList::loadYaml()
   // Clear labels + map
   clear();
 
-  DEBUG_TIMER_START(debugTimerYamlScan);
-
   FRESULT result;
   FIL file;
 
@@ -648,12 +649,6 @@ bool ModelsList::loadYaml()
     f_closedir(&moddir);
   }
 
-#if defined(DEBUG_TIMERS)
-  DEBUG_TIMER_SAMPLE(debugTimerYamlScan);
-  TRACE("Labels: Time to scan models folder %luus",
-        debugTimers[debugTimerYamlScan].getLast());
-#endif
-
   // Scan labels.yml
   result = f_open(&file, LABELSLIST_YAML_PATH, FA_OPEN_EXISTING | FA_READ);
   if (result == FR_OK) {
@@ -669,12 +664,6 @@ bool ModelsList::loadYaml()
     }
     f_close(&file);
   }
-
-#if defined(DEBUG_TIMERS)
-  DEBUG_TIMER_SAMPLE(debugTimerYamlScan);
-  TRACE("Lables: Time to scan labels.yml %luus",
-        debugTimers[debugTimerYamlScan].getLast());
-#endif
 
   // Activate current model from radio settings
   auto mdl = getModel(g_eeGeneral.currModelFilename);
@@ -821,7 +810,7 @@ void ModelsList::setCurrentModel(ModelCell *cell)
   cell->lastOpened = gmktime(&t);
   storageDirty(EE_LABELS);
 
-#if defined(USBJ_EX) && defined(STM32) && !defined(SIMU)
+#if defined(USBJ_EX)
   onUSBJoystickModelChanged();
 #endif
 }

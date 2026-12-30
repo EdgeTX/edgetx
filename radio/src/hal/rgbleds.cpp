@@ -105,4 +105,7 @@ bool getFSLedState(uint8_t index) {
 void turnOffRGBLeds()
 {
   rgbLedClearAll();
+#if defined(STATUS_LED_COLORS)
+  statusLedInvalidate();
+#endif
 }
