@@ -41,7 +41,13 @@ set(SIMU_DRIVERS
   abnormal_reboot.cpp
 )
 if(SPLIT_ROLE STREQUAL UI)
-  list(APPEND SIMU_DRIVERS rt_host_port.cpp)
+  if(RT_PORT_SRC)
+    # rtif_ui_port.h of the target
+    add_definitions(-DRT_SERIAL_PORT)
+    list(APPEND SIMU_DRIVERS ${RT_PORT_SRC})
+  else()
+    list(APPEND SIMU_DRIVERS rt_host_port.cpp)
+  endif()
 endif()
 
 include_directories(${CMAKE_CURRENT_BINARY_DIR})

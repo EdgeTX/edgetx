@@ -81,7 +81,7 @@
 #include "debug.h"
 #include "edgetx.h"
 
-#if defined(RTIF_ROLE_UI)
+#if defined(RTIF_ROLE_UI) && !defined(RT_SERIAL_PORT)
 #include "rt_host_port.h"
 #endif
 
@@ -678,7 +678,7 @@ static void redraw()
       drawPage();
     } else {
       if (!kiosk_mode) draw_controls();
-#if defined(RTIF_ROLE_UI)
+#if defined(RTIF_ROLE_UI) && !defined(RT_SERIAL_PORT)
       ImGui::Text("RT: %s", rtHostStatus().c_str());
 #endif
       draw_screen();
@@ -889,7 +889,7 @@ int main(int argc, char* argv[])
       return 0;
   }
 
-#if defined(RTIF_ROLE_UI)
+#if defined(RTIF_ROLE_UI) && !defined(RT_SERIAL_PORT)
   rtHostStep = rtHostDemoStep;
 #endif
 

@@ -15,6 +15,14 @@ option(GHOST "Ghost TX Module" OFF)  # the RT is built without it, too
 option(MODULE_SIZE_STD "Standard size TX Module" ON)
 option(DISK_CACHE "Enable SD card disk cache" ON)
 
+option(RT_SERIAL_PORT "UI role: the RT is the RC MCU, else a program on the PC" ON)
+if(RT_SERIAL_PORT)
+  # The simulator compiles it (targets/simu)
+  set(RT_PORT_SRC
+    ${RADIO_SRC_DIR}/targets/ax12/ui/rt_iap.cpp
+    ${RADIO_SRC_DIR}/targets/ax12/ui/rt_serial_port.cpp)
+endif()
+
 set(PWR_BUTTON "PRESS" CACHE STRING "Pwr button type (PRESS/SWITCH)")
 # CPU type is a data-limits profile, not the AX12 MCU (AT32F403A): STM32H7
 # selects the TX16SMK3 limits (MAX_GVARS 15, MAX_TELEMETRY_SENSORS 99).

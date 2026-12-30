@@ -7,7 +7,7 @@ Android system of the radio. Both are connected by a serial port.
 | Folder | Content |
 |---|---|
 | `.` | board of the RT; `layout.ld` has the use of the flash and the RAM |
-| `ui` | UI: board |
+| `ui` | UI: board, serial port to the RT |
 | `tests` | tests of single source files and of the app with a simulated processor on a PC, check of the linked RT firmware |
 
 The drivers of the processor are in `targets/common/arm/at32`.
@@ -55,6 +55,11 @@ function in EdgeTX.
 | `radio/src/targets/ax12/tests/run.sh` | protection of the flash, delays, UART, USB joystick, detection of an update by the original app, sound of the app |
 | `radio/src/tests/rtif/run.sh rt` | the RT firmware as a program, also for this radio |
 | `radio/src/targets/ax12/tests/test_rt_image_header.py` | header of the image |
+| `radio/src/targets/ax12/tests/test_rt_iap.py` | protocol of the bootloader |
+| `radio/src/targets/ax12/tests/test_rt_serial_port.py` | serial port of the app; not as root |
+
+`radio/src/targets/ax12/tests/boot_on_pty.py` simulates the processor for a UI on the
+PC.
 
 ## Limits
 

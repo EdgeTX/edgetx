@@ -435,6 +435,12 @@ void pollKeys()
 uint32_t readKeys()
 {
   uint32_t result = rtif::uiLink.keys();
+#if defined(RT_SERIAL_PORT)
+  // The RC MCU does not know the keys of the app, e.g. Back of Android
+  for (int i = 0; i < MAX_KEYS; i++) {
+    if (keysStates[i]) result |= 1 << i;
+  }
+#endif
   return result;
 }
 uint32_t readTrims() { return rtif::uiLink.trims(); }
