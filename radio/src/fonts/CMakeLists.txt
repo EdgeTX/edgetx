@@ -7,7 +7,11 @@ set(FONT_DIR sml)
 elseif (BITMAPS_DIR STREQUAL 800x480)
 set(FONT_DIR lrg)
 else()
+if (CPU_TYPE STREQUAL STM32F4 AND (TRANSLATIONS STREQUAL "TW" OR TRANSLATIONS STREQUAL "CN"))
+set(FONT_DIR std2bpp)
+else()
 set(FONT_DIR std)
+endif()
 endif()
 
 file(GLOB LVGL_FONTS
@@ -20,4 +24,3 @@ set(LVGL_FONT_SOURCES_MINIMAL
   fonts/lvgl/${FONT_DIR}/lv_font_bl.c
   PARENT_SCOPE
 )
-
