@@ -24,7 +24,6 @@
 #include "autowidget.h"
 #include "autolineedit.h"
 #include "autopushbutton.h"
-#include "autotoolbutton.h"
 #include "filtereditemmodels.h"
 #include "rawsource.h"
 #include "rawswitch.h"
@@ -69,5 +68,4 @@ class AutoSelectWidget : public AutoWidget
     AutoSelectGroups m_groups;
     AutoLineEdit *m_lineEdit;
     AutoPushButton *m_pushButton;
-    AutoToolButton *m_toolButton;
 };

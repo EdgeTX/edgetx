@@ -68,5 +68,6 @@ class AutoLineEdit: public QLineEdit, public AutoWidget
 
     std::function<void()> m_action;
 
+    QIcon createDropdownIcon(QWidget* widget);
     void setFieldInit(int len, AbstractPanel * panel);
 };

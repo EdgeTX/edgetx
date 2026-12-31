@@ -28,7 +28,21 @@
 #include <QPixmap>
 
 
-QIcon createDropdownIcon(QWidget* widget) {
+AutoLineEdit::AutoLineEdit(QWidget * parent, bool updateOnChange):
+  QLineEdit(parent),
+  AutoWidget(parent),
+  m_charField(NULL),
+  m_strField(nullptr),
+  m_value("")
+{
+  setEditSignal(updateOnChange);
+}
+
+AutoLineEdit::~AutoLineEdit()
+{
+}
+
+QIcon AutoLineEdit::createDropdownIcon(QWidget* widget) {
   // 1. Determine appropriate icon size from the current style
   int iconSize = widget->style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, widget);
   qreal dpr = widget->devicePixelRatioF();
@@ -48,20 +62,6 @@ QIcon createDropdownIcon(QWidget* widget) {
   widget->style()->drawPrimitive(QStyle::PE_IndicatorArrowDown, &option, &painter, widget);
 
   return QIcon(pixmap);
-}
-
-AutoLineEdit::AutoLineEdit(QWidget * parent, bool updateOnChange):
-  QLineEdit(parent),
-  AutoWidget(parent),
-  m_charField(NULL),
-  m_strField(nullptr),
-  m_value("")
-{
-  setEditSignal(updateOnChange);
-}
-
-AutoLineEdit::~AutoLineEdit()
-{
 }
 
 void AutoLineEdit::setBindAction(std::function<void()> fn)

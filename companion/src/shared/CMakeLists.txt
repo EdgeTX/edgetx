@@ -24,7 +24,6 @@ set(${PROJECT_NAME}_NAMES
   autospinbox
   # autoswitch
   autotimeedit
-  autotoolbutton
   curveimagewidget
   curvedialog
   exclusivecombogroup
