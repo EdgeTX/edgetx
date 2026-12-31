@@ -1,0 +1,13 @@
+{
+  "name": "EdgeTX RT/UI link",
+  "apiVersion": "1.0.0",
+  "author": "EdgeTX",
+  "version": "1.0.0",
+  "description": "Decodes the serial link between the RT and the UI processor of a split EdgeTX radio",
+  "extensions": {
+    "EdgeTX RT/UI link": {
+      "type": "HighLevelAnalyzer",
+      "entryPoint": "RtifAnalyzer.RtifAnalyzer"
+    }
+  }
+}

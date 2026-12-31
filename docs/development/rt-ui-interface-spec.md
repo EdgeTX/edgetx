@@ -2,7 +2,7 @@
 
 | Document information | |
 |---|---|
-| Version | 1.3.0 |
+| Version | 1.4.0 |
 | Date | 2026-12-31 |
 | Status | Published version |
 
@@ -1486,6 +1486,10 @@ The messages shall use the type numbers, channels and directions of Table 10.9-1
 Each of the clauses 10.10.2 to 10.10.30 and 10.10.32 to 10.10.41 contains the table of its message. Each payload shall contain the fields of its table in the order of the table, with the values and limits that the table states. The offset is in bytes from the start of the payload. An offset after a field of variable length is given as a function of the number of elements n.
 
 The layouts of messages that are not in the frozen subset can change between builds.
+
+The layout version identifies the content of clauses 10.9 and 10.10. The layout version of the present document is 1. After the first publication of the present document in the main branch of EdgeTX, every change of a message type, a payload layout or a value in these clauses shall increase it by 1. It is not transmitted on the link: two sides recognise equal layouts by their `buildId`.
+
+The extension for logic analyzers in `tools/saleae-rtif` decodes the link with its own copy of the layouts. The same change that increases the layout version shall add this version to `tools/saleae-rtif/rtif_layouts.py`, and shall keep the earlier versions there, so that earlier recordings can still be decoded. `tools/saleae-rtif/test_rtif.py` compares the newest layouts with the tables of clauses 10.9 and 10.10.
 
 #### 10.10.2 HELLO
 
@@ -3637,3 +3641,4 @@ Table F-1 lists the parts of the present document that the EdgeTX source code do
 | 1.1.0 | 2026-12-30 | changes against version 1.0.0:<br>- The RT can have a USB joystick (new clause 17.5; clauses 1, 4.1, 4.3.2, 4.4, 5.5, 7.1, 7.5.5 to 7.5.7 and 11.2, Annexes A and C, test C19).<br>- `usbJoystickCh` is part of the model image, whose size changes from 5712 to 5764 bytes (clause 7.6.1, Annex D). Estimate for the push of a model image corrected (Annex D).<br>- The macros of the layout profile have the prefix `DATA_` (clause 7.6.3). An unsplit radio defines no role macro (clause 4.3.1).<br>- `RTIF_SET_MODULE_MODE` is required for Lua and the GUI of radios with a colour screen (clause 6.6.1).<br>- New texts of the notices of the UI |
 | 1.2.0 | 2026-12-30 | changes against version 1.1.0:<br>- The RT forwards packets of a Multi module and reads its list of protocols (clauses 6.1, 6.4, 6.5, 6.6.1, 6.6.5, 6.9, 13.3 and 15.4, new message `EV_MULTI_LIST` in clause 10.10.41, test K19).<br>- `TUN_TELEM_TX` carries additional bytes for a Multi module (clauses 10.10.25, 10.11, 10.12 and 12.1).<br>- `telemCredit` is also 1 for 40 ms after an accepted `TUN_TELEM_TX` (clause 10.12, test K7).<br>- The Lua function `multiBuffer` is supported, except for DSMP, and `sportTelemetryPush` for Multi modules (clause 4.4, Annex C) |
 | 1.3.0 | 2026-12-31 | changes against version 1.2.0:<br>- RF starts only on the fast path or by the new command `CMD_START_RF`, which replaces `CMD_STARTUP_ACK` (clauses 4.2.1, 6.5, 7.5.4, 7.5.6, 13.2, 13.5 and 17.1). The UI executes the startup checks; the startup hold and the key combination that skips the checks are removed.<br>- The RT stores nothing in its flash. The flash slots, the word `superseded`, the cold load and `flashLoaded` are removed (clauses 7.2.5 and 8.1 to 8.5 are void); the empty start replaces the cold path.<br>- `STATE_SUMMARY`, `ST_FAST`, `ST_TIMERS` and `ST_SLOW` have lost the fields `startupHold`, `flashLoaded` and `flashErr`, and `CMD_FLIGHT_RESET` its argument (clause 10.10).<br>- The model image has lost the flag `throttle` of a Lua output (clause 16.1).<br>- The patterns P1 to P3 and P5 to P7 are removed (clause 17.4) |
+| 1.4.0 | 2026-12-31 | changes against version 1.3.0:<br>- The message layouts have a layout version, and a change of a layout includes the extension for logic analyzers (clause 10.10.1). The messages have not changed |
