@@ -21,7 +21,7 @@
 #include <stdint.h>
 
 #define RT_DIAG_SIZE 256  // of the space in rt.ld
-#define RT_DIAG_MAGIC 0x34474944  // "DIG4"
+#define RT_DIAG_MAGIC 0x35474944  // "DIG5"
 
 struct RtDiag {
   uint32_t magic;
@@ -46,7 +46,6 @@ struct RtDiag {
   uint32_t faultBfar;
   uint32_t modelId;        // of the model that the RT runs, 0: none
   uint32_t noImages;       // SUMMARY_NO_RADIO, SUMMARY_NO_MODEL
-  uint32_t startupHold;    // HOLD_*: keeps the pulses off
   uint32_t pulses;         // 1: the mixer runs with outputs
   // Internal module or the one in the bay, see also RtModuleDiag
   uint32_t moduleFrames;   // valid ones from the module
@@ -66,8 +65,7 @@ struct RtDiag {
   uint32_t leftVertical;   // the stick, 0-4095, as the bootloader reads it
   // First block of a firmware for the bootloader, see rt_ui.h
   uint32_t matches;
-  uint32_t matchReboots;   // those that have reset the RT
-  uint32_t matchWriting;   // 1: at the last of these a slot was being written
+  uint32_t matchReboots;  // those that have reset the RT
   // These two also have the time without a UI
   uint32_t heartbeatGapMs; // longest time between two heartbeats of the UI
   uint32_t loopGapMs;      // longest time without progress of its main loop,

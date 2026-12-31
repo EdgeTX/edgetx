@@ -135,6 +135,9 @@ an interruption of this one can leave a radio that only a PC or a debug probe re
 to its RT firmware, and off when it finds the original firmware or the original
 app is not stopped.
 
+After switching the radio on, RF starts only when the app has started and its
+warnings have ended (`docs/split-radio/differences.md`).
+
 ## SD card content
 
 Start the app once, so that it makes its folder. Then copy the colour LCD SD

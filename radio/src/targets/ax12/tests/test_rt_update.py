@@ -56,9 +56,9 @@ class TwoBuilds(bootloader.Board):
     """Runs the RT that belongs to the image in the flash, and tells when the
     link sends to it"""
 
-    def __init__(self, image, store):
+    def __init__(self, image, result):
         self.start_ms = float('inf')
-        self.store = store
+        self.noise = result + '-noise'
         self.starts = 0
         self.deaf_from = float('inf')   # this start on, it gets no settings
         self.has_link = True            # for the first start
@@ -72,7 +72,6 @@ class TwoBuilds(bootloader.Board):
             is_other = self.image == OTHER_IMAGE
         self.command[0] = os.environ[
             'RT_HOST_OTHER' if is_other else 'RT_HOST']
-        self.command[2] = self.store
         self.start_ms = now
         program = super().start_rt(now)
         self.modules = [TalkingModule() for _ in range(MODULES)]
@@ -94,7 +93,7 @@ class TwoBuilds(bootloader.Board):
                 rx[:1] != b'\xA6'):
             rx = bytes(len(rx))
         out = super().step(rx, idle)
-        if os.path.exists(self.store + '-noise') and self.mcu.state == 'rt':
+        if os.path.exists(self.noise) and self.mcu.state == 'rt':
             out = bytes(len(out))
         if state != 'original' and self.mcu.state == 'original':
             self.start_ms = self.now()
@@ -149,7 +148,7 @@ def run_board(device, image, result, kind):
         bootloader.Original.step = (
             lambda self, data, now: original_step(self, data, now) and b'')
     with open(image, 'rb') as f:
-        board = TwoBuilds(f.read(), result + '-store')
+        board = TwoBuilds(f.read(), result)
     if kind == 'other bootloader':
         board.mcu.date -= 1
         board.mcu.ignores_stick = True
@@ -404,8 +403,7 @@ class UiConsole(unittest.TestCase):
         self.press_back('Installing. Do not switch the radio off')
         self.wait_for('Move the left stick down now', 60)
         start = self.mcu.wait('MCU: rt', 1)
-        # Nothing reaches the new program. RF stays off: another build has no
-        # model, the same one has that of the flash and waits for the stick
+        # Nothing reaches the new program. RF stays off: it has no model
         time.sleep(3)
         self.assertNotIn('link sends', self.mcu.lines[start:])
         self.assertNotIn('mixer on', ''.join(self.mcu.lines[start:]))
@@ -415,10 +413,8 @@ class UiConsole(unittest.TestCase):
         self.touch('Yes')
         self.press_back('Waiting for the program')
         self.wait_for('Installed. A receiver may get power now.', 20)
-        # Not before the new program has got the model
-        self.assertIn('mixer on', ''.join(self.mcu.lines[start:]))
+        # The new program has got the model, then RF starts
         self.mcu.wait('UI connected, mixer on', 5, start)
-        self.shows_for(3, 'Radio part: flash error')
 
 
 class Update(UiConsole):
@@ -517,7 +513,7 @@ class Update(UiConsole):
 
     def noise(self, on):
         """The RT is heard, but none of its frames"""
-        name = self.result + '-store-noise'
+        name = self.result + '-noise'
         if on:
             with open(name, 'w'):
                 pass
@@ -640,20 +636,32 @@ class Update(UiConsole):
         self.command('touch', 1240, 40)
 
     def test_warning_over_the_progress(self):
-        """The stick is still up. Afterwards all pages can be opened"""
+        self.start_board(OTHER_IMAGE)
+        self.start_ui()
+        self.accept_offer()
+        self.warn_over_the_progress()
+
+    def test_warning_after_the_same_build(self):
+        """RF was on before the installation"""
         self.start_same_build()
         self.open_version_page()
+        self.warn_over_the_progress()
+
+    def warn_over_the_progress(self):
+        """The stick is still up. Afterwards all pages can be opened"""
         self.confirm_warning()
         self.wait_for('Move the left stick down now', 60)
         self.touch('Yes')
         self.wait_for('Throttle not idle', 20)
         # Also longer than the wait for the connection
-        self.shows_for(16, 'Installed.')
-        # The RT does not wait for the user: the new program has link and model
-        self.assertIn('UI connected, mixer off, module off, hold: throttle',
-                      self.mcu.lines[self.mcu.wait('MCU: rt', 1):])
+        self.shows_for(16, 'does not answer')
+        # RF waits for the user, the link does not
+        start = self.mcu.wait('MCU: rt', 1)
+        self.assertIn('UI connected, mixer off, module off',
+                      self.mcu.lines[start:])
         self.shot('28-throttle')
-        self.touch('Ok')
+        self.touch('Press any key to skip')
+        self.mcu.wait('UI connected, mixer on', 5, start)
         self.wait_for('Installed. A receiver may get power now.')
         self.command('touch', 20, 700)      # outside of the message
         time.sleep(1)

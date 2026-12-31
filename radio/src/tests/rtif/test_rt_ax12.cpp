@@ -57,17 +57,7 @@ struct RtAx12 : testing::Test {
 
   uint32_t droppedFrames() { return ax12Data(l->read()).module.dropped; }
 
-  // As after a power-off and with a new firmware: nothing is stored
-  void start()
-  {
-    eraseSlots();
-    start(STEP_POWER_ON);
-  }
-  void eraseSlots()
-  {
-    l.reset();
-    unlink(memory.flashPath.c_str());
-  }
+  void start() { start(STEP_POWER_ON); }
 
   void start(int cause)
   {
@@ -132,8 +122,13 @@ struct RtAx12 : testing::Test {
       l->images.calls.push_back(
           {TestCall::MODULE_TYPE, i, 0, i == bay ? type : NO_MODULE, {}});
     EXPECT_EQ(l->push(TARGET_RADIO), SYNC_OK);
-    return l->push(TARGET_MODEL, modelId);
+    const int result = l->push(TARGET_MODEL, modelId);
+    if (result == SYNC_OK) startRf(modelId);
+    return result;
   }
+
+  // Without a wait for the pulses
+  void startRf(uint32_t modelId) { EXPECT_EQ(l->startRf(modelId), STATUS_OK); }
 
   void startCrossfire(uint32_t modelId = TEST_MODEL_ID)
   {
@@ -189,6 +184,7 @@ struct RtAx12 : testing::Test {
   {
     EXPECT_EQ(l->push(TARGET_RADIO), SYNC_OK);
     EXPECT_EQ(l->push(TARGET_MODEL, modelId), SYNC_OK);
+    startRf(modelId);
     l->line.run(300);
   }
 
@@ -292,6 +288,7 @@ TEST_F(RtAx12, ModulesInBothBaysGetNoSupply)
         l->images.calls.push_back(
             {TestCall::MODULE_TYPE, i, 0, TEST_CROSSFIRE, {}});
       EXPECT_EQ(l->push(TARGET_MODEL, modelId), SYNC_OK);
+      startRf(modelId);
       l->line.run(50);
       for (int ms = 0; ms < 1000; ms++) {
         l->line.step();
@@ -302,20 +299,31 @@ TEST_F(RtAx12, ModulesInBothBaysGetNoSupply)
   }
 }
 
-TEST_F(RtAx12, NoSupplyDuringAHold)
+TEST_F(RtAx12, NoSupplyBeforeTheStartOfRf)
 {
-  constexpr int THROTTLE_DOWN = 200;
-  start();
-  l->images.calls.push_back({TestCall::THROTTLE_WARNING, 0, 0, 1, {}});
-  startCrossfire();
-  l->line.run(3000);
-  EXPECT_EQ(l->rt.out.startupHold, HOLD_THROTTLE);
-  expectRfOff(TEST_CROSSFIRE);
-  EXPECT_TRUE(sent.empty());
-  l->rt.in.analogs[TEST_THROTTLE_INPUT] = THROTTLE_DOWN;
-  l->line.run(500 + BOOT_MS);
-  EXPECT_TRUE(module().supply);
-  expectStart();
+  for (int bay : {INTERNAL, BAY}) {
+    active = bay;
+    start();
+    l->images.set(FIELD_CRSF_BAUDRATE, BAY, 3);
+    for (uint8_t i = 0; i < STEP_MODULES; i++)
+      l->images.calls.push_back({TestCall::MODULE_TYPE,
+                                 i,
+                                 0,
+                                 i == bay ? TEST_CROSSFIRE : NO_MODULE,
+                                 {}});
+    sent.clear();
+    EXPECT_EQ(l->push(TARGET_RADIO), SYNC_OK);
+    EXPECT_EQ(l->push(TARGET_MODEL), SYNC_OK);
+    for (int ms = 0; ms < 3000; ms++) {
+      l->line.step();
+      expectRfOff(TEST_CROSSFIRE);
+    }
+    EXPECT_TRUE(sent.empty());
+    startRf(TEST_MODEL_ID);
+    l->line.run(500 + BOOT_MS);
+    EXPECT_TRUE(module().supply);
+    expectStart();
+  }
 }
 
 // With the model without a module, with a new one, and after a start without
@@ -406,21 +414,6 @@ TEST_F(RtAx12Bay, CrossfireStarts)
     EXPECT_EQ(l->rt.out.modules[INTERNAL].frames, 0u);
     EXPECT_EQ(droppedFrames(), 0u);
   }
-}
-
-TEST_F(RtAx12Bay, NoSupplyDuringAHold)
-{
-  startBay();
-  l->images.calls.push_back({TestCall::THROTTLE_WARNING, 0, 0, 1, {}});
-  startCrossfire();
-  l->line.run(3000);
-  EXPECT_EQ(l->rt.out.startupHold, HOLD_THROTTLE);
-  expectRfOff(TEST_CROSSFIRE);
-  EXPECT_TRUE(sent.empty());
-  l->rt.in.analogs[TEST_THROTTLE_INPUT] = 200;
-  l->line.run(500 + BOOT_MS);
-  EXPECT_TRUE(module().supply);
-  expectStart();
 }
 
 TEST_F(RtAx12Bay, OffWithoutAModule)
@@ -718,22 +711,6 @@ TEST_F(RtAx12Multi, TrainerOfTheModule)
   answer(RX_CHANNELS, channels);
   l->line.run(500);
   EXPECT_NE(l->ui.slow.trainerState, 0);
-}
-
-TEST_F(RtAx12Multi, NoSupplyDuringAHold)
-{
-  start();
-  l->rt.afterStep = [this] { receiveMulti(); };
-  l->images.calls.push_back({TestCall::THROTTLE_WARNING, 0, 0, 1, {}});
-  EXPECT_EQ(pushModule(BAY, MULTI), SYNC_OK);
-  l->line.run(1000);
-  EXPECT_EQ(l->rt.out.startupHold, HOLD_THROTTLE);
-  expectRfOff(MULTI);
-  EXPECT_TRUE(frames.empty());
-  l->rt.in.analogs[TEST_THROTTLE_INPUT] = 200;
-  l->line.run(500);
-  expectRuns();
-  EXPECT_FALSE(frames.empty());
 }
 
 // The module changes in the running model and with a new one
@@ -1060,7 +1037,7 @@ TEST_F(RtAx12, CalibrationOfTheUiStays)
   EXPECT_TRUE(l->all(MSG_EV_CONFIG_PATCH).empty());
 }
 
-// ---- Start under the bootloader. SetUp() has also written the slots.
+// ---- Start under the bootloader
 
 struct RtAx12Boot : RtAx12 {
   enum { ATTEMPTS = 0, RF_PINS = 8, SAFE_MS = 5000 };
@@ -1071,12 +1048,10 @@ struct RtAx12Boot : RtAx12 {
     runCrossfire();
     l->line.run(SAFE_MS);
     ASSERT_TRUE(module().supply);
-    ASSERT_GT(l->rt.out.flashOps, 0u);
   }
 
   Bytes stop()
   {
-    EXPECT_FALSE(l->ui.slow.flashErr);
     l->rt.calls.push_back({TestCall::RESET, 0, 0, 0, {}});
     l->rt.step();
     l.reset();
@@ -1164,10 +1139,9 @@ TEST_F(RtAx12Boot, WatchdogWithTheBay)
   expectStartAfterReset();
 }
 
-TEST_F(RtAx12Boot, ColdStart)
+TEST_F(RtAx12Boot, StartAfterPowerOn)
 {
   const Bytes b = stop();
-  eraseSlots();
   for (int cause : {STEP_POWER_ON, STEP_POWER_ON | STEP_WATCHDOG | STEP_PIN}) {
     SCOPED_TRACE(cause);
     setNoInit(b);
@@ -1181,7 +1155,6 @@ TEST_F(RtAx12Boot, ColdStart)
 TEST_F(RtAx12Boot, NoResetFlag)
 {
   Bytes b = stop();
-  eraseSlots();
   setPair(b, RF_PINS, 0);
   for (uint32_t attempt = 1; attempt <= 3; attempt++) {
     SCOPED_TRACE(attempt);
@@ -1193,25 +1166,6 @@ TEST_F(RtAx12Boot, NoResetFlag)
     const Bytes after = stop();
     EXPECT_EQ(word(after, ATTEMPTS), attempt);
     EXPECT_EQ(word(after, NOINIT_IGNORE) == 1, attempt == 3);
-  }
-}
-
-// The same with the slots: the checks come before RF, unlike after a reset
-TEST_F(RtAx12Boot, NoResetFlagWithAHold)
-{
-  start();
-  l->images.calls.push_back({TestCall::THROTTLE_WARNING, 0, 0, 1, {}});
-  l->rt.in.analogs[TEST_THROTTLE_INPUT] = 200;
-  runCrossfire();
-  l->line.run(SAFE_MS);
-  EXPECT_TRUE(module().supply);
-  for (int cause : {STEP_SOFTWARE, 0}) {
-    SCOPED_TRACE(cause);
-    stop();
-    start(cause);
-    l->line.run(1000);
-    EXPECT_EQ(+l->rt.out.startupHold, cause ? 0 : HOLD_THROTTLE);
-    EXPECT_EQ(+module().supply, cause != 0);
   }
 }
 
@@ -1228,7 +1182,6 @@ TEST_F(RtAx12Boot, CauseFromABootloader)
 
   setPair(b, NOINIT_CAUSE, STEP_POWER_ON);
   setNoInit(b);
-  eraseSlots();
   start(STEP_SOFTWARE);
   expectNoModel();
   runCrossfire();
@@ -1240,7 +1193,6 @@ TEST_F(RtAx12Boot, CauseFromABootloader)
 TEST_F(RtAx12Boot, DamagedBlock)
 {
   const Bytes good = stop();
-  eraseSlots();
   for (size_t at : {NOINIT_MAGIC, NOINIT_BUILD_ID, NOINIT_HDR_CRC, NOINIT_MODEL,
                     NOINIT_RADIO + STEP_RADIO_SIZE - 1}) {
     SCOPED_TRACE(at);
@@ -1316,7 +1268,6 @@ TEST_F(RtAx12Boot, AttemptsWithoutRf)
 TEST_F(RtAx12Boot, AttemptsStartAgain)
 {
   Bytes b = stop();
-  eraseSlots();
   setPair(b, ATTEMPTS, 5);
   setNoInit(b);
   start(STEP_POWER_ON);
@@ -1329,56 +1280,10 @@ TEST_F(RtAx12Boot, AttemptsStartAgain)
   EXPECT_EQ(word(stop(), ATTEMPTS), 1u);
 }
 
-// ---- Slots in the flash
-
-TEST_F(RtAx12Boot, ModelFromItsSlot)
-{
-  stop();
-  sent.clear();
-  start(STEP_POWER_ON);
-  uint32_t offMs = 0;
-  while (!module().supply && ++offMs < 1000) l->line.step();
-  EXPECT_LT(offMs, 1000u);
-  l->line.run(1500 + BOOT_MS);
-  EXPECT_EQ(summaryFlags(), SUMMARY_FLASH_RADIO | SUMMARY_FLASH_MODEL);
-  EXPECT_EQ(+l->ui.summary.modelId, TEST_MODEL_ID);
-  EXPECT_TRUE(l->rt.out.pulses);
-  EXPECT_EQ(l->rt.out.flashOps, 0u);
-  expectStartAfterReset();
-}
-
-// Inside the interval, so NONE is not written, but CRSF must not come back
-TEST_F(RtAx12Boot, NoneAfterCrossfire)
-{
-  EXPECT_EQ(pushModule(INTERNAL, NO_MODULE, TEST_MODEL_ID + 1), SYNC_OK);
-  l->line.run(100);
-  stop();
-  start(STEP_POWER_ON);
-  for (int ms = 0; ms < 1000; ms++) {
-    l->line.step();
-    expectRfOff(ms);
-  }
-  EXPECT_EQ(summaryFlags(), SUMMARY_NO_MODEL | SUMMARY_FLASH_RADIO);
-}
-
-TEST_F(RtAx12Boot, ChannelsDuringAWrite)
-{
-  l->line.run(20000);  // the interval
-  l->rt.calls.push_back({TestCall::FLASH, 20, 1, 0, {}});  // ms, about as the radio
-  EXPECT_EQ(pushModule(INTERNAL, TEST_CROSSFIRE, TEST_MODEL_ID + 1), SYNC_OK);
-  l->line.run(1900);
-  const uint32_t ops = l->rt.out.flashOps;
-  const int before = channelFrames;
-  l->line.run(1000);
-  EXPECT_GT(l->rt.out.flashOps, ops);
-  EXPECT_NEAR(channelFrames - before, 1000000 / PERIOD_US, 3);
-}
-
 // ---- Firmware for the bootloader, and the heartbeats
 
 struct RtAx12Match : RtAx12Boot {
   static constexpr uint32_t NEVER = UINT32_MAX;
-  static constexpr uint32_t OTHER_MODEL = TEST_MODEL_ID + 1;
   enum { LEFT_VERTICAL = 1 };
 
   // The first frame of an update for the bootloader: a block at offset 0
@@ -1403,29 +1308,13 @@ struct RtAx12Match : RtAx12Boot {
     l->line.step();
     diag = ax12Data(l->rt.data).rt;
   }
-  // The time until the reset, or limitMs
-  uint32_t untilReset(uint32_t limitMs, uint32_t blockPeriodMs = NEVER)
+  // The time from a block to the reset, or limitMs
+  uint32_t untilReset(uint32_t limitMs)
   {
+    send(block);
     uint32_t ms = 0;
-    for (; ms < limitMs && !l->rt.ended; ms++) {
-      if (ms % blockPeriodMs == 0) send(block);
-      step();
-    }
+    for (; ms < limitMs && !l->rt.ended; ms++) step();
     return ms;
-  }
-
-  // Another model, and the UI goes before the RT writes it. Until the first
-  // operation of the write.
-  void startWrite(int eraseMs)
-  {
-    l->line.run(20000);  // the interval
-    EXPECT_EQ(pushModule(INTERNAL, TEST_CROSSFIRE, OTHER_MODEL), SYNC_OK);
-    noUi();
-    l->rt.calls.push_back({TestCall::FLASH, 0, 1, eraseMs, {}});
-    l->line.step();
-    const uint32_t before = l->rt.out.flashOps;
-    l->line.runUntil(4000, [&] { return l->rt.out.flashOps > before; });
-    ASSERT_EQ(l->rt.out.flashOps, before + 1);
   }
 };
 
@@ -1436,11 +1325,9 @@ TEST_F(RtAx12Match, Resets)
   EXPECT_TRUE(l->rt.out.resetRequested);
   EXPECT_EQ(diag.matches, 1u);
   EXPECT_EQ(diag.matchReboots, 1u);
-  EXPECT_EQ(diag.matchWriting, 0u);
-  // As with the confirmed reboot, the model comes from its slot
+  // As with the confirmed reboot
   start(STEP_SOFTWARE);
-  EXPECT_EQ(summaryFlags(), SUMMARY_FLASH_RADIO | SUMMARY_FLASH_MODEL);
-  EXPECT_EQ(+l->ui.summary.modelId, TEST_MODEL_ID);
+  expectNoModel();
 }
 
 TEST_F(RtAx12Match, OnlyWithTheStickUp)
@@ -1495,32 +1382,13 @@ TEST_F(RtAx12Match, NotWithAFrameOfTheUiInside)
 }
 
 // The blocks come again, as an app sends them. The first one counts.
-TEST_F(RtAx12Match, WaitsForAWrite)
+TEST_F(RtAx12Match, BlocksDuringTheWait)
 {
-  startWrite(150);
-  const uint32_t ms = untilReset(3000, 500);
-  EXPECT_GT(ms, 500u);
-  EXPECT_LT(ms, 900u);
+  noUi();
+  send(block);
+  EXPECT_LE(untilReset(2000), 400u);
   EXPECT_EQ(diag.matches, 2u);
   EXPECT_EQ(diag.matchReboots, 1u);
-  EXPECT_EQ(diag.matchWriting, 1u);
-  start(STEP_SOFTWARE);
-  EXPECT_EQ(summaryFlags(), SUMMARY_FLASH_RADIO | SUMMARY_FLASH_MODEL);
-  EXPECT_EQ(+l->ui.summary.modelId, OTHER_MODEL);
-}
-
-// The old model is superseded and the new one is not complete
-TEST_F(RtAx12Match, CutsOffALongWrite)
-{
-  startWrite(512);
-  EXPECT_NEAR(untilReset(3000, 500), 955, 15);
-  EXPECT_EQ(diag.matches, 2u);
-  EXPECT_EQ(diag.matchReboots, 1u);
-  EXPECT_EQ(diag.matchWriting, 1u);
-  start(STEP_SOFTWARE);
-  EXPECT_EQ(summaryFlags(), SUMMARY_FLASH_RADIO | SUMMARY_NO_MODEL);
-  l->line.run(1000);
-  expectRfOff(TEST_CROSSFIRE);
 }
 
 // ---- Requests of the original app

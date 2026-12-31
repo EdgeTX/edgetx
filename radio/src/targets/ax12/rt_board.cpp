@@ -24,7 +24,6 @@
 #include "at32_serial_driver.h"
 #include "board.h"
 #include "edgetx_helpers.h"
-#include "flash_driver.h"
 #include "hal/adc_driver.h"
 #include "hal/key_driver.h"
 #include "hal/module_port.h"
@@ -156,14 +155,8 @@ extern "C" void rtFault(const uint32_t* frame)
   }
 }
 
-static_assert(RTIF_STORE_ADDR == FLASH_WRITE_MIN &&
-                  rtSlotAddress(rtif::TARGET_RADIO, 2) <= FLASH_WRITE_END,
-              "the slots are not in the part that the driver may write");
-
 void boardInitRt()
 {
-  flashRegisterDriver(FLASH_WRITE_MIN, FLASH_WRITE_END - FLASH_WRITE_MIN,
-                      &at32_flash_driver);
   delaysInit();
   timersInit();
   __enable_irq();
@@ -464,7 +457,6 @@ void pollKeys()
   diag.linkResets = rtifLinkResets();
   diag.modelId = rtifActiveModelId;
   diag.noImages = rtState;
-  diag.startupHold = startupHold;
   diag.pulses = mixerTaskRunning();
   readModule();
   const uint32_t interval = us - second;

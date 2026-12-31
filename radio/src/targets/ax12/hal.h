@@ -103,12 +103,6 @@
 
 // Android link (USART1, Android ttyS0)
 #include "hal_link.h"
-// Images of the RT in the flash: RT_STORE in layout.ld
-#define RTIF_STORE_ADDR                 0x08038800
-#define RTIF_STORE_ERASE_UNIT           2048
-#define RTIF_STORE_PROG_UNIT            4
-// The data sheet states an endurance of at least 100 000 erase cycles
-#define RTIF_STORE_INTERVAL_S           900
 #define ANDROID_TX_GPIO                 GPIO_PIN(GPIOA, 9)
 #define ANDROID_RX_GPIO                 GPIO_PIN(GPIOA, 10)
 #define ANDROID_USART                   USART1

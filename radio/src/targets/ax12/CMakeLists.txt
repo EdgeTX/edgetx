@@ -47,13 +47,9 @@ add_custom_target(board)
 add_custom_target(board_bl)
 add_dependencies(board hal_usb_descriptor)
 
-# Flash layout (targets/ax12/layout.ld has the same values and asserts them):
-# link address of the program, and the range that it may write, the RT flash
-# store [MIN, END). The data pages of the original firmware above END are never
-# written.
+# Link address of the program (targets/ax12/layout.ld has the same value and
+# asserts it)
 set(AX12_APP_START 0x08004000)
-set(AX12_FLASH_WRITE_MIN 0x08038800)
-set(AX12_FLASH_WRITE_END 0x0803D800)
 
 # rtos.c and syscalls.c as the STM32 CMake adds to every firmware
 set(FIRMWARE_SRC ${FIRMWARE_SRC}
@@ -74,18 +70,10 @@ set(FIRMWARE_SRC ${FIRMWARE_SRC}
 )
 
 # For radio/src/CMakeLists.txt, when the firmware target and its .bin exist: the
-# bounds for the flash driver, the layout for the linker script, and the image
-# header in the .bin
+# layout for the linker script, and the image header in the .bin
 function(rt_firmware_image)
-  target_compile_definitions(firmware PRIVATE
-    FLASH_WRITE_MIN=${AX12_FLASH_WRITE_MIN}u
-    FLASH_WRITE_END=${AX12_FLASH_WRITE_END}u
-  )
   target_link_options(firmware PRIVATE -L${CMAKE_CURRENT_SOURCE_DIR}/targets/ax12
-    -Wl,--defsym=AX12_APP_START=${AX12_APP_START}
-    -Wl,--defsym=AX12_FLASH_WRITE_MIN=${AX12_FLASH_WRITE_MIN}
-    -Wl,--defsym=AX12_FLASH_WRITE_END=${AX12_FLASH_WRITE_END}
-  )
+    -Wl,--defsym=AX12_APP_START=${AX12_APP_START})
   set_property(TARGET firmware APPEND PROPERTY LINK_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/targets/ax12/rt.ld
     ${CMAKE_CURRENT_SOURCE_DIR}/targets/ax12/layout.ld)

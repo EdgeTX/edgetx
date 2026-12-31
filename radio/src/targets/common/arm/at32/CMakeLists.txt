@@ -36,7 +36,6 @@ set(AT32_DRIVER_SRC
   targets/common/arm/at32/at32_adc.cpp
   targets/common/arm/at32/watchdog_driver.cpp
   targets/common/arm/at32/abnormal_reboot.cpp
-  targets/common/arm/at32/flash_driver.cpp
   targets/common/arm/at32/cpu_id.cpp
 )
 

@@ -1,9 +1,8 @@
 #!/bin/bash
 # Host tests of AX12/AT32 code that runs without the device (frames of the bootloader,
-# flash write bound, delays, UART driver, USB joystick, sound of the app): build
-# with the host compiler and run. The flash bounds come from
-# targets/ax12/CMakeLists.txt, so the test checks the values the build uses. The
-# test of the USB joystick needs the submodule with the driver library.
+# delays, UART driver, USB joystick, sound of the app): build with the host
+# compiler and run. The test of the USB joystick needs the submodule with the
+# driver library.
 #
 # usage: radio/src/targets/ax12/tests/run.sh [build dir]
 set -eu
@@ -18,21 +17,6 @@ else
   trap 'rm -rf "$B"' EXIT
 fi
 CXX=${CXX:-c++}
-
-value() {
-  sed -n "s/^set($1 \(0x[0-9A-Fa-f]*\))$/\1/p" "$SRC/targets/ax12/CMakeLists.txt"
-}
-MIN=$(value AX12_FLASH_WRITE_MIN)
-END=$(value AX12_FLASH_WRITE_END)
-[ -n "$MIN" ] && [ -n "$END" ] || { echo "flash bounds not found in CMakeLists.txt" >&2; exit 1; }
-
-# -Wno-int-to-pointer-cast: the driver casts 32-bit flash addresses to
-# pointers (fine on the MCU); the 64-bit host never runs those paths
-$CXX -std=c++17 -Wall -Wextra -Werror -Wno-int-to-pointer-cast \
-  -I"$HERE/stub" -I"$SRC" -I"$SRC/targets/common/arm/at32" \
-  -DFLASH_WRITE_MIN="${MIN}u" -DFLASH_WRITE_END="${END}u" \
-  "$HERE/flash_writable_test.cpp" -o "$B/flash_writable_test"
-"$B/flash_writable_test"
 
 $CXX -std=c++17 -Wall -Wextra -Werror -I"$HERE/stub" -I"$SRC" \
   -I"$SRC/targets/common/arm/at32" \

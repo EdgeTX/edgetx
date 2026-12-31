@@ -6,10 +6,10 @@ usage: rt_on_pty.py RT_HOST DEVICE
 RT_HOST   program rt-host, built with -DPCB=AX12 -DSPLIT_ROLE=RT -DNATIVE_BUILD=1
 DEVICE    name for the serial device, for RTIF_PORT of the UI
 
-As on the radio it has no flash and no settings: the UI sends them. It prints
-when the mixer starts or stops, what holds it, and the supply of the internal
-module and of the bay, there with the baud rate. A Crossfire module in both answers
-just enough to get channels. Commands on stdin:
+It has no settings: the UI sends them. It prints when the mixer starts or stops,
+and the supply of the internal module and of the bay, there with the baud rate.
+A Crossfire module in both answers just enough to get channels. Commands on
+stdin:
   a INDEX VALUE    analog input, 0-4095 (LH LV RV RH P1 P2)
   s INDEX POS      switch, 0 up, 1 middle, 2 down (SA-SF SW1-SW6)
   t MASK           trims pressed, hexadecimal
@@ -31,10 +31,9 @@ import tty
 
 # StepIn and StepOut in tests/rt_host/step_proto.h
 STEP_IN = struct.Struct('<HHHHBx20H32B2xIIB3x')
-STEP_OUT = struct.Struct('<4xHBBB531xHxxI3B5xHxxI3B5x4xI292x4B4x')
+STEP_OUT = struct.Struct('<4xHBB532xHxxI3B5xHxxI3B5x4x288x4B4x')
 MODULES = 2         # internal, bay
 MODULE_BOOT_MS = 1000
-HOLDS = ('throttle', 'switches', 'pots')
 BYTES_PER_MS = 92   # 921600 baud
 
 
@@ -80,9 +79,8 @@ class Module:
 class Rt:
     def __init__(self, program):
         self.dir = tempfile.TemporaryDirectory()
-        # "-": no flash driver, 1: every start is one after power-on
-        self.command = [program, os.path.join(self.dir.name, 'noinit'), '-',
-                        '1']
+        # 1: every start is one after power-on
+        self.command = [program, os.path.join(self.dir.name, 'noinit'), '1']
         self.shown = None
         self.has_ui = False
         self.analogs = [2048] * 20
@@ -112,18 +110,15 @@ class Rt:
         head = self.socket.recv(STEP_OUT.size, socket.MSG_WAITALL)
         if len(head) != STEP_OUT.size:
             raise SystemExit('rt-host has ended')
-        (size, ui, pulses, holds, module_size, _, _, supply, boot, bay_size,
-         bay_baud, _, bay_supply, bay_boot, _flash_ops,
-         *others) = STEP_OUT.unpack(head)
+        (size, ui, pulses, module_size, _, _, supply, boot, bay_size,
+         bay_baud, _, bay_supply, bay_boot, *others) = STEP_OUT.unpack(head)
         if boot or bay_boot or any(others):
             self.ended('boot mode or reset: %s' % [boot, bay_boot, *others])
         self.has_ui = bool(ui)
-        shown = 'UI %s, mixer %s, module %s%s%s' % (
+        shown = 'UI %s, mixer %s, module %s%s' % (
             'connected' if ui else 'not connected', 'on' if pulses else 'off',
             'ON' if supply else 'off',
-            ', bay ON %d' % bay_baud if bay_supply else '',
-            ''.join(', hold: ' + name for bit, name in enumerate(HOLDS)
-                    if holds >> bit & 1))
+            ', bay ON %d' % bay_baud if bay_supply else '')
         if shown != self.shown:
             print(shown, flush=True)
             self.shown = shown

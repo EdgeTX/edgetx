@@ -20,10 +20,9 @@
  */
 
 // Host stub of the Artery device header for the host tests (run.sh): only
-// what flash_driver.cpp, at32_usart_driver.cpp and usb_joystick_driver.cpp use,
-// values from at32f403a_407_flash.h and at32f403a_407_usart.h, and the other
-// ways to erase or program. All registers are RAM structs, so a test sees what
-// was written.
+// what at32_usart_driver.cpp and usb_joystick_driver.cpp use, values from
+// at32f403a_407_usart.h. All registers are RAM structs, so a test sees what was
+// written.
 
 #pragma once
 
@@ -31,51 +30,6 @@
 
 #define TRUE 1
 #define FALSE 0
-
-#define FLASH_BANK1_START_ADDR ((uint32_t)0x08000000)
-#define FLASH_BANK1_END_ADDR   ((uint32_t)0x0807FFFF)
-#define FLASH_UNLOCK_KEY1      ((uint32_t)0x45670123)
-#define FLASH_UNLOCK_KEY2      ((uint32_t)0xCDEF89AB)
-#define FLASH_OBF_FLAG         ((uint32_t)0x00000001)
-#define FLASH_PRGMERR_FLAG     ((uint32_t)0x00000004)
-#define FLASH_EPPERR_FLAG      ((uint32_t)0x00000010)
-#define FLASH_ODF_FLAG         ((uint32_t)0x00000020)
-
-void flashStubUnlock(uint32_t key);
-void flashStubErase();  // does what the bits say
-
-typedef struct {
-  struct {
-    uint32_t last;
-    void operator=(uint32_t key)
-    {
-      flashStubUnlock(key);
-      last = key;
-    }
-  } unlock;
-  struct {
-    uint32_t value;
-    operator uint32_t() const { return value; }
-    void operator=(uint32_t v) { value &= ~v; }  // rc_w1
-  } sts;
-  uint32_t addr;
-  struct {
-    uint32_t fprgm;
-    uint32_t secers;
-    uint32_t bankers;
-    uint32_t usders;
-    struct {
-      void operator=(uint32_t on)
-      {
-        if (on) flashStubErase();
-      }
-    } erstr;
-    uint32_t oplk;
-  } ctrl_bit;
-} flash_type;
-
-extern flash_type flashStub;
-#define FLASH (&flashStub)
 
 // ---- at32_usart_driver.cpp
 

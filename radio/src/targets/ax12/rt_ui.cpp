@@ -21,7 +21,6 @@
 #include "rt_diag.h"
 #include "rtif/rt/rtif_rt.h"
 #include "rtif/rt/rtif_rt_link.h"
-#include "rtif/rt/rtif_rt_store.h"
 
 // Of 0-4095. The bootloader waits for a firmware from 650 on.
 static constexpr uint16_t STICK_UP = 750;
@@ -52,7 +51,6 @@ void rtUiByte(void* port, uint8_t byte)
   if (rtifRebooting || uiLink || getAnalogValue(LEFT_VERTICAL) <= STICK_UP)
     return;
   rtDiag.matchReboots = rtDiag.matchReboots + 1;
-  rtDiag.matchWriting = rtStoreBusy();
   rtifReboot();
 }
 

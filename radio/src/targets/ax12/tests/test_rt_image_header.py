@@ -267,8 +267,6 @@ SECTIONS
 }
 _layout_app_start = ORIGIN(APP);
 _layout_app_end = ORIGIN(APP) + LENGTH(APP);
-_layout_store_start = ORIGIN(RT_STORE);
-_layout_store_end = ORIGIN(RT_STORE) + LENGTH(RT_STORE);
 _layout_sram_end = ORIGIN(RTIF_NOINIT) + LENGTH(RTIF_NOINIT);
 '''
 
@@ -367,25 +365,19 @@ class ElfApp(unittest.TestCase):
 
     def test_layout_assert(self):
         layout = cmake_layout()
-        layout['AX12_FLASH_WRITE_END'] += 0x800
+        layout['AX12_APP_START'] += 0x800
         with self.assertRaises(LinkError) as e:
             self.link(layout=layout)
-        self.assertIn('layout.ld and CMakeLists.txt AX12_* values differ', str(e.exception))
+        self.assertIn('layout.ld and CMakeLists.txt AX12_APP_START differ', str(e.exception))
 
     def test_layout_matches_tool_and_cmake(self):
         elf, _ = self.link()
         app_start = elf_symbol(elf, '_layout_app_start')
-        store_start = elf_symbol(elf, '_layout_store_start')
-        store_end = elf_symbol(elf, '_layout_store_end')
         self.assertEqual(app_start, rih.APP_START)
         self.assertEqual(elf_symbol(elf, '_layout_app_end'), rih.APP_START + rih.MAX_SIZE)
         self.assertEqual(elf_symbol(elf, '_layout_sram_end'), rih.PARKING_SP)
         self.assertEqual(elf_symbol(elf, 'rtImageHeader'), rih.APP_START + rih.HEADER_OFFSET)
-        self.assertEqual(cmake_layout(), {
-            'AX12_APP_START': app_start,
-            'AX12_FLASH_WRITE_MIN': store_start,
-            'AX12_FLASH_WRITE_END': store_end,
-        })
+        self.assertEqual(cmake_layout(), {'AX12_APP_START': app_start})
 
 
 if __name__ == '__main__':

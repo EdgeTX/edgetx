@@ -25,5 +25,4 @@
 #define RTIF_BOARD_ID                   1  // RT_BOARD_ID in board.h
 #define RTIF_LINK_BAUDRATE              921600
 // Needed by the core. readKeys() is always 0, so nobody can press them.
-#define RTIF_SKIP_KEYS                  0x2800
 #define RTIF_CONFIRM_KEYS               0x18

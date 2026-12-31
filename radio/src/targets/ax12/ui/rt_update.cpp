@@ -479,6 +479,7 @@ static void connect()
     oldSession = uiLink.session();
     rtPortFlashEnd();
     rtifUiSyncSettle();
+    rtifUiDemandChecks();  // the user may have changed the model since then
   }  // else the port only listens: the link must not talk to that program
   connectMs = time_get_ms();
   step = CONNECTING;

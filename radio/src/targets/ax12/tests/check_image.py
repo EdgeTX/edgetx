@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
-"""Shows from the linked RT firmware that only its flash driver can write flash,
-and that it compares the address first, that only the internal module and the
-one in the bay have a port, and that nothing but moduleSend() sends to them.
+"""Shows from the linked RT firmware that it cannot write the flash, that only
+the internal module and the one in the bay have a port, and that nothing but
+moduleSend() sends to them.
 
 usage: check_image.py BUILD_DIR   (with firmware.elf, firmware.bin, firmware.map)
 
-  - only four functions of the flash driver use the flash controller. The two
-    that erase and program compare the address with the bounds of RT_STORE
-    first. This does not show where they write after that: run.sh
-    does, from the same source.
-  - no address of the option bytes, neither as a constant nor built by movw/movt
+  - no address of the flash controller or of the option bytes, neither as a
+    constant nor built by movw/movt
   - the list has two modules, the internal one with one port and the bay with
     two. All protocol drivers are linked, because a model can choose any of
     them, but the ports open only for CRSF, in the bay also for Multi
@@ -29,14 +26,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.normpath(os.path.join(HERE, '../../..'))
 APP = 0x08004000
-STORE = 0x08038800
-STORE_END = 0x0803D800
 FORBIDDEN_CODE = ('module_ports', 'module_drivers')
-CONTROLLER = 'flash controller'
-FLASH_CODE = ('_ZL7_unlockv', '_ZL10_wait_donev', '_ZL23at32_flash_erase_sectorm',
-              '_ZL18at32_flash_programmPvm')
 FORBIDDEN_ADDRESSES = (
-    (CONTROLLER, 0x40022000, 0x40022400),
+    ('flash controller', 0x40022000, 0x40022400),
     ('option bytes', 0x1FFFF800, 0x1FFFF900),
 )
 BAY_PINS = ('EXTMODULE_PWR_GPIO', 'EXTMODULE_EN_GPIO')
@@ -77,24 +69,6 @@ def linked_objects(text):
             name = m.group(3)
             sizes[name] = sizes.get(name, 0) + size
     return sizes
-
-
-def check_bounds(name, code):
-    """The function has to compare the address with the bounds before it unlocks
-    the controller. The code after that is not looked at."""
-    code = code.partition('<_ZL7_unlockv>')
-    m = re.search(r'add\.w (r\d+), r0, #(\d+)\nsub\.w \1, \1, #(\d+)\n'
-                  r'cmp\.w \1, #(\d+)\nbcs', code[0])
-    ok = code[1] and m
-    if ok:
-        start = int(m.group(3)) - int(m.group(2)) & 0xFFFFFFFF
-        ok = (start, start + int(m.group(4))) == (STORE, STORE_END)
-    if ok and 'program' in name:  # the length, too
-        m = re.search(r'rsb (r\d+), r0, #(\d+)\nadd\.w \1, \1, #(\d+)\n'
-                      r'cmp r2, \1\nbhi', code[0])
-        ok = m and int(m.group(2)) + int(m.group(3)) == STORE_END
-    return [] if ok else ['%s: no comparison with %08X and %08X found' %
-                          (name, STORE, STORE_END)]
 
 
 def check_bay_source():
@@ -145,20 +119,12 @@ def main(build):
             errors.append('%s is in the image (%d bytes)' % (name, size))
 
     symbols = {}
-    flash_code = []  # (start, end)
     for line in subprocess.run([tool('nm'), '-S', base + '.elf'], check=True,
                                stdout=subprocess.PIPE,
                                text=True).stdout.splitlines():
         words = line.split()
         if len(words) >= 3 and len(words[0]) == 8:
             symbols[words[-1]] = int(words[0], 16)
-        if words[-1] in FLASH_CODE:
-            start = int(words[0], 16)
-            flash_code.append((start, start + int(words[1], 16)))
-    if len(flash_code) != len(FLASH_CODE):
-        errors.append('the functions of the flash driver were not found')
-    if not any('flashFindDriver' in name for name in symbols):
-        errors.append('the store of the RT was not found')
 
     def word(address):
         return struct.unpack_from('<I', image, address - APP)[0]
@@ -180,13 +146,11 @@ def main(build):
 
     for at in range(0, len(image) - 3, 2):
         name = forbidden(struct.unpack_from('<I', image, at)[0])
-        if name and not (name == CONTROLLER and
-                         any(a <= APP + at < b for a, b in flash_code)):
+        if name:
             errors.append('%08X: address of %s' % (APP + at, name))
     low = {}
     pairs = 0
     function = ''
-    code = dict.fromkeys(FLASH_CODE, '')
     module_pin = False
     bay_pins = set()
     for line in subprocess.run([tool('objdump'), '-d', '--no-show-raw-insn',
@@ -196,9 +160,6 @@ def main(build):
         m = re.match(r'[0-9a-f]+ <(.*)>:', line)
         if m:
             function = m.group(1)
-        if function in code:
-            # only the instruction and its operands
-            code[function] += ' '.join(line.split('\t')[1:3]).strip() + '\n'
         m = re.search(r'\.word\s+0x([0-9a-f]{8})', line)
         if m:
             value = int(m.group(1), 16)
@@ -222,8 +183,6 @@ def main(build):
                                          start <= value << 16 | low[reg] < end):
                 errors.append('movt: ' + line.strip())
 
-    for name in FLASH_CODE[2:]:
-        errors += check_bounds(name, code[name])
     if not module_pin:
         errors.append('moduleSetPower() does not use PB9')
 
@@ -236,12 +195,9 @@ def main(build):
     for error in errors:
         print('ERROR: ' + error)
     if not errors:
-        print('ok: only the flash driver uses the flash controller, erase and '
-              'program compare the address with %08X-%08X first (where they '
-              'write: tests/run.sh), no option bytes, two modules in the '
-              'list, the frames to both are checked, both supply pins of the '
-              'bay are switched together' %
-              (STORE, STORE_END - 1))
+        print('ok: nothing uses the flash controller or the option bytes, two '
+              'modules in the list, the frames to both are checked, both supply '
+              'pins of the bay are switched together')
     return 1 if errors else 0
 
 
