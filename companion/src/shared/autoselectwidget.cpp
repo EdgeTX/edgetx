@@ -22,31 +22,16 @@
 #include "autoselectwidget.h"
 #include "itemmodelpicker.h"
 
-#include <QHBoxLayout>
-
 template <typename T>
 AutoSelectWidget<T>::AutoSelectWidget(QWidget * parent) :
   AutoWidget(parent),
   m_field(nullptr),
   m_baseModel(nullptr)
 {
-  //  TODO check if now required since single widget
-  QHBoxLayout *layout = new QHBoxLayout(parent);
-  layout->setContentsMargins(0, 0, 0, 0);
-  layout->setSpacing(0);
-
   m_lineEdit = new AutoLineEdit(parent);
   m_lineEdit->setFixedWidth(120); // should be set to content but no native support
   m_lineEdit->setReadOnly(true);
   m_lineEdit->setBindAction([this] { this->onButtonClicked(); });
-
-  layout->addWidget(m_lineEdit);
-
-  //m_pushButton = new AutoPushButton(parent, "v");
-  //m_pushButton->setFixedWidth(25);
-  //m_pushButton->setBindClicked([this] { this->onButtonClicked(); } );
-
-  //layout->addWidget(m_pushButton);
 }
 
 template <typename T>
