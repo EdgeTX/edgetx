@@ -210,11 +210,12 @@ function make_font() {
   local sfx=$4
   local dir=$5
   local chars=$6
+  local bpp=$7
 
   echo "Creating font: ${name}_${sfx} (size: ${size})"
   
   # Use relative paths for lv_font_conv to avoid absolute paths in generated files
-  lv_font_conv --no-prefilter --bpp 4 --size "${size}" \
+  lv_font_conv --no-prefilter --bpp "${bpp}" --size "${size}" \
                --font "../${ttf}" -r "${chars}" \
                --format lvgl -o "${dir}/lv_font_${name}_${sfx}.c" --force-fast-kern-format --no-compress --lv-fallback lv_font_en_${sfx}
 }
@@ -227,11 +228,12 @@ function make_font_lz4() {
   local dir=$5
   local chars=$6
   local no_kern=$7
+  local bpp=$8
 
   echo "Creating compressed font: ${name}_${sfx} (size: ${size})"
   
   # Use relative paths for lv_font_conv
-  lv_font_conv --no-prefilter --bpp 4 --size "${size}" \
+  lv_font_conv --no-prefilter --bpp "${bpp}" --size "${size}" \
                --font "../${ttf}" -r "${chars}" \
                --format lvgl -o "lv_font.inc" --force-fast-kern-format --no-compress
   compress_font "${dir}/lv_font_${name}_${sfx}" "${no_kern}"
@@ -267,6 +269,24 @@ function make_en_font_set() {
   make_en_font_no_sym "${name}_bold" "${LATIN_FONT_BOLD}" 44 "XL" "lrg"
 }
 
+# Standard LCD fonts (480x272, 480x320, 320x480)
+function make_std_font_set() {
+  local name=$1
+  local ttf_normal=$2
+  local ttf_bold=$3
+  local chars=$4
+  local no_kern=$5
+  local bpp=$6
+  local dir=$7
+
+  make_font_lz4 "${name}" "${ttf_normal}" 9 "XXS" "${dir}" "${chars}" "${no_kern}" "${bpp}"
+  make_font_lz4 "${name}" "${ttf_normal}" 13 "XS" "${dir}" "${chars}" "${no_kern}" "${bpp}"
+  make_font "${name}" "${ttf_normal}" 16 "STD" "${dir}" "${chars}" "${bpp}"
+  make_font_lz4 "${name}_bold" "${ttf_bold}" 16 "STD" "${dir}" "${chars}" "${no_kern}" "${bpp}"
+  make_font_lz4 "${name}" "${ttf_normal}" 24 "L" "${dir}" "${chars}" "${no_kern}" "${bpp}"
+  make_font_lz4 "${name}_bold" "${ttf_bold}" 32 "XL" "${dir}" "${chars}" "${no_kern}" "${bpp}"
+}
+
 function make_font_set() {
   local name=$1
   local ttf_normal=$2
@@ -282,28 +302,23 @@ function make_font_set() {
   echo "Creating font set for: ${name}"
 
   # Standard LCD fonts (480x272, 480x320, 320x480)
-  make_font_lz4 "${name}" "${ttf_normal}" 9 "XXS" "std" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}" "${ttf_normal}" 13 "XS" "std" "${chars}" "${no_kern}"
-  make_font "${name}" "${ttf_normal}" 16 "STD" "std" "${chars}"
-  make_font_lz4 "${name}_bold" "${ttf_bold}" 16 "STD" "std" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}" "${ttf_normal}" 24 "L" "std" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}_bold" "${ttf_bold}" 32 "XL" "std" "${chars}" "${no_kern}"
+  make_std_font_set "${name}" "${ttf_normal}" "${ttf_bold}" "${chars}" "${no_kern}" 4 "std"
 
   # Small LCD fonts (320x240)
-  make_font_lz4 "${name}" "${ttf_normal}" 8 "XXS" "sml" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}" "${ttf_normal}" 10 "XS" "sml" "${chars}" "${no_kern}"
-  make_font "${name}" "${ttf_normal}" 13 "STD" "sml" "${chars}"
-  make_font_lz4 "${name}_bold" "${ttf_bold}" 13 "STD" "sml" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}" "${ttf_normal}" 19 "L" "sml" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}_bold" "${ttf_bold}" 25 "XL" "sml" "${chars}" "${no_kern}"
+  make_font_lz4 "${name}" "${ttf_normal}" 8 "XXS" "sml" "${chars}" "${no_kern}" 4
+  make_font_lz4 "${name}" "${ttf_normal}" 10 "XS" "sml" "${chars}" "${no_kern}" 4
+  make_font "${name}" "${ttf_normal}" 13 "STD" "sml" "${chars}" 4
+  make_font_lz4 "${name}_bold" "${ttf_bold}" 13 "STD" "sml" "${chars}" "${no_kern}" 4
+  make_font_lz4 "${name}" "${ttf_normal}" 19 "L" "sml" "${chars}" "${no_kern}" 4
+  make_font_lz4 "${name}_bold" "${ttf_bold}" 25 "XL" "sml" "${chars}" "${no_kern}" 4
 
   # Large LCD fonts (800x480)
-  make_font_lz4 "${name}" "${ttf_normal}" 12 "XXS" "lrg" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}" "${ttf_normal}" 18 "XS" "lrg" "${chars}" "${no_kern}"
-  make_font "${name}" "${ttf_normal}" 22 "STD" "lrg" "${chars}"
-  make_font_lz4 "${name}_bold" "${ttf_bold}" 22 "STD" "lrg" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}" "${ttf_normal}" 33 "L" "lrg" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}_bold" "${ttf_bold}" 44 "XL" "lrg" "${chars}" "${no_kern}"
+  make_font_lz4 "${name}" "${ttf_normal}" 12 "XXS" "lrg" "${chars}" "${no_kern}" 4
+  make_font_lz4 "${name}" "${ttf_normal}" 18 "XS" "lrg" "${chars}" "${no_kern}" 4
+  make_font "${name}" "${ttf_normal}" 22 "STD" "lrg" "${chars}" 4
+  make_font_lz4 "${name}_bold" "${ttf_bold}" 22 "STD" "lrg" "${chars}" "${no_kern}" 4
+  make_font_lz4 "${name}" "${ttf_normal}" 33 "L" "lrg" "${chars}" "${no_kern}" 4
+  make_font_lz4 "${name}_bold" "${ttf_bold}" 44 "XL" "lrg" "${chars}" "${no_kern}" 4
 }
 
 # Main execution starts here
@@ -346,6 +361,13 @@ main() {
     make_font_set "ru" "Arimo/Arimo-Regular.ttf" "Arimo/Arimo-Bold.ttf" "${RU_SYMBOLS}" ""
     make_font_set "ua" "Arimo/Arimo-Regular.ttf" "Arimo/Arimo-Bold.ttf" "${UA_SYMBOLS}" ""
     make_font_set "ko" "Nanum/NanumBarunpenR.ttf" "Nanum/NanumBarunpenB.ttf" "${KO_SYMBOLS}" "-DNO_KERN"
+
+    # 2 bpp variant of the largest fonts for the STM32F4 radios, which are short
+    # of flash. It replaces the files with the same name in 'std' (see
+    # fonts/CMakeLists.txt).
+    make_std_font_set "tw" "Noto/NotoSansCJKsc-Regular.otf" "Noto/NotoSansCJKsc-Bold.otf" "${TW_SYMBOLS}" "-DNO_KERN" 2 "std_2bpp"
+    make_std_font_set "cn" "Noto/NotoSansCJKsc-Regular.otf" "Noto/NotoSansCJKsc-Bold.otf" "${CN_SYMBOLS}" "-DNO_KERN" 2 "std_2bpp"
+    make_std_font_set "jp" "Noto/NotoSansCJKsc-Regular.otf" "Noto/NotoSansCJKsc-Bold.otf" "${JP_SYMBOLS}" "" 2 "std_2bpp"
 
     # Clean up temporary files
     echo "Cleaning up temporary files..."
