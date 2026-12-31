@@ -63,9 +63,11 @@ void Layer::pop(Window* w)
     }
     stack.pop_back();
   } else {
-    for (auto layer = stack.crbegin(); layer != stack.crend(); layer++) {
+    for (auto layer = stack.begin(); layer != stack.end(); layer++) {
       if (layer->window == w) {
-        stack.erase(layer.base());
+        // Fix prevGroup entry for window above layer
+        std::next(layer)->prevGroup = layer->prevGroup;
+        stack.erase(layer);
         return;
       }
     }
