@@ -585,10 +585,14 @@ class ModuleSubTypeChoice : public Choice
  public:
   ModuleSubTypeChoice(Window* parent, uint8_t moduleIdx) :
       Choice(parent, rect_t{}, 0, 0,
-            [=]() { return getSubTypeValue(); },
+            nullptr,
             [=](int32_t newValue) { setSubTypeValue(newValue); }),
       moduleIdx(moduleIdx)
   {
+    // Initalise after moduleIdx has been set
+    setGetValueHandler([=] {
+      return getSubTypeValue();
+    });
   }
 
   int getSubTypeValue()
