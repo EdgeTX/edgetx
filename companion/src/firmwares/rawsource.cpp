@@ -529,7 +529,7 @@ RawSource::FilterGroups RawSource::group() const
     case SOURCE_TYPE_LUA_OUTPUT:
       return MixScriptsGroup;
     case SOURCE_TYPE_INPUT:
-      return (RawSource::FilterGroups)board->getInputGroup(index - 1);
+      return (RawSource::FilterGroups)board->getInputGroup(abs(index) - 1);
     case SOURCE_TYPE_TRIM:
       return TrimsGroup;
     case SOURCE_TYPE_MIN:
