@@ -224,6 +224,18 @@ static uint32_t r_mixSrcRaw(const YamlNode* node, const char* val, uint8_t val_l
       val += 3; val_len -= 3;
       // parse int and ignore closing ')'
       return yaml_str2uint(val, val_len) + MIXSRC_FIRST_GVAR;
+
+    } else if (val_len > 4 && !strncmp(val, "prg(", 4)) {
+
+      val += 4; val_len -= 4;
+      // program, output
+      uint32_t program = yaml_str2uint_ref(val, val_len);
+      if (!val_len || *val != ',') return MIXSRC_NONE;
+      val++; val_len--;
+      uint32_t output = yaml_str2uint(val, val_len);
+      if (program >= MAX_MODEL_PROGRAMS || output >= MAX_PROGRAM_OUTPUTS)
+        return MIXSRC_NONE;
+      return MIXSRC_FIRST_PROGRAM + program * MAX_PROGRAM_OUTPUTS + output;
 #if defined(FUNCTION_SWITCHES)
     } else if (val_len > 2 &&
                val[0] == 'G' &&
@@ -414,6 +426,16 @@ static bool w_mixSrcRaw(const YamlNode* node, uint32_t val, yaml_writer_func wf,
 
         val -= MIXSRC_FIRST_GVAR;
         if (!output_source_1_param("gv(", 3, val, wf, opaque))
+          return false;
+        str = closing_parenthesis;
+    }
+    else if (val >= MIXSRC_FIRST_PROGRAM
+             && val <= MIXSRC_LAST_PROGRAM) {
+
+        val -= MIXSRC_FIRST_PROGRAM;
+        if (!output_source_1_param("prg(", 4, val / MAX_PROGRAM_OUTPUTS, wf, opaque))
+          return false;
+        if (!output_source_1_param(",", 1, val % MAX_PROGRAM_OUTPUTS, wf, opaque))
           return false;
         str = closing_parenthesis;
     }
@@ -3043,4 +3065,14 @@ bool w_userdata_value(void* user, uint8_t* data, uint32_t bitoffs,
   auto ud = g_model.getUserData(tw->getElmts(1));
   if (!ud) return false;
   return yaml_output_string(ud->value.c_str(), ud->value.size(), wf, opaque, true);
+}
+
+int32_t yamlParseSource(const char* val, uint8_t val_len)
+{
+  return (int32_t)r_mixSrcRawEx(nullptr, val, val_len);
+}
+
+int32_t yamlParseSwitch(const char* val, uint8_t val_len)
+{
+  return (int32_t)r_swtchSrc(nullptr, val, val_len);
 }

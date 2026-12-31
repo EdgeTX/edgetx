@@ -582,7 +582,8 @@ bool getLogicalSwitch(uint8_t idx)
 
 
       }
-      else if (v1 >= MIXSRC_FIRST_GVAR) {
+      else if (v1 >= MIXSRC_FIRST_GVAR &&
+               (v1 < MIXSRC_FIRST_PROGRAM || v1 > MIXSRC_LAST_PROGRAM)) {
         y = ls->v2;
       }
       else {

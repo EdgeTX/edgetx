@@ -522,6 +522,8 @@ set(SRC
   mixer.cpp
   mixer_scheduler.cpp
   mixer_program/mixer_program.cpp
+  mixer_program/heli_swash.cpp
+  mixer_program/model_programs.cpp
   stamp.cpp
   timers.cpp
   trainer.cpp

@@ -1,5 +1,7 @@
 # Mixer test models
 
+## Templates
+
 Templates by Mike Shellim (https://rc-soar.com/edgetx/), used with his
 permission. They chain many virtual channels, which makes them good test
 cases for the mixer's channel dependency handling.
@@ -15,3 +17,15 @@ cases for the mixer's channel dependency handling.
 The files are the original models from the templates' `.etx` packages
 (E-Soar Plus 3.1.0, both variants: as sent by Mike Shellim, saved by EdgeTX
 2.12.5), with a blanked `modelRegistrationID`.
+
+## Plane with landing gear
+
+`plane_gear.yml` is our own: aileron, elevator, throttle and rudder on
+channels 1 to 4, gear doors and gear on channels 5 and 6. The sequence of the
+doors and the gear is a [mixer program](../../../../docs/development/mixer-programs.md)
+in `plane_gear.prg`. SA down extends the gear, SB down selects the flight mode
+Landing with 1 s fades.
+
+To use the model in the simulator or on a radio, copy both files to `MODELS/`
+with the same name, which must start with `model`: `model9.yml` and
+`model9.prg`.

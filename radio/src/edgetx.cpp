@@ -2233,7 +2233,7 @@ void getMixSrcRange(const int source, int16_t & valMin, int16_t & valMax, LcdFla
     valMin = -valMax;
   }
 #endif
-  else if (asrc < MIXSRC_FIRST_CH) {
+  else if (asrc < MIXSRC_FIRST_CH || (asrc >= MIXSRC_FIRST_PROGRAM && asrc <= MIXSRC_LAST_PROGRAM)) {
     valMax = 100;
     valMin = -valMax;
   }

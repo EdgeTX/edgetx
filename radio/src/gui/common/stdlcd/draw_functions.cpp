@@ -457,7 +457,7 @@ void drawSourceCustomValue(coord_t x, coord_t y, mixsrc_t source, int32_t value,
     drawGVarValue(x, y, source - MIXSRC_FIRST_GVAR, value, flags);
   }
 #endif
-  else if (source < MIXSRC_FIRST_CH) {
+  else if (source < MIXSRC_FIRST_CH || (source >= MIXSRC_FIRST_PROGRAM && source <= MIXSRC_LAST_PROGRAM)) {
     lcdDrawNumber(x, y, calcRESXto100(value), flags);
   }
   else if (source <= MIXSRC_LAST_CH) {

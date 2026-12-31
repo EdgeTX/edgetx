@@ -21,8 +21,14 @@
 
 #pragma once
 
+#include <stdint.h>
+
 struct YamlNode;
 
 const YamlNode* get_radiodata_nodes();
 const YamlNode* get_modeldata_nodes();
 const YamlNode* get_partialmodel_nodes();
+
+// Sources (negative: inverted) and switches as in a model file
+int32_t yamlParseSource(const char* val, uint8_t val_len);
+int32_t yamlParseSwitch(const char* val, uint8_t val_len);

@@ -185,7 +185,8 @@ void mixProgRun(MixProgInstance* inst, const MixProgInputs* in, bool commit,
                 float* outputs)
 {
   const MixProg* prog = inst->prog;
-  float v[SLOT_COUNT];
+  // Not on the small stack of the mixer: only one program runs at a time
+  static float v[SLOT_COUNT];
   memcpy(v + SLOT_STATE, inst->state, prog->stateCount * sizeof(float));
   memcpy(v + SLOT_INPUT, in->values, prog->inputCount * sizeof(float));
   memcpy(v + SLOT_PARAM, inst->params, prog->paramCount * sizeof(float));

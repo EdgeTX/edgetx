@@ -704,6 +704,10 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
 #else
     strAppendStringWithIndex(dest, STR_GV, idx + 1);
 #endif
+  } else if (idx <= MIXSRC_LAST_PROGRAM) {
+    div_t qr = div((uint16_t)(idx - MIXSRC_FIRST_PROGRAM), MAX_PROGRAM_OUTPUTS);
+    char *pos = strAppendStringWithIndex(dest, "PRG", qr.quot + 1);
+    strAppendStringWithIndex(pos, ".", qr.rem + 1);
   } else if (idx < MIXSRC_FIRST_TIMER) {
     // Built-in sources: TX Voltage (+ battery sensor current/power), Time, GPS (+ reserved)
     const char *src_str;
@@ -923,7 +927,7 @@ char *getSourceCustomValueString(char (&dest)[L], mixsrc_t source, int32_t val,
     formatNumberAsString(dest, len, val, flags);
   }
 #endif
-  else if (source < MIXSRC_FIRST_CH) {
+  else if (source < MIXSRC_FIRST_CH || (source >= MIXSRC_FIRST_PROGRAM && source <= MIXSRC_LAST_PROGRAM)) {
     val = calcRESXto100(val);
     formatNumberAsString(dest, len, val, flags);
   } else if (source <= MIXSRC_LAST_CH) {

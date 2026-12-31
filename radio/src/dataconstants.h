@@ -485,6 +485,10 @@ enum SwitchTypes {
   SW_NONE = 1 << 20,
 };
 
+// Mixer programs, see mixer_program/model_programs.h
+#define MAX_MODEL_PROGRAMS 4
+#define MAX_PROGRAM_OUTPUTS 8
+
 enum MixSources {
   MIXSRC_NONE,
 
@@ -561,6 +565,11 @@ enum MixSources {
   MIXSRC_FIRST_GVAR SKIP,
   MIXSRC_LAST_GVAR SKIP = MIXSRC_FIRST_GVAR + MAX_GVARS - 1,
 
+  // After all sources that the heli settings can hold in 8 bits
+  MIXSRC_FIRST_PROGRAM SKIP,
+  MIXSRC_LAST_PROGRAM SKIP =
+      MIXSRC_FIRST_PROGRAM + MAX_MODEL_PROGRAMS * MAX_PROGRAM_OUTPUTS - 1,
+
   MIXSRC_TX_VOLTAGE,
 #if defined(MODULE_BATTERY_SENSOR)
   MIXSRC_TX_BAT_CURRENT,
@@ -579,7 +588,7 @@ enum MixSources {
   MIXSRC_VALUE SKIP,  // Special case to trigger source as value conversion
 };
 
-#define MIXSRC_LAST                 MIXSRC_LAST_GVAR
+#define MIXSRC_LAST                 MIXSRC_LAST_PROGRAM
 #define INPUTSRC_FIRST              MIXSRC_FIRST_STICK
 #define INPUTSRC_LAST               MIXSRC_LAST_TELEM
 
@@ -614,6 +623,7 @@ enum SrcTypes {
 #if defined(VOICE_CONTROL_SENSOR)
   SRC_VOICE = 1 << 20,
 #endif
+  SRC_PROGRAM = 1 << 21,
   SRC_NONE = 1 << 30,
   SRC_INVERT = 1 << 31,
 };

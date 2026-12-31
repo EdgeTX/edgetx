@@ -50,6 +50,7 @@
   X(MIXER_PERIODIC, "mixer.periodic") /* doMixerPeriodicUpdates() */     \
   X(MIXER_LS_TICK, "mixer.ls_tick")   /* logicalSwitchesTimerTick() */   \
   X(MIXER_LS, "mixer.ls")             /* evalLogicalSwitches() */        \
+  X(MIXER_PROGRAMS, "mixer.programs") /* heli swash + model programs */  \
   X(MIXER_SF, "mixer.sf")             /* evalFunctions(), GF + SF */     \
   X(ADC_READ, "adc.read")             /* adcRead() */                    \
   X(TIMER_10MS, "timer.10ms")         /* per10ms() */                    \

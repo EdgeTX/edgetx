@@ -1,0 +1,31 @@
+; Heli swash plate with 3 servos at 120 degrees
+.program swash120
+.hook   source
+.in     ele, ele_trim, ail, ail_trim, col
+.param  ring, w_ele, w_ail, w_col
+.out    cyc1, cyc2, cyc3
+.const  sin60 0.8660254
+
+    mul   r0, ele, ele          ; swash ring, before the trims
+    mul   r1, ail, ail
+    add   r0, r1
+    sqrt  r0, r0
+    div   r0, ring, r0
+    min   r0, 1
+
+    mul   r1, ele, r0
+    add   r1, ele_trim
+    mul   r1, w_ele
+
+    mul   r2, ail, r0
+    add   r2, ail_trim
+    mul   r2, w_ail
+
+    mul   r3, col, w_col
+
+    mul   r2, sin60             ; from here on: 120°
+    sub   cyc1, r3, r1          ; col - ele
+    mul   r1, 0.5
+    add   r3, r1                ; col + ele / 2
+    add   cyc2, r3, r2
+    sub   cyc3, r3, r2

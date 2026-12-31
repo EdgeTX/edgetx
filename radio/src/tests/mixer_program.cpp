@@ -28,6 +28,13 @@
 
 #include "mixasm.h"
 #include "location.h"
+#include "hal/adc_driver.h"
+#include "input_mapping.h"
+#include "mixer_program/heli_swash.h"
+#include "mixer_program/model_programs.h"
+#include "storage/yaml/yaml_datastructs.h"
+#include "storage/yaml/yaml_parser.h"
+#include "storage/yaml/yaml_tree_walker.h"
 #include "mixer_program/mixer_program.h"
 
 static std::string example(const char* name)
@@ -38,63 +45,6 @@ static std::string example(const char* name)
   EXPECT_TRUE(file && text << file.rdbuf()) << name;
   return text.str();
 }
-
-// The part of all swash types before the geometry: r1 is the elevator, r2 the
-// aileron and r3 the collective
-#define SWASH_BEGIN(name, consts)                \
-  ".program " name "\n"                          \
-  ".hook   source\n"                             \
-  ".in     ele, ele_trim, ail, ail_trim, col\n"  \
-  ".param  ring, w_ele, w_ail, w_col\n"          \
-  ".out    cyc1, cyc2, cyc3\n" consts            \
-  "    mul   r0, ele, ele\n"                     \
-  "    mul   r1, ail, ail\n"                     \
-  "    add   r0, r1\n"                           \
-  "    sqrt  r0, r0\n"                           \
-  "    div   r0, ring, r0\n"                     \
-  "    min   r0, 1\n"                            \
-  "    mul   r1, ele, r0\n"                      \
-  "    add   r1, ele_trim\n"                     \
-  "    mul   r1, w_ele\n"                        \
-  "    mul   r2, ail, r0\n"                      \
-  "    add   r2, ail_trim\n"                     \
-  "    mul   r2, w_ail\n"                        \
-  "    mul   r3, col, w_col\n"
-
-static const char swash120Text[] =
-    SWASH_BEGIN("swash120", ".const  sin60 0.8660254\n")
-    R"(
-    mul   r2, sin60
-    sub   cyc1, r3, r1
-    mul   r1, 0.5
-    add   r3, r1
-    add   cyc2, r3, r2
-    sub   cyc3, r3, r2
-)";
-
-static const char swash120xText[] =
-    SWASH_BEGIN("swash120x", ".const  sin60 0.8660254\n")
-    R"(
-    mul   r1, sin60
-    sub   cyc1, r3, r2
-    mul   r2, 0.5
-    add   r3, r2
-    add   cyc2, r3, r1
-    sub   cyc3, r3, r1
-)";
-
-static const char swash140Text[] = SWASH_BEGIN("swash140", "") R"(
-    sub   cyc1, r3, r1
-    add   r3, r1
-    add   cyc2, r3, r2
-    sub   cyc3, r3, r2
-)";
-
-static const char swash90Text[] = SWASH_BEGIN("swash90", "") R"(
-    sub   cyc1, r3, r1
-    add   cyc2, r3, r2
-    sub   cyc3, r3, r2
-)";
 
 struct Assembled {
   MixAsmResult result;
@@ -516,7 +466,7 @@ curve r1, i0, c1
 
 TEST(MixerProgram, Load)
 {
-  const Assembled good(swash120Text);
+  const Assembled good(example("swash120"));
   ASSERT_TRUE(good.ok()) << good.error();
   typedef std::vector<uint8_t> Bytes;
   const size_t code =
@@ -775,35 +725,44 @@ static void swashExact(uint8_t type, const SwashInputs& in, double* cyc)
   }
 }
 
+#if !defined(SURFACE_RADIO)
+enum { ELE_STICK = 1, THR_STICK, AIL_STICK };
+
+static void setStick(uint8_t stick, int value)
+{
+  anaSetFiltered(inputMappingConvertMode(stick), value);
+}
+#endif
+
 #if defined(HELI) && !defined(SURFACE_RADIO)
 extern int getSourceTrimValue(int source, int stickValue);
 
-enum { ELE_STICK = 1, THR_STICK, AIL_STICK };
-
-class MixerProgramSwash : public EdgeTxTest {};
-
-TEST_F(MixerProgramSwash, AllTypes)
+class HeliSwash : public EdgeTxTest
 {
-  const struct {
-    uint8_t type;
-    const char* text;
-  } types[] = {{SWASH_TYPE_120, swash120Text},
-               {SWASH_TYPE_120X, swash120xText},
-               {SWASH_TYPE_140, swash140Text},
-               {SWASH_TYPE_90, swash90Text}};
-  g_model.swashR.collectiveSource = MIXSRC_FIRST_STICK + THR_STICK;
-  g_model.swashR.elevatorSource = MIXSRC_FIRST_STICK + ELE_STICK;
-  g_model.swashR.aileronSource = MIXSRC_FIRST_STICK + AIL_STICK;
+ protected:
+  void SetUp() override
+  {
+    EdgeTxTest::SetUp();
+    g_model.swashR.collectiveSource = MIXSRC_FIRST_STICK + THR_STICK;
+    g_model.swashR.elevatorSource = MIXSRC_FIRST_STICK + ELE_STICK;
+    g_model.swashR.aileronSource = MIXSRC_FIRST_STICK + AIL_STICK;
+    g_model.swashR.collectiveWeight = 100;
+    g_model.swashR.elevatorWeight = 100;
+    g_model.swashR.aileronWeight = 100;
+  }
+};
 
+// The programs in the mixer against the exact geometry
+TEST_F(HeliSwash, AllTypes)
+{
   uint32_t seed = 1;
   auto rnd = [&](int from, int to) {
     seed = seed * 1664525 + 1013904223;
     return from + (int)((seed >> 8) % (to - from + 1));
   };
-  for (const auto& type : types) {
-    const Assembled as(type.text);
-    ASSERT_TRUE(as.ok()) << as.error();
-    double maxProgram = 0, maxMixer = 0;
+  for (uint8_t type : {SWASH_TYPE_120, SWASH_TYPE_120X, SWASH_TYPE_140,
+                       SWASH_TYPE_90}) {
+    double maxError = 0;
     bool hasTrim = false;
     for (int i = 0; i < 20000; i++) {
       setTrimValue(0, ELE_STICK, rnd(-125, 125));
@@ -817,43 +776,281 @@ TEST_F(MixerProgramSwash, AllTypes)
           getSourceTrimValue(g_model.swashR.aileronSource, 0)};
       hasTrim |= in.eleTrim && in.ailTrim;
       double exact[3];
-      swashExact(type.type, in, exact);
+      swashExact(type, in, exact);
 
-      const float params[] = {in.ring ? in.ring / 100.0f : 1e6f,
-                              in.eleWeight / 100.0f, in.ailWeight / 100.0f,
-                              in.colWeight / 100.0f};
-      MixProgInstance inst;
-      ASSERT_TRUE(mixProgInit(&inst, &as.prog, params));
-      const float inputs[] = {in.ele / 1024.0f, in.eleTrim / 1024.0f,
-                              in.ail / 1024.0f, in.ailTrim / 1024.0f,
-                              in.col / 1024.0f};
-      float cyc[3];
-      run(&inst, inputs, 0.01f, true, cyc);
-
-      // The code in the mixer
-      g_model.swashR.type = type.type;
+      g_model.swashR.type = type;
       g_model.swashR.value = in.ring;
       g_model.swashR.elevatorWeight = in.eleWeight;
       g_model.swashR.aileronWeight = in.ailWeight;
       g_model.swashR.collectiveWeight = in.colWeight;
-      anaSetFiltered(inputMappingConvertMode(THR_STICK), in.col);
-      anaSetFiltered(inputMappingConvertMode(ELE_STICK), in.ele);
-      anaSetFiltered(inputMappingConvertMode(AIL_STICK), in.ail);
+      setStick(THR_STICK, in.col);
+      setStick(ELE_STICK, in.ele);
+      setStick(AIL_STICK, in.ail);
       evalFlightModeMixes(e_perout_mode_normal, 0);
-
-      for (int c = 0; c < 3; c++) {
-        maxProgram = max(maxProgram, fabs((double)cyc[c] * 1024 - exact[c]));
-        const double mixer = getValue(MIXSRC_FIRST_HELI + c);
-        maxMixer = max(maxMixer, fabs(mixer - exact[c]));
-      }
+      for (int c = 0; c < 3; c++)
+        maxError = max(
+            maxError, fabs(getValue(MIXSRC_FIRST_HELI + c) - exact[c]));
     }
-    printf("swash type %d: largest error of the program %.5f, of the mixer "
-           "%.2f of 1024 (%d instructions)\n",
-           type.type, maxProgram, maxMixer, as.prog.codeCount);
     EXPECT_TRUE(hasTrim);
-    EXPECT_LT(maxProgram, 0.01);
-    // Same directions and factors. The mixer cuts off after each step.
-    EXPECT_LT(maxMixer, 6);
+    // only the rounding of the result to an integer
+    EXPECT_LT(maxError, 0.501) << (int)type;
   }
+}
+
+TEST_F(HeliSwash, FollowsTheSettings)
+{
+  setStick(THR_STICK, 0);
+  setStick(ELE_STICK, 1024);
+  setStick(AIL_STICK, 0);
+  auto cyc1 = [&]() {
+    evalFlightModeMixes(e_perout_mode_normal, 0);
+    return (int)getValue(MIXSRC_FIRST_HELI);
+  };
+  g_model.swashR.type = SWASH_TYPE_90;
+  EXPECT_EQ(cyc1(), -1024);
+  g_model.swashR.elevatorWeight = -50;
+  EXPECT_EQ(cyc1(), 512);
+  g_model.swashR.value = 50;
+  EXPECT_EQ(cyc1(), 256);
+  g_model.swashR.type = SWASH_TYPE_120X;  // the first servo has no elevator
+  EXPECT_EQ(cyc1(), 0);
+  g_model.swashR.type = SWASH_TYPE_140;
+  EXPECT_EQ(cyc1(), 256);
+  g_model.swashR.type = SWASH_TYPE_NONE;
+  EXPECT_EQ(cyc1(), 0);
+  g_model.swashR.type = 200;  // damaged
+  EXPECT_EQ(cyc1(), 0);
+  g_model.swashR.type = SWASH_TYPE_140;
+  EXPECT_EQ(cyc1(), 256);
+  g_model.modelHeliDisabled = OVERRIDE_OFF;
+  EXPECT_EQ(cyc1(), 0);
+}
+#endif
+
+// ---- Programs of a model
+
+static std::string readTestModel(const char* name)
+{
+  std::ifstream file(std::string(TESTS_PATH "/mixer_models/") + name);
+  std::stringstream text;
+  EXPECT_TRUE(file && text << file.rdbuf()) << name;
+  return text.str();
+}
+
+class ModelPrograms : public EdgeTxTest
+{
+ protected:
+  void TearDown() override
+  {
+    modelProgramsClear();
+    EdgeTxTest::TearDown();
+  }
+
+  static uint16_t parse(const std::string& text)
+  {
+    return modelProgramsParse(text.c_str(), text.size());
+  }
+};
+
+static const char slewProgram[] =
+    "program: slew\n"
+    "image: 0101060000010101010000004c20a1604100"
+    "6020420180a0460000014020200001402000\n";
+
+TEST_F(ModelPrograms, File)
+{
+  // an image can be in the file as mixprog prints it, but in one line
+  const std::string slew = slewProgram;
+  EXPECT_EQ(parse(""), 0);
+  EXPECT_FALSE(modelProgramsHasOutput(0));
+  EXPECT_EQ(parse(slew + "source: I0\nparam: 1"), 0);
+  EXPECT_TRUE(modelProgramsHasOutput(0));
+  EXPECT_FALSE(modelProgramsHasOutput(1));
+  EXPECT_FALSE(modelProgramsHasOutput(MAX_PROGRAM_OUTPUTS));
+  EXPECT_EQ(parse("# comment\r\n\r\n" + slew + "trim: !I0\r\nparam: -.5\r\n" +
+                  slew + "switch: SA2\nparam: 1\n"),
+            0);
+  EXPECT_TRUE(modelProgramsHasOutput(MAX_PROGRAM_OUTPUTS));
+
+  const struct {
+    std::string text;
+    int line;
+  } errors[] = {
+      {"param: 1\n", 1},
+      {"program: x\n", 1},
+      {"\nprogram: x\nimage: 01\n", 2},
+      {"program: x\nimage: 0g\n", 2},
+      {"program: x\nimage: 01\nimage: 01\n", 3},
+      {"program: x\nother: 1\n", 2},
+      {"program: x\nlongerkey: 1\n", 2},
+      {"program: x\nno value\n", 2},
+      {slew, 1},
+      {slew + "source: I0\n" + slew, 1},
+      {slew + "source: I0\nparam: 1\nparam: 2\n", 1},
+      {slew + "source: I0\nparam: 1x\n", 4},
+      {slew + "source: I0\nparam:\n", 4},
+      {slew + "source: nothing\nparam: 1\n", 3},
+      {slew + "source: I0\nparam: 1\ncurve: 1\n", 1},
+      {slew + "source: I0\nparam: 1\ncurve: 0\n", 5},
+      {"program: x\nimage: " + std::string(1000, '0') + "\n", 2},
+      {"program: " + std::string(100, 'x') + "\n", 1},
+  };
+  for (const auto& test : errors) {
+    EXPECT_EQ(parse(test.text), test.line) << test.text;
+    EXPECT_FALSE(modelProgramsHasOutput(0));
+  }
+
+  std::string five;
+  for (int i = 0; i < 5; i++) five += slew + "source: I0\nparam: 1\n";
+  EXPECT_EQ(parse(five), 17);
+}
+
+TEST_F(ModelPrograms, SourceInYaml)
+{
+  EXPECT_EQ(yamlParseSource("prg(0,0)", 8), MIXSRC_FIRST_PROGRAM);
+  EXPECT_EQ(yamlParseSource("prg(3,7)", 8), MIXSRC_LAST_PROGRAM);
+  EXPECT_EQ(yamlParseSource("!prg(1,2)", 9), -(MIXSRC_FIRST_PROGRAM + 10));
+  for (const char* wrong : {"prg(4,0)", "prg(0,8)", "prg(1)", "prg("})
+    EXPECT_EQ(yamlParseSource(wrong, strlen(wrong)), 0) << wrong;
+
+  // as the radio writes it
+  g_model.mixData[0].srcRaw = MIXSRC_FIRST_PROGRAM + 10;
+  g_model.mixData[0].weight = 100;
+  std::string text;
+  YamlTreeWalker tree;
+  tree.reset(get_modeldata_nodes(), (uint8_t*)&g_model);
+  ASSERT_TRUE(tree.generate(
+      [](void* opaque, const char* str, size_t len) {
+        ((std::string*)opaque)->append(str, len);
+        return true;
+      },
+      &text));
+  EXPECT_NE(text.find("srcRaw: \"prg(1,2)\""), std::string::npos);
+}
+
+TEST_F(ModelPrograms, Units)
+{
+  // passes its input on
+  const Assembled as(".program t\n.hook source\n.in x\n.out o\nmov o, x\n");
+  ASSERT_TRUE(as.ok());
+  std::string text = "program: t\nimage: ";
+  char hex[3];
+  for (uint8_t byte : as.result.image) {
+    snprintf(hex, sizeof(hex), "%02x", byte);
+    text += hex;
+  }
+  auto value = [&](const char* input) {
+    EXPECT_EQ(parse(text + "\n" + input), 0) << input;
+    evalFlightModeMixes(e_perout_mode_normal, 1);
+    return (int)getValue(MIXSRC_FIRST_PROGRAM);
+  };
+  EXPECT_EQ(value("source: MAX"), 1024);
+  EXPECT_EQ(value("source: !MAX"), -1024);
+#if defined(GVARS)
+  g_model.flightModeData[0].gvars[1] = 25;  // percent
+  EXPECT_EQ(value("source: gv(1)"), 256);
+  g_model.gvars[1].prec = 1;
+  EXPECT_EQ(value("source: gv(1)"), 26);  // 2.5%
+#endif
+  g_model.telemetrySensors[0].prec = 1;
+  telemetryItems[0].value = 123;  // 12.3
+  EXPECT_EQ(value("source: tele(0)"), 12595);
+  telemetryItems[0].value = 0;
+  EXPECT_EQ(value("switch: ON"), 1024);
+  EXPECT_EQ(value("switch: !ON"), 0);
+  EXPECT_EQ(getSourceString(MIXSRC_FIRST_PROGRAM + 9), std::string("PRG2.2"));
+}
+
+#if !defined(SURFACE_RADIO)
+// Four servos, and a landing gear with doors: SA2 is gear down, SB2 is the
+// flight mode Landing with 1 s fades
+TEST_F(ModelPrograms, PlaneWithGear)
+{
+  const std::string programs = readTestModel("plane_gear.prg");
+  std::string image;
+  char hex[3];
+  for (uint8_t byte : Assembled(example("gear_doors")).result.image) {
+    snprintf(hex, sizeof(hex), "%02x", byte);
+    image += hex;
+  }
+  EXPECT_NE(programs.find("image: " + image + "\n"), std::string::npos)
+      << "plane_gear.prg does not have the image of gear_doors.mix";
+
+  auto load = [&]() {
+    const std::string text = readTestModel("plane_gear.yml");
+    memset(&g_model, 0, sizeof(g_model));
+    g_model.clearUserData();
+    YamlTreeWalker tree;
+    tree.reset(get_modeldata_nodes(), (uint8_t*)&g_model);
+    YamlParser parser;
+    parser.init(YamlTreeWalker::get_parser_calls(), &tree);
+    parser.parse(text.c_str(), text.size());
+    ASSERT_EQ(parse(programs), 0);
+    flightReset(false);
+    logicalSwitchesInit(false);
+  };
+  // 10 ms each, as by the mixer task
+  auto run = [](int ticks) {
+    for (int i = 0; i < ticks; i++) {
+      g_tmr10ms++;
+      evalMixes(1);
+    }
+  };
+  auto expectGear = [](int doors, int gear) {
+    EXPECT_NEAR(channelOutputs[4], doors, 2);
+    EXPECT_NEAR(channelOutputs[5], gear, 2);
+  };
+
+  simuSetSwitch(0, -1);
+  simuSetSwitch(1, -1);
+  load();
+  EXPECT_EQ(g_model.mixData[5].srcRaw, MIXSRC_FIRST_PROGRAM + 1);
+  while (!evalMixes(1)) {}
+  expectGear(-1024, -1024);
+
+  // the four servos
+  const uint8_t sticks[] = {AIL_STICK, ELE_STICK, THR_STICK, 0};
+  for (int ch = 0; ch < 4; ch++) {
+    setStick(sticks[ch], 300 + 100 * ch);
+    run(1);
+    EXPECT_NEAR(channelOutputs[ch], 300 + 100 * ch, 2) << ch;
+    setStick(sticks[ch], 0);
+  }
+
+  simuSetSwitch(0, 1);  // gear down
+  run(50);
+  expectGear(0, -1024);
+  run(50);
+  expectGear(1024, -1024);
+  run(100);
+  expectGear(1024, 0);
+  run(200);
+  expectGear(-1024, 1024);
+  run(100);
+  expectGear(-1024, 1024);
+
+  // the same speed while two flight modes are evaluated in each pass
+  simuSetSwitch(0, -1);
+  run(100);
+  expectGear(1024, 1024);
+  simuSetSwitch(1, 1);
+  run(50);
+  EXPECT_EQ(mixerCurrentFlightMode, 1);
+  expectGear(1024, 512);
+  run(50);
+  expectGear(1024, 0);
+  run(200);
+  expectGear(-1024, -1024);
+
+  // no movement when the model is loaded with the gear down
+  simuSetSwitch(0, 1);
+  load();
+  while (!evalMixes(1)) {}
+  expectGear(-1024, 1024);
+  run(10);
+  expectGear(-1024, 1024);
+
+  simuSetSwitch(0, 0);
+  simuSetSwitch(1, 0);
 }
 #endif

@@ -29,6 +29,7 @@
 #if defined(VOICE_CONTROL_SENSOR)
 #include "drivers/CI1302_voice_integration.h"
 #endif
+#include "mixer_program/model_programs.h"
 #include "mixes.h"
 #include "os/sleep.h"
 
@@ -251,6 +252,10 @@ static bool isSourceGvarAvailable(int source) {
 #endif
 }
 
+static bool isSourceProgramAvailable(int source) {
+  return modelProgramsHasOutput(source);
+}
+
 static bool isSourceTimerAvailable(int source) {
   TimerData *timer = &g_model.timers[source];
   return timer->mode != 0;
@@ -300,6 +305,7 @@ static struct sourceAvailableCheck sourceChecks[] = {
   { MIXSRC_FIRST_CH, MIXSRC_LAST_CH, SRC_CHANNEL, isChannelUsed },
   { MIXSRC_FIRST_CH, MIXSRC_LAST_CH, SRC_CHANNEL_ALL, sourceIsAvailable },
   { MIXSRC_FIRST_GVAR, MIXSRC_LAST_GVAR, SRC_GVAR, isSourceGvarAvailable },
+  { MIXSRC_FIRST_PROGRAM, MIXSRC_LAST_PROGRAM, SRC_PROGRAM, isSourceProgramAvailable },
   { MIXSRC_TX_VOLTAGE, MIXSRC_TX_GPS, SRC_TX, sourceIsAvailable },
 #if defined(VOICE_CONTROL_SENSOR)
   { MIXSRC_VGR, MIXSRC_LAST_VOICE, SRC_VOICE, isSourceVoiceAvailable },
@@ -330,7 +336,7 @@ bool checkSourceAvailable(int source, uint32_t sourceTypes)
 bool isSourceAvailable(int source)
 {
   return checkSourceAvailable(source,
-            SRC_COMMON | SRC_INPUT | SRC_LUA | SRC_HELI | SRC_CHANNEL | SRC_TX | SRC_TIMER | SRC_TELEM
+            SRC_COMMON | SRC_INPUT | SRC_LUA | SRC_HELI | SRC_PROGRAM | SRC_CHANNEL | SRC_TX | SRC_TIMER | SRC_TELEM
 #if defined(VOICE_CONTROL_SENSOR)
             | SRC_VOICE
 #endif

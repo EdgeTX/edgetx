@@ -24,6 +24,7 @@
 #include "sdcard_common.h"
 #include "modelslist.h"
 #include "model_init.h"
+#include "mixer_program/model_programs.h"
 
 #include "hal/abnormal_reboot.h"
 
@@ -200,6 +201,7 @@ const char * createModel()
     memcpy(g_eeGeneral.currModelFilename, filename, sizeof(g_eeGeneral.currModelFilename));
     forceSave();
   }
+  modelProgramsClear();
 
   postModelLoad(false);
 
@@ -222,6 +224,12 @@ const char* loadModel(const char* filename, bool alarms, const char* filePath)
 
     storageCheck(true);
   }
+
+  // A template has no programs
+  if (error || strcmp(filePath, MODELS_PATH))
+    modelProgramsClear();
+  else
+    modelProgramsLoad(filename);
 
   postModelLoad(error ? false : alarms);
   return error;

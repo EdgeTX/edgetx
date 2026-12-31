@@ -1,8 +1,10 @@
 # Mixer Programs
 
 !!! warning "Draft"
-    This is a design proposal. A prototype of the loader and the interpreter is in
-    `radio/src/mixer_program/`, and the assembler is in `tools/mixprog/`. The mixer does not use it yet.
+    This is a design proposal. A prototype is in `radio/src/mixer_program/`, and the assembler is in
+    `tools/mixprog/`. The mixer uses it for the heli swash mixing and for the
+    [programs of a model](#prototype-file-with-the-programs-of-a-model). It works in the simulator, and
+    has not been tested on a radio.
     The public format can still change until the first release that loads programs. All limits are
     starting points, not measured values.
 
@@ -69,7 +71,7 @@ command line tool use the same source files as the radio.
 
 | Hook | Runs | Result |
 |---|---|---|
-| `source` | in every pass of the mixer | up to 6 values, available as mixer sources |
+| `source` | in every pass of the mixer | up to 8 values, available as mixer sources |
 | `switch` | every 10 ms, with the logical switches | the condition of one logical switch |
 
 The order in one pass of the mixer stays as it is today:
@@ -129,7 +131,8 @@ can change this later without a change of the programs.
 The period of the mixer depends on the module, so a program must not count its runs. It gets
 two values:
 
-- `dt`: the time in seconds since the last committed run of the instance, limited to 0.1 s;
+- `dt`: the time in seconds since the last committed run of the instance, limited to 0.1 s. In the prototype,
+  it advances in steps of 10 ms and is 0 in the passes between them;
 - `first`: 1 until the first run has been committed, then 0.
 
 ### Units
@@ -328,12 +331,12 @@ src,dt,value
 1,0.01,0.12
 ```
 
-The simulator will run the programs as part of the mixer, as the radio does.
+The simulator runs the programs as part of the mixer, as the radio does.
 
 ## Examples
 
-They are also in `tools/mixprog/examples/`, except for the swash mixing, whose four types are in the unit
-test.
+They are also in `tools/mixprog/examples/`. The firmware has the four types of the swash mixing in
+`heli_swash.cpp`.
 
 ### Slew limiter
 
@@ -414,14 +417,14 @@ Each swash type is a program of its own. The UI selects it, so it needs no choic
 These are 19 instructions. If the swash ring is off, the UI sets `ring` to a value that is
 never reached.
 
-The model file does not change: `swashR` and the heli page stay, and the UI makes an instance
-from them. The outputs stay available as the sources CYC1 to CYC3.
+The model file does not change: `swashR` and the heli page stay. In the prototype, the mixer itself makes
+the instance from them, and does it again when the page changes a setting. The outputs stay available as the sources CYC1 to CYC3.
 
 **Accuracy:** the aim is the correct geometry, not the same rounding as the present code. The
-unit test compares both with the exact result, for all four types and 20,000 random settings each, with trims.
-The largest error of the programs is below 0.001 of 1024. The present code has errors up to 4.4 of
-1024, because it cuts off after each integer step and uses 0.8652 for the sine of 60°. If the mixer
-changes to floating point numbers, this difference disappears.
+unit test compares the mixer with the exact result, for all four types and 20,000 random settings each, with trims.
+The programs only have the error of the last step, which rounds to an integer (0.5 of 1024). The code before had
+errors up to 4.4 of 1024, because it cuts off after each integer step and uses 0.8652 for the sine of 60°. If the mixer
+changes to floating point numbers, the last rounding disappears as well.
 
 **Factors:** the factors of the present types are the usual ones. The type 140 moves all three
 servos by the same amount for the elevator and the aileron, as ArduPilot does for its type H3-140.
@@ -587,6 +590,44 @@ itself stays in its own file.
 - **Watchdog reset:** the images, instances and state belong to the data that is kept in RAM. The images are
   loaded and checked again before the first pass of the mixer, because the RAM could be damaged. State
   that is not a finite number starts again.
+  This needs [#7199](https://github.com/EdgeTX/edgetx/pull/7199), which keeps the live data in RAM instead of
+  a compressed copy. STM32F4 radios without SDRAM load the model from the SD card there, and the programs with
+  it. Their state is lost, so a sequence that was moving goes to the end that its switch selects.
+
+### Prototype: file with the programs of a model
+
+The prototype has no page and no new model data. The programs of `MODELS/model1.yml` are in
+`MODELS/model1.prg`, a text file with one value per line. It can be removed when the real design exists.
+
+```
+# Landing gear with doors
+program: gear_doors
+image: 0101130003010201020000000000004000...
+switch: SA2
+param: 1
+param: 2
+```
+
+- `image` is the output of `mixprog asm` in one line.
+- `source`, `trim` and `switch` are the inputs, in the order of `.in`. They are written as in the model
+  file, for example `I0`, `ch(3)` or `!SA2`. `trim` is the trim of a source.
+- `param` and `curve` are in the order of `.param` and `.curve`. Curves count from 1.
+- A model can have 4 programs, all for the hook `source`.
+- Their outputs are the sources `prg(0,0)` to `prg(3,7)` in the model file, shown as `PRG1.1` to `PRG4.8`.
+
+What is missing:
+
+- If the file has an error, no program runs, and all of their outputs are 0. There is only a debug message with
+  the line.
+- **After a watchdog reset, the programs are not loaded, and their outputs are 0.** The gear of the example
+  would move to its center. This must be solved before anybody flies with it. The backup RAM (4 KB for the
+  compressed model and radio settings) has no safe room for programs, so this waits for
+  [#7199](https://github.com/EdgeTX/edgetx/pull/7199), which removes it.
+- The state starts again with each load of the model.
+- Copying, renaming, deleting or saving a model as a template ignores the file.
+- Companion does not know these sources, and a model loses them when Companion saves it.
+
+`radio/src/tests/mixer_models/plane_gear.yml` is a plane with four servos and this landing gear.
 
 ## Split radios
 
@@ -624,13 +665,13 @@ same bytecode.
 
 ## Plan
 
-1. **Prototype (done):** loader, interpreter, assembler, command line tool, unit tests and fuzzing. Compiled
-   with `-Os` for a Cortex-M4, the loader and the interpreter need 1.8 KB of flash, and one run needs 416
-   bytes of stack.
+1. **Prototype (done):** loader, interpreter, assembler, command line tool, unit tests and fuzzing. The heli
+   swash mixing and the programs of a model run in the mixer. All of this together, including the file
+   and the new sources, needs 4.3 KB of flash and 3.5 KB of RAM on an X9D+ 2019.
 2. **Measure** the time per instruction on an STM32F4 and an STM32H7.
 3. **Decide on the limits** with these values, or stop here if the cost is too high.
-4. **Heli swash mixing:** all four types as built-in programs. This needs no change in the UI or in the
-   model file.
+4. **Heli swash mixing (in the prototype):** all four types as built-in programs. This needs no change in the
+   UI or in the model file.
 5. **Logical switches:** the function "program" and hysteresis as the first new type.
 6. **User programs:** files, model data, a page in the UI, and Companion.
 7. **Sequencer** as the first feature with its own page.
