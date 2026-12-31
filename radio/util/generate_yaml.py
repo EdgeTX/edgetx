@@ -224,6 +224,14 @@ class AST:
     def str(self):
         return self.name
 
+# The fields of a base struct come first, as in memory
+def parse_fields(st, node):
+    for c in node.get_children():
+        if c.kind == CursorKind.CXX_BASE_SPECIFIER:
+            parse_fields(st, c.type.get_declaration())
+        else:
+            parse_field(st, c)
+
 def parse_struct(ast, node, alt_name):
     st = None
 
@@ -246,8 +254,7 @@ def parse_struct(ast, node, alt_name):
                 st.use_idx = True
                 break
 
-    for c in node.get_children():
-        parse_field(st,c)
+    parse_fields(st, node)
 
     if st is not ast:
         ast.append(st)

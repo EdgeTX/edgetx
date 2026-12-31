@@ -72,13 +72,13 @@ TEST(PartialModel, HeaderNodeMatchesStructLayout)
 }
 
 // PartialModel must be layout-compatible with the start of ModelData, per
-// the comment added at datastructs_private.h ModelData::header ("Must match
-// start of PartialModel") -- readModelCell()/updateModelCell() rely on this
+// the comment added at datastructs_private.h ModelCoreData::header ("Must
+// match start of PartialModel") -- readModelCell()/updateModelCell() rely on this
 // so that data read into a PartialModel (a stack buffer) reflects the same
 // bytes that would land in the corresponding fields of a full ModelData.
 TEST(PartialModel, HeaderOffsetMatchesModelData)
 {
-  EXPECT_EQ(offsetof(PartialModel, header), offsetof(ModelData, header));
+  EXPECT_EQ(offsetof(PartialModel, header), offsetof(ModelCoreData, header));
 }
 
 // End-to-end: parse the same YAML "header:" block once into a PartialModel

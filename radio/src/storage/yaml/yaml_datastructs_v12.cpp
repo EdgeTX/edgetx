@@ -401,7 +401,6 @@ static const struct YamlNode struct_RadioData[] = {
   YAML_UNSIGNED( "dontPlayHello", 1 ),
   YAML_ENUM("internalModule", 8, enum_ModuleType, NULL),
   YAML_STRUCT("trainer", 128, struct_TrainerData, NULL),
-  YAML_UNSIGNED( "view", 8 ),
   YAML_PADDING( 2 ),
   YAML_UNSIGNED( "fai", 1 ),
   YAML_SIGNED_CUST( "beepMode", 2, r_beeperMode, w_beeperMode ),
@@ -425,12 +424,9 @@ static const struct YamlNode struct_RadioData[] = {
   YAML_SIGNED_CUST( "hapticStrength", 3, r_5pos, w_5pos ),
   YAML_UNSIGNED( "gpsFormat", 1 ),
   YAML_UNSIGNED( "audioMuteEnable", 1 ),
-  YAML_UNSIGNED_CUST( "speakerPitch", 8, r_spPitch, w_spPitch ),
-  YAML_SIGNED_CUST( "speakerVolume", 8, r_vol, w_vol ),
   YAML_SIGNED_CUST( "vBatMin", 8, r_vbat_min, w_vbat_min ),
   YAML_SIGNED_CUST( "vBatMax", 8, r_vbat_max, w_vbat_max ),
   YAML_UNSIGNED( "backlightBright", 8 ),
-  YAML_UNSIGNED( "globalTimer", 32 ),
   YAML_UNSIGNED( "bluetoothBaudrate", 4 ),
   YAML_ENUM("bluetoothMode", 4, enum_BluetoothModes, NULL),
   YAML_UNSIGNED( "countryCode", 2 ),
@@ -443,12 +439,6 @@ static const struct YamlNode struct_RadioData[] = {
   YAML_UNSIGNED( "USBMode", 2 ),
   YAML_UNSIGNED( "jackMode", 2 ),
   YAML_PADDING( 1 ),
-  YAML_STRING("ttsLanguage", 2),
-  YAML_STRING("uiLanguage", 2),
-  YAML_SIGNED_CUST( "beepVolume", 4, r_5pos, w_5pos ),
-  YAML_SIGNED_CUST( "wavVolume", 4, r_5pos, w_5pos ),
-  YAML_SIGNED_CUST( "varioVolume", 4, r_5pos, w_5pos ),
-  YAML_SIGNED_CUST( "backgroundVolume", 4, r_5pos, w_5pos ),
   YAML_SIGNED_CUST( "varioPitch", 8, r_vPitch, w_vPitch ),
   YAML_SIGNED_CUST( "varioRange", 8, r_vPitch, w_vPitch ),
   YAML_SIGNED( "varioRepeat", 8 ),
@@ -462,7 +452,6 @@ static const struct YamlNode struct_RadioData[] = {
   YAML_ARRAY("potsConfig", 4, 16, struct_potConfig, nullptr),
   YAML_ARRAY("switchConfig", 80, 20, struct_switchDef, switchIsActive),
   YAML_ARRAY("flexSwitches", 0, MAX_FLEX_SWITCHES, struct_flexSwitch, flex_sw_valid),
-  YAML_STRING("currModelFilename", 17),
   YAML_UNSIGNED( "blOffBright", 8 ),
   YAML_STRING("bluetoothName", 10),
   YAML_STRING("ownerRegistrationID", 8),
@@ -470,7 +459,6 @@ static const struct YamlNode struct_RadioData[] = {
   YAML_UNSIGNED( "rotEncMode", 3 ),
   YAML_PADDING( 2 ),
   YAML_PADDING( 3 ),
-  YAML_STRING("selectedTheme", 26),
   YAML_SIGNED_CUST( "backlightSrc", 10, r_mixSrcRawEx, w_mixSrcRawEx ),
   YAML_UNSIGNED( "radioGFDisabled", 1 ),
   YAML_UNSIGNED( "radioTrainerDisabled", 1 ),
@@ -503,6 +491,18 @@ static const struct YamlNode struct_RadioData[] = {
   YAML_UNSIGNED( "statusLedDim", 8 ),
   YAML_SIGNED_CUST( "statusLedSrc", 10, r_mixSrcRawEx, w_mixSrcRawEx ),
   YAML_PADDING( 6 ),
+  YAML_UNSIGNED( "view", 8 ),
+  YAML_UNSIGNED_CUST( "speakerPitch", 8, r_spPitch, w_spPitch ),
+  YAML_SIGNED_CUST( "speakerVolume", 8, r_vol, w_vol ),
+  YAML_UNSIGNED( "globalTimer", 32 ),
+  YAML_STRING("ttsLanguage", 2),
+  YAML_STRING("uiLanguage", 2),
+  YAML_SIGNED_CUST( "beepVolume", 4, r_5pos, w_5pos ),
+  YAML_SIGNED_CUST( "wavVolume", 4, r_5pos, w_5pos ),
+  YAML_SIGNED_CUST( "varioVolume", 4, r_5pos, w_5pos ),
+  YAML_SIGNED_CUST( "backgroundVolume", 4, r_5pos, w_5pos ),
+  YAML_STRING("currModelFilename", 17),
+  YAML_STRING("selectedTheme", 26),
   YAML_ARRAY("keyShortcuts", 8, 6, struct_KeyShortcut, NULL),
   YAML_ARRAY("qmFavorites", 8, 12, struct_QMFavorite, NULL),
   YAML_END
@@ -795,28 +795,6 @@ static const struct YamlNode struct_TrainerModuleData[] = {
   YAML_PADDING( 1 ),
   YAML_END
 };
-static const struct YamlNode union_ScriptDataInput_elmts[] = {
-  YAML_SIGNED( "value", 16 ),
-  YAML_UNSIGNED_CUST( "source", 16, r_mixSrcRaw, w_mixSrcRaw ),
-  YAML_END
-};
-static const struct YamlNode union_ScriptDataInput[] = {
-  YAML_IDX,
-  YAML_UNION("u", 16, union_ScriptDataInput_elmts, select_script_input),
-  YAML_END
-};
-static const struct YamlNode struct_ScriptData[] = {
-  YAML_IDX,
-  YAML_STRING("file", 6),
-  YAML_STRING("name", 6),
-  YAML_ARRAY("inputs", 16, 6, union_ScriptDataInput, NULL),
-  YAML_END
-};
-static const struct YamlNode struct_string_32[] = {
-  YAML_IDX,
-  YAML_STRING("val", 4),
-  YAML_END
-};
 static const struct YamlNode union_anonymous_14_elmts[] = {
   YAML_UNSIGNED( "id", 16 ),
   YAML_UNSIGNED( "persistentValue", 16 ),
@@ -892,6 +870,51 @@ static const struct YamlNode struct_TelemetrySensor[] = {
   YAML_UNION("cfg", 32, union_anonymous_17_elmts, select_sensor_cfg),
   YAML_END
 };
+static const struct YamlNode struct_customSwitch[] = {
+  YAML_IDX_CUST("sw",cfs_idx_read,cfs_idx_write),
+  YAML_STRING("name", 3),
+  YAML_ENUM("type", 3, enum_SwitchConfig, NULL),
+  YAML_UNSIGNED( "group", 2 ),
+  YAML_ENUM("start", 2, enum_fsStartPositionType, NULL),
+  YAML_UNSIGNED( "state", 1 ),
+  YAML_ENUM("onColorLuaOverride", 1, enum_booleanEnum, NULL),
+  YAML_ENUM("offColorLuaOverride", 1, enum_booleanEnum, NULL),
+  YAML_PADDING( 6 ),
+  YAML_STRUCT("onColor", 24, struct_RGBLedColor, isAlwaysActive),
+  YAML_STRUCT("offColor", 24, struct_RGBLedColor, isAlwaysActive),
+  YAML_END
+};
+static const struct YamlNode struct_USBJoystickChData[] = {
+  YAML_IDX,
+  YAML_ENUM("mode", 3, enum_USBJoystickCh, NULL),
+  YAML_UNSIGNED( "inversion", 1 ),
+  YAML_UNSIGNED( "param", 4 ),
+  YAML_UNSIGNED( "btn_num", 5 ),
+  YAML_UNSIGNED( "switch_npos", 3 ),
+  YAML_END
+};
+static const struct YamlNode union_ScriptDataInput_elmts[] = {
+  YAML_SIGNED( "value", 16 ),
+  YAML_UNSIGNED_CUST( "source", 16, r_mixSrcRaw, w_mixSrcRaw ),
+  YAML_END
+};
+static const struct YamlNode union_ScriptDataInput[] = {
+  YAML_IDX,
+  YAML_UNION("u", 16, union_ScriptDataInput_elmts, select_script_input),
+  YAML_END
+};
+static const struct YamlNode struct_ScriptData[] = {
+  YAML_IDX,
+  YAML_STRING("file", 6),
+  YAML_STRING("name", 6),
+  YAML_ARRAY("inputs", 16, 6, union_ScriptDataInput, NULL),
+  YAML_END
+};
+static const struct YamlNode struct_string_32[] = {
+  YAML_IDX,
+  YAML_STRING("val", 4),
+  YAML_END
+};
 static const struct YamlNode union_WidgetOptionValue_elmts[] = {
   YAML_CUSTOM("unsignedValue",r_wov_unsigned,w_wov_unsigned),
   YAML_CUSTOM("signedValue",r_wov_signed,w_wov_signed),
@@ -942,29 +965,6 @@ static const struct YamlNode struct_CustomScreenData[] = {
 };
 static const struct YamlNode struct_TopBarPersistentData[] = {
   YAML_ARRAY("zones", 0, 5, struct_ZonePersistentData, widget_is_active),
-  YAML_END
-};
-static const struct YamlNode struct_customSwitch[] = {
-  YAML_IDX_CUST("sw",cfs_idx_read,cfs_idx_write),
-  YAML_STRING("name", 3),
-  YAML_ENUM("type", 3, enum_SwitchConfig, NULL),
-  YAML_UNSIGNED( "group", 2 ),
-  YAML_ENUM("start", 2, enum_fsStartPositionType, NULL),
-  YAML_UNSIGNED( "state", 1 ),
-  YAML_ENUM("onColorLuaOverride", 1, enum_booleanEnum, NULL),
-  YAML_ENUM("offColorLuaOverride", 1, enum_booleanEnum, NULL),
-  YAML_PADDING( 6 ),
-  YAML_STRUCT("onColor", 24, struct_RGBLedColor, isAlwaysActive),
-  YAML_STRUCT("offColor", 24, struct_RGBLedColor, isAlwaysActive),
-  YAML_END
-};
-static const struct YamlNode struct_USBJoystickChData[] = {
-  YAML_IDX,
-  YAML_ENUM("mode", 3, enum_USBJoystickCh, NULL),
-  YAML_UNSIGNED( "inversion", 1 ),
-  YAML_UNSIGNED( "param", 4 ),
-  YAML_UNSIGNED( "btn_num", 5 ),
-  YAML_UNSIGNED( "switch_npos", 3 ),
   YAML_END
 };
 static const struct YamlNode struct_UserData[] = {
@@ -1020,15 +1020,9 @@ static const struct YamlNode struct_ModelData[] = {
   YAML_ARRAY("moduleData", 232, 2, struct_ModuleData, NULL),
   YAML_ARRAY("failsafeChannels", 16, 32, struct_signed_16, NULL),
   YAML_STRUCT("trainerData", 40, struct_TrainerModuleData, NULL),
-  YAML_ARRAY("scriptsData", 192, 9, struct_ScriptData, NULL),
-  YAML_ARRAY("inputNames", 32, 32, struct_string_32, NULL),
   YAML_UNSIGNED( "potsWarnEnabled", 16 ),
   YAML_ARRAY("potsWarnPosition", 8, 16, struct_signed_8, NULL),
   YAML_ARRAY("telemetrySensors", 112, 99, struct_TelemetrySensor, NULL),
-  YAML_ARRAY("screenData", 0, 10, struct_CustomScreenData, screen_is_active),
-  YAML_STRUCT("topbarData", 0, struct_TopBarPersistentData, isAlwaysActive),
-  YAML_ARRAY("topbarWidgetWidth", 8, 5, struct_unsigned_8, NULL),
-  YAML_UNSIGNED( "view", 8 ),
   YAML_STRING("modelRegistrationID", 8),
   YAML_CUSTOM("functionSwitchConfig",r_functionSwitchConfig,nullptr),
   YAML_CUSTOM("functionSwitchGroup",r_functionSwitchGroup,nullptr),
@@ -1056,6 +1050,12 @@ static const struct YamlNode struct_ModelData[] = {
   YAML_ENUM("modelCustomScriptsDisabled", 2, enum_ModelOverridableEnable, NULL),
   YAML_ENUM("modelTelemetryDisabled", 2, enum_ModelOverridableEnable, NULL),
   YAML_PADDING( 2 ),
+  YAML_ARRAY("scriptsData", 192, 9, struct_ScriptData, NULL),
+  YAML_ARRAY("inputNames", 32, 32, struct_string_32, NULL),
+  YAML_ARRAY("screenData", 0, 10, struct_CustomScreenData, screen_is_active),
+  YAML_STRUCT("topbarData", 0, struct_TopBarPersistentData, isAlwaysActive),
+  YAML_ARRAY("topbarWidgetWidth", 8, 5, struct_unsigned_8, NULL),
+  YAML_UNSIGNED( "view", 8 ),
   YAML_ARRAY("userData", 0, 50, struct_UserData, userdata_is_active),
   YAML_END
 };

@@ -583,7 +583,7 @@ static void r_rssiDisabled(void* user, uint8_t* data, uint32_t bitoffs,
                            const char* val, uint8_t val_len)
 {
   data += bitoffs >> 3UL;
-  data -= offsetof(ModelData, rfAlarms);
+  data -= offsetof(ModelCoreData, rfAlarms);
   auto md = reinterpret_cast<ModelData*>(data);
   md->disableTelemetryWarning = yaml_str2int(val, val_len);
 }

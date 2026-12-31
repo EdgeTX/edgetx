@@ -110,6 +110,11 @@ In this case, silent padding bits shall be explicitly defined to avoid the issue
 Here we use a special attribute `SKIP` to instruct the parser generator to ignore this field
 but still account for it in the bit count.
 
+`RadioData` and `ModelData` have a base structure each, `RadioCoreData` and `ModelCoreData`. The
+generated table has the fields of the base structure first, as in memory. The compiler pads the
+end of a base structure to a full byte, so bit fields there need explicit padding as well.
+Otherwise all fields of the derived structure are shifted.
+
 ## Custom fields
 
 When a special behavior shall be implemented for certain attributes, custom functions

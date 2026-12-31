@@ -22,7 +22,7 @@
 #include "edgetx.h"
 #include "hal/switch_driver.h"
 
-SwitchConfig ModelData::getSwitchType(uint8_t n)
+SwitchConfig ModelCoreData::getSwitchType(uint8_t n)
 {
 #if defined(FUNCTION_SWITCHES)
   if (switchIsCustomSwitch(n) && cfsType(n) != SWITCH_GLOBAL)
@@ -31,7 +31,7 @@ SwitchConfig ModelData::getSwitchType(uint8_t n)
   return g_eeGeneral.switchType(n);
 }
 
-void ModelData::setSwitchType(uint8_t n, SwitchConfig v) {
+void ModelCoreData::setSwitchType(uint8_t n, SwitchConfig v) {
 #if defined(FUNCTION_SWITCHES)
   if (switchIsCustomSwitch(n) && cfsType(n) != SWITCH_GLOBAL)
     cfsSetType(n,v);
@@ -39,7 +39,7 @@ void ModelData::setSwitchType(uint8_t n, SwitchConfig v) {
   g_eeGeneral.switchSetType(n, v);
 }
 
-char* ModelData::getSwitchCustomName(uint8_t n)
+char* ModelCoreData::getSwitchCustomName(uint8_t n)
 {
 #if defined(FUNCTION_SWITCHES)
   if (switchIsCustomSwitch(n) && cfsType(n) != SWITCH_GLOBAL)
@@ -48,7 +48,7 @@ char* ModelData::getSwitchCustomName(uint8_t n)
   return g_eeGeneral.getSwitchCustomName(n);
 }
 
-bool ModelData::switchHasCustomName(uint8_t n)
+bool ModelCoreData::switchHasCustomName(uint8_t n)
 {
 #if defined(FUNCTION_SWITCHES)
   if (switchIsCustomSwitch(n) && cfsType(n) != SWITCH_GLOBAL)
@@ -57,7 +57,7 @@ bool ModelData::switchHasCustomName(uint8_t n)
   return g_eeGeneral.switchHasCustomName(n);
 }
 
-uint8_t ModelData::getSwitchStateForWarning(uint8_t n)
+uint8_t ModelCoreData::getSwitchStateForWarning(uint8_t n)
 {
 #if defined(FUNCTION_SWITCHES)
   if (switchIsCustomSwitch(n)) {
@@ -69,134 +69,134 @@ uint8_t ModelData::getSwitchStateForWarning(uint8_t n)
 }
 
 #if defined(FUNCTION_SWITCHES)
-uint8_t ModelData::getSwitchGroup(uint8_t n) {
+uint8_t ModelCoreData::getSwitchGroup(uint8_t n) {
   if (switchIsCustomSwitch(n) && cfsType(n) != SWITCH_GLOBAL)
     return cfsGroup(n);
   return g_eeGeneral.switchGroup(n);
 }
 
-fsStartPositionType ModelData::getSwitchStart(uint8_t n) {
+fsStartPositionType ModelCoreData::getSwitchStart(uint8_t n) {
   if (switchIsCustomSwitch(n) && cfsType(n) != SWITCH_GLOBAL)
     return cfsStart(n);
   return g_eeGeneral.switchStart(n);
 }
 
-void ModelData::setSwitchStart(uint8_t n, fsStartPositionType v) {
+void ModelCoreData::setSwitchStart(uint8_t n, fsStartPositionType v) {
   if (switchIsCustomSwitch(n) && cfsType(n) != SWITCH_GLOBAL)
     cfsSetStart(n, v);
   g_eeGeneral.switchSetStart(n, v);
 }
 
-SwitchConfig ModelData::cfsType(uint8_t n) {
+SwitchConfig ModelCoreData::cfsType(uint8_t n) {
   return (SwitchConfig)customSwitches[switchGetCustomSwitchIdx(n)].type;
 }
 
-void ModelData::cfsSetType(uint8_t n, SwitchConfig v) {
+void ModelCoreData::cfsSetType(uint8_t n, SwitchConfig v) {
   if (customSwitches[switchGetCustomSwitchIdx(n)].type != v) {
     customSwitches[switchGetCustomSwitchIdx(n)].type = v;
     storageDirty(EE_MODEL);
   }
 }
 
-char* ModelData::cfsName(uint8_t n) {
+char* ModelCoreData::cfsName(uint8_t n) {
   return customSwitches[switchGetCustomSwitchIdx(n)].name;
 }
 
-uint8_t ModelData::cfsGroup(uint8_t n) {
+uint8_t ModelCoreData::cfsGroup(uint8_t n) {
   return customSwitches[switchGetCustomSwitchIdx(n)].group;
 }
 
-void ModelData::cfsSetGroup(uint8_t n, uint8_t v) {
+void ModelCoreData::cfsSetGroup(uint8_t n, uint8_t v) {
   if (customSwitches[switchGetCustomSwitchIdx(n)].group != v) {
     customSwitches[switchGetCustomSwitchIdx(n)].group = v;
     storageDirty(EE_MODEL);
   }
 }
 
-fsStartPositionType ModelData::cfsStart(uint8_t n) {
+fsStartPositionType ModelCoreData::cfsStart(uint8_t n) {
   return (fsStartPositionType)customSwitches[switchGetCustomSwitchIdx(n)].start;
 }
 
-void ModelData::cfsSetStart(uint8_t n, fsStartPositionType v) {
+void ModelCoreData::cfsSetStart(uint8_t n, fsStartPositionType v) {
   if (customSwitches[switchGetCustomSwitchIdx(n)].start != v) {
     customSwitches[switchGetCustomSwitchIdx(n)].start = v;
     storageDirty(EE_MODEL);
   }
 }
 
-bool ModelData::cfsState(uint8_t n) {
+bool ModelCoreData::cfsState(uint8_t n) {
   return customSwitches[switchGetCustomSwitchIdx(n)].state;
 }
 
-void ModelData::cfsSetState(uint8_t n, bool v) {
+void ModelCoreData::cfsSetState(uint8_t n, bool v) {
   if (customSwitches[switchGetCustomSwitchIdx(n)].state != v) {
     customSwitches[switchGetCustomSwitchIdx(n)].state = v;
     storageDirty(EE_MODEL);
   }
 }
 
-bool ModelData::cfsSFState(uint8_t n) {
+bool ModelCoreData::cfsSFState(uint8_t n) {
   return bfGet<uint8_t>(sfPushState, switchGetCustomSwitchIdx(n), 1);
 }
 
-void ModelData::cfsSetSFState(uint8_t n, bool v) {
+void ModelCoreData::cfsSetSFState(uint8_t n, bool v) {
   // Note: n = cfs index, not switch index
   sfPushState = bfSet<uint8_t>(sfPushState, v, n, 1);
 }
 
-void ModelData::cfsResetSFState() {
+void ModelCoreData::cfsResetSFState() {
   sfPushState = 0;
 }
 
 #if defined(FUNCTION_SWITCHES_RGB_LEDS)
-RGBLedColor& ModelData::getSwitchOnColor(uint8_t n) {
+RGBLedColor& ModelCoreData::getSwitchOnColor(uint8_t n) {
   if (switchIsCustomSwitch(n) && cfsType(n) != SWITCH_GLOBAL)
     return cfsOnColor(n);
   return g_eeGeneral.switchOnColor(n);
 }
 
-RGBLedColor& ModelData::getSwitchOffColor(uint8_t n) {
+RGBLedColor& ModelCoreData::getSwitchOffColor(uint8_t n) {
   if (switchIsCustomSwitch(n) && cfsType(n) != SWITCH_GLOBAL)
     return cfsOffColor(n);
   return g_eeGeneral.switchOffColor(n);
 }
 
-bool ModelData::getSwitchOnColorLuaOverride(uint8_t n) {
+bool ModelCoreData::getSwitchOnColorLuaOverride(uint8_t n) {
   if (switchIsCustomSwitch(n) && cfsType(n) != SWITCH_GLOBAL)
     return cfsOnColorLuaOverride(n);
   return g_eeGeneral.cfsOnColorLuaOverride(n);
 }
 
-bool ModelData::getSwitchOffColorLuaOverride(uint8_t n) {
+bool ModelCoreData::getSwitchOffColorLuaOverride(uint8_t n) {
   if (switchIsCustomSwitch(n) && cfsType(n) != SWITCH_GLOBAL)
     return cfsOffColorLuaOverride(n);
   return g_eeGeneral.cfsOffColorLuaOverride(n);
 }
 
-RGBLedColor& ModelData::cfsOnColor(uint8_t n) {
+RGBLedColor& ModelCoreData::cfsOnColor(uint8_t n) {
   return customSwitches[switchGetCustomSwitchIdx(n)].onColor;
 }
 
-RGBLedColor& ModelData::cfsOffColor(uint8_t n) {
+RGBLedColor& ModelCoreData::cfsOffColor(uint8_t n) {
   return customSwitches[switchGetCustomSwitchIdx(n)].offColor;
 }
 
-bool ModelData::cfsOnColorLuaOverride(uint8_t n) {
+bool ModelCoreData::cfsOnColorLuaOverride(uint8_t n) {
   return customSwitches[switchGetCustomSwitchIdx(n)].onColorLuaOverride;
 }
 
-bool ModelData::cfsOffColorLuaOverride(uint8_t n) {
+bool ModelCoreData::cfsOffColorLuaOverride(uint8_t n) {
   return customSwitches[switchGetCustomSwitchIdx(n)].offColorLuaOverride;
 }
 
-void ModelData::cfsSetOnColorLuaOverride(uint8_t n, bool v) {
+void ModelCoreData::cfsSetOnColorLuaOverride(uint8_t n, bool v) {
   if (customSwitches[switchGetCustomSwitchIdx(n)].onColorLuaOverride != v) {
     customSwitches[switchGetCustomSwitchIdx(n)].onColorLuaOverride = v;
     storageDirty(EE_MODEL);
   }
 }
 
-void ModelData::cfsSetOffColorLuaOverride(uint8_t n, bool v) {
+void ModelCoreData::cfsSetOffColorLuaOverride(uint8_t n, bool v) {
   if (customSwitches[switchGetCustomSwitchIdx(n)].offColorLuaOverride != v) {
     customSwitches[switchGetCustomSwitchIdx(n)].offColorLuaOverride = v;
     storageDirty(EE_MODEL);

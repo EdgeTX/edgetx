@@ -848,7 +848,10 @@ struct UserData {
 #endif
 };
 
-PACK(struct ModelData {
+// Settings for the mixer, the modules, the telemetry, the trainer and the
+// functions. Blocks of data that only the user interface and Lua use belong to
+// ModelData.
+PACK(struct ModelCoreData {
   // Must match start of PartialModel
   CUST_ATTR(semver,nullptr,w_semver);
   ModelHeader header;
@@ -912,38 +915,10 @@ PACK(struct ModelData {
   int16_t failsafeChannels[MAX_OUTPUT_CHANNELS];
   TrainerModuleData trainerData;
 
-  SCRIPT_DATA
-
-  NOBACKUP(char inputNames[MAX_INPUTS][LEN_INPUT_NAME]);
   NOBACKUP(potwarnen_t potsWarnEnabled);
   NOBACKUP(int8_t potsWarnPosition[MAX_POTS]);
 
   NOBACKUP(TelemetrySensor telemetrySensors[MAX_TELEMETRY_SENSORS];)
-
-  TARANIS_PCBX9E_FIELD(uint8_t toplcdTimer)
-
-#if defined(COLORLCD)
-#if defined(YAML_GENERATOR)
-  NOBACKUP(CustomScreenData screenData[MAX_CUSTOM_SCREENS]) FUNC(screen_is_active);
-  NOBACKUP(TopBarPersistentData topbarData) FUNC(isAlwaysActive);
-#endif
-  NOBACKUP(uint8_t topbarWidgetWidth[MAX_TOPBAR_ZONES]);
-  NOBACKUP(uint8_t view);
-
-  void resetScreenData();
-  const char* getScreenLayoutId(int screenNum);
-  void setScreenLayoutId(int screenNum, const char* s);
-  TopBarPersistentData* getTopbarData();
-  bool hasScreenData(int screenNum);
-  CustomScreenData* getScreenData(int screenNum);
-  LayoutPersistentData* getScreenLayoutData(int screenNum);
-  WidgetPersistentData* getWidgetData(int screenNum, int zoneNum);
-  void removeScreenLayout(int idx);
-#else
-  uint8_t screensType SKIP; /* 2bits per screen (None/Gauges/Numbers/Script) */
-  TelemetryScreenData screens[MAX_TELEMETRY_SCREENS];
-  uint8_t view;
-#endif
 
   char modelRegistrationID[PXX2_LEN_REGISTRATION_ID];
 
@@ -1040,6 +1015,37 @@ PACK(struct ModelData {
   bool cfsGroupAlwaysOn(uint8_t n) { return bfGet<uint8_t>(cfsGroupOn, n, 1); }
   void cfsSetGroupAlwaysOn(uint8_t n, bool v) { cfsGroupOn = bfSet<uint8_t>(cfsGroupOn, v, n, 1); }
 #endif
+});
+
+PACK(struct ModelData : ModelCoreData {
+  SCRIPT_DATA
+
+  NOBACKUP(char inputNames[MAX_INPUTS][LEN_INPUT_NAME]);
+
+  TARANIS_PCBX9E_FIELD(uint8_t toplcdTimer)
+
+#if defined(COLORLCD)
+#if defined(YAML_GENERATOR)
+  NOBACKUP(CustomScreenData screenData[MAX_CUSTOM_SCREENS]) FUNC(screen_is_active);
+  NOBACKUP(TopBarPersistentData topbarData) FUNC(isAlwaysActive);
+#endif
+  NOBACKUP(uint8_t topbarWidgetWidth[MAX_TOPBAR_ZONES]);
+  NOBACKUP(uint8_t view);
+
+  void resetScreenData();
+  const char* getScreenLayoutId(int screenNum);
+  void setScreenLayoutId(int screenNum, const char* s);
+  TopBarPersistentData* getTopbarData();
+  bool hasScreenData(int screenNum);
+  CustomScreenData* getScreenData(int screenNum);
+  LayoutPersistentData* getScreenLayoutData(int screenNum);
+  WidgetPersistentData* getWidgetData(int screenNum, int zoneNum);
+  void removeScreenLayout(int idx);
+#else
+  uint8_t screensType SKIP; /* 2bits per screen (None/Gauges/Numbers/Script) */
+  TelemetryScreenData screens[MAX_TELEMETRY_SCREENS];
+  uint8_t view;
+#endif
 
 #if defined(YAML_GENERATOR)
   NOBACKUP(UserData userData[MAX_USER_DATA]) FUNC(userdata_is_active);
@@ -1092,7 +1098,6 @@ PACK(struct TrainerData {
 
 #if defined(COLORLCD)
   #define EXTRA_GENERAL_FIELDS \
-    NOBACKUP(char currModelFilename[LEN_MODEL_FILENAME+1]); \
     NOBACKUP(uint8_t blOffBright); \
     NOBACKUP(char bluetoothName[LEN_BLUETOOTH_NAME]);
 #else
@@ -1134,7 +1139,10 @@ PACK(struct QMFavorite {
 });
 #endif
 
-PACK(struct RadioData {
+// As ModelCoreData. RadioData has the view, the volumes, the global timer, the
+// languages, the name of the current model file, the theme and the shortcuts.
+// Other single settings of the user interface stay here.
+PACK(struct RadioCoreData {
 
   // Real attributes
   NOBACKUP(uint8_t manuallyEdited:1);
@@ -1160,7 +1168,6 @@ PACK(struct RadioData {
   NOBACKUP(uint8_t dontPlayHello:1);
   uint8_t internalModule ENUM(ModuleType);
   NOBACKUP(TrainerData trainer);
-  NOBACKUP(uint8_t view);            // index of view in main screen
   NOBACKUP(int8_t buzzerModeSkip:2 SKIP); // 2 bits for alignment
   NOBACKUP(uint8_t fai:1);
   NOBACKUP(int8_t beepMode:2 ENUM(BeeperMode) CUST(r_beeperMode,w_beeperMode));
@@ -1184,13 +1191,10 @@ PACK(struct RadioData {
   NOBACKUP(int8_t hapticStrength:3 CUST(r_5pos,w_5pos));
   NOBACKUP(uint8_t gpsFormat:1);
   NOBACKUP(uint8_t  audioMuteEnable:1);
-  NOBACKUP(uint8_t speakerPitch CUST(r_spPitch,w_spPitch));
-  NOBACKUP(int8_t speakerVolume CUST(r_vol,w_vol));
   NOBACKUP(int8_t vBatMin CUST(r_vbat_min,w_vbat_min));
   NOBACKUP(int8_t vBatMax CUST(r_vbat_max,w_vbat_max));
 
   NOBACKUP(uint8_t  backlightBright);
-  NOBACKUP(uint32_t globalTimer);
   NOBACKUP(uint8_t  bluetoothBaudrate:4);
   NOBACKUP(uint8_t  bluetoothMode:4 ENUM(BluetoothModes));
 
@@ -1206,12 +1210,6 @@ PACK(struct RadioData {
   NOBACKUP(uint8_t  jackMode:2);
   NOBACKUP(uint8_t  sportUpdatePower:1 SKIP);
 
-  NOBACKUP(char     ttsLanguage[2]);
-  NOBACKUP(char     uiLanguage[2]);
-  NOBACKUP(int8_t   beepVolume:4 CUST(r_5pos,w_5pos));
-  NOBACKUP(int8_t   wavVolume:4 CUST(r_5pos,w_5pos));
-  NOBACKUP(int8_t   varioVolume:4 CUST(r_5pos,w_5pos));
-  NOBACKUP(int8_t   backgroundVolume:4 CUST(r_5pos,w_5pos));
   NOBACKUP(int8_t   varioPitch CUST(r_vPitch,w_vPitch));
   NOBACKUP(int8_t   varioRange CUST(r_vPitch,w_vPitch));
   NOBACKUP(int8_t   varioRepeat);
@@ -1251,10 +1249,6 @@ PACK(struct RadioData {
   NOBACKUP(int8_t imuMax);
   NOBACKUP(int8_t imuOffset);
   NOBACKUP(uint8_t imuInvert);  // user inversion, default off; XORed with hal.h IMU_INVERT_X/Y at apply time (bit0=X, bit1=Y)
-#endif
-
-#if defined(COLORLCD)
-  NOBACKUP(char selectedTheme[SELECTED_THEME_NAME_LEN]);
 #endif
 
   NOBACKUP(int16_t backlightSrc:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx));
@@ -1332,11 +1326,6 @@ PACK(struct RadioData {
   NOBACKUP(int16_t statusLedPwmSpare:6 SKIP);
 #endif
 
-#if defined(COLORLCD)
-  NOBACKUP(KeyShortcut keyShortcuts[MAX_KEY_SHORTCUTS]);
-  NOBACKUP(QMFavorite qmFavorites[MAX_QM_FAVORITES]);
-#endif
-
   NOBACKUP(uint8_t getBrightness() const
   {
 #if OLED_SCREEN
@@ -1363,6 +1352,25 @@ PACK(struct RadioData {
   void cfsSetOnColorLuaOverride(uint8_t n, bool v);
   void cfsSetOffColorLuaOverride(uint8_t n, bool v);
 #endif
+#endif
+});
+
+PACK(struct RadioData : RadioCoreData {
+  NOBACKUP(uint8_t view);            // index of view in main screen
+  NOBACKUP(uint8_t speakerPitch CUST(r_spPitch,w_spPitch));
+  NOBACKUP(int8_t speakerVolume CUST(r_vol,w_vol));
+  NOBACKUP(uint32_t globalTimer);
+  NOBACKUP(char     ttsLanguage[2]);
+  NOBACKUP(char     uiLanguage[2]);
+  NOBACKUP(int8_t   beepVolume:4 CUST(r_5pos,w_5pos));
+  NOBACKUP(int8_t   wavVolume:4 CUST(r_5pos,w_5pos));
+  NOBACKUP(int8_t   varioVolume:4 CUST(r_5pos,w_5pos));
+  NOBACKUP(int8_t   backgroundVolume:4 CUST(r_5pos,w_5pos));
+#if defined(COLORLCD)
+  NOBACKUP(char currModelFilename[LEN_MODEL_FILENAME+1]);
+  NOBACKUP(char selectedTheme[SELECTED_THEME_NAME_LEN]);
+  NOBACKUP(KeyShortcut keyShortcuts[MAX_KEY_SHORTCUTS]);
+  NOBACKUP(QMFavorite qmFavorites[MAX_QM_FAVORITES]);
 #endif
 
 #if defined(COLORLCD) && !defined(BACKUP)

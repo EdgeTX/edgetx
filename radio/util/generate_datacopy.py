@@ -37,6 +37,9 @@ def build_struct(cursor, anonymousUnion=False):
                         copy_decl(uc, uc.spelling)
                         copied_union_member = True
 
+        elif c.kind == clang.cindex.CursorKind.CXX_BASE_SPECIFIER:
+            print("  copy%s(dest, src);" % c.type.get_declaration().spelling)
+
         elif c.kind == clang.cindex.CursorKind.FIELD_DECL:
             copy_decl(c, c.spelling)
 
