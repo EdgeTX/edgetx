@@ -37,8 +37,8 @@ class ItemModelPicker : public QDialog, public AutoWidget
     ItemModelPicker(QWidget * parent, const QString title,
                     const int value,
                     FilteredItemModel * baseModel,
-                    const AutoSelectToggle posNeg,
-                    const AutoSelectGroups groups);
+                    const AutoSelectFilterToggle posNeg,
+                    const AutoSelectFilters groups);
 
     virtual ~ItemModelPicker();
 

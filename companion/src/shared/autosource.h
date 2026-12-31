@@ -23,8 +23,8 @@
 
 #include "autoselectwidget.h"
 
-// creates a read-only text box and push button within a horizontal layout
-// to manage the display and editing of RawSource values
+// read-only text box to manage the display and editing a RawSource
+// provides Qt signals and slots for parent template class
 class AutoSource : public QWidget, public AutoSelectWidget<RawSource>
 {
   Q_OBJECT
@@ -39,6 +39,9 @@ class AutoSource : public QWidget, public AutoSelectWidget<RawSource>
 
   signals:
     void currentDataChanged(int value);
+
+  protected:
+    virtual void onValueChanged(int value) override;
 
   private:
 };

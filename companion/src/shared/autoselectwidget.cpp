@@ -44,10 +44,10 @@ AutoSelectWidget<T>::~AutoSelectWidget()
 template <typename T>
 void AutoSelectWidget<T>::setFieldInit(T & field,
                                        const QString title,
-                                       AbstractItemModel * itemModel,
-                                       const int filter,
-                                       const AutoSelectToggle posNeg,
-                                       const AutoSelectGroups groups,
+                                       AbstractItemModel * baseItemModel,
+                                       const int baseFilter,
+                                       const AutoSelectFilterToggle posNegFilter,
+                                       const AutoSelectFilters groupFilters,
                                        AbstractPanel * panel)
 {
   setPanel(panel);
@@ -56,9 +56,9 @@ void AutoSelectWidget<T>::setFieldInit(T & field,
   // apply the primary use case filter for the widget
   // this establishes the list of all valid items and
   // from which all subset filters are based
-  m_baseModel = new FilteredItemModel(itemModel, filter);
-  m_posNeg = posNeg;
-  m_groups = groups;
+  m_baseModel = new FilteredItemModel(baseItemModel, baseFilter);
+  m_posNegFilter = posNegFilter;
+  m_groupFilters = groupFilters;
   updateValue();
 }
 
@@ -66,11 +66,12 @@ template <typename T>
 void AutoSelectWidget<T>::onButtonClicked()
 {
   ItemModelPicker *picker = new ItemModelPicker(m_lineEdit, m_title, m_field->toValue(),
-                                                m_baseModel, m_posNeg, m_groups);
+                                                m_baseModel, m_posNegFilter, m_groupFilters);
   picker->setBindValueChanged([this] (int value) {
     *this->m_field = T(value);
     this->updateValue();
     this->runPostChanged();
+    this->onValueChanged(value);
   });
   picker->exec();
   picker->deleteLater();

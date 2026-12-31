@@ -5,11 +5,17 @@ set(${PROJECT_NAME}_NAMES
   compounditemmodels
   filtereditemmodels
   itemmodeleventhandler
+  itemmodelpicker
   labels
   modelslist
 )
 
 AddHeadersSources()
+
+# AUTOMOC does not detect so manually process
+qt_wrap_cpp(${PROJECT_NAME}_SRCS
+  ${${PROJECT_NAME}_HDRS}
+)
 
 add_library(${PROJECT_NAME}
   ${${PROJECT_NAME}_HDRS}

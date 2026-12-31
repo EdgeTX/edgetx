@@ -31,17 +31,22 @@ AutoSource::~AutoSource()
 {
 }
 
+void AutoSource::onValueChanged(int value)
+{
+  emit currentDataChanged(value);
+}
+
 void AutoSource::setField(RawSource & src, AbstractItemModel * itemModel,
                           const RawSource::FilterGroups filter,
                           AbstractPanel * panel)
 {
-  const AutoSelectToggle posneg = {
+  const AutoSelectFilterToggle posNegFilter = {
     { RawSource::PositiveGroup,    tr("Positive") },
     { RawSource::NegativeGroup,    tr("Negative") }
   };
 
   // order sets button sequence in picker dialog
-  const AutoSelectGroups groups = {
+  const AutoSelectFilters groupFilters = {
     { RawSource::InputsGroup,      tr("Inputs") },
     { RawSource::AxisGroup,        tr("Axis") },
     { RawSource::PotsGroup |
@@ -60,5 +65,5 @@ void AutoSource::setField(RawSource & src, AbstractItemModel * itemModel,
   };
 
   AutoSelectWidget<RawSource>::setFieldInit(src, tr("Sources"), itemModel, (int)filter,
-                                            posneg, groups, panel);
+                                            posNegFilter, groupFilters, panel);
 }

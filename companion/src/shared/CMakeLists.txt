@@ -33,7 +33,6 @@ set(${PROJECT_NAME}_NAMES
   abstractpanel
   genericpanel
   exclusivecombogroup
-  itemmodelpicker
 )
 
 AddHeadersSources()

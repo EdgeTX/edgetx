@@ -30,19 +30,25 @@
 #include <QWidget>
 #include <QString>
 
-typedef QPair<int, QString> AutoSelectGroup;
-typedef QList<AutoSelectGroup> AutoSelectGroups;
+typedef QPair<int, QString> AutoSelectFilter;
+typedef QList<AutoSelectFilter> AutoSelectFilters;
 
-struct AutoSelectToggle {
-  AutoSelectGroup pos = { 0, "" };
-  AutoSelectGroup neg = { 0, "" };
+struct AutoSelectFilterToggle {
+  AutoSelectFilter pos = { 0, "" };
+  AutoSelectFilter neg = { 0, "" };
 
-  AutoSelectToggle() = default;
+  AutoSelectFilterToggle() = default;
 };
 
+// creates an AutoLineEdit widget with ability to
+// interface with ItemModelPicker dialog
 template <typename T>
 class AutoSelectWidget : public AutoWidget
 {
+  // Note: Q_OBJECT does not support templated classes
+  //       therefore no Qt signals and slots support
+  //       thus the workarounds
+
   public:
     explicit AutoSelectWidget(QWidget * parent = nullptr);
     virtual ~AutoSelectWidget();
@@ -55,15 +61,19 @@ class AutoSelectWidget : public AutoWidget
 
   protected:
     void setFieldInit(T & field, const QString title,
-                      AbstractItemModel * itemModel, const int filter,
-                      const AutoSelectToggle posNeg, const AutoSelectGroups groups,
+                      AbstractItemModel * baseItemModel, const int baseFilter,
+                      const AutoSelectFilterToggle posNegFilter,
+                      const AutoSelectFilters groupFilters,
                       AbstractPanel * panel = nullptr);
+
+    // pass signal responsibility to the child
+    virtual void onValueChanged(int value) = 0;
 
   private:
     T *m_field;
     QString m_title;
     FilteredItemModel *m_baseModel;
-    AutoSelectToggle m_posNeg;
-    AutoSelectGroups m_groups;
+    AutoSelectFilterToggle m_posNegFilter;
+    AutoSelectFilters m_groupFilters;
     AutoLineEdit *m_lineEdit;
 };

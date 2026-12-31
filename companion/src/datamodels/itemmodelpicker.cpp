@@ -27,8 +27,8 @@
 ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
                                  const int value,
                                  FilteredItemModel * baseModel,
-                                 const AutoSelectToggle posNeg,
-                                 const AutoSelectGroups groups) :
+                                 const AutoSelectFilterToggle posNeg,
+                                 const AutoSelectFilters groups) :
   QDialog(parent),
   AutoWidget(parent),
   ui(new Ui::ItemModelPicker),
