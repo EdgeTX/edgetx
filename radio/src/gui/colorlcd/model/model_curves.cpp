@@ -107,6 +107,7 @@ void initPoints(const CurveHeader &curve, int8_t *points)
     int x = -1000 + i * dx;
     points[i] = x / 10;
   }
+  SET_DIRTY();
 }
 
 ModelCurvesPage::ModelCurvesPage(PageDef& pageDef) : PageGroupItem(pageDef)

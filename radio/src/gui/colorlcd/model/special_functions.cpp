@@ -482,7 +482,10 @@ void FunctionEditPage::updateSpecialFunctionOneWindow()
         new StaticText(line, rect_t{}, STR_SWITCH);
         auto choice = new Choice(line, rect_t{}, 0, switchGetMaxSwitches() - 1,
                     [=]() { return switchGetSwitchFromCustomIdx(CFN_CS_INDEX(cfn)); },
-                    [=](int n) { CFN_CS_INDEX(cfn) = switchGetCustomSwitchIdx(n); },
+                    [=](int n) {
+                      CFN_CS_INDEX(cfn) = switchGetCustomSwitchIdx(n);
+                      SET_DIRTY();
+                    },
                     STR_SWITCH);
         choice->setTextHandler([=](int n) {
           return std::string(switchGetDefaultName(n));

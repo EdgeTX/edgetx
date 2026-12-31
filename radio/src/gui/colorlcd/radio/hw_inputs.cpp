@@ -239,6 +239,7 @@ class HWSwitch
           [=]() -> int { return switchGetFlexConfig(swnum); },
           [=](int newValue) {
             switchConfigFlex(swnum, newValue);
+            SET_DIRTY();
             updateLayout();
           });
       channel->setAvailableHandler([=](int val) {
