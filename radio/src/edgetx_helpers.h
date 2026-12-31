@@ -82,6 +82,30 @@ inline bool is_memclear(void * p, size_t size)
   return buf[0] == 0 && memcmp(buf, buf + 1, size - 1) == 0;
 }
 
+// The names of lines are in an array of their own and move with the lines
+template <size_t N, size_t LEN>
+void insertName(char (&names)[N][LEN], uint8_t idx)
+{
+  memmove(names + idx + 1, names + idx, (N - (idx + 1)) * LEN);
+  memclear(names[idx], LEN);
+}
+
+template <size_t N, size_t LEN>
+void deleteName(char (&names)[N][LEN], uint8_t idx)
+{
+  memmove(names + idx, names + idx + 1, (N - (idx + 1)) * LEN);
+  memclear(names[N - 1], LEN);
+}
+
+template <size_t N, size_t LEN>
+void copyName(char (&names)[N][LEN], uint8_t src, uint8_t dst)
+{
+  char name[LEN];
+  memcpy(name, names[src], LEN);
+  insertName(names, dst);
+  memcpy(names[dst], name, LEN);
+}
+
 // Circular buffer to send data between two threads
 template<class T, uint8_t N>
 class CircularBuffer {

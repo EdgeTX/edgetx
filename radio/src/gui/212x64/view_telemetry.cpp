@@ -127,8 +127,8 @@ bool displayNumbersTelemetryScreen(TelemetryScreenData & screen)
           }
         }
         if (field >= MIXSRC_FIRST_GVAR && field <= MIXSRC_LAST_GVAR) {
-          if (g_model.gvars[field - MIXSRC_FIRST_GVAR].name[0])
-            lcdDrawSizedText(pos[j], 1+FH+2*FH*i,g_model.gvars[field - MIXSRC_FIRST_GVAR].name, LEN_GVAR_NAME, 0);
+          if (g_model.gvarNames[field - MIXSRC_FIRST_GVAR][0])
+            lcdDrawSizedText(pos[j], 1+FH+2*FH*i,g_model.gvarNames[field - MIXSRC_FIRST_GVAR], LEN_GVAR_NAME, 0);
           else
             drawSource(pos[j], 1+FH+2*FH*i, field, 0);
         }

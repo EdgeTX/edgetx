@@ -39,9 +39,9 @@ class CurveButton : public Button
     // Title
     char buf[32];
     char *s = strAppendStringWithIndex(buf, STR_CV, index + 1);
-    if (g_model.curves[index].name[0]) {
+    if (g_model.curveNames[index][0]) {
       s = strAppend(s, ":");
-      strAppend(s, g_model.curves[index].name, LEN_CURVE_NAME);
+      strAppend(s, g_model.curveNames[index], LEN_CURVE_NAME);
     }
     title = new StaticText(this, {0, 0, lv_pct(100), EdgeTxStyles::STD_FONT_HEIGHT}, buf,
                            COLOR_THEME_SECONDARY1_INDEX, CENTERED | FONT(BOLD));

@@ -156,8 +156,8 @@ void menuModelLimits(event_t event)
       switch(j)
       {
         case ITEM_LIMITS_CH_NAME:
-          editName(LIMITS_NAME_POS, y, ld->name, sizeof(ld->name), event, attr,
-                   0, old_editMode);
+          editName(LIMITS_NAME_POS, y, g_model.limitNames[k], LEN_CHANNEL_NAME, event,
+                   attr, 0, old_editMode);
           break;
 
         case ITEM_LIMITS_OFFSET: {

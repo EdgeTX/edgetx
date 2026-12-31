@@ -1607,10 +1607,78 @@ static bool gvar_is_active(void* user, uint8_t* data, uint32_t bitoffs)
   return *gvar != GVAR_MAX+1;
 }
 
+// The names are not in the elements, but in arrays of the root structure
+struct NameArray {
+  const char* tag;  // of the elements
+  uint16_t offset;
+  uint8_t len;
+};
+
+#define NAME_ARRAY(tag, root, names) \
+  {tag, offsetof(root, names), sizeof(root::names[0])}
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Winvalid-offsetof"
+static const NameArray nameArrays[] = {
+    NAME_ARRAY("timers", ModelData, timerNames),
+    NAME_ARRAY("mixData", ModelData, mixNames),
+    NAME_ARRAY("limitData", ModelData, limitNames),
+    NAME_ARRAY("expoData", ModelData, expoNames),
+    NAME_ARRAY("curves", ModelData, curveNames),
+    NAME_ARRAY("flightModeData", ModelData, flightModeNames),
+    NAME_ARRAY("gvars", ModelData, gvarNames),
+#if defined(FUNCTION_SWITCHES)
+    NAME_ARRAY("customSwitches", ModelData, customSwitchNames),
+    NAME_ARRAY("switchNames", ModelData, customSwitchNames),  // old key
+#endif
+    NAME_ARRAY("switchConfig", RadioData, switchNames),
+};
+#pragma GCC diagnostic pop
+
+static char* get_name(void* user, uint8_t& len)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  auto names = nameArrays;
+  while (strcmp(names->tag, tw->getNode()->tag)) names++;
+
+  len = names->len;
+  // the index is one level up when the attributes of the element are walked
+  // and the array has indexes in the file, the other level is 0
+  return (char*)tw->getData() + names->offset +
+         (tw->getElmts() + tw->getElmts(1)) * len;
+}
+
+static void r_name(void* user, uint8_t* data, uint32_t bitoffs,
+                   const char* val, uint8_t val_len)
+{
+  uint8_t len;
+  char* name = get_name(user, len);
+  yaml_copy_string(name, len, val, val_len);
+}
+
+static bool w_name(void* user, uint8_t* data, uint32_t bitoffs,
+                   yaml_writer_func wf, void* opaque)
+{
+  uint8_t len;
+  const char* name = get_name(user, len);
+  return yaml_output_string(name, len, wf, opaque);
+}
+
+static bool named_is_active(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  uint8_t len;
+  return *get_name(user, len) ||
+         !yaml_is_zero(data, bitoffs,
+                       reinterpret_cast<YamlTreeWalker*>(user)->getNode()->size);
+}
+
 static bool fmd_is_active(void* user, uint8_t* data, uint32_t bitoffs)
 {
   auto tw = reinterpret_cast<YamlTreeWalker*>(user);
   uint16_t idx = tw->getElmts();
+
+  uint8_t len;
+  if (*get_name(user, len)) return true;
 
   // FM0 defaults to all 0
   if (idx == 0) {
@@ -2800,16 +2868,9 @@ static uint16_t getIdx(void *user)
   return tw->getElmts(1);
 }
 
-static void r_cfs_name(void* user, uint8_t* data, uint32_t bitoffs,
-                         const char* val, uint8_t val_len)
-{
-  uint16_t idx = getIdx(user);
-  copyToUnTerminated(g_model.customSwitches[idx].name, val);
-}
-
 static const struct YamlNode struct_cfsNameConfig[] = {
   YAML_IDX,
-  YAML_CUSTOM( "val", r_cfs_name, nullptr),
+  YAML_CUSTOM( "val", r_name, nullptr),
   YAML_END
 };
 

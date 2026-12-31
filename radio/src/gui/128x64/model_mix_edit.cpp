@@ -124,8 +124,8 @@ void menuModelMixOne(event_t event)
 
     switch(i) {
       case MIX_FIELD_NAME:
-        editSingleName(MIXES_2ND_COLUMN, y, STR_MIXNAME, md2->name,
-                       sizeof(md2->name), event, (attr != 0),
+        editSingleName(MIXES_2ND_COLUMN, y, STR_MIXNAME,
+                       g_model.mixNames[s_currIdx], LEN_EXPOMIX_NAME, event, (attr != 0),
                        old_editMode);
         break;
 

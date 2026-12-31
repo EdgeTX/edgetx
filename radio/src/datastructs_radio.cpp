@@ -30,14 +30,14 @@
 #include "view_main.h"
 #endif
 
-char* RadioCoreData::getSwitchCustomName(uint8_t n)
+char* RadioData::getSwitchCustomName(uint8_t n)
 {
-  return switchConfig[n].name;
+  return switchNames[n];
 }
 
-bool RadioCoreData::switchHasCustomName(uint8_t n)
+bool RadioData::switchHasCustomName(uint8_t n)
 {
-  return switchConfig[n].name[0] != 0;
+  return switchNames[n][0] != 0;
 }
 
 SwitchConfig RadioCoreData::switchType(uint8_t n) {
@@ -51,8 +51,8 @@ void RadioCoreData::switchSetType(uint8_t n, SwitchConfig v) {
   }
 }
 
-char* RadioCoreData::switchName(uint8_t n) {
-  return switchConfig[n].name;
+char* RadioData::switchName(uint8_t n) {
+  return switchNames[n];
 }
 
 #if defined(FUNCTION_SWITCHES)

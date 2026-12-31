@@ -32,6 +32,7 @@
 void clearInputs()
 {
   memset(g_model.expoData, 0, sizeof(g_model.expoData));
+  memset(g_model.expoNames, 0, sizeof(g_model.expoNames));
 }
 
 void setDefaultInputs()
@@ -54,6 +55,7 @@ void setDefaultInputs()
 void clearMixes()
 {
   memset(g_model.mixData, 0, sizeof(g_model.mixData));
+  memset(g_model.mixNames, 0, sizeof(g_model.mixNames));
 }
 
 void setDefaultMixes()
@@ -124,7 +126,7 @@ void initCustomSwitches()
         g_model.customSwitches[idx].start = FS_START_PREVIOUS;
       }
       g_model.customSwitches[idx].state = 0;
-      g_model.customSwitches[idx].name[0] = 0;
+      g_model.customSwitchNames[idx][0] = 0;
 #if defined(FUNCTION_SWITCHES_RGB_LEDS)
       g_model.customSwitches[idx].offColor.setColor(0);
       g_model.customSwitches[idx].onColor.setColor(0xFFFFFF);

@@ -41,6 +41,12 @@ void copyMix(uint8_t idx, uint8_t dst, uint8_t channel);
 // by one position and return the new index.
 uint8_t moveMix(uint8_t idx, bool up);
 
+// Swap two mixer lines, to be called while the mixer does not run
+void swapMixes(uint8_t a, uint8_t b);
+
+// A line without any setting and without a name
+bool isMixEmpty(uint8_t idx);
+
 uint8_t getMixCount();
 
 // Should only be called from storage

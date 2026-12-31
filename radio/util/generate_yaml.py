@@ -383,14 +383,15 @@ def parse_field(ast,node):
         return
 
     f = FieldAST(node.spelling, node)
+    ann = get_annotations(node)
+    f.skip = any(a['type'] == 'skip' for a in ann)
 
     if node.type.kind in [TypeKind.ELABORATED, TypeKind.RECORD, TypeKind.ENUM]:
         parse_field_record(f, node)
 
-    elif node.type.kind == TypeKind.CONSTANTARRAY:
+    elif node.type.kind == TypeKind.CONSTANTARRAY and not f.skip:
         parse_field_array(f, node)
 
-    ann = get_annotations(node)
     if len(ann) > 0:
         is_cust = False
         is_enum = False
@@ -418,8 +419,6 @@ def parse_field(ast,node):
                 f.type = 'array'
                 f.length = int(f.bits / elmt_size)
                 f.func = array_attrs[2]
-            elif a['type'] == 'skip':
-                f.skip = True
 
         if is_enum and not is_cust:
             f.type = 'enum'
@@ -428,6 +427,13 @@ def parse_field(ast,node):
         print_error("in '{}', field of type '{}' does not have a name"
                     .format(ast.name,f.var_type))
         return
+
+    # one padding node for skipped fields that follow each other
+    if f.skip and isinstance(ast, StructAST) and not isinstance(ast, UnionAST):
+        prev = ast.get_elmts()[-1:]
+        if prev and getattr(prev[0], 'skip', False):
+            prev[0].bits += f.bits
+            return
 
     ast.append(f)
 

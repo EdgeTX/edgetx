@@ -58,6 +58,7 @@ void insertExpo(uint8_t idx)
   ExpoData * expo = expoAddress(idx);
   memmove(expo+1, expo, (MAX_EXPOS-(idx+1))*sizeof(ExpoData));
   memclear(expo, sizeof(ExpoData));
+  insertName(g_model.expoNames, idx);
   for (int i = s_currCh; i < INPUTSRC_LAST; i++) {
     if (i > adcGetMaxInputs(ADC_INPUT_MAIN)) {
       expo->srcRaw = MIXSRC_FIRST_STICK - 1 + i;
@@ -81,6 +82,7 @@ void copyExpo(uint8_t idx)
   mixerTaskStop();
   ExpoData * expo = expoAddress(idx);
   memmove(expo+1, expo, (MAX_EXPOS-(idx+1))*sizeof(ExpoData));
+  copyName(g_model.expoNames, idx, idx);
   mixerTaskStart();
   storageDirty(EE_MODEL);
 }
@@ -121,6 +123,7 @@ bool swapExpos(uint8_t & idx, uint8_t up)
   
   mixerTaskStop();
   memswap(x, y, sizeof(ExpoData));
+  memswap(g_model.expoNames[idx], g_model.expoNames[tgt_idx], LEN_EXPOMIX_NAME);
   mixerTaskStart();
   
   idx = tgt_idx;
@@ -134,6 +137,7 @@ void deleteExpo(uint8_t idx)
   int input = expo->chn;
   memmove(expo, expo+1, (MAX_EXPOS-(idx+1))*sizeof(ExpoData));
   memclear(&g_model.expoData[MAX_EXPOS-1], sizeof(ExpoData));
+  deleteName(g_model.expoNames, idx);
   if (!isInputAvailable(input)) {
     memclear(&g_model.inputNames[input], LEN_INPUT_NAME);
   }
@@ -190,7 +194,7 @@ void displayExpoInfos(coord_t y, ExpoData * ed)
   drawSwitch(EXPO_LINE_SWITCH_POS, y, ed->swtch, 0);
 }
 
-void displayExpoLine(coord_t y, ExpoData * ed, LcdFlags attr)
+void displayExpoLine(coord_t y, ExpoData * ed, const char * name, LcdFlags attr)
 {
   drawSource(EXPO_LINE_SRC_POS, y, ed->srcRaw, attr);
 
@@ -208,8 +212,8 @@ void displayExpoLine(coord_t y, ExpoData * ed, LcdFlags attr)
   else
     displayFlightModes(EXPO_LINE_FM_POS, y, ed->flightModes);
 
-  if (ed->name[0]) {
-    lcdDrawSizedText(EXPO_LINE_NAME_POS, y, ed->name, sizeof(ed->name), attr);
+  if (name[0]) {
+    lcdDrawSizedText(EXPO_LINE_NAME_POS, y, name, LEN_EXPOMIX_NAME, attr);
   }
   
 #if LCD_DEPTH > 1
@@ -236,12 +240,12 @@ void displayExpoInfos(coord_t y, ExpoData * ed)
   }
 }
 
-void displayExpoLine(coord_t y, ExpoData * ed, LcdFlags attr)
+void displayExpoLine(coord_t y, ExpoData * ed, const char * name, LcdFlags attr)
 {
   drawSource(EXPO_LINE_SRC_POS, y, ed->srcRaw, attr);
   
-  if (ed->name[0])
-    lcdDrawSizedText(EXPO_LINE_INFOS_POS, y, ed->name, LEN_EXPOMIX_NAME, attr);
+  if (name[0])
+    lcdDrawSizedText(EXPO_LINE_INFOS_POS, y, name, LEN_EXPOMIX_NAME, attr);
   else if (!ed->flightModes || ((ed->curve.value || ed->swtch) && ((get_tmr10ms() / 200) & 1)))
     displayExpoInfos(y, ed);
   else
@@ -422,7 +426,7 @@ void menuModelExposAll(event_t event)
           editSrcVarFieldValue(EXPO_LINE_WEIGHT_POS, y, nullptr, ed->weight,
                         -100, 100, RIGHT | (isExpoActive(i) ? BOLD : 0),
                         0, 0, MIXSRC_FIRST, INPUTSRC_LAST);
-          displayExpoLine(y, ed, 0);
+          displayExpoLine(y, ed, g_model.expoNames[i], 0);
           
           if (s_copyMode) {
             if ((s_copyMode==COPY_MODE || s_copyTgtOfs == 0) && s_copySrcCh == ch && i == (s_copySrcIdx + (s_copyTgtOfs<0))) {

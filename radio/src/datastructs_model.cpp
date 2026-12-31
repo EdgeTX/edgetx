@@ -39,7 +39,7 @@ void ModelCoreData::setSwitchType(uint8_t n, SwitchConfig v) {
   g_eeGeneral.switchSetType(n, v);
 }
 
-char* ModelCoreData::getSwitchCustomName(uint8_t n)
+char* ModelData::getSwitchCustomName(uint8_t n)
 {
 #if defined(FUNCTION_SWITCHES)
   if (switchIsCustomSwitch(n) && cfsType(n) != SWITCH_GLOBAL)
@@ -48,7 +48,7 @@ char* ModelCoreData::getSwitchCustomName(uint8_t n)
   return g_eeGeneral.getSwitchCustomName(n);
 }
 
-bool ModelCoreData::switchHasCustomName(uint8_t n)
+bool ModelData::switchHasCustomName(uint8_t n)
 {
 #if defined(FUNCTION_SWITCHES)
   if (switchIsCustomSwitch(n) && cfsType(n) != SWITCH_GLOBAL)
@@ -98,8 +98,8 @@ void ModelCoreData::cfsSetType(uint8_t n, SwitchConfig v) {
   }
 }
 
-char* ModelCoreData::cfsName(uint8_t n) {
-  return customSwitches[switchGetCustomSwitchIdx(n)].name;
+char* ModelData::cfsName(uint8_t n) {
+  return customSwitchNames[switchGetCustomSwitchIdx(n)];
 }
 
 uint8_t ModelCoreData::cfsGroup(uint8_t n) {

@@ -96,7 +96,8 @@ void MixEditWindow::buildBody(Window *form)
   // Mix name
   auto line = form->newLine(grid);
   new StaticText(line, rect_t{}, STR_NAME);
-  new ModelTextEdit(line, rect_t{}, mix->name, sizeof(mix->name));
+  new ModelTextEdit(line, rect_t{}, g_model.mixNames[index],
+                    LEN_EXPOMIX_NAME);
 
   // Source
   line = form->newLine(grid);

@@ -242,8 +242,8 @@ char *getCurveString(char *dest, int idx)
     idx = -idx;
   }
 
-  if (idx <= MAX_CURVES && g_model.curves[idx - 1].name[0])
-    strAppend(s, g_model.curves[idx - 1].name, LEN_CURVE_NAME);
+  if (idx <= MAX_CURVES && g_model.curveNames[idx - 1][0])
+    strAppend(s, g_model.curveNames[idx - 1], LEN_CURVE_NAME);
   else
     strAppendStringWithIndex(s, STR_CV, idx);
 
@@ -263,8 +263,8 @@ char *getGVarString(char *dest, int idx)
     return s;
   }
 
-  if (g_model.gvars[idx].name[0])
-    strAppend(s, g_model.gvars[idx].name, LEN_GVAR_NAME);
+  if (g_model.gvarNames[idx][0])
+    strAppend(s, g_model.gvarNames[idx], LEN_GVAR_NAME);
   else
     strAppendStringWithIndex(s, STR_GV, idx + 1);
 
@@ -688,8 +688,8 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
     strAppendStringWithIndex(dest, STR_PPM_TRAINER, idx + 1);
   } else if (idx <= MIXSRC_LAST_CH) {
     auto ch = idx - MIXSRC_FIRST_CH;
-    if (!defaultOnly && g_model.limitData[ch].name[0] != '\0') {
-      strAppend(dest, g_model.limitData[ch].name, LEN_CHANNEL_NAME);
+    if (!defaultOnly && g_model.limitNames[ch][0] != '\0') {
+      strAppend(dest, g_model.limitNames[ch], LEN_CHANNEL_NAME);
     } else {
       strAppendStringWithIndex(dest, STR_CH, ch + 1);
     }
@@ -697,7 +697,7 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
     idx -= MIXSRC_FIRST_GVAR;
 #if defined(COLORLCD)
     char *s = strAppendStringWithIndex(dest, STR_GV, idx + 1);
-    if (!defaultOnly && g_model.gvars[idx].name[0]) {
+    if (!defaultOnly && g_model.gvarNames[idx][0]) {
       s = strAppend(s, ":");
       getGVarString(s, idx);
     }
@@ -732,8 +732,8 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
     strncpy(dest, src_str, dest_len - 1);
   } else if (idx <= MIXSRC_LAST_TIMER) {
     idx -= MIXSRC_FIRST_TIMER;
-    if (!defaultOnly && g_model.timers[idx].name[0] != '\0') {
-      strAppend(dest, g_model.timers[idx].name, LEN_TIMER_NAME);
+    if (!defaultOnly && g_model.timerNames[idx][0] != '\0') {
+      strAppend(dest, g_model.timerNames[idx], LEN_TIMER_NAME);
     } else {
       strAppendStringWithIndex(dest, STR_SRC_TIMER, idx + 1);
     }

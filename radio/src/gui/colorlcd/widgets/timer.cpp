@@ -212,11 +212,10 @@ class TimerWidget : public Widget
     char s[16];
 
     uint32_t index = widgetData->options[0].value.unsignedValue;
-    TimerData& timerData = g_model.timers[index];
 
     // name
-    if (timerData.name[0]) {
-      strAppend(s, timerData.name, LEN_TIMER_NAME);
+    if (g_model.timerNames[index][0]) {
+      strAppend(s, g_model.timerNames[index], LEN_TIMER_NAME);
     } else {  // user name not exist "TMRn"
       formatNumberAsString(s, 16, index + 1, 1, 0, "TMR");
     }

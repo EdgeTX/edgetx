@@ -92,7 +92,8 @@ void menuModelExpoOne(event_t event)
 
       case EXPO_FIELD_LINE_NAME:
         editSingleName(EXPO_ONE_2ND_COLUMN, y,
-                       STR_EXPONAME, ed->name, LEN_EXPOMIX_NAME, event,
+                       STR_EXPONAME, g_model.expoNames[s_currIdx],
+                       LEN_EXPOMIX_NAME, event,
                        (attr != 0), old_editMode);
         break;
 

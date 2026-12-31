@@ -311,7 +311,7 @@ void generalDefaultSwitches()
 {
   for (uint8_t sw = 0; sw < switchGetMaxSwitches(); sw += 1) {
     g_eeGeneral.switchConfig[sw].type = switchGetDefaultConfig(sw);
-    g_eeGeneral.switchConfig[sw].name[0] = 0;
+    g_eeGeneral.switchNames[sw][0] = 0;
 #if defined(FUNCTION_SWITCHES)
     if (switchIsCustomSwitch(sw))
       g_eeGeneral.switchConfig[sw].start = FS_START_PREVIOUS;

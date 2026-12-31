@@ -277,14 +277,12 @@ static const struct YamlNode struct_CustomFunctionData[] = {
   YAML_SIGNED_CUST( "swtch", 10, r_swtchSrc, w_swtchSrc ),
   YAML_ENUM("func", 6, enum_Functions, NULL),
   YAML_CUSTOM("def",r_customFn,w_customFn),
-  YAML_PADDING( 64 ),
-  YAML_PADDING( 1 ),
-  YAML_PADDING( 7 ),
+  YAML_PADDING( 72 ),
   YAML_END
 };
 static const struct YamlNode struct_switchDef[] = {
   YAML_IDX_CUST("sw",sw_idx_read,sw_idx_write),
-  YAML_STRING("name", 3),
+  YAML_CUSTOM("name",r_name,w_name),
   YAML_ENUM("type", 3, enum_SwitchConfig, NULL),
   YAML_PADDING( 5 ),
   YAML_END
@@ -358,7 +356,7 @@ static const struct YamlNode struct_RadioData[] = {
   YAML_ARRAY("slidersConfig", 0, MAX_POTS, struct_sliderConfig, nullptr),
   YAML_PADDING( 8 ),
   YAML_ARRAY("potsConfig", 4, 8, struct_potConfig, nullptr),
-  YAML_ARRAY("switchConfig", 32, 20, struct_switchDef, switchIsActive),
+  YAML_ARRAY("switchConfig", 8, 20, struct_switchDef, switchIsActive),
   YAML_ARRAY("flexSwitches", 0, MAX_FLEX_SWITCHES, struct_flexSwitch, flex_sw_valid),
   YAML_UNSIGNED( "backlightColor", 8 ),
   YAML_STRING("bluetoothName", 10),
@@ -386,6 +384,7 @@ static const struct YamlNode struct_RadioData[] = {
   YAML_UNSIGNED( "keyLockEnabled", 1 ),
   YAML_PADDING( 5 ),
   YAML_UNSIGNED( "pwrOffIfInactive", 8 ),
+  YAML_PADDING( 480 ),
   YAML_UNSIGNED( "view", 8 ),
   YAML_UNSIGNED_CUST( "speakerPitch", 8, r_spPitch, w_spPitch ),
   YAML_SIGNED_CUST( "speakerVolume", 8, r_vol, w_vol ),
@@ -422,7 +421,7 @@ static const struct YamlNode struct_TimerData[] = {
   YAML_UNSIGNED( "showElapsed", 1 ),
   YAML_UNSIGNED( "extraHaptic", 1 ),
   YAML_PADDING( 6 ),
-  YAML_STRING("name", 8),
+  YAML_CUSTOM("name",r_name,w_name),
   YAML_END
 };
 static const struct YamlNode struct_CurveRef[] = {
@@ -449,7 +448,7 @@ static const struct YamlNode struct_MixData[] = {
   YAML_UNSIGNED( "delayDown", 8 ),
   YAML_UNSIGNED( "speedUp", 8 ),
   YAML_UNSIGNED( "speedDown", 8 ),
-  YAML_STRING("name", 6),
+  YAML_CUSTOM("name",r_name,w_name),
   YAML_END
 };
 static const struct YamlNode struct_LimitData[] = {
@@ -461,7 +460,7 @@ static const struct YamlNode struct_LimitData[] = {
   YAML_UNSIGNED( "symetrical", 1 ),
   YAML_UNSIGNED( "revert", 1 ),
   YAML_SIGNED( "curve", 8 ),
-  YAML_STRING("name", 6),
+  YAML_CUSTOM("name",r_name,w_name),
   YAML_END
 };
 static const struct YamlNode struct_ExpoData[] = {
@@ -478,7 +477,7 @@ static const struct YamlNode struct_ExpoData[] = {
   YAML_STRUCT("curve", 16, struct_CurveRef, NULL),
   YAML_UNSIGNED( "chn", 5 ),
   YAML_PADDING( 3 ),
-  YAML_STRING("name", 6),
+  YAML_CUSTOM("name",r_name,w_name),
   YAML_END
 };
 static const struct YamlNode struct_CurveHeader[] = {
@@ -486,7 +485,7 @@ static const struct YamlNode struct_CurveHeader[] = {
   YAML_UNSIGNED( "type", 1 ),
   YAML_UNSIGNED( "smooth", 1 ),
   YAML_SIGNED( "points", 6 ),
-  YAML_STRING("name", 3),
+  YAML_CUSTOM("name",r_name,w_name),
   YAML_END
 };
 static const struct YamlNode struct_signed_8[] = {
@@ -498,13 +497,11 @@ static const struct YamlNode struct_LogicalSwitchData[] = {
   YAML_IDX,
   YAML_ENUM("func", 8, enum_LogicalSwitchesFunctions, NULL),
   YAML_CUSTOM("def",r_logicSw,w_logicSw),
-  YAML_PADDING( 11 ),
-  YAML_PADDING( 10 ),
+  YAML_PADDING( 21 ),
   YAML_SIGNED_CUST( "andsw", 10, r_swtchSrc, w_swtchSrc ),
   YAML_UNSIGNED( "lsPersist", 1 ),
   YAML_UNSIGNED( "lsState", 1 ),
-  YAML_PADDING( 7 ),
-  YAML_PADDING( 16 ),
+  YAML_PADDING( 23 ),
   YAML_UNSIGNED( "delay", 8 ),
   YAML_UNSIGNED( "duration", 8 ),
   YAML_END
@@ -529,7 +526,7 @@ static const struct YamlNode struct_trim_t[] = {
 static const struct YamlNode struct_FlightModeData[] = {
   YAML_IDX,
   YAML_ARRAY("trim", 16, 6, struct_trim_t, NULL),
-  YAML_STRING("name", 10),
+  YAML_CUSTOM("name",r_name,w_name),
   YAML_SIGNED_CUST( "swtch", 10, r_swtchSrc, w_swtchSrc ),
   YAML_PADDING( 6 ),
   YAML_UNSIGNED( "fadeIn", 8 ),
@@ -539,7 +536,7 @@ static const struct YamlNode struct_FlightModeData[] = {
 };
 static const struct YamlNode struct_GVarData[] = {
   YAML_IDX,
-  YAML_STRING("name", 3),
+  YAML_CUSTOM("name",r_name,w_name),
   YAML_UNSIGNED( "min", 12 ),
   YAML_UNSIGNED( "max", 12 ),
   YAML_UNSIGNED( "popup", 1 ),
@@ -592,8 +589,7 @@ static const struct YamlNode struct_anonymous_6[] = {
   YAML_PADDING( 2 ),
   YAML_UNSIGNED( "receiverTelemetryOff", 1 ),
   YAML_UNSIGNED( "receiverHigherChannels", 1 ),
-  YAML_PADDING( 2 ),
-  YAML_PADDING( 8 ),
+  YAML_PADDING( 10 ),
   YAML_END
 };
 static const struct YamlNode struct_anonymous_7[] = {
@@ -835,7 +831,7 @@ static const struct YamlNode struct_UserData[] = {
 static const struct YamlNode struct_ModelData[] = {
   YAML_CUSTOM("semver",nullptr,w_semver),
   YAML_STRUCT("header", 192, struct_ModelHeader, NULL),
-  YAML_ARRAY("timers", 136, 3, struct_TimerData, NULL),
+  YAML_ARRAY("timers", 72, 3, struct_TimerData, named_is_active),
   YAML_UNSIGNED( "telemetryProtocol", 3 ),
   YAML_UNSIGNED( "thrTrim", 1 ),
   YAML_UNSIGNED( "noGlobalFunctions", 1 ),
@@ -858,19 +854,19 @@ static const struct YamlNode struct_ModelData[] = {
   YAML_PADDING( 2 ),
   YAML_SIGNED( "customThrottleWarningPosition", 8 ),
   YAML_UNSIGNED( "beepANACenter", 16 ),
-  YAML_ARRAY("mixData", 168, 64, struct_MixData, NULL),
-  YAML_ARRAY("limitData", 104, 32, struct_LimitData, NULL),
-  YAML_ARRAY("expoData", 152, 64, struct_ExpoData, NULL),
-  YAML_ARRAY("curves", 32, 32, struct_CurveHeader, NULL),
+  YAML_ARRAY("mixData", 120, 64, struct_MixData, named_is_active),
+  YAML_ARRAY("limitData", 56, 32, struct_LimitData, named_is_active),
+  YAML_ARRAY("expoData", 104, 64, struct_ExpoData, named_is_active),
+  YAML_ARRAY("curves", 8, 32, struct_CurveHeader, named_is_active),
   YAML_ARRAY("points", 8, 512, struct_signed_8, NULL),
   YAML_ARRAY("logicalSw", 80, 64, struct_LogicalSwitchData, NULL),
   YAML_ARRAY("customFn", 88, 64, struct_CustomFunctionData, cfn_is_active),
   YAML_STRUCT("swashR", 64, struct_SwashRingData, swash_is_active),
-  YAML_ARRAY("flightModeData", 352, 9, struct_FlightModeData, fmd_is_active),
+  YAML_ARRAY("flightModeData", 272, 9, struct_FlightModeData, fmd_is_active),
   YAML_UNSIGNED_CUST( "thrTraceSrc", 8, r_thrSrc, w_thrSrc ),
   YAML_CUSTOM("switchWarningState",r_swtchWarn,nullptr),
   YAML_ARRAY("switchWarning", 2, 32, struct_swtchWarn, nullptr),
-  YAML_ARRAY("gvars", 56, 9, struct_GVarData, NULL),
+  YAML_ARRAY("gvars", 32, 9, struct_GVarData, named_is_active),
   YAML_STRUCT("varioData", 40, struct_VarioData, NULL),
   YAML_UNSIGNED_CUST( "rssiSource", 8, r_tele_sensor, w_tele_sensor ),
   YAML_UNSIGNED_CUST( "voltsSource", 8, r_tele_sensor, w_tele_sensor ),
@@ -899,6 +895,7 @@ static const struct YamlNode struct_ModelData[] = {
   YAML_ENUM("modelTelemetryDisabled", 2, enum_ModelOverridableEnable, NULL),
   YAML_PADDING( 4 ),
   YAML_ARRAY("telemetrySensors", 112, 60, struct_TelemetrySensor, NULL),
+  YAML_PADDING( 9576 ),
   YAML_ARRAY("scriptsData", 192, 7, struct_ScriptData, NULL),
   YAML_ARRAY("inputNames", 32, 32, struct_string_32, NULL),
   YAML_UNSIGNED( "toplcdTimer", 8 ),

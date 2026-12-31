@@ -29,8 +29,8 @@
 
 #define MIN(a,b) (a < b ? a : b)
 
-static void copy_string(char* dst, uint16_t dst_len, const char* src,
-                        uint8_t src_len)
+void yaml_copy_string(char* dst, uint16_t dst_len, const char* src,
+                      uint8_t src_len)
 {
   if (src_len < dst_len) {
     memcpy(dst, src, src_len);
@@ -69,7 +69,7 @@ static void yaml_set_attr(void* user, uint8_t* ptr, uint32_t bit_ofs,
 
   if (node->type == YDT_STRING) {
     // assert(!bit_ofs);
-    copy_string((char*)ptr, node->size >> 3, val, val_len);
+    yaml_copy_string((char*)ptr, node->size >> 3, val, val_len);
     return;
   }
 

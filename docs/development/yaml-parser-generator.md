@@ -115,6 +115,9 @@ generated table has the fields of the base structure first, as in memory. The co
 end of a base structure to a full byte, so bit fields there need explicit padding as well.
 Otherwise all fields of the derived structure are shifted.
 
+The names of mixes, outputs, timers and so on are in arrays of the derived structures, which have
+`SKIP`. The elements have a custom attribute `name` that reads and writes the name in the array.
+
 ## Custom fields
 
 When a special behavior shall be implemented for certain attributes, custom functions

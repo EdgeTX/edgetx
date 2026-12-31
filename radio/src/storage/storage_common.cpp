@@ -137,7 +137,6 @@ static bool sortMixerLines()
   // simple bubble sort
   unsigned passes = 0;
   unsigned swaps;
-  MixData tmp;
   
   do {
     swaps = 0;
@@ -146,12 +145,10 @@ static bool sortMixerLines()
       auto b = mixAddress(i + 1);
 
       if (b->destCh < a->destCh) {
-        if (is_memclear(b, sizeof(MixData)))
+        if (isMixEmpty(i + 1))
           break;
 
-        memcpy(&tmp, a, sizeof(MixData));
-        memcpy(a, b, sizeof(MixData));
-        memcpy(b, &tmp, sizeof(MixData));
+        swapMixes(i, i + 1);
         ++swaps;
       }
     }

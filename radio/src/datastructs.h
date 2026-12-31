@@ -40,36 +40,32 @@ static inline void check_struct()
 {
   CHKSIZE(CurveRef, 2);
   CHKSIZE(VarioData, 5);
-  CHKSIZE(MixData, 21);
-  CHKSIZE(ExpoData, 19);
+  CHKSIZE(MixData, 15);
+  CHKSIZE(ExpoData, 13);
   CHKSIZE(SwashRingData, 8);
-  CHKSIZE(CurveHeader, 4);
+  CHKSIZE(CurveHeader, 1);
   CHKSIZE(LogicalSwitchData, 10);
   CHKSIZE(TelemetrySensor, 14);
   CHKSIZE(ModuleData, 29);
-  CHKSIZE(GVarData, 7);
+  CHKSIZE(GVarData, 4);
   CHKSIZE(RFAlarmData, 2);
   CHKSIZE(TrainerData, 16);
-  CHKSIZE(FlightModeData, 4 + 2 * MAX_GVARS + 2 * MAX_TRIMS + LEN_FLIGHT_MODE_NAME);
+  CHKSIZE(FlightModeData, 4 + 2 * MAX_GVARS + 2 * MAX_TRIMS);
   CHKSIZE(CustomFunctionData, 11);
+  CHKSIZE(LimitData, 7);
+  CHKSIZE(TimerData, 9);
 
 #if defined(PCBX7) || defined(PCBXLITE) || defined(PCBX9LITE) || defined(PCBN14)
-  CHKSIZE(LimitData, 11);
-  CHKSIZE(TimerData, 12);
   CHKSIZE(FrSkyBarData, 6);
   CHKSIZE(FrSkyLineData, 4);
   CHKTYPE(TelemetryScreenData, 24);
   CHKSIZE(ModelHeader, 12);
 #elif defined(PCBTARANIS)
-  CHKSIZE(LimitData, 13);
-  CHKSIZE(TimerData, 17);
   CHKSIZE(FrSkyBarData, 6);
   CHKSIZE(FrSkyLineData, 6);
   CHKTYPE(TelemetryScreenData, 24);
   CHKSIZE(ModelHeader, 24);
 #elif defined(COLORLCD)
-  CHKSIZE(LimitData, 13);
-  CHKSIZE(TimerData, 17);
   CHKSIZE(ModelHeader, 131);
 #else
   #error CHKSIZE not set up

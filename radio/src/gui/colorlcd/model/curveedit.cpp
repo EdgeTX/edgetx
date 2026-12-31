@@ -276,7 +276,6 @@ void CurveEditWindow::buildHeader(Window* window)
 
 void CurveEditWindow::buildBody(Window* window)
 {
-  CurveHeader& curve = g_model.curves[index];
   int8_t* points = curveAddress(index);
 
   window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
@@ -319,7 +318,8 @@ void CurveEditWindow::buildBody(Window* window)
 
   // Name
   new StaticText(iLine, rect_t{}, STR_NAME);
-  new ModelTextEdit(iLine, rect_t{}, curve.name, sizeof(curve.name));
+  new ModelTextEdit(iLine, rect_t{}, g_model.curveNames[index],
+                    LEN_CURVE_NAME);
 
   // Smooth
   auto smooth =

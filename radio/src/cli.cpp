@@ -2047,7 +2047,7 @@ static int cliFlightMode(const char ** argv)
 {
   uint8_t fm = getFlightMode();
   char name[LEN_FLIGHT_MODE_NAME + 1];
-  strAppend(name, g_model.flightModeData[fm].name, LEN_FLIGHT_MODE_NAME);
+  strAppend(name, g_model.flightModeNames[fm], LEN_FLIGHT_MODE_NAME);
   cliSerialPrint("%u %s", fm, name);
   return 0;
 }

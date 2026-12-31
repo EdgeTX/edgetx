@@ -165,7 +165,8 @@ void InputEditWindow::buildBody(Window* form)
   // Line Name
   line = form->newLine(grid);
   new StaticText(line, rect_t{}, STR_EXPONAME);
-  new ModelTextEdit(line, rect_t{}, input->name, LEN_EXPOMIX_NAME);
+  new ModelTextEdit(line, rect_t{}, g_model.expoNames[index],
+                    LEN_EXPOMIX_NAME);
 
   // Source
   line = form->newLine(grid);

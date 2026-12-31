@@ -184,7 +184,7 @@ PACK(struct MixData {
   uint8_t  delayDown;
   uint8_t  speedUp;
   uint8_t  speedDown;
-  char name[LEN_EXPOMIX_NAME];
+  CUST_ATTR(name, r_name, w_name);
 });
 
 /*
@@ -206,7 +206,7 @@ PACK(struct ExpoData {
   CurveRef curve;
   uint8_t  chn:5;
   uint8_t  spare:3 SKIP;
-  char name[LEN_EXPOMIX_NAME];
+  CUST_ATTR(name, r_name, w_name);
 });
 
 /*
@@ -221,7 +221,7 @@ PACK(struct LimitData {
   uint16_t symetrical:1;
   uint16_t revert:1;
   int8_t curve;
-  char name[LEN_CHANNEL_NAME];
+  CUST_ATTR(name, r_name, w_name);
 });
 
 /*
@@ -287,7 +287,7 @@ PACK(struct trim_t {
 
 PACK(struct FlightModeData {
   trim_t trim[MAX_TRIMS];
-  char name[LEN_FLIGHT_MODE_NAME];
+  CUST_ATTR(name, r_name, w_name);
   // swtch of phase[0] is not used
   int16_t swtch:10 ENUM(SwitchSources) CUST(r_swtchSrc,w_swtchSrc);
   int16_t spare:6 SKIP;
@@ -304,7 +304,7 @@ PACK(struct CurveHeader {
   uint8_t type:1;
   uint8_t smooth:1;
   int8_t  points:6;   // describes number of points - 5
-  char name[LEN_CURVE_NAME];
+  CUST_ATTR(name, r_name, w_name);
 });
 
 /*
@@ -312,7 +312,7 @@ PACK(struct CurveHeader {
  */
 
 PACK(struct GVarData {
-  char name[LEN_GVAR_NAME];
+  CUST_ATTR(name, r_name, w_name);
   uint32_t min:12;
   uint32_t max:12;
   uint32_t popup:1;
@@ -337,7 +337,7 @@ PACK(struct TimerData {
   uint8_t  showElapsed:1;
   uint8_t  extraHaptic:1;
   uint8_t  spare:6 SKIP;
-  char name[LEN_TIMER_NAME];
+  CUST_ATTR(name, r_name, w_name);
 });
 
 /*
@@ -724,7 +724,7 @@ enum booleanEnum {
 
 PACK(struct customSwitch {
   CUST_IDX(sw, cfs_idx_read, cfs_idx_write);
-  char name[LEN_SWITCH_NAME];
+  CUST_ATTR(name, r_name, w_name);
   uint8_t type:3 ENUM(SwitchConfig);
 #if NUM_FUNCTIONS_GROUPS > 3
   uint8_t group:3;
@@ -834,14 +834,14 @@ struct UserData {
 };
 
 // Settings for the mixer, the modules, the telemetry, the trainer and the
-// functions. Blocks of data that only the user interface and Lua use belong to
-// ModelData.
+// functions. Names and blocks of data that only the user interface and Lua use
+// belong to ModelData.
 PACK(struct ModelCoreData {
   // Must match start of PartialModel
   CUST_ATTR(semver,nullptr,w_semver);
   ModelHeader header;
 
-  TimerData timers[MAX_TIMERS];
+  TimerData timers[MAX_TIMERS] FUNC(named_is_active);
   uint8_t   telemetryProtocol:3;
   uint8_t   thrTrim:1;            // Enable Throttle Trim
   uint8_t   noGlobalFunctions:1;
@@ -868,11 +868,11 @@ PACK(struct ModelCoreData {
 #endif
   int8_t    customThrottleWarningPosition;
   BeepANACenter beepANACenter;
-  MixData   mixData[MAX_MIXERS] NO_IDX;
-  LimitData limitData[MAX_OUTPUT_CHANNELS];
-  ExpoData  expoData[MAX_EXPOS] NO_IDX;
+  MixData   mixData[MAX_MIXERS] FUNC(named_is_active) NO_IDX;
+  LimitData limitData[MAX_OUTPUT_CHANNELS] FUNC(named_is_active);
+  ExpoData  expoData[MAX_EXPOS] FUNC(named_is_active) NO_IDX;
 
-  CurveHeader curves[MAX_CURVES];
+  CurveHeader curves[MAX_CURVES] FUNC(named_is_active);
   int8_t    points[MAX_CURVE_POINTS];
 
   LogicalSwitchData logicalSw[MAX_LOGICAL_SWITCHES];
@@ -884,7 +884,7 @@ PACK(struct ModelCoreData {
   CUST_ATTR(switchWarningState, r_swtchWarn, nullptr);
   swarnstate_t switchWarning ARRAY(2, struct_swtchWarn, nullptr);
 
-  GVarData gvars[MAX_GVARS];
+  GVarData gvars[MAX_GVARS] FUNC(named_is_active);
 
   VarioData varioData;
   uint8_t rssiSource CUST(r_tele_sensor,w_tele_sensor);
@@ -963,8 +963,6 @@ PACK(struct ModelCoreData {
 
   SwitchConfig getSwitchType(uint8_t n);
   void setSwitchType(uint8_t n, SwitchConfig v);
-  char* getSwitchCustomName(uint8_t n);
-  bool switchHasCustomName(uint8_t n);
 
   uint8_t getSwitchStateForWarning(uint8_t n);
   uint8_t getSwitchWarning(uint8_t n) { return bfGet<swarnstate_t>(switchWarning, n * 2, 2); }
@@ -976,7 +974,6 @@ PACK(struct ModelCoreData {
   void setSwitchStart(uint8_t n, fsStartPositionType v);
   SwitchConfig cfsType(uint8_t n);
   void cfsSetType(uint8_t n, SwitchConfig v);
-  char* cfsName(uint8_t n);
   uint8_t cfsGroup(uint8_t n);
   void cfsSetGroup(uint8_t n, uint8_t v);
   fsStartPositionType cfsStart(uint8_t n);
@@ -1004,6 +1001,17 @@ PACK(struct ModelCoreData {
 });
 
 PACK(struct ModelData : ModelCoreData {
+  char timerNames[MAX_TIMERS][LEN_TIMER_NAME] SKIP;
+  char mixNames[MAX_MIXERS][LEN_EXPOMIX_NAME] SKIP;
+  char limitNames[MAX_OUTPUT_CHANNELS][LEN_CHANNEL_NAME] SKIP;
+  char expoNames[MAX_EXPOS][LEN_EXPOMIX_NAME] SKIP;
+  char curveNames[MAX_CURVES][LEN_CURVE_NAME] SKIP;
+  char flightModeNames[MAX_FLIGHT_MODES][LEN_FLIGHT_MODE_NAME] SKIP;
+  char gvarNames[MAX_GVARS][LEN_GVAR_NAME] SKIP;
+#if defined(FUNCTION_SWITCHES)
+  char customSwitchNames[NUM_FUNCTIONS_SWITCHES][LEN_SWITCH_NAME] SKIP;
+#endif
+
   SCRIPT_DATA
 
   char inputNames[MAX_INPUTS][LEN_INPUT_NAME];
@@ -1036,6 +1044,12 @@ PACK(struct ModelData : ModelCoreData {
 #if defined(YAML_GENERATOR)
   UserData userData[MAX_USER_DATA] FUNC(userdata_is_active);
 #endif
+  char* getSwitchCustomName(uint8_t n);
+  bool switchHasCustomName(uint8_t n);
+#if defined(FUNCTION_SWITCHES)
+  char* cfsName(uint8_t n);
+#endif
+
   bool hasUserData(int n);
   UserData* getUserData(int n);
   UserData* getUserData(const char* key);
@@ -1094,7 +1108,7 @@ PACK(struct TrainerData {
 
 PACK(struct switchDef {
   CUST_IDX(sw, sw_idx_read, sw_idx_write);
-  char name[LEN_SWITCH_NAME];
+  CUST_ATTR(name, r_name, w_name);
   uint8_t type:3 ENUM(SwitchConfig);
 #if defined(FUNCTION_SWITCHES)
   uint8_t start:2 ENUM(fsStartPositionType) FUNC(switch_is_cfs);
@@ -1125,9 +1139,9 @@ PACK(struct QMFavorite {
 });
 #endif
 
-// As ModelCoreData. RadioData has the view, the volumes, the global timer, the
-// languages, the name of the current model file, the theme and the shortcuts.
-// Other single settings of the user interface stay here.
+// As ModelCoreData. RadioData has the names of the switches, the view, the
+// volumes, the global timer, the languages, the name of the current model file,
+// the theme and the shortcuts. Other single settings of the user interface stay here.
 PACK(struct RadioCoreData {
 
   // Real attributes
@@ -1321,11 +1335,8 @@ PACK(struct RadioCoreData {
 #endif
   }
 
-  char* getSwitchCustomName(uint8_t n);
-  bool switchHasCustomName(uint8_t n);
   SwitchConfig switchType(uint8_t n);
   void switchSetType(uint8_t n, SwitchConfig v);
-  char* switchName(uint8_t n);
 #if defined(FUNCTION_SWITCHES)
   uint8_t switchGroup(uint8_t n) { return 0; }
   fsStartPositionType switchStart(uint8_t n);
@@ -1342,6 +1353,8 @@ PACK(struct RadioCoreData {
 });
 
 PACK(struct RadioData : RadioCoreData {
+  char switchNames[MAX_SWITCHES][LEN_SWITCH_NAME] SKIP;
+
   uint8_t view;            // index of view in main screen
   uint8_t speakerPitch CUST(r_spPitch,w_spPitch);
   int8_t speakerVolume CUST(r_vol,w_vol);
@@ -1358,6 +1371,10 @@ PACK(struct RadioData : RadioCoreData {
   KeyShortcut keyShortcuts[MAX_KEY_SHORTCUTS];
   QMFavorite qmFavorites[MAX_QM_FAVORITES];
 #endif
+
+  char* getSwitchCustomName(uint8_t n);
+  bool switchHasCustomName(uint8_t n);
+  char* switchName(uint8_t n);
 
 #if defined(COLORLCD)
   int getKeyShortcutNum(event_t event);
