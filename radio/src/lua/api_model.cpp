@@ -1097,7 +1097,7 @@ static int luaModelGetSwitchWarning(lua_State *L)
     }
   }
 
-  if (sw <= switchGetMaxAllSwitches() && SWITCH_WARNING_ALLOWED(sw)) {
+  if (sw < switchGetMaxAllSwitches() && SWITCH_WARNING_ALLOWED(sw)) {
     lua_pushinteger(L, g_model.getSwitchWarning(sw));
   }
   else {
