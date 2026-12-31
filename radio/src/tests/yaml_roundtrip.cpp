@@ -28,6 +28,19 @@
 static const char modelYaml[] =
     "header: \n"
     "   name: \"Test\"\n"
+    "displayTrims: 2\n"
+    "ignoreSensorIds: 1\n"
+    "trimInc: -2\n"
+    "displayChecklist: 1\n"
+    "extendedTrims: 1\n"
+    "showInstanceIds: 1\n"
+    "checklistInteractive: 1\n"
+    "thrTrimSw: 3\n"
+    "usbMode: JOYSTICK\n"
+#if defined(PCBX9D) || defined(PCBX9DP) || defined(PCBX9E)
+    "voltsSource: 2\n"
+    "altitudeSource: 5\n"
+#endif
     "rfAlarms: \n"
     "   warning: 50\n"
     "   critical: 40\n"
@@ -69,6 +82,19 @@ static const char modelYaml[] =
     "         script: \n"
     "            file: \"tele\"\n"
 #endif
+#if defined(COLORLCD)
+    "radioThemesDisabled: ON\n"
+#endif
+    "radioGFDisabled: OFF\n"
+    "radioTrainerDisabled: ON\n"
+    "modelHeliDisabled: ON\n"
+    "modelFMDisabled: OFF\n"
+    "modelCurvesDisabled: ON\n"
+    "modelGVDisabled: OFF\n"
+    "modelLSDisabled: ON\n"
+    "modelSFDisabled: OFF\n"
+    "modelCustomScriptsDisabled: ON\n"
+    "modelTelemetryDisabled: OFF\n"
     "view: 1\n"
     "modelRegistrationID: \"ABCD\"\n"
     "userData: \n"
@@ -78,6 +104,23 @@ static const char modelYaml[] =
     "      value: \"42\"\n";
 
 static const char radioYaml[] =
+    "manuallyEdited: 1\n"
+    "timezoneMinutes: -3\n"
+    "ppmunit: 2\n"
+    "disableRtcWarning: 1\n"
+    "keysBacklight: 1\n"
+    "dontPlayHello: 1\n"
+    "beepMode: mode_all\n"
+    "alarmsFlash: 1\n"
+    "disableMemoryWarning: 1\n"
+    "disableAlarmWarning: 1\n"
+    "telemetryBaudrate: 5\n"  // old key
+    "splashMode: -4\n"
+    "hapticMode: mode_alarms\n"
+    "beepLength: 4\n"
+    "hapticStrength: 0\n"
+    "gpsFormat: 1\n"
+    "audioMuteEnable: 1\n"
     "vBatWarn: 66\n"
     "view: 1\n"
     "stickMode: 2\n"
@@ -102,7 +145,20 @@ static const char radioYaml[] =
     "selectedTheme: \"Dark\"\n"
 #endif
     "radioGFDisabled: 1\n"
+    "modelFMDisabled: 1\n"
+    "modelGVDisabled: 1\n"
+    "modelTelemetryDisabled: 1\n"
+    "disablePwrOnOffHaptic: 1\n"
+    "modelQuickSelect: 1\n"
+    "keyLockEnabled: 1\n"
+#if LCD_W == 128
+    "invertLCD: 1\n"
+#endif
 #if defined(COLORLCD)
+    "labelMultiMode: 1\n"
+    "modelSelectLayout: 2\n"
+    "radioThemesDisabled: 1\n"
+    "trainerTipOnly: 1\n"
     "keyShortcuts: \n"
     "   0:\n"
     "      shortcut: \"MODEL_MIXES\"\n"
@@ -149,6 +205,33 @@ class YamlRoundTripTest : public EdgeTxTest
   static void checkModel()
   {
     EXPECT_FIELD(g_model.name, "Test");
+    EXPECT_EQ(2, g_model.displayTrims);
+    EXPECT_EQ(1, g_model.ignoreSensorIds);
+    EXPECT_EQ(-2, g_model.trimInc);
+    EXPECT_EQ(1, g_model.displayChecklist);
+    EXPECT_EQ(0, g_model.extendedLimits);
+    EXPECT_EQ(1, g_model.extendedTrims);
+    EXPECT_EQ(1, g_model.showInstanceIds);
+    EXPECT_EQ(1, g_model.checklistInteractive);
+    EXPECT_EQ(3, g_model.thrTrimSw);
+    EXPECT_EQ(USBMODE_JOYSTICK, g_model.usbMode);
+#if defined(PCBX9D) || defined(PCBX9DP) || defined(PCBX9E)
+    EXPECT_EQ(3, g_model.voltsSource);
+    EXPECT_EQ(6, g_model.altitudeSource);
+#endif
+#if defined(COLORLCD)
+    EXPECT_EQ(OVERRIDE_ON, g_model.radioThemesDisabled);
+#endif
+    EXPECT_EQ(OVERRIDE_OFF, g_model.radioGFDisabled);
+    EXPECT_EQ(OVERRIDE_ON, g_model.radioTrainerDisabled);
+    EXPECT_EQ(OVERRIDE_ON, g_model.modelHeliDisabled);
+    EXPECT_EQ(OVERRIDE_OFF, g_model.modelFMDisabled);
+    EXPECT_EQ(OVERRIDE_ON, g_model.modelCurvesDisabled);
+    EXPECT_EQ(OVERRIDE_OFF, g_model.modelGVDisabled);
+    EXPECT_EQ(OVERRIDE_ON, g_model.modelLSDisabled);
+    EXPECT_EQ(OVERRIDE_OFF, g_model.modelSFDisabled);
+    EXPECT_EQ(OVERRIDE_ON, g_model.modelCustomScriptsDisabled);
+    EXPECT_EQ(OVERRIDE_OFF, g_model.modelTelemetryDisabled);
     EXPECT_EQ(50, g_model.rfAlarms.warning);
     EXPECT_EQ(40, g_model.rfAlarms.critical);
     EXPECT_EQ(1, g_model.potsWarnEnabled);
@@ -180,6 +263,23 @@ class YamlRoundTripTest : public EdgeTxTest
 
   static void checkRadio()
   {
+    EXPECT_EQ(1, g_eeGeneral.manuallyEdited);
+    EXPECT_EQ(-3, g_eeGeneral.timezoneMinutes);
+    EXPECT_EQ(2, g_eeGeneral.ppmunit);
+    EXPECT_EQ(1, g_eeGeneral.disableRtcWarning);
+    EXPECT_EQ(1, g_eeGeneral.keysBacklight);
+    EXPECT_EQ(1, g_eeGeneral.dontPlayHello);
+    EXPECT_EQ(e_mode_all, g_eeGeneral.beepMode);
+    EXPECT_EQ(1, g_eeGeneral.alarmsFlash);
+    EXPECT_EQ(1, g_eeGeneral.disableMemoryWarning);
+    EXPECT_EQ(1, g_eeGeneral.disableAlarmWarning);
+    EXPECT_EQ(5, g_eeGeneral.internalModuleBaudrate);
+    EXPECT_EQ(-4, g_eeGeneral.splashMode);
+    EXPECT_EQ(e_mode_alarms, g_eeGeneral.hapticMode);
+    EXPECT_EQ(2, g_eeGeneral.beepLength);
+    EXPECT_EQ(-2, g_eeGeneral.hapticStrength);
+    EXPECT_EQ(1, g_eeGeneral.gpsFormat);
+    EXPECT_EQ(1, g_eeGeneral.audioMuteEnable);
     EXPECT_EQ(66, g_eeGeneral.vBatWarn);
     EXPECT_EQ(2, g_eeGeneral.stickMode);
     EXPECT_EQ(65 - 90, g_eeGeneral.vBatMin);
@@ -188,6 +288,24 @@ class YamlRoundTripTest : public EdgeTxTest
     EXPECT_FIELD(g_eeGeneral.bluetoothName, "Radio");
     EXPECT_FIELD(g_eeGeneral.ownerRegistrationID, "EFGH");
     EXPECT_EQ(1, g_eeGeneral.radioGFDisabled);
+    EXPECT_EQ(0, g_eeGeneral.radioTrainerDisabled);
+    EXPECT_EQ(1, g_eeGeneral.modelFMDisabled);
+    EXPECT_EQ(1, g_eeGeneral.modelGVDisabled);
+    EXPECT_EQ(1, g_eeGeneral.modelTelemetryDisabled);
+    EXPECT_EQ(1, g_eeGeneral.disablePwrOnOffHaptic);
+    EXPECT_EQ(1, g_eeGeneral.modelQuickSelect);
+    EXPECT_EQ(0, g_eeGeneral.oneLogPerDay);
+    EXPECT_EQ(1, g_eeGeneral.keyLockEnabled);
+#if LCD_W == 128
+    EXPECT_EQ(1, g_eeGeneral.invertLCD);
+#endif
+#if defined(COLORLCD)
+    EXPECT_EQ(0, g_eeGeneral.labelSingleSelect);
+    EXPECT_EQ(1, g_eeGeneral.labelMultiMode);
+    EXPECT_EQ(2, g_eeGeneral.modelSelectLayout);
+    EXPECT_EQ(1, g_eeGeneral.radioThemesDisabled);
+    EXPECT_EQ(1, g_eeGeneral.trainerTipOnly);
+#endif
     EXPECT_EQ(1, g_eeGeneral.view);
     EXPECT_EQ(2, g_eeGeneral.speakerPitch);
     EXPECT_EQ(7 - VOLUME_LEVEL_DEF, g_eeGeneral.speakerVolume);

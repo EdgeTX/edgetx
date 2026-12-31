@@ -252,7 +252,7 @@ PACK(struct CustomFunctionData {
   CUST_ATTR(def,r_customFn,w_customFn);
   PACK(union {
     PACK(struct {
-      char name[LEN_FUNCTION_NAME];
+      char name[LEN_FUNCTION_NAME];  // file played by the function
     }) play;
 
     PACK(struct {
@@ -481,7 +481,8 @@ PACK(struct TelemetrySensor {
     uint8_t instance;
     uint8_t formula ENUM(TelemetrySensorFormula);
   } NAME(id2) FUNC(select_id2);
-  char label[TELEM_LABEL_LEN]; // user defined label
+  // user defined label, also set by the telemetry; a sensor without it is free
+  char label[TELEM_LABEL_LEN];
   uint8_t  subId;
   uint8_t  type:1 ENUM(TelemetrySensorType); // 0=custom / 1=calculated
                    // user can choose what unit to display each value in
@@ -601,6 +602,7 @@ PACK(struct ModuleData {
     struct {
       uint8_t receivers:7; // 4 bits spare
       uint8_t racingMode:1;
+      // set by the PXX2 telemetry
       char receiverName[PXX2_MAX_RECEIVERS_PER_MODULE][PXX2_LEN_RX_NAME];
     } pxx2;
     struct {
@@ -754,6 +756,7 @@ PACK(struct customSwitch {
 #else
   uint8_t spare:6 SKIP;
 #endif
+  // used by the driver of the LEDs
   RGBLedColor onColor FUNC(isAlwaysActive);
   RGBLedColor offColor FUNC(isAlwaysActive);
 #else
@@ -847,8 +850,8 @@ struct UserData {
 };
 
 // Settings for the mixer, the modules, the telemetry, the trainer and the
-// functions. Names and blocks of data that only the user interface and Lua use
-// belong to ModelData.
+// functions. What only the user interface and Lua use belongs to ModelData,
+// with a few exceptions that have a comment.
 PACK(struct ModelCoreData {
   CUST_ATTR(semver,nullptr,w_semver);
   ModelCoreHeader header FUNC(header_is_active);
@@ -856,29 +859,26 @@ PACK(struct ModelCoreData {
   TimerData timers[MAX_TIMERS] FUNC(named_is_active);
   uint8_t   telemetryProtocol:3;
   uint8_t   thrTrim:1;            // Enable Throttle Trim
-  uint8_t   noGlobalFunctions:1;
-  uint8_t   displayTrims:2;
+  uint8_t   noGlobalFunctions:1;  // only read to set radioGFDisabled
   uint8_t   ignoreSensorIds:1;
-  int8_t    trimInc:3;            // Trim Increments
-  uint8_t   disableThrottleWarning:1;
-  uint8_t   displayChecklist:1;
   uint8_t   extendedLimits:1;
   uint8_t   extendedTrims:1;
-  uint8_t   throttleReversed:1;
-  uint8_t   enableCustomThrottleWarning:1;
-  uint8_t   disableTelemetryWarning:1;
-  uint8_t   showInstanceIds:1;
-  uint8_t   checklistInteractive:1;
-  uint8_t   potsWarnMode:2 ENUM(PotsWarnMode);
-  uint8_t jitterFilter:2 ENUM(ModelOverridableEnable);
+  int8_t    trimInc:3;            // Trim Increments
   uint8_t   thrTrimSw:3;
-  uint8_t usbMode:3 ENUM(ModelUsbMode);
+  uint8_t   potsWarnMode:2 ENUM(PotsWarnMode);
+  uint8_t   usbMode:3 ENUM(ModelUsbMode);
+  uint8_t   jitterFilter:2 ENUM(ModelOverridableEnable);
+  uint8_t   disableThrottleWarning:1;       // for the check at the start
+  uint8_t   throttleReversed:1;
+  uint8_t   enableCustomThrottleWarning:1;  // same
+  uint8_t   disableTelemetryWarning:1;
 #if defined(USE_HATS_AS_KEYS)
-  uint8_t hatsMode:2 ENUM(HatsMode);
+  uint8_t   hatsMode:2 ENUM(HatsMode);
 #else
-  uint8_t   spare3:2 SKIP;  // padding to 8-bit aligment
+  uint8_t   spare1:2 SKIP;
 #endif
-  int8_t    customThrottleWarningPosition;
+  uint8_t   spare2:5 SKIP;  // padding to 8-bit aligment
+  int8_t    customThrottleWarningPosition;  // for the check at the start
   BeepANACenter beepANACenter;
   MixData   mixData[MAX_MIXERS] FUNC(named_is_active) NO_IDX;
   LimitData limitData[MAX_OUTPUT_CHANNELS] FUNC(named_is_active);
@@ -901,8 +901,6 @@ PACK(struct ModelCoreData {
   VarioData varioData;
   uint8_t rssiSource CUST(r_tele_sensor,w_tele_sensor);
 
-  TOPBAR_DATA
-
 #if defined(YAML_GENERATOR)
   RssiAlarmData rssiAlarms;
 #endif
@@ -915,7 +913,7 @@ PACK(struct ModelCoreData {
   potwarnen_t potsWarnEnabled;
   int8_t potsWarnPosition[MAX_POTS];
 
-  char modelRegistrationID[PXX2_LEN_REGISTRATION_ID];
+  char modelRegistrationID[PXX2_LEN_REGISTRATION_ID];  // used by the PXX2 protocol
 
   FUNCTION_SWITCHS_FIELDS
 
@@ -949,26 +947,12 @@ PACK(struct ModelCoreData {
   uint8_t usbJoystickCircularCut:4;
   USBJoystickChData usbJoystickCh[USBJ_MAX_JOYSTICK_CHANNELS];
 
-  // Radio level tabs control (model settings)
-#if defined(COLORLCD)
-  uint8_t radioThemesDisabled:2 ENUM(ModelOverridableEnable);
-#endif
+  // Tabs control (model settings) of what the mixer and the functions use, see
+  // ModelData for the others
   uint8_t radioGFDisabled:2 ENUM(ModelOverridableEnable);
-  uint8_t radioTrainerDisabled:2 ENUM(ModelOverridableEnable);
-  // Model level tabs control (model setting)
   uint8_t modelHeliDisabled:2 ENUM(ModelOverridableEnable);
-  uint8_t modelFMDisabled:2 ENUM(ModelOverridableEnable);
-  uint8_t modelCurvesDisabled:2 ENUM(ModelOverridableEnable);
-  uint8_t modelGVDisabled:2 ENUM(ModelOverridableEnable);
-  uint8_t modelLSDisabled:2 ENUM(ModelOverridableEnable);
   uint8_t modelSFDisabled:2 ENUM(ModelOverridableEnable);
-  uint8_t modelCustomScriptsDisabled:2 ENUM(ModelOverridableEnable);
-  uint8_t modelTelemetryDisabled:2 ENUM(ModelOverridableEnable);
-#if defined(COLORLCD)
-  uint8_t   spare1:2 SKIP;  // padding to 8-bit aligment
-#else
-  uint8_t   spare1:4 SKIP;  // padding to 8-bit aligment
-#endif
+  uint8_t   spare3:2 SKIP;  // padding to 8-bit aligment
 
   // Must be the last field: the RAM backup can be without the sensors
   TelemetrySensor telemetrySensors[MAX_TELEMETRY_SENSORS];
@@ -1020,6 +1004,28 @@ PACK(struct ModelData : ModelCoreData {
 #if defined(STORAGE_MODELSLIST)
   char labels[LABELS_LENGTH + 1] SKIP;  // allow null terminator
 #endif
+
+  uint8_t displayTrims:2;
+  // Radio level tabs control (model settings)
+  uint8_t radioTrainerDisabled:2 ENUM(ModelOverridableEnable);
+  // Model level tabs control (model setting)
+  uint8_t modelFMDisabled:2 ENUM(ModelOverridableEnable);
+  uint8_t modelCurvesDisabled:2 ENUM(ModelOverridableEnable);
+  uint8_t modelGVDisabled:2 ENUM(ModelOverridableEnable);
+  uint8_t modelLSDisabled:2 ENUM(ModelOverridableEnable);
+  uint8_t modelCustomScriptsDisabled:2 ENUM(ModelOverridableEnable);
+  uint8_t modelTelemetryDisabled:2 ENUM(ModelOverridableEnable);
+  uint8_t showInstanceIds:1;
+  uint8_t displayChecklist:1;
+  uint8_t checklistInteractive:1;
+#if defined(COLORLCD)
+  uint8_t radioThemesDisabled:2 ENUM(ModelOverridableEnable);
+  uint8_t flagsSpare:3 SKIP;  // padding to 8-bit aligment
+#else
+  uint8_t flagsSpare:5 SKIP;  // padding to 8-bit aligment
+#endif
+
+  TOPBAR_DATA
 
   char timerNames[MAX_TIMERS][LEN_TIMER_NAME] SKIP;
   char mixNames[MAX_MIXERS][LEN_EXPOMIX_NAME] SKIP;
@@ -1159,15 +1165,13 @@ PACK(struct QMFavorite {
 });
 #endif
 
-// As ModelCoreData. RadioData has the names of the switches, the view, the
-// volumes, the global timer, the languages, the name of the current model file,
-// the theme and the shortcuts. Other single settings of the user interface stay here.
+// As ModelCoreData; what only the user interface and Lua use is in RadioData
 PACK(struct RadioCoreData {
 
   // Real attributes
-  uint8_t manuallyEdited:1;
+  CUST_ATTR(telemetryBaudrate, r_telemetryBaudrate, nullptr);
+  uint8_t internalModuleBaudrate:3;
   int8_t timezoneMinutes:3;    // -3 to +3 ==> (-45 to 45 minutes in 15 minute increments)
-  uint8_t ppmunit:2;  // PPMUnit enum
 #if defined(USE_HATS_AS_KEYS)
   uint8_t hatsMode:2 ENUM(HatsMode);
 #else
@@ -1176,41 +1180,44 @@ PACK(struct RadioCoreData {
   CUST_ATTR(semver,nullptr,w_semver);
   CUST_ATTR(board,nullptr,w_board);
   CalibData calib[MAX_CALIB_ANALOG_INPUTS] NO_IDX;
-  uint16_t chkSum SKIP;
-  N_HORUS_FIELD(int8_t currModel);
+  uint16_t chkSum SKIP;  // of the calibration
+  N_HORUS_FIELD(int8_t currModel);  // shown after an unexpected reset
   N_HORUS_FIELD(uint8_t contrast);
   uint8_t vBatWarn;
   int8_t txVoltageCalibration;
   uint8_t backlightMode:3 ENUM(BacklightMode);
   int8_t antennaMode:2 ENUM(AntennaModes);
-  uint8_t disableRtcWarning:1;
-  uint8_t keysBacklight:1;
-  uint8_t dontPlayHello:1;
+  uint8_t keysBacklight:1;  // used by the driver of the keys
+  uint8_t fai:1;
+  uint8_t  audioMuteEnable:1;
   uint8_t internalModule ENUM(ModuleType);
   TrainerData trainer;
-  int8_t buzzerModeSkip:2 SKIP; // 2 bits for alignment
-  uint8_t fai:1;
-  int8_t beepMode:2 ENUM(BeeperMode) CUST(r_beeperMode,w_beeperMode);
-  uint8_t alarmsFlash:1;
-  uint8_t disableMemoryWarning:1;
-  uint8_t disableAlarmWarning:1;
   uint8_t stickMode:2;
   int8_t timezone:5;
   uint8_t adjustRTC:1;
   uint8_t inactivityTimer;
-  CUST_ATTR(telemetryBaudrate, r_telemetryBaudrate, nullptr);
-  uint8_t internalModuleBaudrate:3;
-  int8_t splashMode:3; /* 3bits */
   int8_t hapticMode:2 CUST(r_beeperMode,w_beeperMode);
+  int8_t hapticStrength:3 CUST(r_5pos,w_5pos);
+  uint8_t keyLockEnabled:1;
+#if defined(COLORLCD)
+  // 0 = trainer in/out on their own jack contacts (crossover lead, default),
+  // 1 = both on the tip (mono / straight lead). TRAINER_JACK_CROSSOVER only
+  uint8_t trainerTipOnly:1;
+#else
+  uint8_t trainerTipOnlySpare:1 SKIP;
+#endif
+#if defined(USB_CHARGE_CONTROL)
+  // 0 = charge while USB active (default), 1 = hold the charger off while USB
+  // is plugged in SD/Joystick/VCP mode
+  uint8_t usbChargeDisabled:1;
+#else
+  uint8_t usbChargeSpare:1 SKIP;
+#endif
   int8_t switchesDelay;
   uint8_t lightAutoOff;
   uint8_t templateSetup;   // RETA order for receiver channels
   int8_t PPM_Multiplier;
   int8_t hapticLength CUST(r_5pos,w_5pos);
-  int8_t beepLength:3 CUST(r_5pos,w_5pos);
-  int8_t hapticStrength:3 CUST(r_5pos,w_5pos);
-  uint8_t gpsFormat:1;
-  uint8_t  audioMuteEnable:1;
   int8_t vBatMin CUST(r_vbat_min,w_vbat_min);
   int8_t vBatMax CUST(r_vbat_max,w_vbat_max);
 
@@ -1246,9 +1253,9 @@ PACK(struct RadioCoreData {
   switchDef switchConfig[MAX_SWITCHES] FUNC(switchIsActive) NO_IDX;
   CUST_ARRAY(flexSwitches, struct_flexSwitch, MAX_FLEX_SWITCHES, flex_sw_valid);
 
-  EXTRA_GENERAL_FIELDS
+  EXTRA_GENERAL_FIELDS  // bluetoothName is used by the driver
 
-  char ownerRegistrationID[PXX2_LEN_REGISTRATION_ID];
+  char ownerRegistrationID[PXX2_LEN_REGISTRATION_ID];  // used by the PXX2 protocol
 
   CUST_ATTR(rotEncDirection, r_rotEncDirection, nullptr);
   uint8_t  rotEncMode:3;
@@ -1273,62 +1280,17 @@ PACK(struct RadioCoreData {
 
   int16_t backlightSrc:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx);
 
+  // Used by the mixer and the functions, see RadioData for the others
   uint16_t radioGFDisabled:1;
-  uint16_t radioTrainerDisabled:1;
   uint16_t modelHeliDisabled:1;
-  uint16_t modelFMDisabled:1;
-  uint16_t modelCurvesDisabled:1;
-  uint16_t modelGVDisabled:1;
+  uint16_t modelSFDisabled:1;
+  uint16_t spare1:3 SKIP;
 
   int16_t volumeSrc:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx);
 
-  uint16_t modelLSDisabled:1;
-  uint16_t modelSFDisabled:1;
-  uint16_t modelCustomScriptsDisabled:1;
-  uint16_t modelTelemetryDisabled:1;
   uint16_t disableTrainerPoweroffAlarm:1;
   uint16_t disablePwrOnOffHaptic:1;
-
-  uint8_t modelQuickSelect:1;
-  uint8_t oneLogPerDay:1;
-  uint8_t keyLockEnabled:1;
-
-#if defined(COLORLCD)
-  uint8_t labelSingleSelect:1;  // 0 = multi-select, 1 = single select labels
-  uint8_t labelMultiMode:1;     // 0 = match all labels (AND), 1 = match any labels (OR)
-  uint8_t favMultiMode:1;       // 0 = match all (AND), 1 = match any (OR)
-  // Radio level tabs control (global settings)
-  uint8_t modelSelectLayout:2;
-  uint8_t radioThemesDisabled:1;
-  // 0 = trainer in/out on their own jack contacts (crossover lead, default),
-  // 1 = both on the tip (mono / straight lead). TRAINER_JACK_CROSSOVER only
-  uint8_t trainerTipOnly:1;
-#if defined(USB_CHARGE_CONTROL)
-  // 0 = charge while USB active (default), 1 = hold the charger off while USB
-  // is plugged in SD/Joystick/VCP mode
-  uint8_t usbChargeDisabled:1;
-  uint8_t spare:5 SKIP;
-#else
-  uint8_t spare:6 SKIP;
-#endif
-#elif LCD_W == 128
-  uint8_t invertLCD:1;          // Invert B&W LCD display
-#if defined(USB_CHARGE_CONTROL)
-  // 0 = charge while USB active (default), 1 = hold the charger off
-  uint8_t usbChargeDisabled:1;
-  uint8_t spare:3 SKIP;
-#else
-  uint8_t spare:4 SKIP;
-#endif
-#else
-#if defined(USB_CHARGE_CONTROL)
-  // 0 = charge while USB active (default), 1 = hold the charger off
-  uint8_t usbChargeDisabled:1;
-  uint8_t spare:4 SKIP;
-#else
-  uint8_t spare:5 SKIP;
-#endif
-#endif
+  uint16_t spare2:4 SKIP;
 
   uint8_t pwrOffIfInactive;
 
@@ -1374,6 +1336,40 @@ PACK(struct RadioCoreData {
 
 PACK(struct RadioData : RadioCoreData {
   char switchNames[MAX_SWITCHES][LEN_SWITCH_NAME] SKIP;
+
+  uint8_t manuallyEdited:1;
+  uint8_t ppmunit:2;  // PPMUnit enum
+  uint8_t disableRtcWarning:1;
+  uint8_t dontPlayHello:1;
+  uint8_t alarmsFlash:1;
+  uint8_t disableMemoryWarning:1;
+  uint8_t disableAlarmWarning:1;
+  int8_t beepMode:2 ENUM(BeeperMode) CUST(r_beeperMode,w_beeperMode);
+  int8_t splashMode:3; /* 3bits */
+  int8_t beepLength:3 CUST(r_5pos,w_5pos);
+  uint8_t gpsFormat:1;
+  uint8_t radioTrainerDisabled:1;
+  uint8_t modelFMDisabled:1;
+  uint8_t modelCurvesDisabled:1;
+  uint8_t modelGVDisabled:1;
+  uint8_t modelLSDisabled:1;
+  uint8_t modelCustomScriptsDisabled:1;
+  uint8_t modelTelemetryDisabled:1;
+  uint8_t modelQuickSelect:1;
+  uint8_t oneLogPerDay:1;
+#if defined(COLORLCD)
+  uint8_t labelSingleSelect:1;  // 0 = multi-select, 1 = single select labels
+  uint8_t labelMultiMode:1;     // 0 = match all labels (AND), 1 = match any labels (OR)
+  uint8_t favMultiMode:1;       // 0 = match all (AND), 1 = match any (OR)
+  // Radio level tabs control (global settings)
+  uint8_t modelSelectLayout:2;
+  uint8_t radioThemesDisabled:1;
+#elif LCD_W == 128
+  uint8_t invertLCD:1;          // Invert B&W LCD display
+  uint8_t flagsSpare:5 SKIP;
+#else
+  uint8_t flagsSpare:6 SKIP;
+#endif
 
   uint8_t view;            // index of view in main screen
   uint8_t speakerPitch CUST(r_spPitch,w_spPitch);
