@@ -19,7 +19,6 @@
  * GNU General Public License for more details.
  */
 
-
 void onBindMenuAfhds3(const char * result)
 {
   uint8_t moduleIdx = CURRENT_MODULE_EDITED(menuVerticalPosition - HEADER_LINE);
@@ -33,6 +32,8 @@ void onBindMenuAfhds3(const char * result)
   else {
     return;
   }
+
+  storageDirty(EE_MODEL);
 
   moduleState[moduleIdx].mode = MODULE_MODE_BIND;
 }

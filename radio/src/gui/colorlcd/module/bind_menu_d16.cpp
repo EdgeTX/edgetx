@@ -84,6 +84,8 @@ void BindChoiceMenu::onSelect(BindChanMode mode)
     md->pxx.receiverHigherChannels = receiverHigherChannels;
   }
 
+  storageDirty(EE_MODEL);
+
   moduleState[moduleIdx].mode = MODULE_MODE_BIND;
   if (onPressHandler) onPressHandler();
 }
