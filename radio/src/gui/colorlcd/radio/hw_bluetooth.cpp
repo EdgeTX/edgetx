@@ -83,6 +83,7 @@ BluetoothConfigWindow::BluetoothConfigWindow(Window* parent, FlexGridLayout& gri
         g_eeGeneral.bluetoothMode = value;
         settingsBtn->show(g_eeGeneral.bluetoothMode != BLUETOOTH_OFF);
         nameEdit->show(g_eeGeneral.bluetoothMode != BLUETOOTH_OFF);
+        SET_DIRTY();
       });
 
   settingsBtn =

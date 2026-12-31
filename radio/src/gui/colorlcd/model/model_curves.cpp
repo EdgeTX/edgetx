@@ -106,6 +106,7 @@ void initPoints(const CurveHeader &curve, int8_t *points)
     int x = -1000 + i * dx;
     points[i] = x / 10;
   }
+  SET_DIRTY();
 }
 
 ModelCurvesPage::ModelCurvesPage() : PageTab(STR_MENUCURVES, ICON_MODEL_CURVES)
