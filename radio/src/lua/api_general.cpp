@@ -1598,6 +1598,9 @@ Return the radio GPS position. Only registered with radio GPS support.
  * `speed` (number) internal GPSspeed in 0.1m/s
  * `heading`  (number) internal GPS ground course estimation in degrees * 10
  * `hdop` (number)  internal GPS horizontal dilution of precision
+ * With GPS_RECEIVER_DIAGNOSTICS, packets and errors are counters, protocol
+ * is Scanning, NMEA or UBX, and fresh means a recent valid fix. NMEA may
+ * additionally provide visible and maxCn0 from a recent GSV sentence.
 
 @status current Introduced in 2.2.2
 */

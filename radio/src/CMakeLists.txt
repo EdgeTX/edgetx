@@ -127,8 +127,8 @@ endif()
 # Receiver diagnostics are optional on radios with a native GPS or a
 # bidirectional AUX UART. Reuse the same radio-side GPS service for both.
 option(GPS_RECEIVER_DIAGNOSTICS "Enable optional GNSS satellite diagnostics and UBX settings" OFF)
-if(GPS_RECEIVER_DIAGNOSTICS AND (INTERNAL_GPS OR AUX_SERIAL OR AUX2_SERIAL))
-  if(NOT INTERNAL_GPS)
+if(GPS_RECEIVER_DIAGNOSTICS AND LUA AND (AUX_SERIAL OR AUX2_SERIAL))
+  if(NOT "gps.cpp" IN_LIST SRC)
     add_definitions(-DINTERNAL_GPS)
     if(NOT INTERNAL_GPS_BAUDRATE)
       set(INTERNAL_GPS_BAUDRATE 9600)
@@ -138,7 +138,7 @@ if(GPS_RECEIVER_DIAGNOSTICS AND (INTERNAL_GPS OR AUX_SERIAL OR AUX2_SERIAL))
   endif()
   add_definitions(-DGPS_RECEIVER_DIAGNOSTICS)
 elseif(GPS_RECEIVER_DIAGNOSTICS)
-  message(STATUS "Receiver diagnostics unavailable without a radio GPS UART")
+  message(STATUS "Receiver diagnostics require Lua and a radio GPS UART")
 endif()
 
 # Add RADIO_xxx definition

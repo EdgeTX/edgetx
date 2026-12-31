@@ -6,7 +6,7 @@ the target's regular GPS configuration. Disabling this option omits the
 NAV-SAT snapshots, settings state machine, and their Lua bindings.
 
 Install the optional EdgeTX GPS Lua tool from the companion
-[EdgeTX SD card repository](https://github.com/EdgeTX/edgetx-sdcard). The firmware
+[EdgeTX SD card repository](https://github.com/EdgeTX/edgetx-sdcard/pull/327). The firmware
 exposes `getTxGPSSatellites()`, `getTxGPSConfig()`, and `setTxGPSConfig()` when
 receiver diagnostics are compiled. Setting requests use UBX receiver RAM.
 EdgeTX saves confirmed values in its SD profile and reapplies them at startup.
@@ -18,13 +18,12 @@ and observed cadence. The receiver model, enabled constellations, and UART
 load determine which rates it can sustain.
 
 A failed saved 230400-baud handshake falls back to 115200 and retains the saved
-preference. Readback and restore status are exposed through Lua and
-`gps config` on builds with CLI.
+preference. Readback and restore status are exposed through Lua.
 
 ## Radio capabilities
 
-The current build predicate uses the target's compiled onboard GPS or enabled
-AUX UART. Profile persistence additionally needs a mounted SD card. AUX-only targets use the same GPS
+Diagnostics require Lua and an enabled AUX_SERIAL or AUX2_SERIAL port. The
+onboard receivers also use these ports. Profile persistence additionally needs a mounted SD card. AUX-only targets use the same GPS
 driver with the GPS role selected on the connected physical UART. Satellites
 require UBX NAV-SAT, and settings require UBX VALGET/VALSET on the receiver's
 connected UART. The firmware reports readback only after a receiver reply.
@@ -52,10 +51,12 @@ is initialized data plus BSS and includes linker regions in external SDRAM.
 
 | Target | Additional flash with option on | Additional static RAM with option on |
 | --- | ---: | ---: |
-| TX15 | 7,608 bytes | 4,792 bytes |
-| GX15 | 7,592 bytes | 4,784 bytes |
+| TX15 | 8,464 bytes | 4,856 bytes |
+| GX15 | 8,480 bytes | 4,864 bytes |
+| TX16S Mk3 | 8,464 bytes | 4,864 bytes |
 
-The enabled firmware also built for TX16S Mk3, H17, X12S, and AUX-only X9E.
-T22 built with the option requested and no diagnostic API because it has no
-eligible radio-side UART configuration. The TX15 disabled build also omits
-the three diagnostic Lua entry points and the NAV-SAT snapshot code.
+Use Release firmware with Lua enabled and compare the same board and port
+configuration with the option OFF and ON. Check the three API names in
+firmware.bin as well as the linked sizes. T22 has no eligible port and
+BOXER with Bluetooth enabled reserves its port. Both omit the APIs even
+when requested. X9D and X9D+ need CLI disabled for these builds to fit.

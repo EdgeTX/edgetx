@@ -988,6 +988,54 @@ TEST(Lua, floatMathRandom)
   );
 }
 
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
+#include "gps_ubx.h"
+
+TEST(Lua, receiverDiagnostics)
+{
+  gpsSetSerialDriver(nullptr, nullptr, GPS_PROTOCOL_UBX);
+  luaExecStr("assert(getTxGPSSatellites() == nil and not getTxGPSConfig().fresh)"
+             " assert(not setTxGPSConfig('rate', 1))");
+  EXPECT_EQ(0, gpsUbxRateIntervalMs(0));
+  EXPECT_EQ(143, gpsUbxRateIntervalMs(7));
+  EXPECT_EQ(100, gpsUbxRateIntervalMs(10));
+  EXPECT_EQ(0, gpsUbxRateIntervalMs(11));
+
+  // One NAV-SAT record with signed elevation, C/N0 and the used flag.
+  auto send = [](uint8_t version, bool corrupt) {
+    uint8_t msg[] = {1, 0x35, 20, 0, 1, 0, 0, 0, version, 1, 0, 0,
+                     2, 11, 42, 0xfb, 90, 0, 0, 0, 8, 0, 0, 0};
+    uint8_t a = 0, b = 0;
+    gpsNewFrameUBX(0xb5);
+    gpsNewFrameUBX(0x62);
+    for (auto byte : msg) {
+      a += byte;
+      b += a;
+      gpsNewFrameUBX(byte);
+    }
+    gpsNewFrameUBX(a);
+    return gpsNewFrameUBX(b ^ corrupt);
+  };
+  EXPECT_FALSE(send(1, true));
+  EXPECT_FALSE(send(2, false));
+  EXPECT_EQ(nullptr, gpsGetNavSat());
+  EXPECT_TRUE(send(1, false));
+  luaExecStr("local s=getTxGPSSatellites() assert(s.fresh and s.count==1)"
+             " local v=s.satellites[1] assert(v.used and v.cn0==42 and v.elevation==-5)"
+             " assert(getTxGPSSatellites(s.sequence).satellites==nil)");
+  gpsSetSerialDriver(nullptr, nullptr, GPS_PROTOCOL_AUTO);
+  luaExecStr("assert(getTxGPSSatellites()==nil and not getTxGPSConfig().connected)");
+}
+#else
+TEST(Lua, receiverDiagnosticsDisabled)
+{
+  luaExecStr("assert(getTxGPSSatellites==nil and getTxGPSConfig==nil and setTxGPSConfig==nil)");
+#if !defined(INTERNAL_GPS)
+  luaExecStr("assert(getTxGPS==nil)");
+#endif
+}
+#endif
+
 #if defined(INTERNAL_GPS)
 TEST(Lua, txGpsDegrees)
 {
