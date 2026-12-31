@@ -227,7 +227,7 @@ ComboChannelBar::ComboChannelBar(Window* parent, const rect_t& rect,
       channel);
 
   // Channel number
-  char chanString[10];
+  char chanString[16];  // STR_CH has 9 bytes in Hebrew
   char* s = strAppend(chanString, STR_CH);
   strAppendSigned(s, channel + 1);
   new StaticText(this, {PAD_TINY + invMask->width, 0, LV_SIZE_CONTENT, ChannelBar::VAL_H}, chanString,

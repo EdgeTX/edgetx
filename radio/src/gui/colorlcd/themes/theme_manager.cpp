@@ -557,7 +557,7 @@ void HeaderDateTime::checkEvents()
 
   if (t.tm_min != lastTime.tm_min || t.tm_hour != lastTime.tm_hour ||
       t.tm_mday != lastTime.tm_mday || t.tm_mon != lastTime.tm_mon) {
-    char str[10];
+    char str[20];  // Arabic months have up to 12 bytes
 #if defined(TRANSLATIONS_CN) || defined(TRANSLATIONS_TW)
     sprintf(str, "%02d-%02d", t.tm_mon + 1, t.tm_mday);
 #else
