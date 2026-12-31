@@ -33,6 +33,11 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Inputs reach the shell steps as variables, never pasted into the script
+      INPUT_TAG: ${{ inputs.tag }}
+      INPUT_PREVIOUS_TAG: ${{ inputs.previous_tag }}
+      INPUT_CUSTOM_BUILD_ISSUE: ${{ inputs.custom_build_issue }}
+      INPUT_TRACKING_ISSUE: ${{ inputs.tracking_issue }}
     steps:
       - name: Check out the repo
         uses: actions/checkout@v7
@@ -40,26 +45,16 @@ jobs:
           ref: ${{ inputs.tag }}
           fetch-depth: 0
 
-      - name: Clean up any previous drafts for this version
-        run: |
-          TAG="${{ inputs.tag }}"
-          if gh release view "$TAG" --json isDraft --jq '.isDraft' 2>/dev/null | grep -q true; then
-            echo "Deleting existing draft release for tag: $TAG"
-            gh release delete "$TAG" --yes
-          fi
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Extract version info
         id: version
         continue-on-error: false
         run: |
-          VERSION="${{ inputs.tag }}"
+          VERSION="${INPUT_TAG}"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
           # Issue numbers may be entered with or without a leading "#"
-          CUSTOM_BUILD_ISSUE="${{ inputs.custom_build_issue }}"
-          TRACKING_ISSUE="${{ inputs.tracking_issue }}"
+          CUSTOM_BUILD_ISSUE="${INPUT_CUSTOM_BUILD_ISSUE}"
+          TRACKING_ISSUE="${INPUT_TRACKING_ISSUE}"
           echo "custom_build_issue=${CUSTOM_BUILD_ISSUE##*#}" >> $GITHUB_OUTPUT
           echo "tracking_issue=${TRACKING_ISSUE##*#}" >> $GITHUB_OUTPUT
 
@@ -154,8 +149,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # No tag: gh picks the latest release
-          gh release download --repo orhun/git-cliff \
+          # Pinned, as a new release can change the template syntax; bump on purpose
+          # after checking the generated notes with it
+          gh release download v2.14.2 --repo orhun/git-cliff \
             --pattern 'git-cliff-*-x86_64-unknown-linux-gnu.tar.gz' --output git-cliff.tar.gz
           tar -xzvf git-cliff.tar.gz
           mv git-cliff-*/git-cliff /usr/local/bin/
@@ -165,28 +161,32 @@ jobs:
         run: |
           # Find the previous release tag relative to the input tag. Only release tags
           # count, as the moving "nightly" tag on main would otherwise be picked up.
-          PREV_TAG="${{ inputs.previous_tag }}"
+          PREV_TAG="${INPUT_PREVIOUS_TAG}"
           if [ -z "$PREV_TAG" ]; then
-            PREV_TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${{ inputs.tag }}^" 2>/dev/null || echo "")
+            PREV_TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${INPUT_TAG}^" 2>/dev/null || echo "")
             # Release tags live on the release branches, so the first tag of a new
             # series finds a much older tag; previous_tag should be set for those.
-            if [ -n "$PREV_TAG" ] && [ "$(echo "$PREV_TAG" | cut -d. -f1-2)" != "$(echo "${{ inputs.tag }}" | cut -d. -f1-2)" ]; then
+            if [ -n "$PREV_TAG" ] && [ "$(echo "$PREV_TAG" | cut -d. -f1-2)" != "$(echo "${INPUT_TAG}" | cut -d. -f1-2)" ]; then
               echo "::warning::Previous tag $PREV_TAG is from a different release series - set previous_tag if this is not the intended changelog range"
             fi
           fi
 
           if [ -z "$PREV_TAG" ]; then
-            echo "No previous tag found. Generating full history for ${{ inputs.tag }}"
-            RANGE="${{ inputs.tag }}"
-            CONTRIB_RANGE="${{ inputs.tag }}"
+            echo "No previous tag found. Generating full history for ${INPUT_TAG}"
+            RANGE="${INPUT_TAG}"
+            CONTRIB_RANGE="${INPUT_TAG}"
           else
             echo "Found previous tag: $PREV_TAG"
-            RANGE="$PREV_TAG..${{ inputs.tag }}"
+            RANGE="$PREV_TAG..${INPUT_TAG}"
             CONTRIB_RANGE="$RANGE"
           fi
 
+          # The history comes from the tag, but the config from the branch this
+          # workflow runs on, so a re-run for an older tag gets current grouping
+          git show "${GITHUB_SHA}:cliff.toml" > "$RUNNER_TEMP/cliff.toml"
+
           # Generate the changelog using the explicit range
-          git-cliff $RANGE --strip all --output CHANGELOG.md
+          git-cliff --config "$RUNNER_TEMP/cliff.toml" $RANGE --strip all --output CHANGELOG.md
 
           # Get unique contributors from the same commit range, resolving each to their
           # GitHub username (via the GraphQL API) so they can be @-mentioned, falling
@@ -232,32 +232,34 @@ jobs:
 
       - name: Download all release artifacts
         run: |
-          TAG="${{ inputs.tag }}"
+          TAG="${INPUT_TAG}"
           COMMIT_SHA=$(git rev-parse "${TAG}^{commit}")
           echo "Tag $TAG points to commit: $COMMIT_SHA"
 
-          # Get the latest successful run ID for each unique workflow, filtering to tag-triggered runs only
-          WORKFLOW_RUNS=$(gh run list --branch "$TAG" --status success --json workflowName,databaseId,createdAt --jq 'group_by(.workflowName) | map(sort_by(.createdAt) | last) | .[].databaseId')
-
-          if [ -z "$WORKFLOW_RUNS" ]; then
-            echo "ERROR: No successful workflow runs found for tag $TAG. Ensure the tag-triggered build completed successfully before running this workflow."
-            exit 1
-          fi
+          # Latest successful tag-triggered run of each workflow, for the commit the
+          # tag points to now (a re-pushed tag must not pick up the old commit's runs)
+          RUNS=$(gh run list --branch "$TAG" --status success --limit 100 \
+            --json workflowName,databaseId,createdAt,headSha \
+            --jq "[.[] | select(.headSha == \"$COMMIT_SHA\")] | group_by(.workflowName) | map(sort_by(.createdAt) | last) | .[] | \"\(.databaseId)|\(.workflowName)\"")
 
           mkdir -p release-assets
 
-          for run_id in $WORKFLOW_RUNS; do
-            echo "Processing Run ID: $run_id"
-            gh run download "$run_id" --dir release-assets 2>/dev/null || true
+          # Only the release packages are published, never intermediate artifacts
+          # (wasm-modules-*, per-target firmware) or build logs
+          for workflow in "Run tests and package firmware" "Companion"; do
+            run_id=$(echo "$RUNS" | awk -F'|' -v wf="$workflow" '$2 == wf { print $1 }')
+            if [ -z "$run_id" ]; then
+              echo "::error::No successful \"$workflow\" run for tag $TAG at $COMMIT_SHA. Ensure the tag-triggered build completed successfully (re-run any failed jobs) before running this workflow."
+              exit 1
+            fi
+            echo "Downloading from \"$workflow\" run $run_id"
+            gh run download "$run_id" --dir release-assets \
+              --pattern "edgetx-firmware-${TAG}" --pattern "edgetx-cpn-*-${TAG}"
           done
 
           cd release-assets
 
-          # Clean up: Delete any folders ending in "-logs" BEFORE we start zipping
-          echo "Cleaning up log artifacts..."
-          rm -rf *-logs/
-
-          # Package remaining folders into zips
+          # Package each artifact folder into a zip
           for dir in */; do
             # Ensure we are actually looking at a directory
             [ -d "$dir" ] || continue
@@ -280,6 +282,16 @@ jobs:
             rm -rf "$dir"
           done
 
+          # Artifacts expire after 15 days, so check that something was actually downloaded
+          if [ ! -f "edgetx-firmware-${TAG}.zip" ]; then
+            echo "::error::Firmware package edgetx-firmware-${TAG} is missing (artifacts may have expired)"
+            exit 1
+          fi
+          if ! ls edgetx-cpn-*-"${TAG}".zip >/dev/null 2>&1; then
+            echo "::error::No Companion packages edgetx-cpn-*-${TAG} found (artifacts may have expired)"
+            exit 1
+          fi
+
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -287,6 +299,22 @@ jobs:
         run: |
           echo "Release assets to upload:"
           ls -lh release-assets/*.zip
+
+      # Only now that the new assets are ready, so a failed run keeps the old draft
+      - name: Clean up any previous drafts for this version
+        run: |
+          TAG="${INPUT_TAG}"
+          # Match on the name too: editing a draft can drop its tag, leaving it
+          # as "untagged-..." where a tag lookup cannot find it
+          DRAFTS=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq ".[] | select(.draft and (.tag_name == \"$TAG\" or ((.name // \"\") | endswith(\" $TAG\")))) | \"\(.id) \(.tag_name)\"")
+          while read -r id tag_name; do
+            [ -n "$id" ] || continue
+            echo "Deleting existing draft release $id (tag: $tag_name)"
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/$id"
+          done <<< "$DRAFTS"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Create draft release
         uses: softprops/action-gh-release@v3
@@ -299,14 +327,14 @@ jobs:
             We are pleased to offer EdgeTX "${{ steps.version.outputs.codename }}" ${{ steps.version.outputs.version }}${{ inputs.summary != '' && format(', {0}', inputs.summary) || '' }}.
 
             ${{ (contains(inputs.tag, '-rc') || contains(inputs.tag, '-beta') || contains(inputs.tag, '-alpha')) && '> [!WARNING]
-            > As this is a pre-release, it is virtually guaranteed there will still be some minor issues that need resolving before final release - some may be documented already under "known issues" section of these release notes or the associated tracking issue. During pre-releases, the matching SD card pack and voice pack versions to use are those marked/tagged ''Latest''.
+            > As this is a pre-release, it is virtually guaranteed there will still be some minor issues that need resolving before final release - some may be documented already in the "Known Limitations and Issues" section of these release notes or the associated tracking issue. During pre-releases, the matching SD card pack and voice pack versions to use are those marked/tagged ''Latest''.
             >
-            > We **need** _your_ help in testing this release to ensure there are no major bugs or faults that will cause problems during flight.  Please ensure you back up your model and radio settings before updating, fully bench-test your models after updating, and report any issues you encounter. It is only with your feedback and testing by you, our community (and the assistance provided by partner manufacturers) which will allow us to identify and squash both new and old bugs, and progress onto a stable release version!! We simply cannot do this without you! :hugs: :beers:' || '' }}
+            > We **need** _your_ help in testing this release to ensure there are no major bugs or faults that will cause problems during flight.  Only your feedback and testing (along with help from our partner manufacturers) lets us identify and squash both new and old bugs, and progress onto a stable release version!! We simply cannot do this without you! :hugs: :beers:' || '' }}
 
             > [!NOTE]
             > As with any firmware update, please ensure you back up your model and radio settings before updating, fully bench-test your models after updating, and report any issues you encounter.
             >
-            > For MacOS users, Companion is now only compiled for MacOS 12 and above. Stay with v2.10.5 or earlier if you need support for an older version of MacOS.
+            > For macOS users, Companion is now only compiled for macOS 12 and above. Stay with v2.10.5 or earlier if you need support for an older version of macOS.
             >
             > **Migration Information**
             > - If you have an old OpenTX Companion (`.otx`) file you need to convert or open, you will need to use EdgeTX Companion v2.10 or earlier.
@@ -326,12 +354,12 @@ jobs:
             ${{ steps.version.outputs.has_series_link == 'true' && format('
             See the [{0} Release notes](https://github.com/EdgeTX/edgetx/releases/tag/{1}) for the full list of what is new for {0}!', steps.version.outputs.series_tag, steps.version.outputs.series_tag) || '' }}
 
-            ## Known Limitations and Issues
+            ${{ (((contains(inputs.tag, '-rc') || contains(inputs.tag, '-beta') || contains(inputs.tag, '-alpha')) && steps.version.outputs.tracking_issue != '') || steps.series.outputs.known_limitations != '') && '## Known Limitations and Issues' || '' }}
             ${{ (contains(inputs.tag, '-rc') || contains(inputs.tag, '-beta') || contains(inputs.tag, '-alpha')) && steps.version.outputs.tracking_issue != '' && format('> [!WARNING]
             > Please check #{0} during the release candidate phase for any other release candidate-specific issues and status of fixes.', steps.version.outputs.tracking_issue) || '' }}
             ${{ steps.series.outputs.known_limitations }}
 
-            ## UI/UX behavioral changes and/or new capabilities:
+            ${{ steps.series.outputs.uiux_changes != '' && '## UI/UX behavioral changes and/or new capabilities:' || '' }}
             ${{ steps.series.outputs.uiux_changes }}
 
             ## Supported radios

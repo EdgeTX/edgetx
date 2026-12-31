@@ -53,6 +53,10 @@
 const char* modelSelectLoad(ModelCell* model, bool alarms);
 #endif
 
+#if defined(CLI_INPUT_INJECT) && !defined(STORAGE_MODELSLIST)
+#include "storage/sdcard_yaml.h"
+#endif
+
 #include <ctype.h>
 #include <malloc.h>
 #include <new>
@@ -2108,7 +2112,13 @@ static int cliModel(const char ** argv)
   if (!argv[1] || !argv[1][0]) {
     // current model file
     char name[LEN_MODEL_FILENAME + 1];
+#if defined(STORAGE_MODELSLIST)
     strAppend(name, g_eeGeneral.currModelFilename, LEN_MODEL_FILENAME);
+#else
+    // no file name in the radio settings: the file follows the model index
+    getModelNumberStr(g_eeGeneral.currModel, name);
+    strcat(name, YAML_EXT);
+#endif
     cliSerialPrint("%s", name);
     return 0;
   }

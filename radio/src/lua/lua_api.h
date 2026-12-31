@@ -149,9 +149,6 @@ struct ScriptInternalData {
   int run;
   int background;
   uint8_t instructions;
-#if defined(COLORLCD)  
-  bool useLvgl;
-#endif
 };
 
 struct ScriptInputsOutputs {

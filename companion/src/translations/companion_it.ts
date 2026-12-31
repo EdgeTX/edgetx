@@ -7573,7 +7573,7 @@ Do you wish to continue?</source>
     <message>
         <location filename="../mainwindow.cpp" line="824"/>
         <source>Write Models and Settings to Radio</source>
-        <translation>Scrivi Modeli e Impostazioni sulla Radio</translation>
+        <translation>Scrivi Modelli e Impostazioni sulla Radio</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="559"/>

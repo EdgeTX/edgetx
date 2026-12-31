@@ -22,28 +22,37 @@ body = """
 {{- self::list(commits=picked) -}}
 {%- endif -%}
 {%- endmacro -%}
-{#- Scopes mapped to an audience heading; anything else is "Other". -#}
-{%- set FIRMWARE = ["firmware", "fw", "radio"] -%}
-{%- set TELEMETRY = ["telem", "telemetry"] -%}
+{#- Scopes mapped to an audience heading. Any other scope (a radio, protocol or
+    driver, e.g. "pa01", "crsf", "stm32") is Firmware; no scope at all is "Other". -#}
+{%- set TELEMETRY = ["tele", "telem", "telemetry"] -%}
 {%- set LUA = ["lua"] -%}
 {%- set BW = ["bw", "bw128", "bw212"] -%}
 {%- set COLOR = ["color", "colour", "colorlcd"] -%}
-{%- set COMPANION = ["cpn", "companion"] -%}
-{%- set MAPPED = FIRMWARE | concat(with=TELEMETRY) | concat(with=LUA) | concat(with=BW) | concat(with=COLOR) | concat(with=COMPANION) -%}
+{%- set COMPANION = ["cpn", "companion", "libsim", "libsimu", "sim", "simu", "simulator"] -%}
+{%- set TRANSLATIONS = ["i18n", "translate", "translation", "translations"] -%}
+{%- set MAPPED = TELEMETRY | concat(with=LUA) | concat(with=BW) | concat(with=COLOR) | concat(with=COMPANION) | concat(with=TRANSLATIONS) -%}
 {%- for group, commits in commits | group_by(attribute="group") %}
 ### {{ group | split(pat="-->") | last | trim }}
-{{- self::audience(commits=commits, scopes=FIRMWARE, heading="🎮 Firmware") -}}
+{%- set_global firmware = [] -%}
+{%- set_global other = [] -%}
+{%- for commit in commits -%}
+{%- set scope = commit.scope | default(value="") -%}
+{%- if scope == "" -%}
+{%- set_global other = other | concat(with=[commit]) -%}
+{%- elif scope not in MAPPED -%}
+{%- set_global firmware = firmware | concat(with=[commit]) -%}
+{%- endif -%}
+{%- endfor -%}
+{%- if firmware | length > 0 %}
+#### 🎮 Firmware
+{{- self::list(commits=firmware) -}}
+{%- endif -%}
 {{- self::audience(commits=commits, scopes=TELEMETRY, heading="📡 Telemetry") -}}
 {{- self::audience(commits=commits, scopes=LUA, heading="📜 Lua") -}}
 {{- self::audience(commits=commits, scopes=BW, heading="🖥️ Black & White Radio") -}}
 {{- self::audience(commits=commits, scopes=COLOR, heading="🎨 Color LCD Radio") -}}
 {{- self::audience(commits=commits, scopes=COMPANION, heading="💻 Companion") -}}
-{%- set_global other = [] -%}
-{%- for commit in commits -%}
-{%- if commit.scope | default(value="") not in MAPPED -%}
-{%- set_global other = other | concat(with=[commit]) -%}
-{%- endif -%}
-{%- endfor -%}
+{{- self::audience(commits=commits, scopes=TRANSLATIONS, heading="🌐 Translations") -}}
 {%- if other | length > 0 %}
 #### 📦 Other
 {{- self::list(commits=other) -}}
@@ -69,6 +78,12 @@ use_branch_tags = true
 # Ensure it sorts from the tag forward
 sort_commits = "oldest"
 
+# Repair common typos in PR titles before parsing, e.g. "fix:(scope): ..."
+# would otherwise not parse as conventional and land in "Other" verbatim.
+commit_preprocessors = [
+  { pattern = "^([a-z]+):\\(([^)]+)\\):", replace = "${1}(${2}):" },
+]
+
 # First match wins. Patterns require "(#1234)" on the subject line, so direct
 # pushes are dropped; "." does not span newlines, so a body mention will not do.
 commit_parsers = [
@@ -80,6 +95,16 @@ commit_parsers = [
   { message = "^build", skip = true },
   { message = "^test", skip = true },
   { message = "^style", skip = true },
+  # Build system, CI, tooling and tests, whatever the type, e.g. "fix(build): ...".
+  { message = "^[a-z]+\\((actions|build|ci|cmake|devcontainer|doc|docs|gh|github|hwgen|scripts|test|tests|tools|validate-json)\\)", skip = true },
+
+  # Translation updates go under one heading whatever their scope, e.g.
+  # "chore(fw): Spanish translation updates" or an unscoped one.
+  { message = "(?i)^feat.*translat.*\\(#[0-9]+\\)", group = "<!-- 01 -->🚀 Features", scope = "translation" },
+  { message = "(?i)^fix.*translat.*\\(#[0-9]+\\)", group = "<!-- 02 -->🐛 Bug Fixes", scope = "translation" },
+  { message = "(?i)^perf.*translat.*\\(#[0-9]+\\)", group = "<!-- 03 -->⚡ Performance", scope = "translation" },
+  { message = "(?i)^(chore|refactor).*translat.*\\(#[0-9]+\\)", group = "<!-- 04 -->🧹 Chores", scope = "translation" },
+  { message = "(?i)^.*translat.*\\(#[0-9]+\\)", group = "<!-- 04 -->🧹 Chores", scope = "translation" },
 
   { message = "^feat.*\\(#[0-9]+\\)", group = "<!-- 01 -->🚀 Features" },
   { message = "^fix.*\\(#[0-9]+\\)", group = "<!-- 02 -->🐛 Bug Fixes" },
