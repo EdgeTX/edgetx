@@ -330,7 +330,7 @@ void ModelInputsPage::insertInput(uint8_t input, uint8_t index)
   editInput(input, index);
 }
 
-void ModelInputsPage::deleteInput(uint8_t index)
+void ModelInputsPage::deleteInput(uint8_t index, bool confirm)
 {
   auto group = getGroupByIndex(index);
     if (!group) return;
@@ -348,7 +348,7 @@ void ModelInputsPage::deleteInput(uint8_t index)
     s += std::to_string(group->getLineNumber(index));
   }
 
-  if (confirmationDialog(STR_DELETE_INPUT_LINE, s.c_str())) {
+  if (!confirm || confirmationDialog(STR_DELETE_INPUT_LINE, s.c_str())) {
     _copyMode = 0;
 
     group->removeLine(line);
@@ -374,7 +374,7 @@ void ModelInputsPage::pasteInput(uint8_t dst_idx, uint8_t input)
 
   if (_copyMode == MOVE_MODE) {
     src_idx = _copySrc->getIndex();
-    deleteInput(src_idx);
+    deleteInput(src_idx, false);
   }
 
   _copyMode = 0;
