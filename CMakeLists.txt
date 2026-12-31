@@ -4,7 +4,7 @@ project(EdgeTX)
 
 set(VERSION_MAJOR "2")
 set(VERSION_MINOR "12")
-set(VERSION_REVISION "5")
+set(VERSION_REVISION "6")
 set(CODENAME "Queen Anne's Revenge")
 string(TIMESTAMP BUILD_YEAR "%Y")
 
@@ -30,16 +30,34 @@ endif()
 set(VERSION_FAMILY ${VERSION_MAJOR}.${VERSION_MINOR})
 set(VERSION ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_REVISION})
 
+# rs-dfu release used by Companion (cmake/FetchRsDfu.cmake)
+set(RS_DFU_VERSION "v0.7.3")
+
 option(EdgeTX_SUPERBUILD "Cross-compile EdgeTX for each toolchain" ON)
 include(ExternalProject)
 
 if(EdgeTX_SUPERBUILD)
   # Fetch all command line args into CMAKE_ARGS
+  # Since CMake 4.4 these built-ins get their own help string even when set on the
+  # command line, so a typed -DVAR:TYPE=value is no longer marked as "No help...".
+  # Forward them whenever they are in the cache (as CMake 4.3 and earlier did).
+  set(ALWAYS_FORWARD_VARS
+    BUILD_SHARED_LIBS
+    CMAKE_INSTALL_PREFIX
+    CMAKE_NO_SYSTEM_FROM_IMPORTED
+    CMAKE_POSITION_INDEPENDENT_CODE
+    CMAKE_PREFIX_PATH
+    CMAKE_VERBOSE_MAKEFILE
+  )
   get_cmake_property(CACHE_VARS CACHE_VARIABLES)
   foreach(CACHE_VAR ${CACHE_VARS})
     get_property(CACHE_VAR_HELPSTRING CACHE ${CACHE_VAR} PROPERTY HELPSTRING)
-    if(CACHE_VAR_HELPSTRING STREQUAL "No help, variable specified on the command line.")
-      get_property(CACHE_VAR_TYPE CACHE ${CACHE_VAR} PROPERTY TYPE)
+    get_property(CACHE_VAR_TYPE CACHE ${CACHE_VAR} PROPERTY TYPE)
+    # Untyped -D values are UNINITIALIZED. Check that as well as the help string,
+    # because CMake gives some built-in variables their own help string.
+    if(CACHE_VAR_HELPSTRING STREQUAL "No help, variable specified on the command line."
+       OR CACHE_VAR_TYPE STREQUAL "UNINITIALIZED"
+       OR CACHE_VAR IN_LIST ALWAYS_FORWARD_VARS)
       if(CACHE_VAR_TYPE STREQUAL "UNINITIALIZED")
         set(CACHE_VAR_TYPE)
       else()

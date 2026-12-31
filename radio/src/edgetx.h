@@ -276,8 +276,11 @@ extern uint32_t availableMemory();
 
 
 void evalFlightModeMixes(uint8_t mode, uint8_t tick10ms);
-void evalMixes(uint8_t tick10ms);
-void doMixerCalculations();
+// returns false while priming: no outputs computed, nothing to send
+bool evalMixes(uint8_t tick10ms);
+// the next evalMixes() calls settle the flight mode before producing outputs
+void mixerPrimeNextRun();
+bool doMixerCalculations();
 void doMixerPeriodicUpdates();
 
 void checkTrims();
@@ -790,7 +793,7 @@ extern uint8_t g_vbat100mV;
 
 inline uint8_t GET_TXBATT_BARS(uint8_t barsMax)
 {
-  return limit<int8_t>(0, divRoundClosest(barsMax * (g_vbat100mV - g_eeGeneral.vBatMin - 90), 30 + g_eeGeneral.vBatMax - g_eeGeneral.vBatMin), barsMax);
+  return limit<int>(0, divRoundClosest(barsMax * (g_vbat100mV - g_eeGeneral.vBatMin - 90), 30 + g_eeGeneral.vBatMax - g_eeGeneral.vBatMin), barsMax);
 }
 
 inline bool IS_TXBATT_WARNING()
