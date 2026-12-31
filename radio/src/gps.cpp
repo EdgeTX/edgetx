@@ -56,12 +56,13 @@ static bool hasNavSat = false;
 static int gpsProtocol = -1;
 uint8_t gpsGetProtocol() { return gpsProtocol < 0 ? 0 : gpsProtocol; }
 
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 static bool gpsRecent(uint32_t tick)
 {
   return tick != 0 && uint32_t(get_tmr10ms() - tick) <= 200; // 2 seconds
 }
 
-bool gpsUbxPvtFresh()
+static bool gpsUbxPvtFresh()
 {
   return gpsProtocol == GPS_PROTOCOL_UBX && gpsRecent(gpsData.lastUbxPvtTick);
 }
@@ -72,18 +73,6 @@ uint16_t gpsMeasuredPvtIntervalMs()
       ? uint16_t(gpsData.ubxPvtIntervalMs) : 0;
 }
 
-bool gpsUbxQualityFresh()
-{
-  return gpsUbxPvtFresh() && gpsData.fix != 0;
-}
-
-bool gpsHdopFresh()
-{
-  return gpsData.fix && gpsData.hdop != 0 && (
-    (gpsProtocol == GPS_PROTOCOL_UBX && gpsRecent(gpsData.lastHdopTick)) ||
-    (gpsProtocol == GPS_PROTOCOL_NMEA && gpsRecent(gpsData.lastGgaTick)));
-}
-
 bool gpsNavigationFresh()
 {
   return gpsData.fix && (
@@ -91,32 +80,26 @@ bool gpsNavigationFresh()
     (gpsProtocol == GPS_PROTOCOL_NMEA && gpsRecent(gpsData.lastGgaTick)));
 }
 
-#if defined(GPS_RECEIVER_DIAGNOSTICS)
 void gpsPublishNavSat(const GpsNavSatSnapshot& snapshot)
 {
   lastNavSat = snapshot;
   hasNavSat = true;
   gpsData.ubxSatCount++;
-  gpsData.ubxSatsVisible = snapshot.reported;
-  gpsData.ubxMaxCn0 = snapshot.maxCn0;
-  gpsData.ubxSatsUsed = snapshot.used;
 }
 
 const GpsNavSatSnapshot* gpsGetNavSat()
 {
   return gpsProtocol == GPS_PROTOCOL_UBX && hasNavSat ? &lastNavSat : nullptr;
 }
-#endif
 
 bool gpsRfFresh()
 {
-#if defined(GPS_RECEIVER_DIAGNOSTICS)
   const auto* sat = gpsGetNavSat();
   if (sat && uint32_t(get_tmr10ms() - sat->tick) <= GPS_NAV_SAT_MAX_AGE)
     return true;
-#endif
   return gpsProtocol == GPS_PROTOCOL_NMEA && gpsRecent(gpsData.lastGsvTick);
 }
+#endif
 
 const etx_serial_driver_t* gpsSerialDrv = nullptr;
 void* gpsSerialCtx = nullptr;
@@ -178,9 +161,12 @@ static void gpsBeginScan(uint32_t now)
   gpsProtocol = GPS_PROTOCOL_AUTO;
   gpsScanTick = now;
   gpsSawNmea = false;
+  gpsData.fix = 0;
+  gpsData.numSat = 0;
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
+  gpsData.lastGgaTick = gpsData.lastGsvTick = 0;
   gpsData.lastUbxPvtTick = 0;
   gpsData.ubxPvtIntervalMs = 0;
-#if defined(GPS_RECEIVER_DIAGNOSTICS)
   hasNavSat = false;
 #endif
   gpsUbxReset();

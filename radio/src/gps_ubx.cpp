@@ -130,6 +130,7 @@ static void gpsSendMessage(uint16_t msg_type, uint16_t msg_len,
   gpsSerialDrv->sendByte(gpsSerialCtx, ck_b);
 }
 
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 // M10 configuration keys use the UBX-CFG-VALSET key/value interface.
 // Layer 1 is volatile RAM: never silently modify BBR or flash.
 static bool gpsUbxSetU1(uint32_t key, uint8_t value)
@@ -144,7 +145,6 @@ static bool gpsUbxSetU1(uint32_t key, uint8_t value)
   return true;
 }
 
-#if defined(GPS_RECEIVER_DIAGNOSTICS)
 static constexpr uint32_t UART1_BAUD_KEY = 0x40520001;
 
 bool gpsUbxSetBaud(uint32_t baud)
@@ -179,9 +179,8 @@ static uint32_t ubxReadU4(const uint8_t* bytes)
   return uint32_t(bytes[0]) | (uint32_t(bytes[1]) << 8) |
          (uint32_t(bytes[2]) << 16) | (uint32_t(bytes[3]) << 24);
 }
-#endif
 
-bool gpsUbxSetRate(uint8_t hz)
+static bool gpsUbxSetRate(uint8_t hz)
 {
   const uint16_t interval = gpsUbxRateIntervalMs(hz);
   if (!interval) return false;
@@ -199,7 +198,7 @@ bool gpsUbxSetRate(uint8_t hz)
   return true;
 }
 
-bool gpsUbxSetConstellation(uint32_t key, bool enabled)
+static bool gpsUbxSetConstellation(uint32_t key, bool enabled)
 {
   switch (key) {
     case 0x1031001f:  // GPS
@@ -214,7 +213,6 @@ bool gpsUbxSetConstellation(uint32_t key, bool enabled)
   }
 }
 
-#if defined(GPS_RECEIVER_DIAGNOSTICS)
 const char* const gpsUbxConstellationNames[6] = {
   "gps", "sbas", "galileo", "beidou", "qzss", "glonass",
 };
@@ -421,11 +419,6 @@ static bool gpsRestoreProfile(uint32_t now)
   return false;
 }
 
-const char* gpsUbxProfileStatus()
-{
-  return gpsProfileStatus;
-}
-
 GpsUbxSettings gpsUbxGetSettings()
 {
   const auto now = get_tmr10ms();
@@ -448,7 +441,8 @@ GpsUbxSettings gpsUbxGetSettings()
 
 bool gpsUbxRequestSetting(const char* name, uint32_t value)
 {
-  if (gpsGetProtocol() != GPS_PROTOCOL_UBX || settings.stage != SettingsStage::Idle ||
+  if (!gpsSerialDrv || !gpsSerialDrv->sendByte || !gpsSerialDrv->sendBuffer ||
+      !gpsUbxGetSettings().fresh || settings.stage != SettingsStage::Idle ||
       gpsProfileRestoring() || strcmp(gpsBaudStatus(), "pending") == 0)
     return false;
 
@@ -459,7 +453,7 @@ bool gpsUbxRequestSetting(const char* name, uint32_t value)
   const bool baud = strcmp(name, "baud") == 0;
   const bool rate = strcmp(name, "rate") == 0;
   if (baud) {
-    if (!gpsRequestBaud(value)) return false;
+    if (!gpsSerialDrv->setBaudrate || !gpsRequestBaud(value)) return false;
   } else if (rate) {
     if (!gpsUbxRateIntervalMs(value)) return false;
   } else if (constellation == NUM_CONSTELLATIONS || value > 1) {
@@ -651,8 +645,10 @@ static void readNavSatByte(uint16_t position, uint8_t byte)
 static constexpr uint16_t MAX_UBX_PAYLOAD = 3068;
 #endif
 
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 static uint8_t monVerLen = 0;
-static char monVer[31];
+static char monVer[30];
+#endif
 
 static uint8_t ubxParserState;
 static uint8_t configStep;
@@ -736,6 +732,7 @@ static void gpsProcessMessage(uint16_t msg_type, uint16_t msg_len,
 {
   if (msg_type == 0x0107 && msg_len >= 92) {
     auto pvt = (ubxNavPvt_t*)payload;
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
     const auto now = get_tmr10ms();
     constexpr uint32_t GPS_WEEK_MS = 604800000;
     gpsData.ubxPvtIntervalMs = 0;
@@ -747,12 +744,7 @@ static void gpsProcessMessage(uint16_t msg_type, uint16_t msg_len,
     gpsData.lastUbxPvtTick = now;
     gpsData.ubxPvtTowMs = pvt->time;
     gpsData.ubxPvtCount++;
-    gpsData.ubxFixType = pvt->fixType;
-    gpsData.ubxFixFlags = pvt->flags;
-    gpsData.ubxHAccMm = pvt->hAcc;
-    gpsData.ubxVAccMm = pvt->vAcc;
-    gpsData.ubxSAccMms = pvt->sAcc;
-    gpsData.ubxPDop = pvt->pDOP;
+#endif
     gpsData.fix = pvt->flags & 0x01;
     gpsData.numSat = pvt->numSV;
     gpsData.speed = pvt->gSpeed / 100;            // speed in 0.1m/s
@@ -774,7 +766,6 @@ static void gpsProcessMessage(uint16_t msg_type, uint16_t msg_len,
   if (msg_type == 0x0104 && msg_len >= sizeof(ubxNavDop_t)) {
     auto dop = (ubxNavDop_t*)payload;
     gpsData.hdop = dop->hdop;
-    gpsData.lastHdopTick = get_tmr10ms();
   }
 }
 
@@ -844,16 +835,17 @@ bool gpsNewFrameUBX(uint8_t c)
         navSatVersion = 0;
       }
 #endif
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
       if (streamVersion) {
         monVerLen = 0;
       }
+#endif
       if (msg_len == 0) {
         state = 7;
         break;
       }
       if (!streamSat && !streamVersion &&
-          ((msg_type != 0x0107 && msg_type != 0x0104 &&
-            msg_type != 0x0500 && msg_type != 0x0501
+          ((msg_type != 0x0107 && msg_type != 0x0104
 #if defined(GPS_RECEIVER_DIAGNOSTICS)
             && msg_type != 0x068b
 #endif
@@ -868,12 +860,12 @@ bool gpsNewFrameUBX(uint8_t c)
 #if defined(GPS_RECEIVER_DIAGNOSTICS)
       if (streamSat) {
         readNavSatByte(msg_pos, c);
-      } else
-#endif
-      if (streamVersion && msg_pos < 30) {
+      } else if (streamVersion && msg_pos < sizeof(monVer)) {
         monVer[msg_pos] = c;
         monVerLen = msg_pos + 1;
-      } else if (!streamVersion) {
+      } else
+#endif
+      if (!streamVersion) {
         buf[msg_pos] = c;
       }
       msg_pos++;
@@ -904,21 +896,11 @@ bool gpsNewFrameUBX(uint8_t c)
         } else
 #endif
         if (streamVersion) {
-          for (int i = 0; i < monVerLen && i < 30; i++)
-            gpsData.ubxVersion[i] = monVer[i];
-          gpsData.ubxVersion[monVerLen < 30 ? monVerLen : 30] = 0;
 #if defined(GPS_RECEIVER_DIAGNOSTICS)
-          throttleGsv = strncmp(gpsData.ubxVersion, "ROM SPG 5.10", 12) == 0;
-#endif
-#if defined(GPS_RECEIVER_DIAGNOSTICS)
+          throttleGsv = monVerLen >= 12 && memcmp(monVer, "ROM SPG 5.10", 12) == 0;
         } else if (msg_type == 0x068b) {
           gpsUbxReadSettings(buf, msg_len);
 #endif
-        } else if ((msg_type == 0x0500 || msg_type == 0x0501) && msg_len == 2) {
-          gpsData.ubxAckType = msg_type == 0x0501 ? 1 : 0;
-          gpsData.ubxAckClass = buf[0];
-          gpsData.ubxAckId = buf[1];
-          gpsData.ubxAckCount++;
         } else {
           gpsProcessMessage(msg_type, msg_len, buf);
         }

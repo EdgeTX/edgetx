@@ -140,8 +140,10 @@ bool gpsNewFrameNMEA(char c)
   static uint8_t param = 0, offset = 0, parity = 0;
   static char string[15];
   static uint8_t checksum_param, gps_frame = NO_FRAME;
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
   static uint8_t gsvView = 0, gsvMaxCn0 = 0, gsvSentence = 0;
 
+#endif
   switch (c) {
     case '$':
       param = 0;
@@ -161,15 +163,18 @@ bool gpsNewFrameNMEA(char c)
         else if (string[0] == 'G' && string[2] == 'R' && string[3] == 'M' && string[4] == 'C') {
           gps_frame = FRAME_RMC;
         }
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
         else if (string[0] == 'G' && string[2] == 'G' && string[3] == 'S' && string[4] == 'V') {
           gps_frame = FRAME_GSV;
           gsvView = gsvMaxCn0 = gsvSentence = 0;
         }
         // Diagnostic build: do not send proprietary PUBX commands to
         // disable other NMEA frames (particularly satellite signal GSV).
+#endif
       }
 
       switch (gps_frame) {
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
         case FRAME_GSV:
           // GSV: total messages, sentence index, sats in view, then
           // four groups of PRN/elevation/azimuth/CN0.
@@ -180,6 +185,7 @@ bool gpsNewFrameNMEA(char c)
             if (cn0 > gsvMaxCn0) gsvMaxCn0 = cn0;
           }
           break;
+#endif
         case FRAME_GGA:        //************* GPGGA FRAME parsing
           switch (param) {
             case 2:
@@ -257,9 +263,9 @@ bool gpsNewFrameNMEA(char c)
         if (checksum == parity) {
           gpsData.packetCount++;
           switch (gps_frame) {
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
             case FRAME_GSV:
               gpsData.lastGsvTick = get_tmr10ms();
-              gpsData.gsvCount++;
               // Across constellations the largest visible group and best
               // signal are useful diagnostic indicators, not a unique sum.
               if (gsvSentence == 1 || gsvView > gpsData.satsInView)
@@ -267,9 +273,11 @@ bool gpsNewFrameNMEA(char c)
               if (gsvSentence == 1) gpsData.maxCn0 = 0;
               if (gsvMaxCn0 > gpsData.maxCn0) gpsData.maxCn0 = gsvMaxCn0;
               break;
+#endif
             case FRAME_GGA:
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
               gpsData.lastGgaTick = get_tmr10ms();
-              gpsData.ggaCount++;
+#endif
               frameOK = 1;
               gpsData.fix = gps_Msg.fix;
               gpsData.numSat = gps_Msg.numSat;

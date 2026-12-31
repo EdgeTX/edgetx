@@ -31,12 +31,10 @@ struct gpsdata_t
   uint8_t fix;
   uint8_t numSat;
   uint32_t packetCount;
-  uint32_t ggaCount;
-  uint32_t gsvCount;
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
   uint8_t satsInView;
   uint8_t maxCn0;
   uint32_t lastUbxPvtTick; // 10 ms clock; zero indicates unavailable
-  uint32_t lastHdopTick;
   uint32_t lastGgaTick;
   uint32_t lastGsvTick;
   uint32_t ubxPvtCount;
@@ -44,20 +42,7 @@ struct gpsdata_t
   uint32_t ubxPvtIntervalMs;
   uint32_t ubxUartBaud;
   uint32_t ubxSatCount;
-  uint8_t ubxFixType;
-  uint8_t ubxFixFlags;
-  uint32_t ubxHAccMm;   // NAV-PVT horizontal accuracy estimate in mm
-  uint32_t ubxVAccMm;   // NAV-PVT vertical accuracy estimate in mm
-  uint32_t ubxSAccMms;  // NAV-PVT speed accuracy estimate in mm/s
-  uint16_t ubxPDop;     // NAV-PVT PDOP in units of 0.01
-  uint32_t ubxAckCount;
-  uint8_t ubxAckType;   // 1 = ACK, 0 = NAK
-  uint8_t ubxAckClass;
-  uint8_t ubxAckId;
-  uint8_t ubxSatsVisible;
-  uint8_t ubxMaxCn0;
-  uint8_t ubxSatsUsed;
-  char ubxVersion[31];
+#endif
   uint32_t errorCount;
   int32_t altitude;               // altitude in 0.1m
   uint16_t speed;                 // speed in 0.1m/s
@@ -68,17 +53,12 @@ struct gpsdata_t
 extern gpsdata_t gpsData;
 uint8_t gpsGetProtocol();
 // A metric is available only for the current protocol and a fresh source frame.
-bool gpsUbxPvtFresh();
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
 uint16_t gpsMeasuredPvtIntervalMs();
-bool gpsUbxQualityFresh();
-bool gpsHdopFresh();
 bool gpsNavigationFresh();
 bool gpsRfFresh();
-
-#if defined(GPS_RECEIVER_DIAGNOSTICS)
 bool gpsRequestBaud(uint32_t baud);
 const char* gpsBaudStatus();
-#endif
 
 constexpr uint8_t GPS_NAV_SAT_CAPACITY = 64;
 constexpr uint32_t GPS_NAV_SAT_MAX_AGE = 500; // 10 ms ticks, with ~3 s polling
@@ -106,6 +86,7 @@ struct GpsNavSatSnapshot
 
 void gpsPublishNavSat(const GpsNavSatSnapshot& snapshot);
 const GpsNavSatSnapshot* gpsGetNavSat();
+#endif
 
 #if defined(DEBUG)
 extern uint8_t gpsTraceEnabled;

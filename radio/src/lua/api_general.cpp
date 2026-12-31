@@ -1583,10 +1583,11 @@ static int luaGetRAS(lua_State * L)
   return 1;
 }
 
+#if defined(INTERNAL_GPS)
 /*luadoc
 @function getTxGPS()
 
-Return the internal GPS position or nil if no valid hardware found
+Return the radio GPS position. Only registered with radio GPS support.
 
 @retval table representing the current radio position
  * `lat` (number) internal GPS latitude, positive is North
@@ -1602,8 +1603,18 @@ Return the internal GPS position or nil if no valid hardware found
 */
 static int luaGetTxGPS(lua_State * L)
 {
-#if defined(INTERNAL_GPS)
   lua_createtable(L, 0, 8);
+#if defined(GPS_RECEIVER_DIAGNOSTICS)
+  lua_pushtableinteger(L, "packets", gpsData.packetCount);
+  lua_pushtableinteger(L, "errors", gpsData.errorCount);
+  lua_pushtableboolean(L, "fresh", gpsNavigationFresh());
+  lua_pushtablestring(L, "protocol", gpsGetProtocol() == GPS_PROTOCOL_UBX ? "UBX" :
+                      gpsGetProtocol() == GPS_PROTOCOL_NMEA ? "NMEA" : "Scanning");
+  if (gpsGetProtocol() == GPS_PROTOCOL_NMEA && gpsRfFresh()) {
+    lua_pushtableinteger(L, "visible", gpsData.satsInView);
+    lua_pushtableinteger(L, "maxCn0", gpsData.maxCn0);
+  }
+#endif
   lua_pushtablenumber(L, "lat", luaMicroToUnit(gpsData.latitude));
   lua_pushtablenumber(L, "lon", luaMicroToUnit(gpsData.longitude));
   lua_pushtableinteger(L, "numsat", gpsData.numSat);
@@ -1615,12 +1626,9 @@ static int luaGetTxGPS(lua_State * L)
     lua_pushtableboolean(L, "fix", true);
   else
     lua_pushtableboolean(L, "fix", false);
-#else
-    lua_pushnil(L);
-#endif
   return 1;
 }
-
+#endif
 
 #if defined(GPS_RECEIVER_DIAGNOSTICS)
 /*luadoc
@@ -3641,7 +3649,9 @@ LROT_BEGIN(etxlib, NULL, 0)
   LROT_FUNCENTRY( getChargingState, luaGetChargingState )
 #endif
   LROT_FUNCENTRY( getRAS, luaGetRAS )
+#if defined(INTERNAL_GPS)
   LROT_FUNCENTRY( getTxGPS, luaGetTxGPS )
+#endif
 #if defined(GPS_RECEIVER_DIAGNOSTICS)
   LROT_FUNCENTRY( getTxGPSSatellites, luaGetTxGPSSatellites )
   LROT_FUNCENTRY( getTxGPSConfig, luaGetTxGPSConfig )

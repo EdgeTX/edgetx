@@ -40,10 +40,8 @@ struct GpsUbxSettings {
 
 extern const char* const gpsUbxConstellationNames[6];
 GpsUbxSettings gpsUbxGetSettings();
-const char* gpsUbxProfileStatus();
 bool gpsUbxRequestSetting(const char* setting, uint32_t value);
-#endif
-void gpsUbxWakeup(bool detecting);
+
 
 // Optional u-blox configuration. Changes affect receiver RAM only.
 // Return false if the UBX protocol/serial driver is not active.
@@ -55,6 +53,5 @@ constexpr uint16_t gpsUbxRateIntervalMs(uint32_t hz)
   return hz >= GPS_UBX_MIN_RATE_HZ && hz <= GPS_UBX_MAX_RATE_HZ
       ? (1000u + hz / 2) / hz : 0;
 }
-
-bool gpsUbxSetRate(uint8_t hz);
-bool gpsUbxSetConstellation(uint32_t key, bool enabled);
+#endif
+void gpsUbxWakeup(bool detecting);
