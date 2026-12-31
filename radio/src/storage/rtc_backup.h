@@ -24,8 +24,9 @@
 #include "definitions.h"
 
 PACK(struct RamBackup {
-  uint16_t size;
-  uint8_t data[4094];
+  uint16_t modelSize;
+  uint16_t radioSize;
+  uint8_t data[4092];  // compressed ModelCoreData, then RadioCoreData
 });
 
 extern RamBackup * ramBackup;

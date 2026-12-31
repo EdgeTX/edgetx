@@ -359,10 +359,10 @@ void checkStorageUpdate()
 {
 #if defined(RTC_BACKUP_RAM) && !defined(SIMU)
   if (TIME_TO_BACKUP_RAM()) {
+    rambackupDirtyMsk = 0;  // first: a change during the write starts another one
     if (!UNEXPECTED_SHUTDOWN()) {
       rambackupWrite();
     }
-    rambackupDirtyMsk = 0;
   }
 #endif
   if (TIME_TO_WRITE()) {

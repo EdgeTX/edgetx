@@ -22,20 +22,6 @@
 #include "edgetx.h"
 #include "rtc_backup.h"
 
-namespace Backup {
-#define BACKUP
-#include "datastructs_private.h"
-PACK(struct RamBackupUncompressed {
-  ModelData model;
-  RadioData radio;
-});
-#undef BACKUP
-};
-
-#include "datacopy.inc"
-
-Backup::RamBackupUncompressed ramBackupUncompressed __DMA;
-
 #if defined(SIMU)
 RamBackup _ramBackup;
 RamBackup * ramBackup = &_ramBackup;
@@ -48,30 +34,71 @@ RamBackup * ramBackup = &_ramBackup;
 RamBackup * ramBackup = (RamBackup *)BKPSRAM_BASE;
 #endif
 
+// The model without the telemetry sensors
+constexpr unsigned int MODEL_SIZE_NO_SENSORS =
+    offsetof(ModelCoreData, telemetrySensors);
+
+static_assert(MODEL_SIZE_NO_SENSORS + sizeof(ModelCoreData::telemetrySensors) ==
+                  sizeof(ModelCoreData),
+              "The telemetry sensors must be the last field");
+
+static bool writeBackup(unsigned int size)
+{
+  const ModelCoreData& model = g_model;
+  const RadioCoreData& radio = g_eeGeneral;
+
+  unsigned int modelSize =
+      compress(ramBackup->data, sizeof(ramBackup->data),
+               (const uint8_t*)&model, size);
+  if (modelSize == 0) return false;
+
+  unsigned int radioSize =
+      compress(ramBackup->data + modelSize, sizeof(ramBackup->data) - modelSize,
+               (const uint8_t*)&radio, sizeof(radio));
+  if (radioSize == 0) return false;
+
+  ramBackup->modelSize = modelSize;
+  ramBackup->radioSize = radioSize;
+
+  TRACE("RamBackupWrite model=%d/%d radio=%d/%d", modelSize, size,
+        radioSize, sizeof(radio));
+  return true;
+}
+
 void rambackupWrite()
 {
-  copyRadioData(&ramBackupUncompressed.radio, &g_eeGeneral);
-  copyModelData(&ramBackupUncompressed.model, &g_model);
-  ramBackup->size = compress(ramBackup->data, sizeof(ramBackup->data),
-                             (const uint8_t *)&ramBackupUncompressed,
-                             sizeof(ramBackupUncompressed));
+  // Sizes of 0 mark an incomplete backup
+  ramBackup->modelSize = 0;
+  ramBackup->radioSize = 0;
 
-  TRACE("RamBackupWrite sdsize=%d backupsize=%d rlcsize=%d",
-        sizeof(ModelData) + sizeof(RadioData),
-        sizeof(Backup::RamBackupUncompressed), ramBackup->size);
+  if (!writeBackup(sizeof(ModelCoreData))) writeBackup(MODEL_SIZE_NO_SENSORS);
 }
 
 bool rambackupRestore()
 {
-  if (ramBackup->size == 0)
+  unsigned int modelSize = ramBackup->modelSize;
+  unsigned int radioSize = ramBackup->radioSize;
+
+  if (modelSize == 0 || radioSize == 0 ||
+      modelSize + radioSize > sizeof(ramBackup->data))
     return false;
 
-  if (uncompress((uint8_t *)&ramBackupUncompressed, sizeof(ramBackupUncompressed), ramBackup->data, ramBackup->size) != sizeof(ramBackupUncompressed))
-    return false;
+  ModelCoreData& model = g_model;
+  RadioCoreData& radio = g_eeGeneral;
 
-  memset(&g_eeGeneral, 0, sizeof(g_eeGeneral));
-  memset(&g_model, 0, sizeof(g_model));
-  copyRadioData(&g_eeGeneral, &ramBackupUncompressed.radio);
-  copyModelData(&g_model, &ramBackupUncompressed.model);
+  memclear(&g_model, sizeof(g_model));
+  memclear(&g_eeGeneral, sizeof(g_eeGeneral));
+
+  unsigned int size =
+      uncompress((uint8_t*)&model, sizeof(model), ramBackup->data, modelSize);
+
+  if ((size != sizeof(model) && size != MODEL_SIZE_NO_SENSORS) ||
+      uncompress((uint8_t*)&radio, sizeof(radio), ramBackup->data + modelSize,
+                 radioSize) != sizeof(radio)) {
+    memclear(&g_model, sizeof(g_model));
+    memclear(&g_eeGeneral, sizeof(g_eeGeneral));
+    return false;
+  }
+
   return true;
 }

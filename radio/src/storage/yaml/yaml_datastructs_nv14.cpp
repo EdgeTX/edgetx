@@ -243,6 +243,19 @@ const struct YamlIdStr enum_FailsafeModes[] = {
   {  FAILSAFE_RECEIVER, "RECEIVER"  },
   {  0, NULL  }
 };
+const struct YamlIdStr enum_USBJoystickIfMode[] = {
+  {  USBJOYS_JOYSTICK, "JOYSTICK"  },
+  {  USBJOYS_GAMEPAD, "GAMEPAD"  },
+  {  USBJOYS_MULTIAXIS, "MULTIAXIS"  },
+  {  0, NULL  }
+};
+const struct YamlIdStr enum_USBJoystickCh[] = {
+  {  USBJOYS_CH_NONE, "CH_NONE"  },
+  {  USBJOYS_CH_BUTTON, "CH_BUTTON"  },
+  {  USBJOYS_CH_AXIS, "CH_AXIS"  },
+  {  USBJOYS_CH_SIM, "CH_SIM"  },
+  {  0, NULL  }
+};
 const struct YamlIdStr enum_TelemetrySensorFormula[] = {
   {  TELEM_FORMULA_ADD, "FORMULA_ADD"  },
   {  TELEM_FORMULA_AVERAGE, "FORMULA_AVERAGE"  },
@@ -258,19 +271,6 @@ const struct YamlIdStr enum_TelemetrySensorFormula[] = {
 const struct YamlIdStr enum_TelemetrySensorType[] = {
   {  TELEM_TYPE_CUSTOM, "TYPE_CUSTOM"  },
   {  TELEM_TYPE_CALCULATED, "TYPE_CALCULATED"  },
-  {  0, NULL  }
-};
-const struct YamlIdStr enum_USBJoystickIfMode[] = {
-  {  USBJOYS_JOYSTICK, "JOYSTICK"  },
-  {  USBJOYS_GAMEPAD, "GAMEPAD"  },
-  {  USBJOYS_MULTIAXIS, "MULTIAXIS"  },
-  {  0, NULL  }
-};
-const struct YamlIdStr enum_USBJoystickCh[] = {
-  {  USBJOYS_CH_NONE, "CH_NONE"  },
-  {  USBJOYS_CH_BUTTON, "CH_BUTTON"  },
-  {  USBJOYS_CH_AXIS, "CH_AXIS"  },
-  {  USBJOYS_CH_SIM, "CH_SIM"  },
   {  0, NULL  }
 };
 
@@ -760,6 +760,15 @@ static const struct YamlNode struct_TrainerModuleData[] = {
   YAML_PADDING( 1 ),
   YAML_END
 };
+static const struct YamlNode struct_USBJoystickChData[] = {
+  YAML_IDX,
+  YAML_ENUM("mode", 3, enum_USBJoystickCh, NULL),
+  YAML_UNSIGNED( "inversion", 1 ),
+  YAML_UNSIGNED( "param", 4 ),
+  YAML_UNSIGNED( "btn_num", 5 ),
+  YAML_UNSIGNED( "switch_npos", 3 ),
+  YAML_END
+};
 static const struct YamlNode union_anonymous_14_elmts[] = {
   YAML_UNSIGNED( "id", 16 ),
   YAML_UNSIGNED( "persistentValue", 16 ),
@@ -833,15 +842,6 @@ static const struct YamlNode struct_TelemetrySensor[] = {
   YAML_UNSIGNED( "onlyPositive", 1 ),
   YAML_PADDING( 1 ),
   YAML_UNION("cfg", 32, union_anonymous_17_elmts, select_sensor_cfg),
-  YAML_END
-};
-static const struct YamlNode struct_USBJoystickChData[] = {
-  YAML_IDX,
-  YAML_ENUM("mode", 3, enum_USBJoystickCh, NULL),
-  YAML_UNSIGNED( "inversion", 1 ),
-  YAML_UNSIGNED( "param", 4 ),
-  YAML_UNSIGNED( "btn_num", 5 ),
-  YAML_UNSIGNED( "switch_npos", 3 ),
   YAML_END
 };
 static const struct YamlNode union_ScriptDataInput_elmts[] = {
@@ -973,7 +973,6 @@ static const struct YamlNode struct_ModelData[] = {
   YAML_STRUCT("trainerData", 40, struct_TrainerModuleData, NULL),
   YAML_UNSIGNED( "potsWarnEnabled", 16 ),
   YAML_ARRAY("potsWarnPosition", 8, 16, struct_signed_8, NULL),
-  YAML_ARRAY("telemetrySensors", 112, 60, struct_TelemetrySensor, NULL),
   YAML_STRING("modelRegistrationID", 8),
   YAML_UNSIGNED( "usbJoystickExtMode", 1 ),
   YAML_ENUM("usbJoystickIfMode", 3, enum_USBJoystickIfMode, NULL),
@@ -991,6 +990,7 @@ static const struct YamlNode struct_ModelData[] = {
   YAML_ENUM("modelCustomScriptsDisabled", 2, enum_ModelOverridableEnable, NULL),
   YAML_ENUM("modelTelemetryDisabled", 2, enum_ModelOverridableEnable, NULL),
   YAML_PADDING( 2 ),
+  YAML_ARRAY("telemetrySensors", 112, 60, struct_TelemetrySensor, NULL),
   YAML_ARRAY("scriptsData", 192, 9, struct_ScriptData, NULL),
   YAML_ARRAY("inputNames", 32, 32, struct_string_32, NULL),
   YAML_ARRAY("screenData", 0, 10, struct_CustomScreenData, screen_is_active),

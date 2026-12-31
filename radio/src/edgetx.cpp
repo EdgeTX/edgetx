@@ -1704,7 +1704,12 @@ void edgeTxInit()
   if (UNEXPECTED_SHUTDOWN()) {
     // SDCARD not available, try to restore last model from RAM
     TRACE("rambackupRestore");
-    rambackupRestore();
+    if (!rambackupRestore()) {
+#if defined(LCD_CONTRAST_DEFAULT)
+      // the settings are empty now
+      g_eeGeneral.contrast = LCD_CONTRAST_DEFAULT;
+#endif
+    }
     logicalSwitchesInit(true);
   }
   else {
