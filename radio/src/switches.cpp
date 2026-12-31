@@ -332,6 +332,7 @@ char switchGetLetter(uint8_t idx)
   return name[strlen(name) - 1];
 }
 
+#if defined(FUNCTION_SWITCHES)
 const char* fsSwitchGroupGetCanonicalName(uint8_t idx)
 {
   static const char fsgroupname[NUM_FUNCTIONS_GROUPS][4] = {
@@ -346,6 +347,7 @@ const char* fsSwitchGroupGetCanonicalName(uint8_t idx)
 
   return &fsgroupname[idx][0];
 }
+#endif
 
 SwitchConfig switchGetMaxType(uint8_t idx)
 {
