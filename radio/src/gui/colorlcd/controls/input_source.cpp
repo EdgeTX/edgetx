@@ -66,7 +66,7 @@ class SensorValue : public StaticText
 
   void checkEvents() override
   {
-    if (lv_obj_has_flag(lvobj, LV_OBJ_FLAG_HIDDEN)) return;
+    if (lv_obj_is_hidden(lvobj)) return;
 
     bool available = false;
     getvalue_t sensorVal = 0;

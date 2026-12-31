@@ -27,13 +27,12 @@ static const lv_obj_class_t menu_button_class = {
     .base_class = &button_class,
     .constructor_cb = nullptr,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = 0,
     .height_def = 0,
     .editable = LV_OBJ_CLASS_EDITABLE_INHERIT,
     .group_def = LV_OBJ_CLASS_GROUP_DEF_FALSE,
-    .instance_size = sizeof(lv_btn_t),
+    .instance_size = sizeof(lv_button_t),
 };
 
 static lv_obj_t* menu_button_create(lv_obj_t* parent)
@@ -43,7 +42,7 @@ static lv_obj_t* menu_button_create(lv_obj_t* parent)
 
 static void toolbar_btn_defocus(lv_event_t* event)
 {
-  auto obj = lv_event_get_target(event);
+  auto obj = lv_event_get_target_obj(event);
   auto btn = (MenuToolbarButton*)lv_obj_get_user_data(obj);
   btn->check(false);
 }
@@ -52,7 +51,7 @@ MenuToolbarButton::MenuToolbarButton(Window* parent, const rect_t& rect,
                                      const char* picto) :
     ButtonBase(parent, rect, nullptr, menu_button_create)
 {
-  lv_obj_add_flag(lvobj, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
+  lv_obj_set_scroll_on_focus(lvobj, true);
 
   lv_obj_add_event_cb(lvobj, toolbar_btn_defocus, LV_EVENT_DEFOCUSED, nullptr);
 
@@ -93,7 +92,7 @@ MenuToolbar::MenuToolbar(Choice* choice, Menu* menu, const int columns) :
   });
 
   onClosing([=]() {
-    lv_group_del(group);
+    lv_group_delete(group);
   });
 }
 
@@ -101,21 +100,21 @@ void MenuToolbar::resetFilter()
 {
   // Nothing to do if no filter is active
   if (allBtn && !allBtn->checked())
-    lv_event_send(allBtn->getLvObj(), LV_EVENT_CLICKED, nullptr);
+    lv_obj_send_event(allBtn->getLvObj(), LV_EVENT_CLICKED, nullptr);
 }
 
 void MenuToolbar::nextFilter()
 {
   lv_group_focus_next(group);
   auto obj = lv_group_get_focused(group);
-  lv_event_send(obj, LV_EVENT_CLICKED, nullptr);
+  lv_obj_send_event(obj, LV_EVENT_CLICKED, nullptr);
 }
 
 void MenuToolbar::prevFilter()
 {
   lv_group_focus_prev(group);
   auto obj = lv_group_get_focused(group);
-  lv_event_send(obj, LV_EVENT_CLICKED, nullptr);
+  lv_obj_send_event(obj, LV_EVENT_CLICKED, nullptr);
 }
 
 rect_t MenuToolbar::getButtonRect(bool wideButton)
@@ -154,7 +153,7 @@ bool MenuToolbar::filterMenu(MenuToolbarButton* btn, int16_t filtermin,
     lv_group_focus_obj(btn->getLvObj());
     choice->fillMenu(menu, filter);
   } else {
-    lv_event_send(allBtn->getLvObj(), LV_EVENT_CLICKED, nullptr);
+    lv_obj_send_event(allBtn->getLvObj(), LV_EVENT_CLICKED, nullptr);
   }
 
   return btn->checked();
@@ -195,6 +194,6 @@ void MenuToolbar::addButton(const char* picto, int16_t filtermin,
 
   if (children.size() == 1) {
     allBtn = button;
-    lv_event_send(allBtn->getLvObj(), LV_EVENT_CLICKED, nullptr);
+    lv_obj_send_event(allBtn->getLvObj(), LV_EVENT_CLICKED, nullptr);
   }
 }

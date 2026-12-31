@@ -19,6 +19,7 @@
  * GNU General Public License for more details.
  */
 
+#include "LvglWrapper.h"
 #include "widget.h"
 
 #include "bitmaps.h"
@@ -93,9 +94,9 @@ class TimerWidget : public Widget
         lv_label_set_text(unit1, sUnit1);
 
         if (val < 0)
-          lv_obj_clear_flag(minusLabel, LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_hidden(minusLabel, false);
         else
-          lv_obj_add_flag(minusLabel, LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_hidden(minusLabel, true);
 
         if (lastValue > 0 && lastStartValue > 0) {
           int pieEnd = 360 * (lastStartValue - lastValue) / lastStartValue;
@@ -104,10 +105,10 @@ class TimerWidget : public Widget
           }
           lv_arc_set_end_angle(timerArc, pieEnd);
 
-          lv_obj_clear_flag(timerArc, LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_hidden(timerArc, false);
           timerIcon->hide();
         } else {
-          lv_obj_add_flag(timerArc, LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_hidden(timerArc, true);
           timerIcon->show();
         }
       } else {
@@ -121,7 +122,7 @@ class TimerWidget : public Widget
         if (width() <= SMALL_TXT_MAX_W && height() <= SMALL_TXT_MAX_H && abs(val) >= 3600)
           lv_obj_add_state(valLabel, ETX_SMALL_FONT);
         else
-          lv_obj_clear_state(valLabel, ETX_SMALL_FONT);
+          lv_obj_remove_state(valLabel, ETX_SMALL_FONT);
       }
     }
 
@@ -137,7 +138,7 @@ class TimerWidget : public Widget
           lv_obj_add_state(unit0, ETX_STATE_WARNING);
           lv_obj_add_state(unit1, ETX_STATE_WARNING);
           lv_obj_add_state(minusLabel, ETX_STATE_WARNING);
-          lv_obj_clear_state(lvobj, ETX_STATE_WARNING);
+          lv_obj_remove_state(lvobj, ETX_STATE_WARNING);
           if (timerBg)
             lv_obj_add_state(timerBg, ETX_STATE_WARNING);
           timerIcon->setColor(COLOR_THEME_SECONDARY2_INDEX);
@@ -146,17 +147,17 @@ class TimerWidget : public Widget
         }
       } else {
         if (isLarge) {
-          lv_obj_clear_state(nameLabel, ETX_STATE_WARNING);
-          lv_obj_clear_state(digits0, ETX_STATE_WARNING);
-          lv_obj_clear_state(digits1, ETX_STATE_WARNING);
-          lv_obj_clear_state(unit0, ETX_STATE_WARNING);
-          lv_obj_clear_state(unit1, ETX_STATE_WARNING);
-          lv_obj_clear_state(minusLabel, ETX_STATE_WARNING);
+          lv_obj_remove_state(nameLabel, ETX_STATE_WARNING);
+          lv_obj_remove_state(digits0, ETX_STATE_WARNING);
+          lv_obj_remove_state(digits1, ETX_STATE_WARNING);
+          lv_obj_remove_state(unit0, ETX_STATE_WARNING);
+          lv_obj_remove_state(unit1, ETX_STATE_WARNING);
+          lv_obj_remove_state(minusLabel, ETX_STATE_WARNING);
           if (timerBg)
-            lv_obj_clear_state(timerBg, ETX_STATE_WARNING);
+            lv_obj_remove_state(timerBg, ETX_STATE_WARNING);
           timerIcon->setColor(COLOR_THEME_SECONDARY1_INDEX);
         }
-        lv_obj_clear_state(lvobj, ETX_STATE_WARNING);
+        lv_obj_remove_state(lvobj, ETX_STATE_WARNING);
       }
     }
   }
@@ -197,7 +198,7 @@ class TimerWidget : public Widget
   lv_obj_t* minusLabel = nullptr;
   lv_obj_t* timerArc = nullptr;
   lv_obj_t* timerBg = nullptr;
-  static uint8_t timerBgBuffer[mask4BitSize(TMR_LRG_W, TMR_LRG_H)];
+  static uint8_t timerBgBuffer[iconMaskSize(TMR_LRG_W, TMR_LRG_H)];
   static bool timerBgDrawn;
   StaticIcon* timerIcon = nullptr;
   Messaging updateMsg;
@@ -237,7 +238,7 @@ class TimerWidget : public Widget
       if (getTextWidth(s, 0, FONT(XS)) > (width() - PAD_TINY))
         lv_obj_add_state(nameLabel, ETX_SMALL_FONT);
       else
-        lv_obj_clear_state(nameLabel, ETX_SMALL_FONT);
+        lv_obj_remove_state(nameLabel, ETX_SMALL_FONT);
     }
   }
 
@@ -268,32 +269,32 @@ class TimerWidget : public Widget
     lv_obj_add_state(nameLabel, EXT_NAME_ALIGN_RIGHT);
     lv_obj_set_pos(nameLabel, NM_LRG_X, NM_LRG_Y);
     lv_obj_set_width(nameLabel, NM_LRG_W);
-    lv_obj_clear_state(nameLabel, ETX_NAME_COLOR_WHITE);
+    lv_obj_remove_state(nameLabel, ETX_NAME_COLOR_WHITE);
 
-    lv_obj_clear_flag(digits0, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_clear_flag(digits1, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_clear_flag(unit0, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_clear_flag(unit1, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(digits0, false);
+    lv_obj_set_hidden(digits1, false);
+    lv_obj_set_hidden(unit0, false);
+    lv_obj_set_hidden(unit1, false);
     if (timerBg)
-      lv_obj_clear_flag(timerBg, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(timerBg, false);
   }
 
   void hideLargeUI()
   {
     if (digits0)
-      lv_obj_add_flag(digits0, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(digits0, true);
     if (digits1)
-      lv_obj_add_flag(digits1, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(digits1, true);
     if (unit0)
-      lv_obj_add_flag(unit0, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(unit0, true);
     if (unit1)
-      lv_obj_add_flag(unit1, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(unit1, true);
     if (minusLabel)
-      lv_obj_add_flag(minusLabel, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(minusLabel, true);
     if (timerBg)
-      lv_obj_add_flag(timerBg, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(timerBg, true);
     if (timerArc)
-      lv_obj_add_flag(timerArc, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(timerArc, true);
     if (timerIcon)
       timerIcon->hide();
   }
@@ -305,10 +306,10 @@ class TimerWidget : public Widget
       if (timerBg) {
         lv_obj_move_background(timerBg);
         lv_canvas_set_buffer(timerBg, timerBgBuffer, TMR_LRG_W,
-                             TMR_LRG_H, LV_IMG_CF_ALPHA_4BIT);
+                             TMR_LRG_H, LV_COLOR_FORMAT_A8);
         etx_img_color(timerBg, COLOR_THEME_PRIMARY2_INDEX, LV_PART_MAIN);
         etx_img_color(timerBg, COLOR_THEME_WARNING_INDEX, LV_PART_MAIN | ETX_STATE_WARNING);
-        lv_obj_set_style_img_opa(timerBg, LV_OPA_70, LV_PART_MAIN);
+        lv_obj_set_style_image_opa(timerBg, LV_OPA_70, LV_PART_MAIN);
 
         if (!timerBgDrawn) {
           timerBgDrawn = true;
@@ -350,7 +351,7 @@ class TimerWidget : public Widget
       lv_arc_set_angles(timerArc, 0, 360);
       lv_arc_set_start_angle(timerArc, 0);
       lv_obj_remove_style(timerArc, NULL, LV_PART_KNOB);
-      lv_obj_clear_flag(timerArc, LV_OBJ_FLAG_CLICKABLE);
+      lv_obj_set_clickable(timerArc, false);
       lv_obj_set_pos(timerArc, TMR_ARC_PAD, TMR_ARC_PAD);
       lv_obj_set_size(timerArc, TMR_ARC_SZ, TMR_ARC_SZ);
       lv_obj_set_style_arc_opa(timerArc, LV_OPA_TRANSP, LV_PART_MAIN);
@@ -358,7 +359,7 @@ class TimerWidget : public Widget
       lv_obj_set_style_arc_opa(timerArc, LV_OPA_COVER, LV_PART_INDICATOR);
       lv_obj_set_style_arc_width(timerArc, TMR_ARC_W, LV_PART_INDICATOR);
       etx_arc_color(timerArc, COLOR_THEME_SECONDARY1_INDEX, LV_PART_INDICATOR);
-      lv_obj_add_flag(timerArc, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(timerArc, true);
     }
   }
 
@@ -367,18 +368,18 @@ class TimerWidget : public Widget
     hideLargeUI();
     createSmallUI();
 
-    lv_obj_clear_state(nameLabel, EXT_NAME_ALIGN_RIGHT);
+    lv_obj_remove_state(nameLabel, EXT_NAME_ALIGN_RIGHT);
     lv_obj_set_pos(nameLabel, PAD_TINY, 0);
     lv_obj_set_width(nameLabel, lv_pct(100));
     lv_obj_add_state(nameLabel, ETX_NAME_COLOR_WHITE);
 
-    lv_obj_clear_flag(valLabel, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(valLabel, false);
   }
 
   void hideSmallUI()
   {
     if (valLabel)
-      lv_obj_add_flag(valLabel, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(valLabel, true);
   }
 
   void createSmallUI()

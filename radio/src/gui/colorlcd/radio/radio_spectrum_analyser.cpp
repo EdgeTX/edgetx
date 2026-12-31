@@ -186,7 +186,7 @@ class SpectrumWindow : public Window
     for (int i = 0; i < 8; i += 1) {
       auto line = lv_line_create(lvobj);
       etx_obj_add_style(line, styles->graph_dashed, LV_PART_MAIN);
-      lv_obj_add_flag(line, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(line, true);
       vAxisLines[i] = line;
     }
 
@@ -291,11 +291,11 @@ class SpectrumWindow : public Window
         vAxisPts[i * 2] = {x, 0};
         vAxisPts[i * 2 + 1] = {x, h};
         lv_line_set_points(vAxisLines[i], &vAxisPts[i * 2], 2);
-        lv_obj_clear_flag(vAxisLines[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(vAxisLines[i], false);
         i += 1;
       }
       for (; i < 8; i += 1) {
-        lv_obj_add_flag(vAxisLines[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(vAxisLines[i], true);
       }
     }
 
@@ -305,11 +305,11 @@ class SpectrumWindow : public Window
  protected:
   static LAYOUT_VAL_SCALED(LINE_SPACE, 40) static LAYOUT_VAL_SCALED(WARN_YO, 20)
 
-  lv_point_t maxPts[2 * LCD_W / 4];
-  lv_point_t barPts[2 * LCD_W / 4];
-  lv_point_t peakPts[2 * LCD_W / 4];
-  lv_point_t hAxisPts[2 * SPECTRUM_HEIGHT / LINE_SPACE];
-  lv_point_t vAxisPts[2 * 8];
+  lv_point_precise_t maxPts[2 * LCD_W / 4];
+  lv_point_precise_t barPts[2 * LCD_W / 4];
+  lv_point_precise_t peakPts[2 * LCD_W / 4];
+  lv_point_precise_t hAxisPts[2 * SPECTRUM_HEIGHT / LINE_SPACE];
+  lv_point_precise_t vAxisPts[2 * 8];
   lv_obj_t* maxLines[LCD_W / 4];
   lv_obj_t* barLines[LCD_W / 4];
   lv_obj_t* peakLines[LCD_W / 4];

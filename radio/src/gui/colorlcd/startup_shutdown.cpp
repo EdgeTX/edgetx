@@ -162,7 +162,7 @@ lv_obj_t* createArc(lv_obj_t* parent, uint16_t pw, uint16_t ph,
   lv_arc_set_angles(arc, startAngle, endAngle);
   lv_arc_set_start_angle(arc, 0);
   lv_obj_remove_style(arc, NULL, LV_PART_KNOB);
-  lv_obj_clear_flag(arc, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(arc, false);
   lv_obj_set_pos(arc, (pw - size) / 2, (ph - size) / 2);
   lv_obj_set_size(arc, size, size);
   lv_obj_set_style_arc_opa(arc, LV_OPA_TRANSP, LV_PART_MAIN);
@@ -254,7 +254,7 @@ void drawShutdownAnimation(uint32_t duration, uint32_t totalDuration,
   int quarter = 4 - (duration * 5) / totalDuration;
   if (quarter < 0) quarter = 0;
   for (int i = 3; i >= quarter; i -= 1)
-    lv_obj_add_flag(shutdownAnim[i], LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(shutdownAnim[i], true);
 
   MainWindow::instance()->run();
 }

@@ -43,28 +43,32 @@ static const char* number_kb_map[] = {
   "MIN", "DEF", "+/-", "MAX", ""
 };
 
-#define LV_KB_BTN(width) LV_BTNMATRIX_CTRL_POPOVER | width
-#define LV_KB_CTRL(width) LV_KEYBOARD_CTRL_BTN_FLAGS | width
+static constexpr auto keyboardButtonFlags =
+    LV_BUTTONMATRIX_CTRL_NO_REPEAT | LV_BUTTONMATRIX_CTRL_CLICK_TRIG |
+    LV_BUTTONMATRIX_CTRL_CHECKED;
+
+#define LV_KB_BTN(width) static_cast<lv_buttonmatrix_ctrl_t>(LV_BUTTONMATRIX_CTRL_POPOVER | width)
+#define LV_KB_CTRL(width) static_cast<lv_buttonmatrix_ctrl_t>(keyboardButtonFlags | width)
 
 // Index of the '+/-' control map value.
 static constexpr int CHG_SIGN_IDX = 6;
 
-static lv_btnmatrix_ctrl_t number_kb_ctrl_map[] = {
+static lv_buttonmatrix_ctrl_t number_kb_ctrl_map[] = {
     LV_KB_BTN(1), LV_KB_BTN(1), LV_KB_BTN(1),  LV_KB_BTN(1),
     LV_KB_BTN(1), LV_KB_BTN(1), LV_KB_CTRL(1), LV_KB_BTN(1)};
 
 static void on_key(lv_event_t* e)
 {
-  lv_obj_t* obj = lv_event_get_target(e);
+  lv_obj_t* obj = lv_event_get_target_obj(e);
   NumberKeyboard* edit = (NumberKeyboard*)lv_event_get_user_data(e);
   if (!obj || !edit) return;
 
-  edit->handleEvent(lv_btnmatrix_get_selected_btn(obj));
+  edit->handleEvent(lv_buttonmatrix_get_selected_button(obj));
 }
 
 void NumberKeyboard::handleEvent(uint16_t btnId)
 {
-  if (btnId != LV_BTNMATRIX_BTN_NONE && eventHandler)
+  if (btnId != LV_BUTTONMATRIX_BUTTON_NONE && eventHandler)
     eventHandler(btnId);
 }
 
@@ -106,7 +110,7 @@ void NumberKeyboard::openKeyboard(FormField* field, int stepSmall, int stepLarge
   strAppend(incL, formatNumberAsString(stepLarge, textFlags, 0, "+").c_str(), NUM_BTN_LEN);
 
   // Show / hide '+/-' button
-  number_kb_ctrl_map[CHG_SIGN_IDX] = hasChangeSign ? LV_KB_CTRL(1) : LV_BTNMATRIX_CTRL_HIDDEN;
+  number_kb_ctrl_map[CHG_SIGN_IDX] = hasChangeSign ? LV_KB_CTRL(1) : LV_BUTTONMATRIX_CTRL_HIDDEN;
 
   // setup custom keyboard
   lv_keyboard_set_map(lvobj, LV_KEYBOARD_MODE_USER_1,

@@ -72,7 +72,7 @@ class GhostModuleConfigWindow : public Window
         if (reusableBuffer.ghostMenu.line[i].lineFlags & (GHST_LINE_FLAGS_LABEL_SELECT | GHST_LINE_FLAGS_VALUE_SELECT)) {
           lv_obj_add_state(menuLines[i][0]->getLvObj(), LV_STATE_USER_1);
         } else {
-          lv_obj_clear_state(menuLines[i][0]->getLvObj(), LV_STATE_USER_1);
+          lv_obj_remove_state(menuLines[i][0]->getLvObj(), LV_STATE_USER_1);
         }
 
         if (reusableBuffer.ghostMenu.line[i].lineFlags & GHST_LINE_FLAGS_VALUE_SELECT) {
@@ -92,7 +92,7 @@ class GhostModuleConfigWindow : public Window
         if (reusableBuffer.ghostMenu.line[i].lineFlags & GHST_LINE_FLAGS_LABEL_SELECT)
           lv_obj_add_state(menuLines[i][0]->getLvObj(), LV_STATE_USER_1);
         else
-          lv_obj_clear_state(menuLines[i][0]->getLvObj(), LV_STATE_USER_1);
+          lv_obj_remove_state(menuLines[i][0]->getLvObj(), LV_STATE_USER_1);
       }
     }
   }

@@ -60,7 +60,7 @@ class KeyboardTestPage : public Page
 
   void clickTextEdit()
   {
-    lv_event_send(textEdit->getLvObj(), LV_EVENT_CLICKED, nullptr);
+    lv_obj_send_event(textEdit->getLvObj(), LV_EVENT_CLICKED, nullptr);
   }
 
   void simulateCancelButtonClick()
@@ -73,7 +73,7 @@ class KeyboardTestPage : public Page
         break;
       }
     EXPECT_NE(btn, nullptr);
-    lv_event_send(btn->getLvObj(), LV_EVENT_CLICKED, nullptr);
+    lv_obj_send_event(btn->getLvObj(), LV_EVENT_CLICKED, nullptr);
   }
 
   FormField* textArea() const { return textEdit->textArea(); }
@@ -133,11 +133,11 @@ static void pressKeyboardKey(const char* key)
   ASSERT_NE(kb, nullptr);
   lv_obj_t* obj = kb->getLvObj();
   for (uint16_t id = 0;; id += 1) {
-    const char* txt = lv_btnmatrix_get_btn_text(obj, id);
+    const char* txt = lv_buttonmatrix_get_button_text(obj, id);
     ASSERT_NE(txt, nullptr) << "key not found: " << key;
     if (strcmp(txt, key) == 0) {
-      lv_btnmatrix_set_selected_btn(obj, id);
-      lv_event_send(obj, LV_EVENT_VALUE_CHANGED, &id);
+      lv_buttonmatrix_set_selected_button(obj, id);
+      lv_obj_send_event(obj, LV_EVENT_VALUE_CHANGED, &id);
       return;
     }
   }

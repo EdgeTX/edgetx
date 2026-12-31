@@ -21,7 +21,12 @@
 
 #pragma once
 
-#include "lvgl/lvgl.h"
+#include <lvgl.h>
+
+#if LVGL_VERSION_MAJOR != 9 || LVGL_VERSION_MINOR != 6 || \
+    LVGL_VERSION_PATCH != 1
+#error Expected LVGL 9.6.1
+#endif
 
 class LvglWrapper
 {
@@ -41,3 +46,71 @@ class LvglWrapper
 #if defined(VOICE_CONTROL_SENSOR)
 void lvglRequestKeyboardEnter();
 #endif
+
+inline void lv_draw_line(lv_layer_t* l, lv_draw_line_dsc_t* d,
+                         const lv_point_t* a, const lv_point_t* b)
+{
+  d->p1 = {a->x, a->y};
+  d->p2 = {b->x, b->y};
+  lv_draw_line(l, d);
+}
+
+inline void lv_draw_label(lv_layer_t* l, lv_draw_label_dsc_t* d,
+                          const lv_area_t* a, const char* s, void*)
+{
+  auto copy = *d;
+  copy.text = s;
+  copy.text_local = 1;
+  lv_draw_label(l, &copy, a);
+}
+
+inline void lv_draw_arc(lv_layer_t* l, lv_draw_arc_dsc_t* d,
+                        const lv_point_t* p, int r, int a, int b)
+{
+  d->center = *p;
+  d->radius = r;
+  d->start_angle = a;
+  d->end_angle = b;
+  lv_draw_arc(l, d);
+}
+
+struct EtxCanvasLayer {
+  lv_obj_t* obj;
+  lv_layer_t layer{};
+  explicit EtxCanvasLayer(lv_obj_t* o) : obj(o)
+  {
+    lv_canvas_init_layer(o, &layer);
+  }
+  ~EtxCanvasLayer() { lv_canvas_finish_layer(obj, &layer); }
+};
+
+inline void lv_canvas_draw_line(lv_obj_t* o, lv_point_t* p, int n,
+                                lv_draw_line_dsc_t* d)
+{
+  EtxCanvasLayer c(o);
+  for (int i = 1; i < n; ++i) lv_draw_line(&c.layer, d, p + i - 1, p + i);
+}
+
+inline void lv_canvas_draw_arc(lv_obj_t* o, int x, int y, int r, int a, int b,
+                               lv_draw_arc_dsc_t* d)
+{
+  EtxCanvasLayer c(o);
+  lv_point_t p{x, y};
+  lv_draw_arc(&c.layer, d, &p, r, a, b);
+}
+
+inline void lv_canvas_draw_rect(lv_obj_t* o, int x, int y, int w, int h,
+                                lv_draw_rect_dsc_t* d)
+{
+  EtxCanvasLayer c(o);
+  lv_area_t a{x, y, x + w - 1, y + h - 1};
+  lv_draw_rect(&c.layer, d, &a);
+}
+
+inline void lv_canvas_draw_text(lv_obj_t* o, int x, int y, int w,
+                                lv_draw_label_dsc_t* d, const char* s)
+{
+  EtxCanvasLayer c(o);
+  lv_area_t a{x, y, x + w - 1, y + lv_font_get_line_height(d->font) - 1};
+  lv_draw_label(&c.layer, d, &a, s, nullptr);
+}

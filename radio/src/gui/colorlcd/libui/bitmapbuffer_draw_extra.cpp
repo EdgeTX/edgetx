@@ -16,7 +16,7 @@
  * GNU General Public License for more details.
  */
 
-// #include <math.h>
+#include "LvglWrapper.h"
 
 #include "bitmapbuffer.h"
 #include "bitmaps.h"
@@ -510,8 +510,8 @@ void BitmapBuffer::drawFilledCircle(coord_t x, coord_t y, coord_t radius,
   rect_dsc.radius = LV_RADIUS_CIRCLE;
 
   if (draw_ctx) {
-    x += draw_ctx->buf_area->x1;
-    y += draw_ctx->buf_area->y1;
+    x += draw_ctx->buf_area.x1;
+    y += draw_ctx->buf_area.y1;
   }
 
   lv_area_t coords = {
@@ -546,8 +546,8 @@ void BitmapBuffer::drawCircle(coord_t x, coord_t y, coord_t radius,
   rect_dsc.radius = LV_RADIUS_CIRCLE;
 
   if (draw_ctx) {
-    x += draw_ctx->buf_area->x1;
-    y += draw_ctx->buf_area->y1;
+    x += draw_ctx->buf_area.x1;
+    y += draw_ctx->buf_area.y1;
   }
 
   lv_area_t coords = {
@@ -717,8 +717,8 @@ void BitmapBuffer::drawAnnulusSector(coord_t x, coord_t y,
 
   if (draw_ctx) {
     lv_point_t p;
-    p.x = x + draw_ctx->buf_area->x1;
-    p.y = y + draw_ctx->buf_area->y1;
+    p.x = x + draw_ctx->buf_area.x1;
+    p.y = y + draw_ctx->buf_area.y1;
     lv_draw_arc(draw_ctx, &arc_dsc, &p, externalRadius, startAngle, endAngle);
   }
 #if !defined(BOOT)

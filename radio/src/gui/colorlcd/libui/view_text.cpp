@@ -34,7 +34,7 @@ static bool checkListOpen = false;
 
 // Check Box
 const lv_style_const_prop_t cb_marker_checked_props[] = {
-    LV_STYLE_CONST_BG_IMG_SRC(LV_SYMBOL_OK),
+    LV_STYLE_CONST_BG_IMAGE_SRC(LV_SYMBOL_OK),
     LV_STYLE_PROP_INV,
 };
 LV_STYLE_CONST_MULTI_INIT(cb_marker_checked, cb_marker_checked_props);
@@ -55,7 +55,6 @@ static const lv_obj_class_t checkbox_class = {
     .base_class = &lv_checkbox_class,
     .constructor_cb = checkbox_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = CB_SZ,
     .height_def = CB_SZ,
@@ -107,7 +106,8 @@ class TextViewer
   {
     if (openFile()) {
       auto obj = window->getLvObj();
-      lv_obj_add_flag(obj, LV_OBJ_FLAG_SCROLL_WITH_ARROW | LV_OBJ_FLAG_SCROLL_MOMENTUM);
+      lv_obj_set_scroll_with_arrow(obj, true);
+      lv_obj_set_scroll_momentum(obj, true);
       etx_scrollbar(obj);
       // prevents resetting the group's edit mode
       window->setWindowFlag(NO_FOCUS);
@@ -321,11 +321,11 @@ class ViewChecklistWindow : public Page, public TextViewer
     for (auto it = checkBoxes.cbegin(); it != checkBoxes.cend(); ++it) {
       auto cb = *it;
       if (lastState) {
-        lv_obj_clear_state(cb, LV_STATE_DISABLED);
+        lv_obj_remove_state(cb, LV_STATE_DISABLED);
         if (!(lv_obj_get_state(cb) & LV_STATE_CHECKED)) lv_group_focus_obj(cb);
       } else {
         lv_obj_add_state(cb, LV_STATE_DISABLED);
-        lv_obj_clear_state(cb, LV_STATE_CHECKED);
+        lv_obj_remove_state(cb, LV_STATE_CHECKED);
       }
 
       lastState = lv_obj_get_state(cb) & LV_STATE_CHECKED;
@@ -356,7 +356,7 @@ class ViewChecklistWindow : public Page, public TextViewer
 
   static void checkbox_event_handler(lv_event_t* e)
   {
-    lv_obj_t* target = lv_event_get_target(e);
+    lv_obj_t* target = lv_event_get_target_obj(e);
     ViewChecklistWindow* vtw =
         (ViewChecklistWindow*)lv_obj_get_user_data(target);
 
@@ -367,7 +367,8 @@ class ViewChecklistWindow : public Page, public TextViewer
   {
     if (openFile()) {
       auto obj = window->getLvObj();
-      lv_obj_add_flag(obj, LV_OBJ_FLAG_SCROLL_WITH_ARROW | LV_OBJ_FLAG_SCROLL_MOMENTUM);
+      lv_obj_set_scroll_with_arrow(obj, true);
+      lv_obj_set_scroll_momentum(obj, true);
       etx_scrollbar(obj);
       // prevents resetting the group's edit mode
       window->setWindowFlag(NO_FOCUS);

@@ -48,6 +48,16 @@ struct etxLvglFont {
 
 static bool fontAllocFailed = false;
 
+// Generated sizes include LVGL 8 metadata. Size each slot for LVGL 9.
+static unsigned fontBufferSize(const etxLz4Font* font)
+{
+  unsigned bytes = sizeof(lv_font_t) + sizeof(lv_font_fmt_txt_dsc_t) +
+                   font->cmap_num * sizeof(lv_font_fmt_txt_cmap_t) +
+                   font->uncomp_size;
+  if (font->kern_classes) bytes += sizeof(lv_font_fmt_txt_kern_classes_t);
+  return bytes;
+}
+
 #define BUFSIZE(x) (((x) + 15) & 0xFFFFFFF0)
 
 #if !defined(ALL_LANGS)
@@ -127,7 +137,7 @@ int getSize(etxLvglFont* fonts)
   int sz = 0;
   for (int i = FONT_STD_INDEX; i < FONTS_COUNT; i += 1) {
     if (fonts[i].lz4Font) {
-      sz += BUFSIZE(fonts[i].lz4Font->lvglFontBufSize);
+      sz += BUFSIZE(fontBufferSize(fonts[i].lz4Font));
     }
   }
   return sz;
@@ -138,7 +148,7 @@ uint8_t* allocBuf(etxLvglFont* fonts, uint8_t* b)
   for (int i = FONT_STD_INDEX; i < FONTS_COUNT; i += 1) {
     if (fonts[i].lz4Font) {
       fonts[i].lvglFont = (lv_font_t*)b;
-      b += BUFSIZE(fonts[i].lz4Font->lvglFontBufSize);
+      b += BUFSIZE(fontBufferSize(fonts[i].lz4Font));
     }
   }
   return b;
@@ -277,8 +287,8 @@ uint32_t getMaxFontSize(int fontIdx)
   uint32_t max = 0;
   for (int l = 0; l < LANG_COUNT; l += 1) {
     if (etxFonts[l] != en_fontTable) {
-      if (etxFonts[l][fontIdx].lz4Font->lvglFontBufSize > max)
-        max = etxFonts[l][fontIdx].lz4Font->lvglFontBufSize;
+      if (fontBufferSize(etxFonts[l][fontIdx].lz4Font) > max)
+        max = fontBufferSize(etxFonts[l][fontIdx].lz4Font);
     }
   }
   return BUFSIZE(max);
@@ -293,7 +303,7 @@ void initFontBuffers()
   for (int i = FONT_STD_INDEX; i < FONTS_COUNT; i += 1) {
     if (en_fontTable[i].lz4Font) {
       // EN data
-      sz += BUFSIZE(en_fontTable[i].lz4Font->lvglFontBufSize);
+      sz += BUFSIZE(fontBufferSize(en_fontTable[i].lz4Font));
       // Shared buf for other languages
       sz += getMaxFontSize(i);
     }
@@ -310,7 +320,7 @@ void initFontBuffers()
       if (en_fontTable[i].lz4Font) {
         // EN data
         en_fontTable[i].lvglFont = (lv_font_t*)b;
-        b += BUFSIZE(en_fontTable[i].lz4Font->lvglFontBufSize);
+        b += BUFSIZE(fontBufferSize(en_fontTable[i].lz4Font));
         // All languages except EN use the same buffer for the uncompressed data (only one active)
         ar_fontTable[i].lvglFont = (lv_font_t*)b;
         cn_fontTable[i].lvglFont = (lv_font_t*)b;
@@ -352,7 +362,7 @@ void decompressFont(int idx, etxLvglFont* fonts)
   // Init SDRAM buffer
   initFontBuffers();
   uint8_t* data = (uint8_t*)fonts[idx].lvglFont;
-  memset(data, 0, etxFont->lvglFontBufSize);
+  memset(data, 0, fontBufferSize(etxFont));
 
   // Pointer to next free area in data block
   uint8_t* next = data;
@@ -364,11 +374,6 @@ void decompressFont(int idx, etxLvglFont* fonts)
   // 'Create' lv_font_fmt_txt_dsc_t structure
   lv_font_fmt_txt_dsc_t* lvglFontDsc = (lv_font_fmt_txt_dsc_t*)next;
   next += sizeof(lv_font_fmt_txt_dsc_t);
-
-  // 'Create' lv_font_fmt_txt_glyph_cache_t structure
-  lv_font_fmt_txt_glyph_cache_t* lvglCache =
-      (lv_font_fmt_txt_glyph_cache_t*)next;
-  next += sizeof(lv_font_fmt_txt_glyph_cache_t);
 
   // 'Create' lv_font_fmt_txt_kern_classes_t structure (optional)
   lv_font_fmt_txt_kern_classes_t* lvglKernClasses = nullptr;
@@ -406,7 +411,6 @@ void decompressFont(int idx, etxLvglFont* fonts)
   lvglFontDsc->kern_dsc = lvglKernClasses;
   lvglFontDsc->kern_classes = etxFont->kern_classes;
   lvglFontDsc->bitmap_format = etxFont->bitmap_format;
-  lvglFontDsc->cache = lvglCache;
   // Fill in other properties
   lvglFontDsc->kern_scale = etxFont->kern_scale;
   lvglFontDsc->cmap_num = etxFont->cmap_num;
@@ -438,7 +442,7 @@ void decompressFont(int idx, etxLvglFont* fonts)
     lvglCmaps[i].range_length = etxFont->cmaps[i].range_length;
     lvglCmaps[i].glyph_id_start = etxFont->cmaps[i].glyph_id_start;
     lvglCmaps[i].list_length = etxFont->cmaps[i].list_length;
-    lvglCmaps[i].type = etxFont->cmaps[i].type;
+    lvglCmaps[i].type = static_cast<decltype(lvglCmaps[i].type)>(etxFont->cmaps[i].type);
   }
 
 #if defined(ENABLE_FALLBACK)
@@ -500,5 +504,12 @@ int getTextWidth(const char* s, int len, LcdFlags flags)
   auto font = getFont(flags);
   lv_coord_t letter_space = 0;
   if (!len) len = strlen(s);
+#ifdef BOOT
   return lv_txt_get_width(s, len, font, letter_space, LV_TEXT_FLAG_EXPAND);
+#else
+  lv_text_attributes_t attr{};
+  attr.letter_space = letter_space;
+  attr.text_flags = LV_TEXT_FLAG_EXPAND;
+  return lv_text_get_width(s, len, font, &attr);
+#endif
 }

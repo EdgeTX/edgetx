@@ -82,7 +82,7 @@ class CurveButton : public Button
     if (hasFocus()) {
       lv_obj_add_state(title->getLvObj(), LV_STATE_USER_1);
     } else {
-      lv_obj_clear_state(title->getLvObj(), LV_STATE_USER_1);
+      lv_obj_remove_state(title->getLvObj(), LV_STATE_USER_1);
     }
   }
 };

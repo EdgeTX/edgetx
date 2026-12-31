@@ -127,7 +127,7 @@ class TextArea : public FormField
     hide();
 
     // Clear extra focus outline setting from parent field
-    lv_obj_clear_state(parent->getLvObj(), LV_STATE_USER_1);
+    lv_obj_remove_state(parent->getLvObj(), LV_STATE_USER_1);
 
     // Move back to parent group
     lv_group_add_obj((lv_group_t*)lv_obj_get_group(parent->getLvObj()), lvobj);

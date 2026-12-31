@@ -83,7 +83,7 @@ FormField::FormField(Window* parent, const rect_t& rect, LvglCreate objConstruct
     Window(parent, rect, objConstruct)
 {
   setTextFlag(textFlags);
-  lv_obj_add_flag(lvobj, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
+  lv_obj_set_scroll_on_focus(lvobj, true);
 
   onClosing([=]() {
     // Hide keyboard before parent windows finish closing
@@ -104,7 +104,7 @@ void FormField::setEditMode(bool newEditMode)
 
 void FormField::onClicked()
 {
-  lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());
+  lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_active());
   if (indev_type != LV_INDEV_TYPE_POINTER) {
     setEditMode(!editMode);
   }

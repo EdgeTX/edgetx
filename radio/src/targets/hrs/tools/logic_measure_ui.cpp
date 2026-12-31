@@ -70,7 +70,7 @@ class LogicMeasureDialog : public HRSTool
   HRSText* lblTbScale = nullptr;
 
   lv_obj_t* waveLine = nullptr;
-  lv_point_t wavePts[WAVE_MAX_PTS] = {};
+  lv_point_precise_t wavePts[WAVE_MAX_PTS] = {};
   uint16_t wavePtCount = 0;
   coord_t waveInnerW = 0;
   coord_t waveH = 0;
@@ -163,7 +163,7 @@ class LogicMeasureDialog : public HRSTool
 
     // Mid reference
     auto mid = lv_line_create(waveBg);
-    static lv_point_t midPts[2];
+    static lv_point_precise_t midPts[2];
     midPts[0] = {0, (lv_coord_t)(waveH / 2)};
     midPts[1] = {(lv_coord_t)waveInnerW, (lv_coord_t)(waveH / 2)};
     lv_line_set_points(mid, midPts, 2);

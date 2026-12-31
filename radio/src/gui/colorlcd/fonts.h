@@ -18,7 +18,7 @@
 
 #pragma once
 
-#include <lvgl/lvgl.h>
+#include <lvgl.h>
 
 #include "edgetx_types.h"
 

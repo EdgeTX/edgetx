@@ -40,7 +40,7 @@ class MixLineButton : public InputMixButtonBase
     InputMixButtonBase(parent, index)
   {
     // Allow multiplex icon to render outside this window
-    lv_obj_add_flag(lvobj, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+    lv_obj_set_overflow_visible(lvobj, true);
 
     delayLoad();
   }

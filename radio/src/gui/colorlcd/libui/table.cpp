@@ -53,7 +53,6 @@ static const lv_obj_class_t table_class = {
     .base_class = &lv_table_class,
     .constructor_cb = table_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = TableField::table_event,
     .width_def = 0,
     .height_def = 0,
@@ -69,18 +68,17 @@ static lv_obj_t* table_create(lv_obj_t* parent)
 
 void TableField::table_event(const lv_obj_class_t* class_p, lv_event_t* e)
 {
-  lv_obj_t* obj = lv_event_get_target(e);
+  lv_obj_t* obj = lv_event_get_target_obj(e);
   if (obj) {
     TableField* tf = (TableField*)lv_obj_get_user_data(obj);
     if (tf) {
       lv_event_code_t code = lv_event_get_code(e);
       switch (code) {
         case LV_EVENT_VALUE_CHANGED: {
-          uint16_t row;
-          uint16_t col;
+          uint32_t row, col;
           lv_table_get_selected_cell(obj, &row, &col);
           if (row != LV_TABLE_CELL_NONE && col != LV_TABLE_CELL_NONE) {
-            lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());
+            lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_active());
             if (indev_type == LV_INDEV_TYPE_ENCODER) {
               // Encoder send VALUE_CHANGED when selection changes
               tf->adjustScroll();
@@ -99,31 +97,21 @@ void TableField::table_event(const lv_obj_class_t* class_p, lv_event_t* e)
               //   in case the object has been deleted meanwhile and to
               //   avoid onClicked() being called.
               //
-              lv_indev_reset(lv_indev_get_act(), nullptr);
+              lv_indev_reset(lv_indev_active(), nullptr);
             }
           }
         } break;
-        case LV_EVENT_DRAW_PART_BEGIN: {
-          lv_obj_draw_part_dsc_t* dsc = lv_event_get_draw_part_dsc(e);
-          if (dsc->part == LV_PART_ITEMS) {
-            uint16_t cols = lv_table_get_col_cnt(obj);
-            if (cols) {
-              uint16_t row = dsc->id / cols;
-              uint16_t col = dsc->id % cols;
-              tf->onDrawBegin(row, col, dsc);
-            }
-          }
-        } break;
-        case LV_EVENT_DRAW_PART_END: {
-          lv_obj_draw_part_dsc_t* dsc = lv_event_get_draw_part_dsc(e);
-          if (dsc->part == LV_PART_ITEMS) {
-            uint16_t cols = lv_table_get_col_cnt(obj);
-            if (cols) {
-              uint16_t row = dsc->id / cols;
-              uint16_t col = dsc->id % cols;
-              tf->onDrawEnd(row, col, dsc);
-            }
-          }
+        case LV_EVENT_DRAW_TASK_ADDED: {
+          auto task = lv_event_get_draw_task(e);
+          auto label = lv_draw_task_get_label_dsc(task);
+          if (!label || label->base.part != LV_PART_ITEMS || label->base.obj != obj) break;
+          auto row = label->base.id1, col = label->base.id2;
+          lv_area_t area;
+          lv_draw_task_get_area(task, &area);
+          TableDrawPart part{label->base.layer, &area, label,
+                                      row * lv_table_get_column_count(obj) + col};
+          tf->onDrawBegin(row, col, &part);
+          tf->onDrawEnd(row, col, &part);
         } break;
         case LV_EVENT_DRAW_POST: {
           bool has_focus = lv_obj_has_state(obj, LV_STATE_FOCUS_KEY);
@@ -131,12 +119,12 @@ void TableField::table_event(const lv_obj_class_t* class_p, lv_event_t* e)
               lv_group_get_editing((lv_group_t*)lv_obj_get_group(obj));
 
           if (has_focus && !is_edited) {
-            lv_draw_ctx_t* draw_ctx = lv_event_get_draw_ctx(e);
+            lv_layer_t* draw_ctx = lv_event_get_layer(e);
 
             lv_draw_rect_dsc_t rect_dsc;
             lv_draw_rect_dsc_init(&rect_dsc);
             rect_dsc.bg_opa = LV_OPA_TRANSP;
-            rect_dsc.bg_img_opa = LV_OPA_TRANSP;
+            rect_dsc.bg_image_opa = LV_OPA_TRANSP;
             rect_dsc.outline_opa = LV_OPA_TRANSP;
             rect_dsc.shadow_opa = LV_OPA_TRANSP;
 
@@ -155,11 +143,11 @@ void TableField::table_event(const lv_obj_class_t* class_p, lv_event_t* e)
           lv_table_t* table = (lv_table_t*)obj;
           /*From lv_table.c: handler for LV_EVENT_RELEASED*/
           lv_obj_invalidate(obj);
-          lv_indev_t* indev = lv_indev_get_act();
+          lv_indev_t* indev = lv_indev_active();
           lv_obj_t* scroll_obj = lv_indev_get_scroll_obj(indev);
           if (table->col_act != LV_TABLE_CELL_NONE &&
               table->row_act != LV_TABLE_CELL_NONE && scroll_obj == NULL) {
-            lv_event_send(obj, LV_EVENT_VALUE_CHANGED, NULL);
+            lv_obj_send_event(obj, LV_EVENT_VALUE_CHANGED, NULL);
           }
           // Do not call base class event handler
           return;
@@ -179,11 +167,12 @@ TableField::TableField(Window* parent, const rect_t& rect) :
 {
   setWindowFlag(OPAQUE);
 
-  lv_table_set_col_cnt(lvobj, 1);
+  lv_obj_set_send_draw_task_events(lvobj, true);
+  lv_table_set_column_count(lvobj, 1);
 
   onClosing([=]() {
     if (autoedit) {
-      lv_group_del(group);
+      lv_group_delete(group);
       if (oldGroup)
         assignLvGroup(oldGroup, true);
       else
@@ -194,14 +183,14 @@ TableField::TableField(Window* parent, const rect_t& rect) :
 
 void TableField::setRowCount(uint16_t rows)
 {
-  lv_table_set_row_cnt(lvobj, rows);
+  lv_table_set_row_count(lvobj, rows);
 }
 
-uint16_t TableField::getRowCount() const { return lv_table_get_row_cnt(lvobj); }
+uint16_t TableField::getRowCount() const { return lv_table_get_row_count(lvobj); }
 
 void TableField::setColumnWidth(uint16_t col, coord_t w)
 {
-  lv_table_set_col_width(lvobj, col, w);
+  lv_table_set_column_width(lvobj, col, w);
 }
 
 void TableField::select(uint16_t row, uint16_t col, bool force)
@@ -251,7 +240,7 @@ void TableField::adjustScroll()
 
 int TableField::getSelected() const
 {
-  uint16_t row, col;
+  uint32_t row, col;
   lv_table_get_selected_cell(lvobj, &row, &col);
   if (row != LV_TABLE_CELL_NONE) {
     return row;
@@ -264,7 +253,7 @@ bool TableField::onLongPress()
   TRACE("LONG_PRESS");
   if (longPressHandler) {
     longPressHandler();
-    lv_indev_wait_release(lv_indev_get_act());
+    lv_indev_wait_release(lv_indev_active());
     return false;
   }
   return true;

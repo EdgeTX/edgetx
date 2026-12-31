@@ -70,26 +70,26 @@ class TrimIcon : public SliderIcon
       lv_obj_add_state(bar1, LV_STATE_USER_1);
       lv_obj_add_state(bar2, LV_STATE_USER_1);
     } else {
-      lv_obj_clear_state(mask, LV_STATE_USER_1);
-      lv_obj_clear_state(bar1, LV_STATE_USER_1);
-      lv_obj_clear_state(bar2, LV_STATE_USER_1);
+      lv_obj_remove_state(mask, LV_STATE_USER_1);
+      lv_obj_remove_state(bar1, LV_STATE_USER_1);
+      lv_obj_remove_state(bar2, LV_STATE_USER_1);
     }
 
     if (value >= 0)
-      lv_obj_clear_flag(bar1, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(bar1, false);
     else
-      lv_obj_add_flag(bar1, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(bar1, true);
 
     if (value <= 0)
-      lv_obj_clear_flag(bar2, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(bar2, false);
     else
-      lv_obj_add_flag(bar2, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(bar2, true);
   }
 
  protected:
   lv_obj_t* bar1 = nullptr;
   lv_obj_t* bar2 = nullptr;
-  lv_point_t barPoints[4];
+  lv_point_precise_t barPoints[4];
 };
 
 MainViewTrim::MainViewTrim(Window* parent, const rect_t& rect, uint8_t idx,

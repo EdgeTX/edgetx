@@ -44,7 +44,7 @@ std::vector<std::string> ColorList::getColorListNames(
 }
 
 void ColorList::onDrawEnd(uint16_t row, uint16_t col,
-                          lv_obj_draw_part_dsc_t *dsc)
+                          TableDrawPart *dsc)
 {
   lv_draw_rect_dsc_t rect_dsc;
   lv_draw_rect_dsc_init(&rect_dsc);
@@ -85,7 +85,6 @@ static const lv_obj_class_t color_swatch_class = {
     .base_class = &lv_obj_class,
     .constructor_cb = color_swatch_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = LV_SIZE_CONTENT,
     .height_def = LV_SIZE_CONTENT,

@@ -21,7 +21,7 @@
 #include "etx_lv_theme.h"
 
 // Animation
-LV_STYLE_CONST_SINGLE_INIT(anim_fast, LV_STYLE_ANIM_TIME, 120);
+LV_STYLE_CONST_SINGLE_INIT(anim_fast, LV_STYLE_ANIM_DURATION, 120);
 
 // Toggle switch
 const lv_style_const_prop_t switch_knob_props[] = {
@@ -52,7 +52,6 @@ static const lv_obj_class_t switch_class = {
     .base_class = &lv_switch_class,
     .constructor_cb = switch_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = ToggleSwitch::TOGGLE_W,
     .height_def = EdgeTxStyles::UI_ELEMENT_HEIGHT,
@@ -68,7 +67,7 @@ static lv_obj_t* switch_create(lv_obj_t* parent)
 
 void ToggleSwitch::toggleswitch_event_handler(lv_event_t* e)
 {
-  lv_obj_t* target = lv_event_get_target(e);
+  lv_obj_t* target = lv_event_get_target_obj(e);
   ToggleSwitch* cb = (ToggleSwitch*)lv_obj_get_user_data(target);
 
   if (cb) cb->setValue(lv_obj_get_state(target) & LV_STATE_CHECKED);
@@ -93,7 +92,7 @@ void ToggleSwitch::update() const
   if (_getValue())
     lv_obj_add_state(lvobj, LV_STATE_CHECKED);
   else
-    lv_obj_clear_state(lvobj, LV_STATE_CHECKED);
+    lv_obj_remove_state(lvobj, LV_STATE_CHECKED);
 }
 
 void ToggleSwitch::onClicked()

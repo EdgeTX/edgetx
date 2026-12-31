@@ -561,7 +561,7 @@ class ModuleWindow : public Window
       idStr = idStr + buffer;
       lv_obj_add_state(idUnique->getLvObj(), ETX_STATE_UNIQUE_ID_WARN);
     } else {
-      lv_obj_clear_state(idUnique->getLvObj(), ETX_STATE_UNIQUE_ID_WARN);
+      lv_obj_remove_state(idUnique->getLvObj(), ETX_STATE_UNIQUE_ID_WARN);
     }
     idUnique->setText(idStr);
   }

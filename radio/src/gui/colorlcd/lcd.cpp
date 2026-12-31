@@ -21,7 +21,11 @@
 
 #include "lcd.h"
 
-#include <lvgl/lvgl.h>
+#include <lvgl.h>
+#include <cstring>
+#if defined(SIMU)
+#include <thread>
+#endif
 
 #include "bitmapbuffer.h"
 #include "board.h"
@@ -31,9 +35,10 @@
 #include "dma2d.h"
 #endif
 
-#if LV_MEM_CUSTOM == 0
+#if !defined(SIMU)
 char LVGL_MEM_BUFFER[LV_MEM_SIZE] __SDRAM __ALIGNED(16);
 
+extern "C"
 char* get_lvgl_mem(int nbytes)
 {
   UNUSED(nbytes);
@@ -44,14 +49,12 @@ char* get_lvgl_mem(int nbytes)
 pixel_t LCD_FIRST_FRAME_BUFFER[DISPLAY_BUFFER_SIZE] __SDRAM __ALIGNED(64);
 pixel_t LCD_SECOND_FRAME_BUFFER[DISPLAY_BUFFER_SIZE] __SDRAM __ALIGNED(64);
 
-static lv_disp_draw_buf_t disp_buf;
-static lv_disp_drv_t disp_drv;
-
+static lv_display_t* disp_drv;
 // Call backs
-static void (*lcd_flush_cb)(lv_disp_drv_t*, uint16_t* buffer,
+static void (*lcd_flush_cb)(lv_display_t*, uint16_t* buffer,
                             const rect_t& area) = nullptr;
 
-void lcdSetFlushCb(void (*cb)(lv_disp_drv_t*, uint16_t*, const rect_t&))
+void lcdSetFlushCb(void (*cb)(lv_display_t*, uint16_t*, const rect_t&))
 {
   lcd_flush_cb = cb;
 }
@@ -59,23 +62,23 @@ void lcdSetFlushCb(void (*cb)(lv_disp_drv_t*, uint16_t*, const rect_t&))
 #if defined(SIMU)
 // Only used in simulator to prevent lock up when closing simulator
 // TODO: find a better way to handle this
-static void (*lcd_wait_cb)(lv_disp_drv_t*) = nullptr;
-void lcdSetWaitCb(void (*cb)(lv_disp_drv_t*)) { lcd_wait_cb = cb; }
+static void (*lcd_wait_cb)(lv_display_t*) = nullptr;
+void lcdSetWaitCb(void (*cb)(lv_display_t*)) { lcd_wait_cb = cb; }
 #endif
 
 extern "C" void lcdFlushed()
 {
-  lv_disp_flush_ready(&disp_drv);
+  lv_display_flush_ready(disp_drv);
 }
 
 void lcdRefresh() {}
 
-static void flushLcd(lv_disp_drv_t* disp_drv, const lv_area_t* area,
-                     lv_color_t* color_p)
+static void flushLcd(lv_display_t* disp_drv, const lv_area_t* area,
+                     uint8_t* color_p)
 {
-  // we're only interested in the last flush in direct mode
-  if (disp_drv->direct_mode && !lv_disp_flush_is_last(disp_drv)) {
-    lv_disp_flush_ready(disp_drv);
+  if (lv_display_get_render_mode(disp_drv) == LV_DISPLAY_RENDER_MODE_DIRECT &&
+      !lv_display_flush_is_last(disp_drv)) {
+    lv_display_flush_ready(disp_drv);
     return;
   }
 
@@ -114,8 +117,8 @@ static void perfUpdate()
   if (lv_tick_elaps(perf_last_time) >= PERF_WINDOW_MS) {
     perf_last_time = lv_tick_get();
 
-    uint32_t period = LV_DISP_DEF_REFR_PERIOD;
-    lv_disp_t* disp = lv_disp_get_default();
+    uint32_t period = LV_DEF_REFR_PERIOD;
+    lv_display_t* disp = lv_display_get_default();
     if (disp && disp->refr_timer) period = disp->refr_timer->period;
     uint32_t fps_limit = 1000 / period;
 
@@ -131,28 +134,25 @@ static void perfUpdate()
   }
 }
 
-#if PERF_ENABLED
-static bool _perf_frame_drawn = false;
-
-// LVGL refresh timer, timed only when it actually drew something
-static void perfRefrTimerCb(lv_timer_t* t)
+// RENDER events only fire when there is actual damage.
+static void perfRenderEvent(lv_event_t* event)
 {
-  _perf_frame_drawn = false;
-  PERF_START(LCD_REFRESH);
-  _lv_disp_refr_timer(t);
-  if (_perf_frame_drawn) PERF_STOP(LCD_REFRESH);
-}
-#endif
-
-static void perfMonitorCb(lv_disp_drv_t* disp_drv, uint32_t time, uint32_t px)
-{
+  static uint32_t started;
 #if PERF_ENABLED
-  _perf_frame_drawn = true;
+  static uint32_t cycles;
 #endif
-  perfUpdate();
-  if (px > 5000) {
-    perf_elaps_sum += time;
-    perf_frame_cnt++;
+  if (lv_event_get_code(event) == LV_EVENT_RENDER_START) {
+    started = lv_tick_get();
+#if PERF_ENABLED
+    cycles = ticksNow();
+#endif
+  } else {
+#if PERF_ENABLED
+    perfRecord(PERF_LCD_REFRESH, ticksNow() - cycles);
+#endif
+    perfUpdate();
+    perf_elaps_sum += lv_tick_elaps(started);
+    ++perf_frame_cnt;
   }
 }
 
@@ -171,31 +171,32 @@ static void clear_frame_buffers()
 
 static void init_lvgl_disp_drv()
 {
-  int direct_mode = 1;
-#if LCD_VERTICAL_INVERT
+  disp_drv = lv_display_create(LCD_W, LCD_H);
+  lv_display_set_color_format(disp_drv, LV_COLOR_FORMAT_RGB565);
+  bool direct = true;
+#if LCD_VERTICAL_INVERT && !defined(SIMU)
+  direct = false;
 #if defined(RADIO_F16)
-  direct_mode = (hardwareOptions.pcbrev > 0) ? 1 : 0;
-#else
-  direct_mode = 0;
+  direct = hardwareOptions.pcbrev > 0;
 #endif
 #endif
-
-  lv_disp_draw_buf_init(&disp_buf,
-                        LCD_FIRST_FRAME_BUFFER,
-                        direct_mode ? LCD_SECOND_FRAME_BUFFER : nullptr,
-                        LCD_W * LCD_H);
-  lv_disp_drv_init(&disp_drv); /*Basic initialization*/
-
-  disp_drv.draw_buf = &disp_buf; /*Set an initialized buffer*/
-  disp_drv.flush_cb = flushLcd;  /*Set a flush callback to draw to the display*/
-  disp_drv.monitor_cb = perfMonitorCb;
+  // LTDC owns the rotated back buffer. Supply packed dirty areas on this path.
+  lv_display_set_buffers(disp_drv, LCD_FIRST_FRAME_BUFFER,
+                         direct ? LCD_SECOND_FRAME_BUFFER : nullptr,
+                         sizeof(LCD_FIRST_FRAME_BUFFER),
+                         direct ? LV_DISPLAY_RENDER_MODE_DIRECT : LV_DISPLAY_RENDER_MODE_PARTIAL);
+  lv_display_set_flush_cb(disp_drv, flushLcd);
 #if defined(SIMU)
-  disp_drv.wait_cb = lcd_wait_cb; /*Set a wait callback*/
+  // LVGL 9 calls the wait hook once. SDL can stop before the final frame.
+  lv_display_set_flush_wait_cb(disp_drv, [](lv_display_t* display) {
+    while (display->flushing) {
+      if (lcd_wait_cb) lcd_wait_cb(display);
+      std::this_thread::yield();
+    }
+  });
 #endif
-
-  disp_drv.hor_res = LCD_W; /*Set the horizontal resolution in pixels*/
-  disp_drv.ver_res = LCD_H; /*Set the vertical resolution in pixels*/
-  disp_drv.direct_mode = direct_mode;
+  lv_display_add_event_cb(disp_drv, perfRenderEvent, LV_EVENT_RENDER_START, nullptr);
+  lv_display_add_event_cb(disp_drv, perfRenderEvent, LV_EVENT_RENDER_READY, nullptr);
 }
 
 void lcdInitDisplayDriver()
@@ -224,14 +225,6 @@ void lcdInitDisplayDriver()
 
   init_lvgl_disp_drv();
 
-  // Register the driver and save the created display object
-  lv_disp_t* disp = lv_disp_drv_register(&disp_drv);
-#if PERF_ENABLED
-  disp->refr_timer->timer_cb = perfRefrTimerCb;
-#else
-  (void)disp;
-#endif
-
   // remove all styles on default screen (makes it transparent as well)
-  lv_obj_remove_style_all(lv_scr_act());
+  lv_obj_remove_style_all(lv_screen_active());
 }

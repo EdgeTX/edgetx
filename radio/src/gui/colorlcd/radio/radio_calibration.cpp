@@ -44,7 +44,7 @@ class StickCalibrationWindow : public Window
     etx_obj_add_style(bg, styles->border, LV_PART_MAIN);
     etx_obj_add_style(bg, styles->border_color[COLOR_BLACK_INDEX], LV_PART_MAIN);
     lv_obj_set_size(bg, CAL_SIZ + PAD_BORDER * 2, CAL_SIZ + PAD_BORDER * 2);
-    lv_obj_add_flag(bg, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+    lv_obj_set_overflow_visible(bg, true);
 
     axis[0] = {PAD_SMALL, CAL_SIZ / 2};
     axis[1] = {CAL_SIZ - PAD_SMALL, CAL_SIZ / 2};
@@ -90,7 +90,7 @@ class StickCalibrationWindow : public Window
     checkEvents();
   }
 
-  void addLine(lv_obj_t* parent, LcdColorIndex color, lv_point_t* points)
+  void addLine(lv_obj_t* parent, LcdColorIndex color, lv_point_precise_t* points)
   {
     lv_obj_t* lin = lv_line_create(parent);
     etx_obj_add_style(lin, styles->line_color[color], LV_PART_MAIN);
@@ -120,8 +120,8 @@ class StickCalibrationWindow : public Window
   uint8_t stickX, stickY;
   lv_obj_t* calibStick = nullptr;
   lv_obj_t* calibShadow = nullptr;
-  lv_point_t axis[4];
-  lv_point_t mkr[MKR_CNT * 2];
+  lv_point_precise_t axis[4];
+  lv_point_precise_t mkr[MKR_CNT * 2];
 };
 
 RadioCalibrationPage::RadioCalibrationPage() :

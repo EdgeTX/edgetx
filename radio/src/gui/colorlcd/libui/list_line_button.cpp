@@ -19,6 +19,7 @@
  * GNU General Public License for more details.
  */
 
+#include "LvglWrapper.h"
 #include "list_line_button.h"
 
 #include <algorithm>
@@ -33,16 +34,15 @@ static void input_mix_line_constructor(const lv_obj_class_t* class_p,
 }
 
 static const lv_obj_class_t input_mix_line_class = {
-    .base_class = &lv_btn_class,
+    .base_class = &lv_button_class,
     .constructor_cb = input_mix_line_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = ListLineButton::GRP_W,
     .height_def = ListLineButton::BTN_H,
     .editable = LV_OBJ_CLASS_EDITABLE_INHERIT,
     .group_def = LV_OBJ_CLASS_GROUP_DEF_TRUE,
-    .instance_size = sizeof(lv_btn_t),
+    .instance_size = sizeof(lv_button_t),
 };
 
 static lv_obj_t* input_mix_line_create(lv_obj_t* parent)
@@ -87,7 +87,7 @@ void InputMixButtonBase::setWeight(gvar_t value, gvar_t min, gvar_t max)
   if (getTextWidth(s, 0, FONT(STD)) > WGT_W)
     lv_obj_add_state(weight, LV_STATE_USER_1);
   else
-    lv_obj_clear_state(weight, LV_STATE_USER_1);
+    lv_obj_remove_state(weight, LV_STATE_USER_1);
 
   lv_label_set_text(weight, s);
 }
@@ -105,7 +105,7 @@ void InputMixButtonBase::setSource(mixsrc_t idx)
   if (getTextWidth(s, 0, FONT(STD)) > SRC_W)
     lv_obj_add_state(source, LV_STATE_USER_1);
   else
-    lv_obj_clear_state(source, LV_STATE_USER_1);
+    lv_obj_remove_state(source, LV_STATE_USER_1);
 
   lv_label_set_text(source, s);
 }
@@ -122,7 +122,7 @@ void InputMixButtonBase::setOpts(const char* s)
   if (getTextWidth(s, 0, FONT(STD)) > OPT_W)
     lv_obj_add_state(opts, LV_STATE_USER_1);
   else
-    lv_obj_clear_state(opts, LV_STATE_USER_1);
+    lv_obj_remove_state(opts, LV_STATE_USER_1);
 
   lv_label_set_text(opts, s);
 }
@@ -135,7 +135,7 @@ void InputMixButtonBase::setFlightModes(uint16_t modes)
 
   if (!fm_modes) {
     if (!fm_canvas) return;
-    lv_obj_del(fm_canvas);
+    lv_obj_delete(fm_canvas);
     free(fm_buffer);
     fm_canvas = nullptr;
     fm_buffer = nullptr;
@@ -145,15 +145,15 @@ void InputMixButtonBase::setFlightModes(uint16_t modes)
 
   if (!fm_canvas) {
     fm_canvas = lv_canvas_create(lvobj);
-    fm_buffer = malloc(mask4BitSize(FM_CANVAS_WIDTH, FM_CANVAS_HEIGHT));
+    fm_buffer = malloc(iconMaskSize(FM_CANVAS_WIDTH, FM_CANVAS_HEIGHT));
     lv_canvas_set_buffer(fm_canvas, fm_buffer, FM_CANVAS_WIDTH,
-                         FM_CANVAS_HEIGHT, LV_IMG_CF_ALPHA_4BIT);
+                         FM_CANVAS_HEIGHT, LV_COLOR_FORMAT_A8);
     lv_obj_set_pos(fm_canvas, FM_X, FM_Y);
 
-    lv_obj_set_style_img_recolor(fm_canvas, makeLvColor(COLOR_THEME_SECONDARY1), LV_PART_MAIN);
-    lv_obj_set_style_img_recolor_opa(fm_canvas, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_img_recolor(fm_canvas, makeLvColor(COLOR_THEME_PRIMARY1), LV_PART_MAIN | LV_STATE_CHECKED);
-    lv_obj_set_style_img_recolor_opa(fm_canvas, LV_OPA_COVER, LV_PART_MAIN | LV_STATE_CHECKED);
+    lv_obj_set_style_image_recolor(fm_canvas, makeLvColor(COLOR_THEME_SECONDARY1), LV_PART_MAIN);
+    lv_obj_set_style_image_recolor_opa(fm_canvas, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_image_recolor(fm_canvas, makeLvColor(COLOR_THEME_PRIMARY1), LV_PART_MAIN | LV_STATE_CHECKED);
+    lv_obj_set_style_image_recolor_opa(fm_canvas, LV_OPA_COVER, LV_PART_MAIN | LV_STATE_CHECKED);
   }
 
   lv_canvas_fill_bg(fm_canvas, lv_color_black(), LV_OPA_TRANSP);
@@ -162,11 +162,10 @@ void InputMixButtonBase::setFlightModes(uint16_t modes)
   lv_coord_t w = mask->width;
   lv_coord_t h = mask->height;
 
-  // lv_canvas_copy_buf() doesn't support 4-bit images
   uint8_t* dst = (uint8_t*)fm_buffer;
   const uint8_t* src = mask->data;
-  coord_t srcStride = mask4BitStride(w);
-  coord_t dstStride = mask4BitStride(FM_CANVAS_WIDTH);
+  coord_t srcStride = iconMaskStride(w);
+  coord_t dstStride = iconMaskStride(FM_CANVAS_WIDTH);
   coord_t copyBytes = min(srcStride, dstStride);
   for (coord_t y = 0; y < min<coord_t>(h, FM_CANVAS_HEIGHT); y += 1) {
     memcpy(dst, src, copyBytes);
@@ -210,7 +209,7 @@ void InputMixButtonBase::checkEvents()
       bool chkd = lv_obj_get_state(fm_canvas) & LV_STATE_CHECKED;
       if (chkd != this->checked()) {
         if (chkd)
-          lv_obj_clear_state(fm_canvas, LV_STATE_CHECKED);
+          lv_obj_remove_state(fm_canvas, LV_STATE_CHECKED);
         else
           lv_obj_add_state(fm_canvas, LV_STATE_CHECKED);
       }
@@ -251,7 +250,6 @@ static const lv_obj_class_t group_class = {
     .base_class = &lv_obj_class,
     .constructor_cb = group_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = ListLineButton::GRP_W,
     .height_def = LV_SIZE_CONTENT,
@@ -328,7 +326,7 @@ void InputMixGroupBase::refresh()
   if (getTextWidth(s, 0, FONT(STD)) > InputMixButtonBase::LN_X - PAD_TINY)
     lv_obj_add_state(label, LV_STATE_USER_1);
   else
-    lv_obj_clear_state(label, LV_STATE_USER_1);
+    lv_obj_remove_state(label, LV_STATE_USER_1);
   lv_label_set_text(label, s);
 }
 

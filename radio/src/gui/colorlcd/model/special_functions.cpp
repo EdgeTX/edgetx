@@ -44,7 +44,7 @@ static const char *_failsafe_module[] = {
 static const lv_style_const_prop_t sf_enable_state_style_props[] = {
     LV_STYLE_CONST_OUTLINE_WIDTH(3),
     LV_STYLE_CONST_OUTLINE_OPA(LV_OPA_COVER),
-    LV_STYLE_CONST_OUTLINE_PAD(1),
+    LV_STYLE_CONST_OUTLINE_PAD(0),
     LV_STYLE_PROP_INV,
 };
 LV_STYLE_CONST_MULTI_INIT(sf_enable_state_style, sf_enable_state_style_props);
@@ -64,7 +64,6 @@ static const lv_obj_class_t sf_enable_state = {
     .base_class = &lv_obj_class,
     .constructor_cb = sf_enable_state_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = FunctionLineButton::EN_SZ,
     .height_def = FunctionLineButton::EN_SZ,
@@ -110,7 +109,7 @@ void FunctionLineButton::delayedInit()
   lv_obj_set_size(sfRepeat, RP_W, EdgeTxStyles::STD_FONT_HEIGHT);
 
   sfEnable = sf_enable_state_create(lvobj);
-  lv_obj_clear_flag(sfEnable, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(sfEnable, false);
   lv_obj_set_user_data(sfEnable, this);
   lv_obj_set_pos(sfEnable, EN_X, EN_Y);
 
@@ -255,7 +254,7 @@ void FunctionLineButton::refresh()
   if (CFN_ACTIVE(cfn))
     lv_obj_add_state(sfEnable, LV_STATE_CHECKED);
   else
-    lv_obj_clear_state(sfEnable, LV_STATE_CHECKED);
+    lv_obj_remove_state(sfEnable, LV_STATE_CHECKED);
 
   if (HAS_REPEAT_PARAM(func)) {
     if (func == FUNC_PLAY_SCRIPT || func == FUNC_RGB_LED) {
@@ -324,7 +323,7 @@ class FunctionEditPage : public Page
       if (isActive()) {
         lv_obj_add_state(headerSF->getLvObj(), ETX_STATE_SF_ACTIVE);
       } else {
-        lv_obj_clear_state(headerSF->getLvObj(), ETX_STATE_SF_ACTIVE);
+        lv_obj_remove_state(headerSF->getLvObj(), ETX_STATE_SF_ACTIVE);
       }
       active = isActive();
     }

@@ -49,12 +49,12 @@ class GaugeWidget : public Widget
     auto box = lv_obj_create(lvobj);
     lv_obj_set_pos(box, 0, GUAGE_H);
     lv_obj_set_size(box, lv_pct(100), GUAGE_H);
-    lv_obj_clear_flag(box, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(box, false);
     etx_solid_bg(box, COLOR_THEME_PRIMARY2_INDEX);
 
     bar = lv_obj_create(box);
     lv_obj_set_pos(bar, 0, 0);
-    lv_obj_clear_flag(bar, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(bar, false);
     etx_obj_add_style(bar, styles->bg_opacity_cover, LV_PART_MAIN);
 
     update();
@@ -92,7 +92,7 @@ class GaugeWidget : public Widget
     if (width() < ALIGN_MAX_W)
       lv_obj_add_state(valueText->getLvObj(), LV_STATE_USER_1);
     else
-      lv_obj_clear_state(valueText->getLvObj(), LV_STATE_USER_1);
+      lv_obj_remove_state(valueText->getLvObj(), LV_STATE_USER_1);
 
     etx_bg_color_from_flags(bar, widgetData->options[3].value.unsignedValue);
   }

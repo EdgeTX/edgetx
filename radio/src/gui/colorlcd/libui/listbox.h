@@ -78,5 +78,5 @@ class ListBox : public TableField
   void onCancel() override;
 
   void onDrawEnd(uint16_t row, uint16_t col,
-                 lv_obj_draw_part_dsc_t* dsc) override;
+                 TableDrawPart* dsc) override;
 };

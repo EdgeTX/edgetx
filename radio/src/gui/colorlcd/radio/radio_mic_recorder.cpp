@@ -65,10 +65,10 @@ class WaveformView : public FormField
     padAll(PAD_ZERO);
 
     // No scrolling: a horizontal drag has to reach the marker, not pan the view.
-    lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(lvobj, false);
     // No click focus either: LVGL clears the group's edit mode on every focus
     // call, so a touch would otherwise leave the encoder stuck in navigation.
-    lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+    lv_obj_set_click_focusable(lvobj, false);
     lv_obj_add_event_cb(lvobj, WaveformView::on_pressing, LV_EVENT_PRESSING, this);
     lv_obj_add_event_cb(lvobj, WaveformView::on_released, LV_EVENT_RELEASED, this);
     lv_obj_add_event_cb(lvobj, WaveformView::on_key, LV_EVENT_KEY, this);
@@ -108,33 +108,33 @@ class WaveformView : public FormField
     etx_obj_add_style(cursorLine, styles->graph_line, LV_PART_MAIN);
     etx_obj_add_style(cursorLine, styles->line_color[COLOR_THEME_WARNING_INDEX],
                       LV_PART_MAIN);
-    lv_obj_add_flag(cursorLine, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(cursorLine, true);
 
     // Created last so they sit on top of the trace.
     cutShade = lv_obj_create(lvobj);
-    lv_obj_clear_flag(cutShade, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_clear_flag(cutShade, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_clickable(cutShade, false);
+    lv_obj_set_scrollable(cutShade, false);
     etx_bg_color(cutShade, COLOR_THEME_DISABLED_INDEX, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(cutShade, LV_OPA_60, LV_PART_MAIN);
     lv_obj_set_style_border_width(cutShade, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(cutShade, 0, LV_PART_MAIN);
-    lv_obj_add_flag(cutShade, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(cutShade, true);
 
     trimLine = lv_line_create(lvobj);
     etx_obj_add_style(trimLine, styles->graph_line, LV_PART_MAIN);
     etx_obj_add_style(trimLine, styles->line_color[COLOR_THEME_EDIT_INDEX],
                       LV_PART_MAIN);
     lv_obj_set_style_line_width(trimLine, PAD_THREE, LV_PART_MAIN);
-    lv_obj_add_flag(trimLine, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(trimLine, true);
 
     trimKnob = lv_obj_create(lvobj);
-    lv_obj_clear_flag(trimKnob, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_clear_flag(trimKnob, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_clickable(trimKnob, false);
+    lv_obj_set_scrollable(trimKnob, false);
     lv_obj_set_size(trimKnob, KNOB_W, KNOB_H);
     etx_solid_bg(trimKnob, COLOR_THEME_EDIT_INDEX);
     lv_obj_set_style_border_width(trimKnob, 0, LV_PART_MAIN);
     etx_obj_add_style(trimKnob, styles->rounded, LV_PART_MAIN);
-    lv_obj_add_flag(trimKnob, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(trimKnob, true);
 
     resetTrace();
   }
@@ -155,7 +155,7 @@ class WaveformView : public FormField
   void setCursor(int32_t permille)
   {
     if (permille < 0) {
-      if (cursorAt >= 0) lv_obj_add_flag(cursorLine, LV_OBJ_FLAG_HIDDEN);
+      if (cursorAt >= 0) lv_obj_set_hidden(cursorLine, true);
       cursorAt = -1;
       return;
     }
@@ -167,7 +167,7 @@ class WaveformView : public FormField
     cursorPts[0] = {x, 0};
     cursorPts[1] = {x, (lv_coord_t)(height() - 1)};
     lv_line_set_points(cursorLine, cursorPts, 2);
-    lv_obj_clear_flag(cursorLine, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(cursorLine, false);
     cursorAt = permille;
   }
 
@@ -177,8 +177,8 @@ class WaveformView : public FormField
   {
     trimShown = true;
     cutLeft = cutBefore;
-    lv_obj_clear_flag(trimLine, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_clear_flag(trimKnob, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(trimLine, false);
+    lv_obj_set_hidden(trimKnob, false);
     setTrim(permille);
     lv_group_add_obj((lv_group_t*)lv_group_get_default(), lvobj);
     lv_group_focus_obj(lvobj);
@@ -191,9 +191,9 @@ class WaveformView : public FormField
     trimShown = false;
     if (isEditMode()) setEditMode(false);
     lv_group_remove_obj(lvobj);
-    lv_obj_add_flag(trimLine, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_add_flag(trimKnob, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_add_flag(cutShade, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(trimLine, true);
+    lv_obj_set_hidden(trimKnob, true);
+    lv_obj_set_hidden(cutShade, true);
   }
 
   // Live feed. Once the view is full, columns are merged pairwise so the whole
@@ -227,11 +227,11 @@ class WaveformView : public FormField
   uint8_t acc = 0;
   uint8_t cols[MAX_COLS] = {0};
 
-  lv_point_t topPts[MAX_COLS];
-  lv_point_t botPts[MAX_COLS];
-  lv_point_t basePts[2];
-  lv_point_t cursorPts[2];
-  lv_point_t trimPts[2];
+  lv_point_precise_t topPts[MAX_COLS];
+  lv_point_precise_t botPts[MAX_COLS];
+  lv_point_precise_t basePts[2];
+  lv_point_precise_t cursorPts[2];
+  lv_point_precise_t trimPts[2];
   int32_t cursorAt = -1;
   lv_obj_t* cursorLine = nullptr;
   lv_obj_t* topLine = nullptr;
@@ -265,9 +265,9 @@ class WaveformView : public FormField
     if (w > 0) {
       lv_obj_set_pos(cutShade, cutLeft ? 0 : x, 0);
       lv_obj_set_size(cutShade, w, height());
-      lv_obj_clear_flag(cutShade, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(cutShade, false);
     } else {
-      lv_obj_add_flag(cutShade, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(cutShade, true);
     }
   }
 
@@ -289,7 +289,7 @@ class WaveformView : public FormField
     if (!indev || lv_indev_get_type(indev) != LV_INDEV_TYPE_POINTER) return;
 
     lv_area_t coords;
-    lv_obj_get_coords(lv_event_get_target(e), &coords);
+    lv_obj_get_coords(lv_event_get_target_obj(e), &coords);
     lv_point_t point;
     lv_indev_get_point(indev, &point);
 
@@ -335,7 +335,7 @@ class WaveformView : public FormField
       FormField::onClicked();
       return;
     }
-    if (lv_indev_get_type(lv_indev_get_act()) == LV_INDEV_TYPE_POINTER) return;
+    if (lv_indev_get_type(lv_indev_active()) == LV_INDEV_TYPE_POINTER) return;
     if (confirmHandler) confirmHandler();
   }
 
@@ -362,8 +362,8 @@ class WaveformView : public FormField
   void redraw()
   {
     if (count < 2) {
-      lv_obj_add_flag(topLine, LV_OBJ_FLAG_HIDDEN);
-      lv_obj_add_flag(botLine, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(topLine, true);
+      lv_obj_set_hidden(botLine, true);
       return;
     }
 
@@ -379,8 +379,8 @@ class WaveformView : public FormField
 
     lv_line_set_points(topLine, topPts, count);
     lv_line_set_points(botLine, botPts, count);
-    lv_obj_clear_flag(topLine, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_clear_flag(botLine, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(topLine, false);
+    lv_obj_set_hidden(botLine, false);
   }
 };
 

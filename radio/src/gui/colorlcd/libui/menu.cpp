@@ -16,6 +16,7 @@
  * GNU General Public License for more details.
  */
 
+#include "LvglWrapper.h"
 #include "menu.h"
 
 #include "edgetx.h"
@@ -48,7 +49,7 @@ class MenuBody : public TableField
     ~MenuLine()
     {
       if (icon)
-        lv_obj_del(icon);
+        lv_obj_delete(icon);
     }
 
     lv_obj_t* getIcon() const { return icon; }
@@ -136,7 +137,7 @@ class MenuBody : public TableField
 
       lv_coord_t w = icon_mask->width;
       lv_coord_t h = icon_mask->height;
-      lv_canvas_set_buffer(canvas, (void*)&icon_mask->data[0], w, h, LV_IMG_CF_ALPHA_4BIT);
+      lv_canvas_set_buffer(canvas, (void*)&icon_mask->data[0], w, h, LV_COLOR_FORMAT_A8);
     }
 
     auto l = new MenuLine(text, onPress, isChecked, canvas);
@@ -197,29 +198,29 @@ class MenuBody : public TableField
   }
 
   void onDrawBegin(uint16_t row, uint16_t col,
-                   lv_obj_draw_part_dsc_t* dsc) override
+                   TableDrawPart* dsc) override
   {
     if (row >= lines.size()) return;
 
     lv_canvas_t* icon = (lv_canvas_t*)lines[row]->getIcon();
     if (!icon) return;
 
-    lv_img_t* img = &icon->img;
+    lv_image_t* img = &icon->img;
     lv_coord_t cell_left = lv_obj_get_style_pad_left(lvobj, LV_PART_ITEMS);
     dsc->label_dsc->ofs_x = img->w + cell_left;
   }
 
   void onDrawEnd(uint16_t row, uint16_t col,
-                 lv_obj_draw_part_dsc_t* dsc) override
+                 TableDrawPart* dsc) override
   {
     if (row >= lines.size()) return;
 
     lv_obj_t* icon = lines[row]->getIcon();
     if (icon) {
-      lv_draw_img_dsc_t img_dsc;
-      lv_draw_img_dsc_init(&img_dsc);
+      lv_draw_image_dsc_t img_dsc;
+      lv_draw_image_dsc_init(&img_dsc);
 
-      lv_img_dsc_t* img = lv_canvas_get_img(icon);
+      lv_image_dsc_t* img = lv_canvas_get_image(icon);
       lv_area_t coords;
 
       lv_coord_t area_h = lv_area_get_height(dsc->draw_area);
@@ -230,7 +231,8 @@ class MenuBody : public TableField
       coords.y1 = dsc->draw_area->y1 + (area_h - img->header.h) / 2;
       coords.y2 = coords.y1 + img->header.h - 1;
 
-      lv_draw_img(dsc->draw_ctx, &img_dsc, &coords, img);
+      img_dsc.src = img;
+      lv_draw_image(dsc->draw_ctx, &img_dsc, &coords);
     }
 
     if (lines[row]->isChecked != nullptr && lines[row]->isChecked()) {
@@ -270,7 +272,6 @@ static const lv_obj_class_t menu_content_class = {
     .base_class = &window_base_class,
     .constructor_cb = menu_content_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = 0,
     .height_def = 0,

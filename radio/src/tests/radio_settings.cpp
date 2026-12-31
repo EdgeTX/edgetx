@@ -22,6 +22,10 @@
 #include <memory>
 
 #include "gtests.h"
+#if defined(COLORLCD)
+#include "mainwindow.h"
+#include "view_main.h"
+#endif
 #include "location.h"
 #include "storage/sdcard_common.h"
 #include "storage/sdcard_yaml.h"
@@ -211,6 +215,12 @@ class RadioSettingsResetTest : public RadioSettingsFsTest
 
   void TearDown() override
   {
+#if defined(COLORLCD)
+    // Model loading creates screens. Drain deferred deletions before teardown.
+    LayoutFactory::deleteCustomScreens();
+    LayoutFactory::deleteTopBarWidgets();
+    MainWindow::instance()->run();
+#endif
     simuCreateDefaultSettings = false;
     RadioSettingsFsTest::TearDown();
   }

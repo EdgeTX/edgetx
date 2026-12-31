@@ -32,11 +32,7 @@
 
 LvglWrapper* LvglWrapper::_instance = nullptr;
 
-static lv_indev_drv_t touchDriver;
-static lv_indev_drv_t keyboard_drv;
 #if defined(ROTARY_ENCODER_NAVIGATION)
-static lv_indev_drv_t rotaryDriver;
-
 static lv_indev_t* rotaryDevice = nullptr;
 #endif
 static lv_indev_t* keyboardDevice = nullptr;
@@ -114,11 +110,11 @@ static void dispatch_kb_event(Window* w, event_t evt)
   } else if (key != KEY_ENTER) {
     w->onEvent(evt);
   } else if (evt == EVT_KEY_LONG(KEY_ENTER)) {
-    lv_event_send(w->getLvObj(), LV_EVENT_LONG_PRESSED, nullptr);
+    lv_obj_send_event(w->getLvObj(), LV_EVENT_LONG_PRESSED, nullptr);
   }
 }
 
-static void keyboardDriverRead(lv_indev_drv_t *drv, lv_indev_data_t *data)
+static void keyboardDriverRead(lv_indev_t *drv, lv_indev_data_t *data)
 {
   data->key = 0;
 
@@ -189,10 +185,10 @@ static void lvglInjectKeyboardEnter()
     if (g && !lv_obj_has_state(obj, LV_STATE_DISABLED)) {
       // Same sequence as lv_indev keypad Enter (press then release).
       lv_group_send_data(g, LV_KEY_ENTER);
-      lv_event_send(obj, LV_EVENT_PRESSED, keyboardDevice);
-      lv_event_send(obj, LV_EVENT_RELEASED, keyboardDevice);
-      lv_event_send(obj, LV_EVENT_SHORT_CLICKED, keyboardDevice);
-      lv_event_send(obj, LV_EVENT_CLICKED, keyboardDevice);
+      lv_obj_send_event(obj, LV_EVENT_PRESSED, keyboardDevice);
+      lv_obj_send_event(obj, LV_EVENT_RELEASED, keyboardDevice);
+      lv_obj_send_event(obj, LV_EVENT_SHORT_CLICKED, keyboardDevice);
+      lv_obj_send_event(obj, LV_EVENT_CLICKED, keyboardDevice);
     }
     return;
   }
@@ -237,7 +233,7 @@ static bool injectedTouchRead(lv_indev_data_t* data)
 }
 #endif
 
-extern "C" void touchDriverRead(lv_indev_drv_t *drv, lv_indev_data_t *data)
+extern "C" void touchDriverRead(lv_indev_t *drv, lv_indev_data_t *data)
 {
 #if defined(HARDWARE_TOUCH)
   static lv_indev_data_t touch_data_backup;
@@ -316,7 +312,7 @@ static int32_t takeInjectedRotary() { return 0; }
 
 int16_t getEmuRotaryData();
 
-static void rotaryDriverRead(lv_indev_drv_t *drv, lv_indev_data_t *data)
+static void rotaryDriverRead(lv_indev_t *drv, lv_indev_data_t *data)
 {
   int16_t diff = getEmuRotaryData() + takeInjectedRotary();
 
@@ -336,7 +332,7 @@ int8_t rotaryEncoderGetAccel() { return 0; }
 extern volatile uint32_t rotencDt;
 static int8_t _rotary_enc_accel = 0;
 
-static void rotaryDriverRead(lv_indev_drv_t *drv, lv_indev_data_t *data)
+static void rotaryDriverRead(lv_indev_t *drv, lv_indev_data_t *data)
 {
   static rotenc_t prevPos = 0;
   static int8_t prevDir = 0;
@@ -392,22 +388,18 @@ static void init_lvgl_drivers()
   lcdInitDisplayDriver();
  
   // Register the driver in LVGL and save the created input device object
-  lv_indev_drv_init(&touchDriver);          /*Basic initialization*/
-  touchDriver.type = LV_INDEV_TYPE_POINTER; /*See below.*/
-  touchDriver.read_cb = touchDriverRead;      /*See below.*/
-  touchDevice = lv_indev_drv_register(&touchDriver);
-
+  touchDevice = lv_indev_create();
+  lv_indev_set_type(touchDevice, LV_INDEV_TYPE_POINTER);
+  lv_indev_set_read_cb(touchDevice, touchDriverRead);
 #if defined(ROTARY_ENCODER_NAVIGATION)
-  lv_indev_drv_init(&rotaryDriver);
-  rotaryDriver.type = LV_INDEV_TYPE_ENCODER;
-  rotaryDriver.read_cb = rotaryDriverRead;
-  rotaryDevice = lv_indev_drv_register(&rotaryDriver);
+  rotaryDevice = lv_indev_create();
+  lv_indev_set_type(rotaryDevice, LV_INDEV_TYPE_ENCODER);
+  lv_indev_set_read_cb(rotaryDevice, rotaryDriverRead);
 #endif
+  keyboardDevice = lv_indev_create();
+  lv_indev_set_type(keyboardDevice, LV_INDEV_TYPE_KEYPAD);
+  lv_indev_set_read_cb(keyboardDevice, keyboardDriverRead);
 
-  lv_indev_drv_init(&keyboard_drv);
-  keyboard_drv.type = LV_INDEV_TYPE_KEYPAD;
-  keyboard_drv.read_cb = keyboardDriverRead;
-  keyboardDevice = lv_indev_drv_register(&keyboard_drv);
 }
 
 LvglWrapper::LvglWrapper()
@@ -417,7 +409,6 @@ LvglWrapper::LvglWrapper()
   static lv_theme_t theme;
 
   /* Initialize default theme */
-  theme.disp = NULL;
   theme.color_primary = lv_palette_main(LV_PALETTE_BLUE);
   theme.color_secondary = lv_palette_main(LV_PALETTE_RED);
   theme.font_small = LV_FONT_DEFAULT;
@@ -426,7 +417,7 @@ LvglWrapper::LvglWrapper()
   theme.flags = 0;
 
   /* Assign the theme to the current display*/
-  lv_disp_set_theme(NULL, &theme);
+  lv_display_set_theme(NULL, &theme);
 
   // Integrate STB image handling into lvgl
   extern void lv_stb_init();
@@ -434,7 +425,7 @@ LvglWrapper::LvglWrapper()
 
   // Create main window and load that screen
   auto window = MainWindow::instance();
-  lv_scr_load(window->getLvObj());
+  lv_screen_load(window->getLvObj());
 
   // create ViewMain window
   ViewMain::instance();
@@ -469,7 +460,7 @@ void LvglWrapper::run()
 
     lv_indev_t* indev = nullptr;
     while((indev = lv_indev_get_next(indev)) != nullptr) {
-      lv_indev_read_timer_cb(indev->driver->read_timer);
+      lv_indev_read(indev);
     }
   }
 

@@ -158,12 +158,12 @@ class RadioInfoWidget : public Widget
       lastBatt = bars;
       lv_obj_set_size(batteryFill, bars, W_BATT_FILL_H);
       if (bars >= W_BATT_FILL_GRN) {
-        lv_obj_clear_state(batteryFill, LV_STATE_USER_1 | LV_STATE_USER_2);
+        lv_obj_remove_state(batteryFill, static_cast<lv_state_t>(LV_STATE_USER_1 | LV_STATE_USER_2));
       } else if (bars >= W_BATT_FILL_ORA) {
         lv_obj_add_state(batteryFill, LV_STATE_USER_1);
-        lv_obj_clear_state(batteryFill, LV_STATE_USER_2);
+        lv_obj_remove_state(batteryFill, LV_STATE_USER_2);
       } else {
-        lv_obj_clear_state(batteryFill, LV_STATE_USER_1);
+        lv_obj_remove_state(batteryFill, LV_STATE_USER_1);
         lv_obj_add_state(batteryFill, LV_STATE_USER_2);
       }
     }
@@ -177,7 +177,7 @@ class RadioInfoWidget : public Widget
         if (rssi >= rssiBarsValue[i])
           lv_obj_add_state(rssiBars[i], LV_STATE_USER_1);
         else
-          lv_obj_clear_state(rssiBars[i], LV_STATE_USER_1);
+          lv_obj_remove_state(rssiBars[i], LV_STATE_USER_1);
       }
     }
   }

@@ -282,8 +282,8 @@ class XiaozhiChatPanel : public Window
                     ICON_SIZE})
   {
     setWindowFlag(OPAQUE | IS_BUBBLE_POPUP);
-    lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(lvobj, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_scrollable(lvobj, false);
+    lv_obj_set_clickable(lvobj, true);
     lv_obj_set_style_pad_all(lvobj, 0, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(lvobj, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(lvobj, 0, LV_PART_MAIN);
@@ -296,17 +296,17 @@ class XiaozhiChatPanel : public Window
     lv_obj_center(halo);
     lv_obj_set_style_radius(halo, LV_RADIUS_CIRCLE, LV_PART_MAIN);
     lv_obj_set_style_border_width(halo, 2, LV_PART_MAIN);
-    lv_obj_add_flag(halo, LV_OBJ_FLAG_EVENT_BUBBLE);
+    lv_obj_set_event_bubble(halo, true);
 
     spinner = lv_arc_create(lvobj);
     lv_arc_set_rotation(spinner, 270);
     lv_arc_set_bg_angles(spinner, 0, 360);
     lv_arc_set_angles(spinner, 18, 118);
     lv_obj_remove_style(spinner, NULL, LV_PART_KNOB);
-    lv_obj_clear_flag(spinner, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(spinner, false);
     lv_obj_set_size(spinner, ICON_SIZE, ICON_SIZE);
     lv_obj_center(spinner);
-    lv_obj_add_flag(spinner, LV_OBJ_FLAG_EVENT_BUBBLE);
+    lv_obj_set_event_bubble(spinner, true);
     lv_obj_set_style_bg_opa(spinner, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_arc_width(spinner, 4, LV_PART_MAIN);
     lv_obj_set_style_arc_width(spinner, 4, LV_PART_INDICATOR);
@@ -317,7 +317,7 @@ class XiaozhiChatPanel : public Window
     lv_obj_align(badge, LV_ALIGN_TOP_RIGHT, -1, 1);
     lv_obj_set_style_radius(badge, LV_RADIUS_CIRCLE, LV_PART_MAIN);
     lv_obj_set_style_border_width(badge, 2, LV_PART_MAIN);
-    lv_obj_add_flag(badge, LV_OBJ_FLAG_EVENT_BUBBLE);
+    lv_obj_set_event_bubble(badge, true);
 
     core = lv_obj_create(lvobj);
     lv_obj_remove_style_all(core);
@@ -326,13 +326,13 @@ class XiaozhiChatPanel : public Window
     lv_obj_set_style_radius(core, LV_RADIUS_CIRCLE, LV_PART_MAIN);
     lv_obj_set_style_border_width(core, 3, LV_PART_MAIN);
     lv_obj_set_style_shadow_width(core, 18, LV_PART_MAIN);
-    lv_obj_add_flag(core, LV_OBJ_FLAG_EVENT_BUBBLE);
+    lv_obj_set_event_bubble(core, true);
 
     stateLabel = etx_label_create(core, FONT_XL_INDEX);
     lv_obj_align(stateLabel, LV_ALIGN_TOP_MID, 0, 0);
     lv_obj_set_style_text_color(stateLabel, lv_color_hex(0xFFFFFF), LV_PART_MAIN);
     lv_obj_set_style_text_opa(stateLabel, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_add_flag(stateLabel, LV_OBJ_FLAG_EVENT_BUBBLE);
+    lv_obj_set_event_bubble(stateLabel, true);
 
     for (uint8_t i = 0; i < 3; ++i) {
       waveBars[i] = lv_obj_create(core);
@@ -340,7 +340,7 @@ class XiaozhiChatPanel : public Window
       lv_obj_set_style_radius(waveBars[i], LV_RADIUS_CIRCLE, LV_PART_MAIN);
       lv_obj_set_style_bg_color(waveBars[i], lv_color_hex(0xFFFFFF), LV_PART_MAIN);
       lv_obj_set_style_bg_opa(waveBars[i], LV_OPA_70, LV_PART_MAIN);
-      lv_obj_add_flag(waveBars[i], LV_OBJ_FLAG_EVENT_BUBBLE);
+      lv_obj_set_event_bubble(waveBars[i], true);
     }
     lv_obj_set_size(waveBars[0], 4, 9);
     lv_obj_set_size(waveBars[1], 4, 14);
@@ -411,7 +411,7 @@ class XiaozhiChatPanel : public Window
  protected:
   static void zoomAnimCb(void* obj, int32_t value)
   {
-    lv_obj_set_style_transform_zoom(static_cast<lv_obj_t*>(obj),
+    lv_obj_set_style_transform_scale(static_cast<lv_obj_t*>(obj),
                                     static_cast<lv_coord_t>(value),
                                     LV_PART_MAIN);
   }
@@ -425,7 +425,7 @@ class XiaozhiChatPanel : public Window
 
   static void angleAnimCb(void* obj, int32_t value)
   {
-    lv_obj_set_style_transform_angle(static_cast<lv_obj_t*>(obj),
+    lv_obj_set_style_transform_rotation(static_cast<lv_obj_t*>(obj),
                                      static_cast<lv_coord_t>(value),
                                      LV_PART_MAIN);
   }
@@ -433,8 +433,8 @@ class XiaozhiChatPanel : public Window
   static void startPulseAnim(lv_obj_t* obj, lv_coord_t fromZoom, lv_coord_t toZoom,
                              lv_opa_t fromOpa, lv_opa_t toOpa, uint32_t time)
   {
-    lv_anim_del(obj, zoomAnimCb);
-    lv_anim_del(obj, opaAnimCb);
+    lv_anim_delete(obj, zoomAnimCb);
+    lv_anim_delete(obj, opaAnimCb);
 
     lv_anim_t a;
     lv_anim_init(&a);
@@ -459,7 +459,7 @@ class XiaozhiChatPanel : public Window
   static void startSpinAnim(lv_obj_t* obj, int32_t fromAngle, int32_t toAngle,
                             uint32_t time)
   {
-    lv_anim_del(obj, angleAnimCb);
+    lv_anim_delete(obj, angleAnimCb);
 
     lv_anim_t a;
     lv_anim_init(&a);
@@ -579,10 +579,10 @@ class XiaozhiChatPanel : public Window
     lv_obj_set_style_shadow_width(badge, 8, LV_PART_MAIN);
     lv_obj_set_style_shadow_opa(badge, LV_OPA_40, LV_PART_MAIN);
     if (showBadge) {
-      lv_obj_clear_flag(badge, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(badge, false);
     }
     else {
-      lv_obj_add_flag(badge, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(badge, true);
     }
 
     lv_arc_set_angles(spinner, arcStart, arcEnd);
@@ -596,13 +596,13 @@ class XiaozhiChatPanel : public Window
                              LV_PART_INDICATOR);
 
     if (showSpinner) {
-      lv_obj_clear_flag(spinner, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(spinner, false);
       startSpinAnim(spinner, 0, 3600, spinTime);
     }
     else {
-      lv_obj_add_flag(spinner, LV_OBJ_FLAG_HIDDEN);
-      lv_anim_del(spinner, angleAnimCb);
-      lv_obj_set_style_transform_angle(spinner, 0, LV_PART_MAIN);
+      lv_obj_set_hidden(spinner, true);
+      lv_anim_delete(spinner, angleAnimCb);
+      lv_obj_set_style_transform_rotation(spinner, 0, LV_PART_MAIN);
     }
 
     lv_label_set_text(stateLabel, labelText);
@@ -612,10 +612,10 @@ class XiaozhiChatPanel : public Window
       lv_obj_set_style_bg_color(waveBars[i], accentColor, LV_PART_MAIN);
       lv_obj_set_style_bg_opa(waveBars[i], waveOpa, LV_PART_MAIN);
       if (showWave) {
-        lv_obj_clear_flag(waveBars[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(waveBars[i], false);
       }
       else {
-        lv_obj_add_flag(waveBars[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(waveBars[i], true);
       }
     }
 
@@ -623,9 +623,9 @@ class XiaozhiChatPanel : public Window
       startPulseAnim(halo, 256, haloToZoom, LV_OPA_20, haloToOpa, pulseTime);
     }
     else {
-      lv_anim_del(halo, zoomAnimCb);
-      lv_anim_del(halo, opaAnimCb);
-      lv_obj_set_style_transform_zoom(halo, showSpinner ? haloToZoom : 256,
+      lv_anim_delete(halo, zoomAnimCb);
+      lv_anim_delete(halo, opaAnimCb);
+      lv_obj_set_style_transform_scale(halo, showSpinner ? haloToZoom : 256,
                                       LV_PART_MAIN);
       lv_obj_set_style_bg_opa(halo, showSpinner ? LV_OPA_20 : LV_OPA_0, LV_PART_MAIN);
     }
@@ -634,9 +634,9 @@ class XiaozhiChatPanel : public Window
       startPulseAnim(badge, 256, 320, badgeOpa, LV_OPA_COVER, pulseTime / 2);
     }
     else {
-      lv_anim_del(badge, zoomAnimCb);
-      lv_anim_del(badge, opaAnimCb);
-      lv_obj_set_style_transform_zoom(badge, 256, LV_PART_MAIN);
+      lv_anim_delete(badge, zoomAnimCb);
+      lv_anim_delete(badge, opaAnimCb);
+      lv_obj_set_style_transform_scale(badge, 256, LV_PART_MAIN);
       lv_obj_set_style_bg_opa(badge, badgeOpa, LV_PART_MAIN);
     }
 
@@ -649,16 +649,16 @@ class XiaozhiChatPanel : public Window
     }
     else {
       for (uint8_t i = 0; i < 3; ++i) {
-        lv_anim_del(waveBars[i], zoomAnimCb);
-        lv_anim_del(waveBars[i], opaAnimCb);
-        lv_obj_set_style_transform_zoom(waveBars[i], 256, LV_PART_MAIN);
+        lv_anim_delete(waveBars[i], zoomAnimCb);
+        lv_anim_delete(waveBars[i], opaAnimCb);
+        lv_obj_set_style_transform_scale(waveBars[i], 256, LV_PART_MAIN);
         lv_obj_set_style_bg_opa(waveBars[i], waveOpa, LV_PART_MAIN);
       }
     }
 
-    lv_anim_del(core, zoomAnimCb);
-    lv_anim_del(core, opaAnimCb);
-    lv_obj_set_style_transform_zoom(core, 256, LV_PART_MAIN);
+    lv_anim_delete(core, zoomAnimCb);
+    lv_anim_delete(core, opaAnimCb);
+    lv_obj_set_style_transform_scale(core, 256, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(core, ICON_BG_OPA, LV_PART_MAIN);
     lv_obj_invalidate(lvobj);
   }
@@ -674,7 +674,7 @@ class XiaozhiChatPanel : public Window
       return;
     }
 
-    lv_indev_t* indev = lv_indev_get_act();
+    lv_indev_t* indev = lv_indev_active();
     if (!indev) {
       return;
     }

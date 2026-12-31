@@ -24,6 +24,7 @@
 #include "../../storage/yaml/yaml_bits.h"
 #include "../../storage/yaml/yaml_tree_walker.h"
 #include "etx_lv_theme.h"
+#include "fonts.h"
 #include "hal/abnormal_reboot.h"
 #include "lib_file.h"
 #include "mainwindow.h"
@@ -540,17 +541,17 @@ ThemeFile* ThemePersistance::getThemeByIndex(int index)
 }
 
 HeaderDateTime::HeaderDateTime(Window* parent, coord_t x, coord_t y) :
-  Window(parent, {x, y, HDR_DATE_WIDTH, HDR_DATE_LINE2 + HDR_DATE_HEIGHT + 2})
+  Window(parent, {x, y, HDR_DATE_WIDTH, HDR_DATE_LINE2 + getFontHeight(FONT(XS))})
 {
   date = etx_label_create(lvobj, FONT_XS_INDEX);
   lv_obj_set_pos(date, 0, 0);
-  lv_obj_set_size(date, HDR_DATE_WIDTH, HDR_DATE_HEIGHT);
+  lv_obj_set_size(date, HDR_DATE_WIDTH, getFontHeight(FONT(XS)));
   lv_obj_set_style_text_align(date, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
   etx_txt_color(date, COLOR_THEME_PRIMARY2_INDEX);
 
   time = etx_label_create(lvobj, FONT_XS_INDEX);
   lv_obj_set_pos(time, 0, HDR_DATE_LINE2);
-  lv_obj_set_size(time, HDR_DATE_WIDTH, HDR_DATE_HEIGHT);
+  lv_obj_set_size(time, HDR_DATE_WIDTH, getFontHeight(FONT(XS)));
   lv_obj_set_style_text_align(time, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
   etx_txt_color(time, COLOR_THEME_PRIMARY2_INDEX);
 

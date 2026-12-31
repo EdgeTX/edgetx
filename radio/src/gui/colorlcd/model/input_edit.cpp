@@ -284,7 +284,7 @@ void InputEditWindow::checkEvents()
   if (lastActiveIndex == index) {
     lv_obj_add_state(headerSwitchName->getLvObj(), LV_STATE_USER_1);
   } else {
-    lv_obj_clear_state(headerSwitchName->getLvObj(), LV_STATE_USER_1);
+    lv_obj_remove_state(headerSwitchName->getLvObj(), LV_STATE_USER_1);
   }
 
   if (updatePreview) {

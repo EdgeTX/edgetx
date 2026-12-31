@@ -16,3 +16,6 @@
 	path = radio/src/thirdparty/uf2
 	url = https://github.com/microsoft/uf2.git
 	shallow = true
+[submodule "radio/src/thirdparty/lvgl9"]
+	path = radio/src/thirdparty/lvgl9
+	url = https://github.com/Doncuppjr/lvgl.git

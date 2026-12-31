@@ -39,7 +39,7 @@ class SliderIcon : public Window
   lv_obj_t* shadow = nullptr;
 
   static bool maskCreated;
-  static uint8_t maskBuffer[mask4BitSize(SLIDER_MASK_SIZE, SLIDER_MASK_SIZE)];
+  static uint8_t maskBuffer[iconMaskSize(SLIDER_MASK_SIZE, SLIDER_MASK_SIZE)];
 };
 
 class MainViewSlider : public Window
@@ -70,7 +70,6 @@ class MainViewSlider : public Window
   bool isVertical;
   lv_obj_t* maskCanvas = nullptr;
   SliderIcon* sliderIcon = nullptr;
-  static std::vector<MaskBitmap*> tickMasks;
 
   void setPos();
 

@@ -71,11 +71,11 @@ class TSStyle
       styleInitDone = true;
 
       lv_style_init(&tsFreshStyle);
-      lv_style_set_img_recolor_opa(&tsFreshStyle, LV_OPA_COVER);
+      lv_style_set_image_recolor_opa(&tsFreshStyle, LV_OPA_COVER);
     }
 
     // Always update colors in case theme changes
-    lv_style_set_img_recolor(&tsFreshStyle,
+    lv_style_set_image_recolor(&tsFreshStyle,
                              makeLvColor(COLOR_THEME_SECONDARY1));
   }
 
@@ -108,7 +108,6 @@ static const lv_obj_class_t ts_num_class = {
     .base_class = &lv_label_class,
     .constructor_cb = ts_num_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = TSStyle::NUM_W,
     .height_def = EdgeTxStyles::STD_FONT_HEIGHT,
@@ -135,7 +134,6 @@ static const lv_obj_class_t ts_id_class = {
     .base_class = &lv_label_class,
     .constructor_cb = ts_id_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = TSStyle::NUM_W,
     .height_def = TSStyle::ID_H,
@@ -161,7 +159,6 @@ static const lv_obj_class_t ts_name_class = {
     .base_class = &lv_label_class,
     .constructor_cb = ts_name_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = TSStyle::NAME_W,
     .height_def = EdgeTxStyles::STD_FONT_HEIGHT,
@@ -188,7 +185,6 @@ static const lv_obj_class_t ts_value_class = {
     .base_class = &lv_label_class,
     .constructor_cb = ts_value_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = LV_SIZE_CONTENT,
     .height_def = EdgeTxStyles::STD_FONT_HEIGHT,
@@ -235,11 +231,11 @@ class SensorButton : public ListLineButton
     if (idLabel) {
       showId = g_model.showInstanceIds;
       if (showId) {
-        lv_obj_clear_flag(idLabel, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(idLabel, false);
         lv_obj_add_state(numLabel, ETX_STATE_VALUE_SMALL_FONT);
       } else {
-        lv_obj_add_flag(idLabel, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_clear_state(numLabel, ETX_STATE_VALUE_SMALL_FONT);
+        lv_obj_set_hidden(idLabel, true);
+        lv_obj_remove_state(numLabel, ETX_STATE_VALUE_SMALL_FONT);
       }
     }
   }
@@ -316,7 +312,7 @@ class SensorButton : public ListLineButton
       if (isOld)
         lv_obj_add_state(valLabel, ETX_STATE_VALUE_STALE_WARN);
       else
-        lv_obj_clear_state(valLabel, ETX_STATE_VALUE_STALE_WARN);
+        lv_obj_remove_state(valLabel, ETX_STATE_VALUE_STALE_WARN);
 
       if (valString != s) {
         valString = s;
@@ -477,7 +473,7 @@ class SensorEditWindow : public SubPage
       // update at least every 200ms
       lastRefresh = now;
 
-      lv_obj_clear_state(headerValue->getLvObj(), ETX_STATE_VALUE_STALE_WARN);
+      lv_obj_remove_state(headerValue->getLvObj(), ETX_STATE_VALUE_STALE_WARN);
 
       if (telemetryItem.isAvailable()) {
         if (telemetryItem.isOld())

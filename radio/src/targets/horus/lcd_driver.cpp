@@ -31,7 +31,8 @@
 #include "delays_driver.h"
 
 #include "lcd.h"
-#include <lvgl/lvgl.h>
+#include <lvgl.h>
+#include <cstring>
 #include <vector>
 
 #if defined(RADIO_T18)
@@ -134,7 +135,11 @@ static void startLcdRefresh(lv_disp_drv_t *disp_drv, uint16_t *buffer,
                             const rect_t &copy_area)
 {
 #if LCD_VERTICAL_INVERT
+#if defined(BOOT)
   if (disp_drv->direct_mode) {
+#else
+  if (lv_display_get_render_mode(disp_drv) == LV_DISPLAY_RENDER_MODE_DIRECT) {
+#endif
     // Direct mode / not inverted
     _update_frame_buffer_addr(buffer);
     return;
@@ -169,7 +174,11 @@ static void startLcdRefresh(lv_disp_drv_t *disp_drv, uint16_t *buffer,
     _update_frame_buffer_addr(_front_buffer);
 
     // Save areas that need to be updated next time around
+#if defined(BOOT)
     lv_disp_t* disp = _lv_refr_get_disp_refreshing();
+#else
+    lv_display_t* disp = disp_drv;
+#endif
     for(int i = 0; i < disp->inv_p; i++) {
       if(disp->inv_area_joined[i]) continue;
 

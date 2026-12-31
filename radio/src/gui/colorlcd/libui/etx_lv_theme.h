@@ -24,7 +24,7 @@
 /*********************
  *      INCLUDES
  *********************/
-#include <lvgl/lvgl.h>
+#include <lvgl.h>
 
 #include "colors.h"
 #include "fonts.h"
@@ -203,20 +203,14 @@ void etx_img_color(lv_obj_t* obj, LcdColorIndex colorIdx,
 lv_obj_t* etx_label_create(lv_obj_t* parent, FontIndex fontIdx = FONT_STD_INDEX);
 lv_obj_t* etx_label_create(Window* parent, FontIndex fontIdx);
 
-// Create a style with a single property
-#define LV_STYLE_CONST_SINGLE_INIT(var_name, prop, value)               \
-  const lv_style_t var_name = {.v_p = {.value1 = {.num = value}},       \
-                               .prop1 = prop,                           \
-                               .has_group = 1 << ((prop & 0x1FF) >> 4), \
-                               .prop_cnt = 1}
-
-// Create a style with multiple properties
-// Copied from lv_style.h and modified to compile with ARM GCC C++
-#define LV_STYLE_CONST_MULTI_INIT(var_name, prop_array)            \
-  const lv_style_t var_name = {.v_p = {.const_props = prop_array}, \
-                               .prop1 = LV_STYLE_PROP_ANY,         \
-                               .has_group = 0xFF,                  \
-                               .prop_cnt = (sizeof(prop_array) / sizeof((prop_array)[0]))}
+#define LV_STYLE_CONST_MULTI_INIT LV_STYLE_CONST_INIT
+#define LV_STYLE_CONST_SINGLE_INIT(var, key, val)                 \
+  const lv_style_t var = [] {                                     \
+    static const lv_style_const_prop_t props[] = {                 \
+        {.prop = key, .value = {.num = val}}, LV_STYLE_CONST_PROPS_END}; \
+    LV_STYLE_CONST_INIT(style, props);                             \
+    return style;                                                 \
+  }()
 
 extern const lv_obj_class_t window_base_class;
 extern const lv_obj_class_t field_edit_class;

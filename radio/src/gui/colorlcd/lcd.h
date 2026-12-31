@@ -35,8 +35,12 @@
   #define SLOW_BLINK_ON_PHASE          (g_blinkTmr10ms & (1<<7))
 #endif
 
+#ifndef BOOT
+typedef struct _lv_display_t lv_disp_drv_t;
+#else
 struct _lv_disp_drv_t;
 typedef _lv_disp_drv_t lv_disp_drv_t;
+#endif
 
 // Call backs
 void lcdSetFlushCb(void (*cb)(lv_disp_drv_t *, uint16_t*, const rect_t&));

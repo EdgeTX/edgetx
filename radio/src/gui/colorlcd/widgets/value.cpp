@@ -82,7 +82,7 @@ class ValueWidget : public Widget
   void setValueText(std::string& text)
   {
     // Calculate font size and text position based on text width and window size
-    int fontSize = 0;
+    lv_state_t fontSize = LV_STATE_DEFAULT;
     int w = getTextWidth(text.c_str(), 0, FONT(XL));
     if ((height() >= H_CHK) && (w + valueX + 1 <= width())) {
       fontSize = ETX_STATE_XL_FONT;
@@ -98,8 +98,8 @@ class ValueWidget : public Widget
       lv_obj_set_pos(valueShadow, valueX + 1, valueY + 1);
       lv_obj_set_pos(value, valueX, valueY);
     } else {
-      lv_obj_clear_state(value, ETX_STATE_L_FONT | ETX_STATE_XL_FONT);
-      lv_obj_clear_state(valueShadow, ETX_STATE_L_FONT | ETX_STATE_XL_FONT);
+      lv_obj_remove_state(value, static_cast<lv_state_t>(ETX_STATE_L_FONT | ETX_STATE_XL_FONT));
+      lv_obj_remove_state(valueShadow, static_cast<lv_state_t>(ETX_STATE_L_FONT | ETX_STATE_XL_FONT));
       lv_obj_set_pos(valueShadow, valueX + 1, valueY + 1 + PAD_SMALL);
       lv_obj_set_pos(value, valueX, valueY + PAD_SMALL);
     }
@@ -139,10 +139,10 @@ class ValueWidget : public Widget
 
     if (changed) {
       // Set color to option value
-      lv_obj_clear_state(label,
-                         ETX_STATE_TIMER_ELAPSED | ETX_STATE_TELEM_STALE);
-      lv_obj_clear_state(value,
-                         ETX_STATE_TIMER_ELAPSED | ETX_STATE_TELEM_STALE);
+      lv_obj_remove_state(label,
+                         static_cast<lv_state_t>(ETX_STATE_TIMER_ELAPSED | ETX_STATE_TELEM_STALE));
+      lv_obj_remove_state(value,
+                         static_cast<lv_state_t>(ETX_STATE_TIMER_ELAPSED | ETX_STATE_TELEM_STALE));
 
       // Check for disabled or warning color states
       if (field >= MIXSRC_FIRST_TIMER && field <= MIXSRC_LAST_TIMER) {
@@ -277,11 +277,11 @@ class ValueWidget : public Widget
 
     // Show / hide shadow
     if (widgetData->options[2].value.boolValue) {
-      lv_obj_clear_flag(labelShadow, LV_OBJ_FLAG_HIDDEN);
-      lv_obj_clear_flag(valueShadow, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(labelShadow, false);
+      lv_obj_set_hidden(valueShadow, false);
     } else {
-      lv_obj_add_flag(labelShadow, LV_OBJ_FLAG_HIDDEN);
-      lv_obj_add_flag(valueShadow, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(labelShadow, true);
+      lv_obj_set_hidden(valueShadow, true);
     }
   }
 };

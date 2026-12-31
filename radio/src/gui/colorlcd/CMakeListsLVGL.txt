@@ -1,3 +1,4 @@
+# The bootloader uses the LVGL 8 draw context without the widget runtime.
 set(LVGL_SOURCES_MINIMAL
   core/lv_refr.c
 
@@ -40,162 +41,182 @@ set(LVGL_SOURCES_MINIMAL
   misc/lv_utils.c
 )
 
-set(LVGL_SOURCES
-  ${LVGL_SOURCES_MINIMAL}
+list(TRANSFORM LVGL_SOURCES_MINIMAL PREPEND thirdparty/lvgl/src/)
+set_source_files_properties(${LVGL_SOURCES_MINIMAL} PROPERTIES COMPILE_FLAGS -O3)
 
+# Color applications and the native simulator use the same LVGL 9 sources.
+set(lvgl_dir "${RADIO_SRC_DIR}/thirdparty/lvgl9")
+# Keep the source list aligned with lv_conf.h. Include simulator OS ports
+# and language-specific text handling even when disabled on the target.
+set(LVGL_SOURCES
   core/lv_group.c
   core/lv_obj.c
-  core/lv_event.c
-  core/lv_indev.c
-  core/lv_obj_scroll.c
-  core/lv_obj_draw.c
-  core/lv_disp.c
-  core/lv_obj_style.c
-  core/lv_theme.c
-  core/lv_obj_style_gen.c
-  core/lv_indev_scroll.c
   core/lv_obj_class.c
-  core/lv_obj_tree.c
+  core/lv_obj_draw.c
+  core/lv_obj_event.c
   core/lv_obj_pos.c
+  core/lv_obj_scroll.c
+  core/lv_obj_style.c
+  core/lv_obj_style_gen.c
+  core/lv_obj_tree.c
+  core/lv_observer.c
+  core/lv_refr.c
 
-  draw/lv_draw_mask.c
-  draw/sw/lv_draw_sw_gradient.c
-  # draw/sw/lv_draw_sw_dither.c
-  draw/lv_draw_layer.c
+  display/lv_display.c
+
+  draw/convert/lv_draw_buf_convert.c
+  draw/lv_draw.c
   draw/lv_draw_arc.c
+  draw/lv_draw_blur.c
+  draw/lv_draw_buf.c
+  draw/lv_draw_image.c
+  draw/lv_draw_label.c
+  draw/lv_draw_line.c
+  draw/lv_draw_mask.c
+  draw/lv_draw_rect.c
   draw/lv_draw_triangle.c
+  draw/lv_draw_utils.c
+  draw/snapshot/lv_snapshot.c
+  draw/sw/blend/lv_draw_sw_blend.c
+  draw/sw/blend/lv_draw_sw_blend_to_a8.c
+  draw/sw/blend/lv_draw_sw_blend_to_al88.c
+  draw/sw/blend/lv_draw_sw_blend_to_argb8888.c
+  draw/sw/blend/lv_draw_sw_blend_to_argb8888_premultiplied.c
+  draw/sw/blend/lv_draw_sw_blend_to_i1.c
+  draw/sw/blend/lv_draw_sw_blend_to_l8.c
+  draw/sw/blend/lv_draw_sw_blend_to_rgb565.c
+  draw/sw/blend/lv_draw_sw_blend_to_rgb565_swapped.c
+  draw/sw/blend/lv_draw_sw_blend_to_rgb888.c
+  draw/sw/lv_draw_sw.c
+  draw/sw/lv_draw_sw_arc.c
+  draw/sw/lv_draw_sw_blur.c
+  draw/sw/lv_draw_sw_border.c
+  draw/sw/lv_draw_sw_box_shadow.c
+  draw/sw/lv_draw_sw_fill.c
+  draw/sw/lv_draw_sw_grad.c
+  draw/sw/lv_draw_sw_img.c
+  draw/sw/lv_draw_sw_letter.c
+  draw/sw/lv_draw_sw_line.c
+  draw/sw/lv_draw_sw_mask.c
+  draw/sw/lv_draw_sw_mask_rect.c
+  draw/sw/lv_draw_sw_transform.c
+  draw/sw/lv_draw_sw_triangle.c
 
-  # SDL specific
-  # draw/sdl/lv_draw_sdl_rect.c
-  # draw/sdl/lv_draw_sdl_arc.c
-  # draw/sdl/lv_draw_sdl.c
-  # draw/sdl/lv_draw_sdl_mask.c
-  # draw/sdl/lv_draw_sdl_polygon.c
-  # draw/sdl/lv_draw_sdl_stack_blur.c
-  # draw/sdl/lv_draw_sdl_utils.c
-  # draw/sdl/lv_draw_sdl_img.c
-  # draw/sdl/lv_draw_sdl_bg.c
-  # draw/sdl/lv_draw_sdl_label.c
-  # draw/sdl/lv_draw_sdl_texture_cache.c
-  # draw/sdl/lv_draw_sdl_line.c
-  # draw/sdl/lv_draw_sdl_composite.c
+  font/binfont_loader/lv_binfont_loader.c
+  font/fmt_txt/lv_font_fmt_txt.c
+  font/lv_font.c
+  font/lv_font_montserrat_14_aligned.c
 
-  # font/lv_font_loader.c
+  fs/lv_fs.c
 
-  hal/lv_hal_indev.c
+  image/lv_bin_decoder.c
+  image/lv_image_decoder.c
 
+  indev/lv_indev.c
+  indev/lv_indev_scroll.c
+
+  layouts/flex/lv_flex.c
+  layouts/grid/lv_grid.c
+  layouts/lv_layout.c
+
+  libs/frogfs/src/decomp_raw.c
+  libs/qrcode/qrcodegen.c
+
+  logging/lv_log.c
+
+  lv_init.c
+
+  misc/cache/class/lv_cache_lru_ll.c
+  misc/cache/class/lv_cache_lru_rb.c
+  misc/cache/class/lv_cache_sc_da.c
+  misc/cache/instance/lv_image_cache.c
+  misc/cache/instance/lv_image_header_cache.c
+  misc/cache/lv_cache.c
+  misc/cache/lv_cache_entry.c
   misc/lv_anim.c
-  misc/lv_timer.c
-  misc/lv_style_gen.c
-  misc/lv_templ.c
-  misc/lv_fs.c
-  misc/lv_printf.c
-  misc/lv_style.c
-  # misc/lv_log.c
-  misc/lv_math.c
-  # misc/lv_lru.c
-  misc/lv_tlsf.c
   misc/lv_anim_timeline.c
-  misc/lv_bidi.c
+  misc/lv_area.c
+  misc/lv_array.c
   misc/lv_async.c
-  misc/lv_txt_ap.c
+  misc/lv_bidi.c
+  misc/lv_bidi_common.c
+  misc/lv_circle_buf.c
+  misc/lv_color.c
+  misc/lv_color_op.c
+  misc/lv_event.c
+  misc/lv_grad.c
+  misc/lv_iter.c
+  misc/lv_ll.c
+  misc/lv_lru.c
+  misc/lv_math.c
+  misc/lv_palette.c
+  misc/lv_pending.c
+  misc/lv_rb.c
+  misc/lv_style.c
+  misc/lv_style_gen.c
+  misc/lv_text.c
+  misc/lv_text_ap.c
+  misc/lv_timer.c
+  misc/lv_tree.c
+  misc/lv_utils.c
 
-  # font/lv_font_unscii_8.c
-  # font/lv_font_unscii_16.c
-  # font/lv_font_simsun_16_cjk.c
-  # font/lv_font_dejavu_16_persian_hebrew.c
-  # font/lv_font_montserrat_8.c
-  # font/lv_font_montserrat_10.c
-  # font/lv_font_montserrat_12.c
-  # font/lv_font_montserrat_12_subpx.c
-  # font/lv_font_montserrat_14.c
-  # font/lv_font_montserrat_16.c
-  # font/lv_font_montserrat_18.c
-  # font/lv_font_montserrat_20.c
-  # font/lv_font_montserrat_22.c
-  # font/lv_font_montserrat_24.c
-  # font/lv_font_montserrat_26.c
-  # font/lv_font_montserrat_28.c
-  # font/lv_font_montserrat_28_compressed.c
-  # font/lv_font_montserrat_30.c
-  # font/lv_font_montserrat_32.c
-  # font/lv_font_montserrat_34.c
-  # font/lv_font_montserrat_36.c
-  # font/lv_font_montserrat_38.c
-  # font/lv_font_montserrat_40.c
-  # font/lv_font_montserrat_42.c
-  # font/lv_font_montserrat_44.c
-  # font/lv_font_montserrat_46.c
-  # font/lv_font_montserrat_48.c
+  osal/lv_freertos.c
+  osal/lv_linux.c
+  osal/lv_os.c
+  osal/lv_os_none.c
+  osal/lv_pthread.c
+  osal/lv_windows.c
 
-  widgets/lv_line.c
-  widgets/lv_dropdown.c
-  widgets/lv_objx_templ.c
-  widgets/lv_canvas.c
-  widgets/lv_switch.c
-  widgets/lv_btnmatrix.c
-  widgets/lv_bar.c
-  widgets/lv_roller.c
-  widgets/lv_img.c
-  widgets/lv_btn.c
-  widgets/lv_checkbox.c
-  widgets/lv_label.c
-  widgets/lv_table.c
-  widgets/lv_slider.c
-  widgets/lv_textarea.c
-  widgets/lv_arc.c
+  stdlib/builtin/lv_mem_core_builtin.c
+  stdlib/builtin/lv_sprintf_builtin.c
+  stdlib/builtin/lv_string_builtin.c
+  stdlib/builtin/lv_tlsf.c
+  stdlib/lv_mem.c
 
-  extra/lv_extra.c
-  # extra/others/monkey/lv_monkey.c
-  # extra/others/gridnav/lv_gridnav.c
-  extra/others/snapshot/lv_snapshot.c
-  extra/layouts/grid/lv_grid.c
-  extra/layouts/flex/lv_flex.c
-  # extra/libs/bmp/lv_bmp.c
-  # extra/libs/ffmpeg/lv_ffmpeg.c
-  # extra/libs/gif/lv_gif.c
-  # extra/libs/gif/gifdec.c
-  # extra/libs/freetype/lv_freetype.c
-  extra/libs/qrcode/lv_qrcode.c
-  extra/libs/qrcode/qrcodegen.c
-  # extra/libs/sjpg/tjpgd.c
-  # extra/libs/sjpg/lv_sjpg.c
-  # extra/libs/fsdrv/lv_fs_win32.c
-  # extra/libs/fsdrv/lv_fs_stdio.c
-  # extra/libs/fsdrv/lv_fs_posix.c
-  extra/libs/fsdrv/lv_fs_fatfs.c
-  # extra/libs/rlottie/lv_rlottie.c
-  # extra/libs/png/lv_png.c
-  # extra/libs/png/lodepng.c
-  # extra/widgets/imgbtn/lv_imgbtn.c
-  # extra/widgets/menu/lv_menu.c
-  # extra/widgets/win/lv_win.c
-  # extra/widgets/colorwheel/lv_colorwheel.c
-  # extra/widgets/list/lv_list.c
-  # extra/widgets/chart/lv_chart.c
-  # extra/widgets/calendar/lv_calendar_header_arrow.c
-  # extra/widgets/calendar/lv_calendar.c
-  # extra/widgets/calendar/lv_calendar_header_dropdown.c
-  extra/widgets/tileview/lv_tileview.c
-  # extra/widgets/led/lv_led.c
-  # extra/widgets/spinner/lv_spinner.c
-  # extra/widgets/tabview/lv_tabview.c
-  # extra/widgets/meter/lv_meter.c
-  # extra/widgets/spinbox/lv_spinbox.c
-  # extra/widgets/animimg/lv_animimg.c
-  # extra/widgets/span/lv_span.c
-  extra/widgets/keyboard/lv_keyboard.c
-  # extra/widgets/msgbox/lv_msgbox.c
-  # extra/themes/basic/lv_theme_basic.c
-  # extra/themes/default/lv_theme_default.c
-  # extra/themes/mono/lv_theme_mono.c
+  themes/lv_theme.c
+  themes/simple/lv_theme_simple.c
+
+  tick/lv_tick.c
+
+  widgets/animimage/lv_animimage.c
+  widgets/arc/lv_arc.c
+  widgets/arclabel/lv_arclabel.c
+  widgets/bar/lv_bar.c
+  widgets/button/lv_button.c
+  widgets/buttonmatrix/lv_buttonmatrix.c
+  widgets/calendar/lv_calendar.c
+  widgets/calendar/lv_calendar_header_arrow.c
+  widgets/calendar/lv_calendar_header_dropdown.c
+  widgets/canvas/lv_canvas.c
+  widgets/chart/lv_chart.c
+  widgets/checkbox/lv_checkbox.c
+  widgets/dropdown/lv_dropdown.c
+  widgets/image/lv_image.c
+  widgets/imagebutton/lv_imagebutton.c
+  widgets/keyboard/lv_keyboard.c
+  widgets/label/lv_label.c
+  widgets/led/lv_led.c
+  widgets/line/lv_line.c
+  widgets/list/lv_list.c
+  widgets/menu/lv_menu.c
+  widgets/msgbox/lv_msgbox.c
+  widgets/qrcode/lv_qrcode.c
+  widgets/roller/lv_roller.c
+  widgets/scale/lv_scale.c
+  widgets/slider/lv_slider.c
+  widgets/span/lv_span.c
+  widgets/spinbox/lv_spinbox.c
+  widgets/spinner/lv_spinner.c
+  widgets/switch/lv_switch.c
+  widgets/table/lv_table.c
+  widgets/tabview/lv_tabview.c
+  widgets/textarea/lv_textarea.c
+  widgets/tileview/lv_tileview.c
+  widgets/win/lv_win.c
 )
-
-set(LVGL_SRC_DIR thirdparty/lvgl/src)
-
-list(TRANSFORM LVGL_SOURCES_MINIMAL PREPEND ${LVGL_SRC_DIR}/)
-list(TRANSFORM LVGL_SOURCES PREPEND ${LVGL_SRC_DIR}/)
-
-foreach(LVGL_FILE ${LVGL_SOURCES})
-  SET_SOURCE_FILES_PROPERTIES(${LVGL_FILE} PROPERTIES COMPILE_FLAGS -O3)
-endforeach()
+list(TRANSFORM LVGL_SOURCES PREPEND "${lvgl_dir}/src/")
+# Data generators also parse GUI headers using the directory include path.
+include_directories(BEFORE "${lvgl_dir}")
+if(NATIVE_BUILD)
+  add_compile_definitions(LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE)
+endif()

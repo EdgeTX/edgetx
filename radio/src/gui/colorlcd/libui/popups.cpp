@@ -25,7 +25,7 @@
 #include "edgetx.h"
 #include "etx_lv_theme.h"
 #include "hal/watchdog_driver.h"
-#include "lvgl/src/hal/lv_hal_tick.h"
+#include <lvgl.h>
 #include "mainwindow.h"
 #include "os/sleep.h"
 #include "pwr.h"
@@ -100,7 +100,6 @@ static const lv_obj_class_t bubble_popup_class = {
     .base_class = &window_base_class,
     .constructor_cb = bubble_popup_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = LV_DPI_DEF,
     .height_def = LV_DPI_DEF,

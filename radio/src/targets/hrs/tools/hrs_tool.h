@@ -148,8 +148,8 @@ class HRSMeasureTool : public HRSTool
 
   lv_obj_t* waveBg = nullptr;      // zoomed canvas
   lv_obj_t* waveLine = nullptr;
-  lv_point_t waveMidPts[2] = {};
-  lv_point_t wavePts[WAVE_MAX_PTS] = {};
+  lv_point_precise_t waveMidPts[2] = {};
+  lv_point_precise_t wavePts[WAVE_MAX_PTS] = {};
   uint16_t wavePtCount = 0;
   coord_t waveViewW = 0;
   coord_t waveCanvasW = 0;

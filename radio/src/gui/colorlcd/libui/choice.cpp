@@ -32,7 +32,6 @@ static const lv_obj_class_t choice_class = {
     .base_class = &lv_obj_class,
     .constructor_cb = choice_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = LV_SIZE_CONTENT,
     .height_def = EdgeTxStyles::UI_ELEMENT_HEIGHT,
@@ -60,8 +59,8 @@ ChoiceBase::ChoiceBase(Window* parent, const rect_t& rect,
   padRight(PAD_SMALL);
 
   // Add image
-  lv_obj_t* img = lv_img_create(lvobj);
-  lv_img_set_src(
+  lv_obj_t* img = lv_image_create(lvobj);
+  lv_image_set_src(
       img, type == CHOICE_TYPE_DROPOWN ? LV_SYMBOL_DOWN : LV_SYMBOL_DIRECTORY);
   lv_obj_set_pos(img, 0, PAD_TINY);
 
@@ -117,7 +116,7 @@ void ChoiceBase::update()
         if (getTextWidth(s.c_str(), 0, FONT(STD)) > w)
           lv_obj_add_state(label, LV_STATE_USER_1);
         else
-          lv_obj_clear_state(label, LV_STATE_USER_1);
+          lv_obj_remove_state(label, LV_STATE_USER_1);
       }
       lv_label_set_text(label, s.c_str());
     }

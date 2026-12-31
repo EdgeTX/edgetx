@@ -70,7 +70,7 @@ class PwmMeasureDialog : public HRSTool
   Window* rightCard = nullptr;
   lv_obj_t* pulseBarBg = nullptr;
   lv_obj_t* pulseWaveLine = nullptr;
-  lv_point_t pulseWavePts[6] = {};
+  lv_point_precise_t pulseWavePts[6] = {};
   TextButton* btnReset = nullptr;
   HRSText* lblStatus = nullptr;
 
@@ -146,7 +146,7 @@ class PwmMeasureDialog : public HRSTool
     const lv_coord_t xEnd = innerW;
     const lv_coord_t yTickTop = (lv_coord_t)(PULSE_BAR_H - 14);
     const lv_coord_t yTickBot = (lv_coord_t)(PULSE_BAR_H - 8);
-    static lv_point_t tickPts[6][2];
+    static lv_point_precise_t tickPts[6][2];
     for (int i = 0; i < 6; ++i) {
       const lv_coord_t tx =
           x0 + (lv_coord_t)(((int32_t)kScaleUs[i] * innerW) / WAVE_VIEW_US);
@@ -159,7 +159,7 @@ class PwmMeasureDialog : public HRSTool
     }
 
     auto baseLine = lv_line_create(pulseBarBg);
-    static lv_point_t basePts[2];
+    static lv_point_precise_t basePts[2];
     basePts[0] = {x0, (lv_coord_t)(PULSE_BAR_H - PAD_LARGE)};
     basePts[1] = {xEnd, (lv_coord_t)(PULSE_BAR_H - PAD_LARGE)};
     lv_line_set_points(baseLine, basePts, 2);

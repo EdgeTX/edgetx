@@ -129,7 +129,7 @@ void FullScreenDialog::closeDialog()
 bool FullScreenDialog::onLongPress()
 {
   closeDialog();
-  lv_indev_wait_release(lv_indev_get_act());
+  lv_indev_wait_release(lv_indev_active());
   return false;
 }
 

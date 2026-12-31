@@ -185,7 +185,7 @@ LV_STYLE_CONST_MULTI_INIT(EdgeTxStyles::border_dash_line, border_dash_line_props
 static const lv_style_const_prop_t outline_props[] = {
     LV_STYLE_CONST_OUTLINE_WIDTH(PAD_OUTLINE),
     LV_STYLE_CONST_OUTLINE_OPA(LV_OPA_COVER),
-    LV_STYLE_CONST_OUTLINE_PAD(1),
+    LV_STYLE_CONST_OUTLINE_PAD(0),
     LV_STYLE_PROP_INV,
 };
 LV_STYLE_CONST_MULTI_INIT(EdgeTxStyles::outline, outline_props);
@@ -252,7 +252,7 @@ EdgeTxStyles::EdgeTxStyles()
     lv_style_init(&bg_color[i]);
     lv_style_init(&txt_color[i]);
     lv_style_init(&img_color[i]);
-    lv_style_set_img_recolor_opa(&img_color[i], LV_OPA_COVER);
+    lv_style_set_image_recolor_opa(&img_color[i], LV_OPA_COVER);
     lv_style_init(&border_color[i]);
     lv_style_init(&arc_color[i]);
     lv_style_init(&line_color[i]);
@@ -340,7 +340,7 @@ void EdgeTxStyles::applyColors()
     auto c = makeLvColor(COLOR(i));
     lv_style_set_bg_color(&bg_color[i], c);
     lv_style_set_text_color(&txt_color[i], c);
-    lv_style_set_img_recolor(&img_color[i], c);
+    lv_style_set_image_recolor(&img_color[i], c);
     lv_style_set_border_color(&border_color[i], c);
     lv_style_set_arc_color(&arc_color[i], c);
     lv_style_set_line_color(&line_color[i], c);
@@ -698,7 +698,6 @@ static const lv_obj_class_t textarea_class = {
     .base_class = &lv_textarea_class,
     .constructor_cb = textarea_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = 0,
     .height_def = EdgeTxStyles::UI_ELEMENT_HEIGHT,

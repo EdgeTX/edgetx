@@ -22,7 +22,7 @@
 #include "os/sleep.h"
 #include "hal/watchdog_driver.h"
 
-#include <lvgl/lvgl.h>
+#include <lvgl.h>
 
 #include <stdint.h>
 #include <stdio.h>
@@ -147,10 +147,11 @@ static uint8_t estimateSoc2s(uint16_t totalMv)
 
 static void lockNoScroll(lv_obj_t* obj)
 {
-  lv_obj_clear_flag(obj,
-                    LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_SCROLL_CHAIN_HOR |
-                        LV_OBJ_FLAG_SCROLL_CHAIN_VER | LV_OBJ_FLAG_GESTURE_BUBBLE |
-                        LV_OBJ_FLAG_SCROLL_MOMENTUM | LV_OBJ_FLAG_SCROLL_ELASTIC);
+  lv_obj_set_scrollable(obj, false);
+  lv_obj_set_scroll_chain(obj, false);
+  lv_obj_set_gesture_bubble(obj, false);
+  lv_obj_set_scroll_momentum(obj, false);
+  lv_obj_set_scroll_elastic(obj, false);
   lv_obj_set_scrollbar_mode(obj, LV_SCROLLBAR_MODE_OFF);
   lv_obj_set_scroll_dir(obj, LV_DIR_NONE);
 }
@@ -194,7 +195,7 @@ class ChargeDashboardDialog : public Window
     lv_obj_set_style_shadow_spread(batOutline, 0, LV_PART_MAIN);
     lv_obj_set_style_shadow_opa(batOutline, LV_OPA_40, LV_PART_MAIN);
     lv_obj_set_style_clip_corner(batOutline, true, LV_PART_MAIN);
-    lv_obj_clear_flag(batOutline, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(batOutline, false);
     lockNoScroll(batOutline);
 
     batFill = lv_obj_create(batOutline);
@@ -207,7 +208,7 @@ class ChargeDashboardDialog : public Window
     lv_obj_set_style_bg_grad_dir(batFill, LV_GRAD_DIR_HOR, LV_PART_MAIN);
     lv_obj_set_style_bg_color(batFill, colFillDeep(), LV_PART_MAIN);
     lv_obj_set_style_bg_grad_color(batFill, colFillBright(), LV_PART_MAIN);
-    lv_obj_clear_flag(batFill, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(batFill, false);
     lockNoScroll(batFill);
 
     batCap = lv_obj_create(lvobj);
@@ -221,7 +222,7 @@ class ChargeDashboardDialog : public Window
     lv_obj_set_style_shadow_color(batCap, colNeonOutline(), LV_PART_MAIN);
     lv_obj_set_style_shadow_width(batCap, 10, LV_PART_MAIN);
     lv_obj_set_style_shadow_opa(batCap, LV_OPA_30, LV_PART_MAIN);
-    lv_obj_clear_flag(batCap, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(batCap, false);
     lockNoScroll(batCap);
 
     lblBolt = lv_label_create(lvobj);
@@ -231,7 +232,7 @@ class ChargeDashboardDialog : public Window
     lv_obj_set_style_text_opa(lblBolt, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_pos(lblBolt, BAT_X + BAT_BODY_W / 2 - 16,
                    BAT_Y + BAT_BODY_H / 2 - 16);
-    lv_obj_clear_flag(lblBolt, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(lblBolt, false);
     lockNoScroll(lblBolt);
 
     socBarBg = lv_obj_create(lvobj);
@@ -242,7 +243,7 @@ class ChargeDashboardDialog : public Window
     lv_obj_set_style_bg_color(socBarBg, colTrackPurple(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(socBarBg, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_width(socBarBg, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(socBarBg, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(socBarBg, false);
     lockNoScroll(socBarBg);
 
     socBarFill = lv_obj_create(socBarBg);
@@ -255,7 +256,7 @@ class ChargeDashboardDialog : public Window
     lv_obj_set_style_bg_grad_dir(socBarFill, LV_GRAD_DIR_HOR, LV_PART_MAIN);
     lv_obj_set_style_bg_color(socBarFill, colFillBright(), LV_PART_MAIN);
     lv_obj_set_style_bg_grad_color(socBarFill, colFillDeep(), LV_PART_MAIN);
-    lv_obj_clear_flag(socBarFill, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(socBarFill, false);
     lockNoScroll(socBarFill);
 
     lblStatus =
@@ -275,7 +276,7 @@ class ChargeDashboardDialog : public Window
     lv_obj_set_style_bg_color(ibusBarBg, colTrackPurple(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(ibusBarBg, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_width(ibusBarBg, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(ibusBarBg, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(ibusBarBg, false);
     lockNoScroll(ibusBarBg);
 
     ibusBarFill = lv_obj_create(ibusBarBg);
@@ -286,7 +287,7 @@ class ChargeDashboardDialog : public Window
     lv_obj_set_style_bg_color(ibusBarFill, colFillBright(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(ibusBarFill, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_width(ibusBarFill, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(ibusBarFill, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(ibusBarFill, false);
     lockNoScroll(ibusBarFill);
 
     lv_obj_move_foreground(lblBolt);
@@ -341,9 +342,9 @@ class ChargeDashboardDialog : public Window
       fw = 10;
     }
     if (soc == 0) {
-      lv_obj_add_flag(batFill, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(batFill, true);
     } else {
-      lv_obj_clear_flag(batFill, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(batFill, false);
       lv_obj_set_size(batFill, fw, innerH);
       lv_obj_align(batFill, LV_ALIGN_LEFT_MID, FILL_INSET, 0);
       lv_obj_set_style_bg_opa(batFill, LV_OPA_COVER, LV_PART_MAIN);
@@ -359,9 +360,9 @@ class ChargeDashboardDialog : public Window
       sw = 4;
     }
     if (soc == 0) {
-      lv_obj_add_flag(socBarFill, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(socBarFill, true);
     } else {
-      lv_obj_clear_flag(socBarFill, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(socBarFill, false);
       lv_obj_set_width(socBarFill, sw);
       lv_obj_set_style_bg_opa(socBarFill, LV_OPA_COVER, LV_PART_MAIN);
     }

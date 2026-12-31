@@ -43,7 +43,7 @@ class Layer
   {
   }
 
-  ~Layer() { lv_group_del(group); }
+  ~Layer() { lv_group_delete(group); }
 
   static void push(Window* window);
   static void pop(Window* window);
@@ -151,7 +151,6 @@ const lv_obj_class_t window_base_class = {
     .base_class = &lv_obj_class,
     .constructor_cb = nullptr,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = LV_DPI_DEF,
     .height_def = LV_DPI_DEF,
@@ -166,7 +165,7 @@ lv_obj_t *window_create(lv_obj_t *parent)
 
 void Window::window_event_cb(lv_event_t *e)
 {
-  Window *window = (Window *)lv_obj_get_user_data(lv_event_get_current_target(e));
+  Window *window = (Window *)lv_obj_get_user_data(lv_event_get_current_target_obj(e));
   if (window)
     window->eventHandler(e);
 }
@@ -183,11 +182,12 @@ void Window::eventHandler(lv_event_t *e)
 
   switch (code) {
     case LV_EVENT_SCROLL: {
-      lv_obj_t *target = lv_event_get_target(e);
+      lv_obj_t *target = lv_event_get_target_obj(e);
+      const auto* movement = static_cast<const lv_point_t*>(lv_event_get_param(e));
+      const auto delta = movement ? movement->y : 0;
+      const auto scroll_y = lv_obj_get_scroll_y(target);
       // exclude pointer based scrolling (only focus scrolling)
       if (!lv_obj_is_scrolling(target) && ((windowFlags & NO_FORCED_SCROLL) == 0)) {
-        lv_point_t *p = (lv_point_t *)lv_event_get_param(e);
-        lv_coord_t scroll_y = lv_obj_get_scroll_y(target);
         lv_coord_t scroll_bottom = lv_obj_get_scroll_bottom(target);
 
         // Force scroll to top or bottom when near either edge.
@@ -196,13 +196,13 @@ void Window::eventHandler(lv_event_t *e)
         constexpr lv_coord_t NEAR_LIMIT =
             (EdgeTxStyles::STD_FONT_HEIGHT + PAD_TINY * 2 + PAD_OUTLINE * 2) * 2 + PAD_MEDIUM * 2;
 
-        TRACE("SCROLL[x=%d;y=%d;top=%d;bottom=%d,limit=%d]", p->x, p->y, scroll_y,
+        TRACE("SCROLL[y=%d;top=%d;bottom=%d,limit=%d]", delta, scroll_y,
               scroll_bottom,NEAR_LIMIT);
 
         lv_coord_t scroll_by = 0;
-        if (scroll_y > 0 && scroll_y <= NEAR_LIMIT && p->y > 0) {
+        if (scroll_y > 0 && scroll_y <= NEAR_LIMIT && delta > 0) {
           scroll_by = scroll_y;
-        } else if (scroll_bottom > 0 && scroll_bottom <= NEAR_LIMIT && p->y < 0) {
+        } else if (scroll_bottom > 0 && scroll_bottom <= NEAR_LIMIT && delta < 0) {
           scroll_by = -scroll_bottom;
         }
         if (scroll_by != 0) {
@@ -213,7 +213,6 @@ void Window::eventHandler(lv_event_t *e)
       }
 
       lv_coord_t scroll_x = lv_obj_get_scroll_x(target);
-      lv_coord_t scroll_y = lv_obj_get_scroll_y(target);
       if (scrollHandler) scrollHandler(scroll_x, scroll_y);
 
     } break;
@@ -263,7 +262,7 @@ Window::Window(Window *parent, const rect_t &rect, LvglCreate objConstruct) :
   if (rect.w) lv_obj_set_width(lvobj, rect.w);
   if (rect.h) lv_obj_set_height(lvobj, rect.h);
 
-  lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_SCROLL_ELASTIC);
+  lv_obj_set_scroll_elastic(lvobj, false);
 
   if (parent) {
     parent->addChild(this);
@@ -272,7 +271,7 @@ Window::Window(Window *parent, const rect_t &rect, LvglCreate objConstruct) :
 
 void Window::delayLoader(lv_event_t* e)
 {
-  auto w = (Window*)lv_obj_get_user_data(lv_event_get_target(e));
+  auto w = (Window*)lv_obj_get_user_data(lv_event_get_target_obj(e));
   if (w && !w->loaded) {
     w->loaded = true;
     w->delayedInit();
@@ -358,13 +357,13 @@ void Window::setWindowFlag(WindowFlags flag)
 
   // honor the no focus flag of libopenui
   if (windowFlags & NO_FOCUS)
-    lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+    lv_obj_set_click_focusable(lvobj, false);
 
   if (windowFlags & NO_SCROLL)
-    lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(lvobj, false);
 
   if (windowFlags & NO_CLICK)
-    lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(lvobj, false);
 }
 
 void Window::clearWindowFlag(WindowFlags flag) { windowFlags &= ~flag; }
@@ -426,7 +425,7 @@ void Window::closeWindow()
       auto obj = lvobj;
       lvobj = nullptr;
       lv_obj_set_user_data(obj, nullptr);
-      lv_obj_del(obj);
+      lv_obj_delete(obj);
     }
   }
 }
@@ -539,18 +538,18 @@ FormLine *Window::newLine(FlexGridLayout &layout)
 void Window::show(bool visible)
 {
   if (!deleted() && lvobj) {
-    if (lv_obj_has_flag(lvobj, LV_OBJ_FLAG_HIDDEN) == visible) {
+    if (lv_obj_is_hidden(lvobj) == visible) {
       if (visible)
-        lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(lvobj, false);
       else
-        lv_obj_add_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(lvobj, true);
     }
   }
 }
 
 bool Window::isVisible()
 {
-  return !deleted() && lvobj && !lv_obj_has_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+  return !deleted() && lvobj && !lv_obj_is_hidden(lvobj);
 }
 
 bool Window::isOnScreen()
@@ -567,7 +566,7 @@ void Window::enable(bool enabled)
   if (!deleted() && lvobj) {
     if (lv_obj_has_state(lvobj, LV_STATE_DISABLED) == enabled) {
       if (enabled)
-        lv_obj_clear_state(lvobj, LV_STATE_DISABLED);
+        lv_obj_remove_state(lvobj, LV_STATE_DISABLED);
       else
         lv_obj_add_state(lvobj, LV_STATE_DISABLED);
     }
@@ -579,7 +578,7 @@ void Window::warning(bool state)
   if (!deleted() && lvobj) {
     if (lv_obj_has_state(lvobj, ETX_STATE_WARNING) != state) {
       if (!state)
-        lv_obj_clear_state(lvobj, ETX_STATE_WARNING);
+        lv_obj_remove_state(lvobj, ETX_STATE_WARNING);
       else
         lv_obj_add_state(lvobj, ETX_STATE_WARNING);
     }

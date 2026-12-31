@@ -55,9 +55,9 @@ class ServoTesterDialog : public HRSTool
   // Right controls
   HRSButton* modeBtn[3] = {nullptr, nullptr, nullptr};
   lv_obj_t* pulseWaveLine = nullptr;
-  lv_point_t pulseWavePts[6] = {};
-  lv_point_t tickPts[6][2];
-  lv_point_t basePts[2];
+  lv_point_precise_t pulseWavePts[6] = {};
+  lv_point_precise_t tickPts[6][2];
+  lv_point_precise_t basePts[2];
   HRSSlider* pulseKnob = nullptr;
   HRSText* lblStatus = nullptr;
   HRSText* footLeft = nullptr;

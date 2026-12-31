@@ -66,7 +66,7 @@ class SwitchChoiceMenuToolbar : public MenuToolbar
     lv_obj_align(invertBtn->getLvObj(), LV_ALIGN_BOTTOM_MID, 0, 0);
 
     invertBtn->setPressHandler([=]() {
-      lv_obj_clear_state(invertBtn->getLvObj(), LV_STATE_FOCUSED);
+      lv_obj_remove_state(invertBtn->getLvObj(), LV_STATE_FOCUSED);
       invertChoice();
       return choice->inverted;
     });
@@ -84,8 +84,8 @@ class SwitchChoiceMenuToolbar : public MenuToolbar
 
   void longPress()
   {
-    lv_indev_t* indev = lv_indev_get_act();
-    if (indev->driver->type == LV_INDEV_TYPE_KEYPAD) {
+    lv_indev_t* indev = lv_indev_active();
+    if (lv_indev_get_type(indev) == LV_INDEV_TYPE_KEYPAD) {
       invertChoice();
     }
   }

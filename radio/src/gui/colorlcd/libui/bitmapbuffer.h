@@ -40,6 +40,12 @@ constexpr uint8_t STASHED = 0x33;
 
 #define MOVE_TO_NEXT_RIGHT_PIXEL(p) MOVE_PIXEL_RIGHT(p, 1)
 
+#if defined(BOOT)
+using BitmapDrawContext = lv_draw_ctx_t;
+#else
+using BitmapDrawContext = lv_layer_t;
+#endif
+
 enum BitmapFormats { BMP_INVALID = -1, BMP_RGB565 = 0, BMP_ARGB4444 };
 
 class BitmapBuffer
@@ -50,7 +56,7 @@ class BitmapBuffer
 
   ~BitmapBuffer();
 
-  void setDrawCtx(lv_draw_ctx_t* ctx) { draw_ctx = ctx; }
+  void setDrawCtx(BitmapDrawContext* ctx) { draw_ctx = ctx; }
 
   void setData(uint16_t* d);
 
@@ -116,7 +122,7 @@ class BitmapBuffer
   static BitmapBuffer* loadBitmap(const char* filename,
                                   BitmapFormats fmt = BMP_INVALID);
 
-  void resizeToLVGL(coord_t w, coord_t h);
+  bool resizeToLVGL(coord_t w, coord_t h);
 
   coord_t drawSizedText(coord_t x, coord_t y, const char* s, uint8_t len,
                         LcdFlags flags = 0);
@@ -149,7 +155,7 @@ class BitmapBuffer
   uint32_t getDataSize() const { return _width * _height * sizeof(pixel_t); }
 
 #if !defined(BOOT)
-  lv_obj_t* addCanvas(Window* parent, lv_img_cf_t fmt = LV_IMG_CF_TRUE_COLOR);
+  lv_obj_t* addCanvas(Window* parent, lv_color_format_t fmt = LV_COLOR_FORMAT_RGB565);
   void removeCanvas();
 #endif
 
@@ -254,5 +260,5 @@ class BitmapBuffer
 #if !defined(BOOT)
   lv_obj_t* canvas = nullptr;
 #endif
-  lv_draw_ctx_t* draw_ctx = nullptr;
+  BitmapDrawContext* draw_ctx = nullptr;
 };

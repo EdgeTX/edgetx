@@ -89,7 +89,7 @@ CurveRenderer::CurveRenderer(Window* parent, const rect_t& rect,
   lv_line_set_points(extra4, &bgPoints[15], 2);
 
   // Curve points
-  lnPoints = new lv_point_t[dw];
+  lnPoints = new lv_point_precise_t[dw];
 
   ptLine = lv_line_create(parent->getLvObj());
   etx_obj_add_style(ptLine, styles->graph_line, LV_PART_MAIN);

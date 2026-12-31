@@ -143,7 +143,6 @@ class HeaderDateTime : public Window
   void setColor(LcdFlags color);
 
   static LAYOUT_VAL_SCALED(HDR_DATE_WIDTH, 45)
-  static LAYOUT_VAL_SCALED(HDR_DATE_HEIGHT, 12)
   static LAYOUT_VAL_SCALED(HDR_DATE_LINE2, 15)
 
  protected:

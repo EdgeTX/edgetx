@@ -94,7 +94,7 @@ class GVarButton : public ListLineButton
         uint8_t newFM = getFlightMode();
         if (currentFlightMode != newFM) {
           lv_obj_add_state(valueTexts[newFM], LV_STATE_CHECKED);
-          lv_obj_clear_state(valueTexts[currentFlightMode], LV_STATE_CHECKED);
+          lv_obj_remove_state(valueTexts[currentFlightMode], LV_STATE_CHECKED);
 
           currentFlightMode = newFM;
         }
@@ -171,7 +171,7 @@ class GVarButton : public ListLineButton
         if (value <= -1000 || value >= 1000 || (prec && (value <= -100))) {
           lv_obj_add_state(field, ETX_STATE_VALUE_SMALL_FONT);
         } else {
-          lv_obj_clear_state(field, ETX_STATE_VALUE_SMALL_FONT);
+          lv_obj_remove_state(field, ETX_STATE_VALUE_SMALL_FONT);
         }
       }
     }
@@ -192,7 +192,6 @@ const lv_obj_class_t GVarButton::gv_label_class = {
     .base_class = &lv_label_class,
     .constructor_cb = gv_label_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = GVarButton::GVAR_VAL_W,
     .height_def = EdgeTxStyles::STD_FONT_HEIGHT - PAD_MEDIUM,
@@ -212,7 +211,6 @@ const lv_obj_class_t GVarButton::gv_value_class = {
     .base_class = &lv_label_class,
     .constructor_cb = gv_value_constructor,
     .destructor_cb = nullptr,
-    .user_data = nullptr,
     .event_cb = nullptr,
     .width_def = GVarButton::GVAR_VAL_W,
     .height_def = EdgeTxStyles::STD_FONT_HEIGHT,
@@ -248,7 +246,7 @@ class GVarHeader : public Window
       uint8_t newFM = getFlightMode();
       if (currentFlightMode != newFM) {
         lv_obj_add_state(labelTexts[newFM], LV_STATE_CHECKED);
-        lv_obj_clear_state(labelTexts[currentFlightMode], LV_STATE_CHECKED);
+        lv_obj_remove_state(labelTexts[currentFlightMode], LV_STATE_CHECKED);
 
         currentFlightMode = newFM;
       }

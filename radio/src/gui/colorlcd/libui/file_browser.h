@@ -40,9 +40,9 @@ class FileBrowser : public TableField
   void adjustWidth();
 
   void onDrawBegin(uint16_t row, uint16_t col,
-                   lv_obj_draw_part_dsc_t* dsc) override;
+                   TableDrawPart* dsc) override;
   void onDrawEnd(uint16_t row, uint16_t col,
-                 lv_obj_draw_part_dsc_t* dsc) override;
+                 TableDrawPart* dsc) override;
 
   // TableField methods
   void onSelected(uint16_t row, uint16_t col) override;

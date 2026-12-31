@@ -63,7 +63,7 @@ class NumberArea : public FormField
     hide();
 
     // Clear extra focus outline setting from parent field
-    lv_obj_clear_state(parent->getLvObj(), LV_STATE_USER_1);
+    lv_obj_remove_state(parent->getLvObj(), LV_STATE_USER_1);
 
     // Move back to parent group
     lv_group_add_obj((lv_group_t*)lv_obj_get_group(parent->getLvObj()), lvobj);
@@ -173,7 +173,7 @@ bool NumberEdit::customEventHandler(lv_event_code_t code, lv_event_t *e)
 
 void NumberEdit::onClicked()
 {
-  lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());
+  lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_active());
 
   if (directEdit) {
     if (indev_type != LV_INDEV_TYPE_POINTER) {
@@ -289,7 +289,7 @@ void NumberEdit::setDirectEdit(bool editMode)
   if (editMode) {
     lv_obj_add_state(lvobj, LV_STATE_EDITED);
   } else {
-    lv_obj_clear_state(lvobj, LV_STATE_EDITED);
+    lv_obj_remove_state(lvobj, LV_STATE_EDITED);
 
     // Call final change handler (Lua scripts)
     if (onEdited) onEdited(currentValue);
