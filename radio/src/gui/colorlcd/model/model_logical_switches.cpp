@@ -68,6 +68,8 @@ class LogicalSwitchEditPage : public Page
     buildBody(body);
   }
 
+  static LAYOUT_VAL_SCALED(LS_NUM_W, 80)
+
  protected:
   uint8_t index;
   bool active = false;
@@ -109,6 +111,8 @@ class LogicalSwitchEditPage : public Page
     SwitchChoice* choice;
     NumberEdit* timer;
 
+    static rect_t numRect = {0, 0, LS_NUM_W, 0};
+
     logicalSwitchOneWindow->clear();
     logicalSwitchOneWindow->setFlexLayout();
     FlexGridLayout grid(col_dsc, PAD_TINY);
@@ -135,7 +139,7 @@ class LogicalSwitchEditPage : public Page
         break;
       case LS_FAMILY_TIMER:
         timer =
-            new NumberEdit(line, rect_t{}, -128, 122, GET_SET_DEFAULT(cs->v1));
+            new NumberEdit(line, numRect, -128, 122, GET_SET_DEFAULT(cs->v1));
         timer->setDisplayHandler([](int32_t value) {
           return formatNumberAsString(lswTimerValue(value), PREC1, 0, nullptr,
                                       "s");
@@ -174,8 +178,8 @@ class LogicalSwitchEditPage : public Page
         break;
       case LS_FAMILY_EDGE: {
         auto edit1 =
-            new NumberEdit(line, rect_t{}, -129, 122, GET_DEFAULT(cs->v2));
-        auto edit2 = new NumberEdit(line, rect_t{}, -1, 222 - cs->v2,
+            new NumberEdit(line, numRect, -129, 122, GET_DEFAULT(cs->v2));
+        auto edit2 = new NumberEdit(line, numRect, -1, 222 - cs->v2,
                                     GET_SET_DEFAULT(cs->v3));
         edit1->setSetValueHandler([=](int32_t newValue) {
           cs->v2 = newValue;
@@ -204,7 +208,7 @@ class LogicalSwitchEditPage : public Page
         break;
       case LS_FAMILY_TIMER:
         timer =
-            new NumberEdit(line, rect_t{}, -128, 122, GET_SET_DEFAULT(cs->v2));
+            new NumberEdit(line, numRect, -128, 122, GET_SET_DEFAULT(cs->v2));
         timer->setDisplayHandler([](int32_t value) {
           return formatNumberAsString(lswTimerValue(value), PREC1, 0, nullptr,
                                       "s");
@@ -213,7 +217,7 @@ class LogicalSwitchEditPage : public Page
       default:
         int16_t v2_min = 0, v2_max = 0;
         if (validateLSV2Range(cs, v2_min, v2_max, nullptr)) SET_DIRTY();
-        v2Edit = new NumberEdit(line, rect_t{}, v2_min, v2_max,
+        v2Edit = new NumberEdit(line, numRect, v2_min, v2_max,
                                 GET_SET_DEFAULT(cs->v2));
 
         v2Edit->setDisplayHandler([=](int value) -> std::string {
@@ -234,7 +238,7 @@ class LogicalSwitchEditPage : public Page
     // Duration
     line = logicalSwitchOneWindow->newLine(grid);
     new StaticText(line, rect_t{}, STR_DURATION);
-    auto edit = new NumberEdit(line, rect_t{}, 0, MAX_LS_DURATION,
+    auto edit = new NumberEdit(line, numRect, 0, MAX_LS_DURATION,
                                GET_SET_DEFAULT(cs->duration), PREC1);
     edit->setZeroText("---");
     edit->setDisplayHandler([](int32_t value) {
@@ -247,7 +251,7 @@ class LogicalSwitchEditPage : public Page
     if (cstate == LS_FAMILY_EDGE) {
       new StaticText(line, rect_t{}, STR_NA);
     } else {
-      auto edit = new NumberEdit(line, rect_t{}, 0, MAX_LS_DELAY,
+      auto edit = new NumberEdit(line, numRect, 0, MAX_LS_DELAY,
                                  GET_SET_DEFAULT(cs->delay), PREC1);
       edit->setDisplayHandler([](int32_t value) {
         if (value == 0) return std::string("---");
@@ -510,9 +514,9 @@ class LogicalSwitchButton : public ListLineButton
   static constexpr coord_t AND_W = V1_W;
   static LAYOUT_SIZE_SCALED(DUR_W, 40, 54)
   static constexpr coord_t DEL_W = DUR_W;
-  static constexpr coord_t AND_X = ListLineButton::GRP_W - PAD_BORDER * 2 - AND_W - DUR_W - DEL_W - PAD_TINY * 3;
+  static LAYOUT_SIZE(AND_X, ListLineButton::GRP_W - PAD_BORDER * 2 - AND_W - DUR_W - DEL_W - PAD_TINY * 3, V1_X)
   static LAYOUT_SIZE_SCALED(AND_Y, 4, 20)
-  static constexpr coord_t V2_W = AND_X - V2_X - PAD_TINY;
+  static LAYOUT_SIZE(V2_W, AND_X - V2_X - PAD_TINY, V1_W + PAD_LARGE * 3)
   static constexpr coord_t DUR_X = ListLineButton::GRP_W - PAD_BORDER * 2 - DUR_W - DEL_W - PAD_TINY * 2;
   static constexpr coord_t DUR_Y = AND_Y;
   static constexpr coord_t DEL_X = ListLineButton::GRP_W - PAD_BORDER * 2 - DEL_W - PAD_TINY;
