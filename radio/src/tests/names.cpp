@@ -147,6 +147,32 @@ TEST_F(NamesTest, ModelYaml)
   EXPECT_TRUE(is_memclear(&g_model, sizeof(g_model)));
 }
 
+TEST_F(NamesTest, HeaderYaml)
+{
+  static ModelData model;
+  static ModelData copy;
+
+  // The header is written if only one of them is set
+  auto check = [](char* field, size_t len) {
+    memset(field, 'x', len);
+    memclear(&copy, sizeof(copy));
+    readYaml(get_modeldata_nodes(), &copy,
+             writeYaml(get_modeldata_nodes(), &model));
+    EXPECT_EQ(0, memcmp(&model, &copy, sizeof(model)));
+    memclear(field, len);
+  };
+
+  memclear(&model, sizeof(model));
+  check(model.name, LEN_MODEL_NAME);
+#if LEN_BITMAP_NAME > 0
+  check(model.bitmap, LEN_BITMAP_NAME);
+#endif
+#if defined(STORAGE_MODELSLIST)
+  check(model.labels, LABELS_LENGTH);
+#endif
+  EXPECT_TRUE(is_memclear(&g_model, sizeof(g_model)));
+}
+
 TEST_F(NamesTest, RadioYaml)
 {
   static RadioData radio;

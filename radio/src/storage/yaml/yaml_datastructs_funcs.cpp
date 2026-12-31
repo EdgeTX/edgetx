@@ -1620,6 +1620,7 @@ struct NameArray {
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Winvalid-offsetof"
 static const NameArray nameArrays[] = {
+    {"header", offsetof(ModelData, name), LEN_MODEL_NAME},
     NAME_ARRAY("timers", ModelData, timerNames),
     NAME_ARRAY("mixData", ModelData, mixNames),
     NAME_ARRAY("limitData", ModelData, limitNames),
@@ -1670,6 +1671,57 @@ static bool named_is_active(void* user, uint8_t* data, uint32_t bitoffs)
   return *get_name(user, len) ||
          !yaml_is_zero(data, bitoffs,
                        reinterpret_cast<YamlTreeWalker*>(user)->getNode()->size);
+}
+
+static ModelData* get_model(void* user)
+{
+  return reinterpret_cast<ModelData*>(
+      reinterpret_cast<YamlTreeWalker*>(user)->getData());
+}
+
+#if LEN_BITMAP_NAME > 0
+static void r_modelBitmap(void* user, uint8_t* data, uint32_t bitoffs,
+                          const char* val, uint8_t val_len)
+{
+  auto model = get_model(user);
+  yaml_copy_string(model->bitmap, sizeof(model->bitmap), val, val_len);
+}
+
+static bool w_modelBitmap(void* user, uint8_t* data, uint32_t bitoffs,
+                          yaml_writer_func wf, void* opaque)
+{
+  auto model = get_model(user);
+  return yaml_output_string(model->bitmap, sizeof(model->bitmap), wf, opaque);
+}
+#endif
+
+#if defined(STORAGE_MODELSLIST)
+static void r_modelLabels(void* user, uint8_t* data, uint32_t bitoffs,
+                          const char* val, uint8_t val_len)
+{
+  auto model = get_model(user);
+  yaml_copy_string(model->labels, sizeof(model->labels), val, val_len);
+}
+
+static bool w_modelLabels(void* user, uint8_t* data, uint32_t bitoffs,
+                          yaml_writer_func wf, void* opaque)
+{
+  auto model = get_model(user);
+  return yaml_output_string(model->labels, sizeof(model->labels), wf, opaque);
+}
+#endif
+
+static bool header_is_active(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  auto model = get_model(user);
+#if LEN_BITMAP_NAME > 0
+  if (model->bitmap[0]) return true;
+#endif
+#if defined(STORAGE_MODELSLIST)
+  if (model->labels[0]) return true;
+#endif
+  return model->name[0] ||
+         !yaml_is_zero(data, bitoffs, sizeof(ModelCoreHeader) << 3UL);
 }
 
 static bool fmd_is_active(void* user, uint8_t* data, uint32_t bitoffs)

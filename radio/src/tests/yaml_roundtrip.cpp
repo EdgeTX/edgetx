@@ -148,7 +148,7 @@ class YamlRoundTripTest : public EdgeTxTest
 
   static void checkModel()
   {
-    EXPECT_FIELD(g_model.header.name, "Test");
+    EXPECT_FIELD(g_model.name, "Test");
     EXPECT_EQ(50, g_model.rfAlarms.warning);
     EXPECT_EQ(40, g_model.rfAlarms.critical);
     EXPECT_EQ(1, g_model.potsWarnEnabled);

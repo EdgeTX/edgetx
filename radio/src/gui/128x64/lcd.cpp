@@ -140,7 +140,7 @@ void drawTelemetryTopBar()
     LcdFlags att = (val < 0 ? BLINK : 0) | TIMEHOUR;
     drawTimer(0, 0, val, att, att);
   } else {
-    drawModelName(0, 0, g_model.header.name, g_eeGeneral.currModel, 0);
+    drawModelName(0, 0, g_model.name, g_eeGeneral.currModel, 0);
   }
   uint8_t att = (IS_TXBATT_WARNING() ? BLINK : 0);
   putsVBat(10*FW-1,0,att);

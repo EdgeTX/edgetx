@@ -413,8 +413,8 @@ static const struct YamlNode struct_unsigned_8[] = {
   YAML_UNSIGNED( "val", 8 ),
   YAML_END
 };
-static const struct YamlNode struct_ModelHeader[] = {
-  YAML_STRING("name", 10),
+static const struct YamlNode struct_ModelCoreHeader[] = {
+  YAML_CUSTOM("name",r_name,w_name),
   YAML_ARRAY("modelId", 8, 2, struct_unsigned_8, NULL),
   YAML_END
 };
@@ -840,7 +840,7 @@ static const struct YamlNode struct_UserData[] = {
 };
 static const struct YamlNode struct_ModelData[] = {
   YAML_CUSTOM("semver",nullptr,w_semver),
-  YAML_STRUCT("header", 96, struct_ModelHeader, NULL),
+  YAML_STRUCT("header", 16, struct_ModelCoreHeader, header_is_active),
   YAML_ARRAY("timers", 72, 3, struct_TimerData, named_is_active),
   YAML_UNSIGNED( "telemetryProtocol", 3 ),
   YAML_UNSIGNED( "thrTrim", 1 ),
@@ -903,13 +903,18 @@ static const struct YamlNode struct_ModelData[] = {
   YAML_ENUM("modelTelemetryDisabled", 2, enum_ModelOverridableEnable, NULL),
   YAML_PADDING( 4 ),
   YAML_ARRAY("telemetrySensors", 112, 40, struct_TelemetrySensor, NULL),
-  YAML_PADDING( 8656 ),
+  YAML_PADDING( 8736 ),
   YAML_ARRAY("scriptsData", 192, 7, struct_ScriptData, NULL),
   YAML_ARRAY("inputNames", 24, 32, struct_string_24, NULL),
   YAML_PADDING( 8 ),
   YAML_ARRAY("screens", 192, 4, struct_TelemetryScreenData, NULL),
   YAML_UNSIGNED( "view", 8 ),
   YAML_ARRAY("userData", 0, 50, struct_UserData, userdata_is_active),
+  YAML_END
+};
+static const struct YamlNode struct_ModelHeader[] = {
+  YAML_STRING("name", 10),
+  YAML_ARRAY("modelId", 8, 2, struct_unsigned_8, NULL),
   YAML_END
 };
 static const struct YamlNode struct_PartialModel[] = {

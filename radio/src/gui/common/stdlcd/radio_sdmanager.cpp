@@ -180,8 +180,8 @@ void onSdManagerMenu(const char * result)
   }
 #if LCD_DEPTH > 1
   else if (result == STR_ASSIGN_BITMAP) {
-    strAppendFilename(g_model.header.bitmap, line, LEN_BITMAP_NAME);
-    memcpy(modelHeaders[g_eeGeneral.currModel].bitmap, g_model.header.bitmap, LEN_BITMAP_NAME);
+    strAppendFilename(g_model.bitmap, line, LEN_BITMAP_NAME);
+    memcpy(modelHeaders[g_eeGeneral.currModel].bitmap, g_model.bitmap, LEN_BITMAP_NAME);
     storageDirty(EE_MODEL);
   }
 #endif

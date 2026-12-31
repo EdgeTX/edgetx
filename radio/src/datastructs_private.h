@@ -669,6 +669,19 @@ PACK(struct ModelHeader {
 #endif
 });
 
+// The same keys in a model file; ModelData has the name, the picture and the
+// labels.
+PACK(struct ModelCoreHeader {
+  CUST_ATTR(name, r_name, w_name);
+  uint8_t   modelId[NUM_MODULES];
+#if LEN_BITMAP_NAME > 0
+  CUST_ATTR(bitmap, r_modelBitmap, w_modelBitmap);
+#endif
+#if defined(STORAGE_MODELSLIST)
+  CUST_ATTR(labels, r_modelLabels, w_modelLabels);
+#endif
+});
+
 // 2 bits per switch, max 32 switches
 static_assert(sizeof(swconfig_t) >= (MAX_SWITCHES * 2 + 7) / 8,
               "MAX_SWITCHES must fit swconfig_t");
@@ -837,9 +850,8 @@ struct UserData {
 // functions. Names and blocks of data that only the user interface and Lua use
 // belong to ModelData.
 PACK(struct ModelCoreData {
-  // Must match start of PartialModel
   CUST_ATTR(semver,nullptr,w_semver);
-  ModelHeader header;
+  ModelCoreHeader header FUNC(header_is_active);
 
   TimerData timers[MAX_TIMERS] FUNC(named_is_active);
   uint8_t   telemetryProtocol:3;
@@ -1001,6 +1013,14 @@ PACK(struct ModelCoreData {
 });
 
 PACK(struct ModelData : ModelCoreData {
+  char name[LEN_MODEL_NAME] SKIP;
+#if LEN_BITMAP_NAME > 0
+  char bitmap[LEN_BITMAP_NAME] SKIP;
+#endif
+#if defined(STORAGE_MODELSLIST)
+  char labels[LABELS_LENGTH + 1] SKIP;  // allow null terminator
+#endif
+
   char timerNames[MAX_TIMERS][LEN_TIMER_NAME] SKIP;
   char mixNames[MAX_MIXERS][LEN_EXPOMIX_NAME] SKIP;
   char limitNames[MAX_OUTPUT_CHANNELS][LEN_CHANNEL_NAME] SKIP;

@@ -61,7 +61,7 @@ static void loadModelYamlStr(const char* str)
 static char* modelName()
 {
   static char name[LEN_MODEL_NAME + 1];
-  strncpy(name, g_model.header.name, LEN_MODEL_NAME);
+  strncpy(name, g_model.name, LEN_MODEL_NAME);
   name[LEN_MODEL_NAME] = 0;
   return name;
 }

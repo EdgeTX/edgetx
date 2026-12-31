@@ -937,10 +937,10 @@ void menuModelSetup(event_t event)
     switch (k) {
       case ITEM_MODEL_SETUP_NAME:
         editSingleName(MODEL_SETUP_2ND_COLUMN, y, STR_MODELNAME,
-                       g_model.header.name, sizeof(g_model.header.name), event,
+                       g_model.name, sizeof(g_model.name), event,
                        attr, old_editMode);
-        memcpy(modelHeaders[g_eeGeneral.currModel].name, g_model.header.name,
-               sizeof(g_model.header.name));
+        memcpy(modelHeaders[g_eeGeneral.currModel].name, g_model.name,
+               sizeof(g_model.name));
         break;
 
       case ITEM_MODEL_SETUP_TIMER1:

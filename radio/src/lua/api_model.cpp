@@ -60,16 +60,16 @@ Get current Model information
 static int luaModelGetInfo(lua_State *L)
 {
   lua_newtable(L);
-  lua_pushtablenstring(L, "name", g_model.header.name);
+  lua_pushtablenstring(L, "name", g_model.name);
   lua_pushtableboolean(L, "extendedLimits", g_model.extendedLimits);
   lua_pushtableinteger(L, "jitterFilter", g_model.jitterFilter);
   lua_pushtableinteger(L, "usbMode", g_model.usbMode);
 #if LCD_DEPTH > 1
-  lua_pushtablenstring(L, "bitmap", g_model.header.bitmap);
+  lua_pushtablenstring(L, "bitmap", g_model.bitmap);
 #endif
 
 #if defined(STORAGE_MODELSLIST)
-  lua_pushtablenstring(L, "labels", g_model.header.labels);
+  lua_pushtablenstring(L, "labels", g_model.labels);
   lua_pushtablenstring(L, "filename", g_eeGeneral.currModelFilename);
 #else
   lua_pushtablenstring(L, "labels", "");
@@ -102,7 +102,7 @@ static int luaModelSetInfo(lua_State *L)
     const char * key = luaL_checkstring(L, -2);
     if (!strcmp(key, "name")) {
       const char * name = luaL_checkstring(L, -1);
-      strncpy(g_model.header.name, name, sizeof(g_model.header.name));
+      strncpy(g_model.name, name, sizeof(g_model.name));
     }
     else if (!strcmp(key, "extendedLimits")) {
       g_model.extendedLimits = lua_toboolean(L, -1);
@@ -120,7 +120,7 @@ static int luaModelSetInfo(lua_State *L)
 #if LCD_DEPTH > 1
     else if (!strcmp(key, "bitmap")) {
       const char * name = luaL_checkstring(L, -1);
-      strncpy(g_model.header.bitmap, name, LEN_BITMAP_NAME);
+      strncpy(g_model.bitmap, name, LEN_BITMAP_NAME);
     }
 #endif
   }

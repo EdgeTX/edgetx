@@ -74,7 +74,7 @@ char * strcat_zchar(char *dest, const char *name, uint8_t size, const char space
 #else
 
 #define strcat_currentmodelname(dest, spaceSym)                         \
-  strcat_zchar(dest, g_model.header.name, LEN_MODEL_NAME, spaceSym)
+  strcat_zchar(dest, g_model.name, LEN_MODEL_NAME, spaceSym)
 
 #endif
 

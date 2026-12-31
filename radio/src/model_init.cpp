@@ -192,7 +192,7 @@ void setModelDefaults(uint8_t id)
   // EEPROM model indexes starting with 0
   id++;
 #endif
-  strAppendUnsigned(strAppend(g_model.header.name, STR_MODEL), id, 2);
+  strAppendUnsigned(strAppend(g_model.name, STR_MODEL), id, 2);
 
 #if defined(LUA) && defined(PCBTARANIS)
   if (isFileAvailable(WIZARD_PATH "/" WIZARD_NAME)) {

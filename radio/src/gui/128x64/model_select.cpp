@@ -71,7 +71,7 @@ void onModelSelectMenu(const char * result)
   }
   else if (result == STR_DELETE_MODEL) {
     POPUP_CONFIRMATION(STR_DELETEMODEL, onDeleteModelConfirm);
-    SET_WARNING_INFO(modelHeaders[sub].name, sizeof(g_model.header.name), 0);
+    SET_WARNING_INFO(modelHeaders[sub].name, LEN_MODEL_NAME, 0);
   }
   else if (result != STR_EXIT) {
     // The user choosed a file on SD to restore
@@ -136,7 +136,7 @@ void menuModelSelect(event_t event)
       killEvents(event);
       if (s_copyMode && s_copyTgtOfs == 0 && g_eeGeneral.currModel != sub && modelExists(sub)) {
         POPUP_CONFIRMATION(STR_DELETEMODEL, nullptr);
-        SET_WARNING_INFO(modelHeaders[sub].name, sizeof(g_model.header.name), 0);
+        SET_WARNING_INFO(modelHeaders[sub].name, LEN_MODEL_NAME, 0);
       }
       else {
         s_copyMode = 0;

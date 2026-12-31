@@ -584,7 +584,7 @@ void menuMainView(event_t event)
     lcdDrawSizedText(PHASE_X, PHASE_Y, g_model.flightModeNames[mode], sizeof(g_model.flightModeNames[mode]));
 
     // Model Name
-    drawModelName(MODELNAME_X, MODELNAME_Y, g_model.header.name, g_eeGeneral.currModel, BIGSIZE);
+    drawModelName(MODELNAME_X, MODELNAME_Y, g_model.name, g_eeGeneral.currModel, BIGSIZE);
 
     // Main Voltage (or alarm if any)
     displayVoltageOrAlarm();

@@ -112,8 +112,8 @@ const char * logsOpen()
   }
 
   tmp = strAppend(tmp, "/");
-  if (g_model.header.name[0]) {
-    tmp = strAppend(tmp, sanitizeForFilename(g_model.header.name, LEN_MODEL_NAME));
+  if (g_model.name[0]) {
+    tmp = strAppend(tmp, sanitizeForFilename(g_model.name, LEN_MODEL_NAME));
   } else {
     // TODO
     uint8_t num = 1;

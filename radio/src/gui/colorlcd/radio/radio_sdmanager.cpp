@@ -332,7 +332,7 @@ void RadioSdManagerPage::fileAction(const char* path, const char* name,
                isExtensionMatching(ext, BITMAPS_EXT) &&
                strlen(name) <= LEN_BITMAP_NAME) {
       menu->addLine(STR_ASSIGN_BITMAP, [=]() {
-        memcpy(g_model.header.bitmap, name, LEN_BITMAP_NAME);
+        memcpy(g_model.bitmap, name, LEN_BITMAP_NAME);
         storageDirty(EE_MODEL);
       });
     } else if (!strcasecmp(ext, TEXT_EXT) || !strcasecmp(ext, LOGS_EXT) ||
