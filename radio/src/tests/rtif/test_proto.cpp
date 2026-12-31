@@ -59,7 +59,7 @@ static Bytes inputs(uint8_t n, uint64_t switches)
 
 static Bytes fast(uint8_t flightMode)
 {
-  return Bytes{0xFF, 0xFF, flightMode} + Bytes(98, 0xFF);
+  return Bytes{0xFF, flightMode} + Bytes(98, 0xFF);
 }
 
 static Bytes moduleStatus(uint8_t protocol, uint8_t mode, uint8_t lastOfName)
@@ -69,7 +69,7 @@ static Bytes moduleStatus(uint8_t protocol, uint8_t mode, uint8_t lastOfName)
 
 static Bytes slow(const Bytes& module0, const Bytes& module1, uint8_t trainer)
 {
-  return Bytes{0xFF} + module0 + module1 + Bytes{0xFF, trainer, 0xFF, 0xFF};
+  return Bytes{0xFF} + module0 + module1 + Bytes{0xFF, trainer, 0xFF};
 }
 
 static Bytes telem(uint8_t idx, uint8_t kind, const Bytes& tail = {})
@@ -103,8 +103,8 @@ static const std::vector<Row>& rows()
       {0x03, 0, BOTH, false, false, 4, 4, {Bytes(4, 0xFF)}},
       {0x04, 0, BOTH, false, false, 4, 4, {Bytes(4, 0xFF)}},
       {0x05, 0, UP_TO_UI, true, false, 5, 5, {Bytes(5, 0), Bytes(5, 1)}},
-      {0x06, 2, UP_TO_UI, false, false, 16, 16, {Bytes(16, 0xFF)}},
-      {0x10, 1, UP_TO_UI, false, false, 101, 101, {fast(0), fast(8)}},
+      {0x06, 2, UP_TO_UI, false, false, 15, 15, {Bytes(15, 0xFF)}},
+      {0x10, 1, UP_TO_UI, false, false, 100, 100, {fast(0), fast(8)}},
       {0x11,
        1,
        UP_TO_UI,
@@ -114,7 +114,7 @@ static const std::vector<Row>& rows()
        97,
        {inputs(0, 0), inputs(20, 0xAAAAAAAAAAAAAAAA),
         inputs(3, 0x5555555555555555)}},
-      {0x12, 1, UP_TO_UI, false, false, 28, 28, {Bytes(28, 0xFF)}},
+      {0x12, 1, UP_TO_UI, false, false, 27, 27, {Bytes(27, 0xFF)}},
       {0x13,
        1,
        UP_TO_UI,
@@ -131,8 +131,8 @@ static const std::vector<Row>& rows()
        UP_TO_UI,
        false,
        false,
-       49,
-       49,
+       48,
+       48,
        {slow(moduleStatus(0, 0, 0), moduleStatus(12, 10, 0), 0),
         slow(moduleStatus(12, 10, 0), moduleStatus(0, 0, 0), 3)}},
       {0x15,
@@ -236,13 +236,13 @@ static const std::vector<Row>& rows()
        13,
        {{0x10, 0xFF, 0, 0, 0, 0, 0, 0},
         {0x10, 0xFF, 1, 2, 0xFF, 0xFF, 0xFF, 0xFF},
-        {0x11, 0xFF, 1},
+        {0x11, 0xFF},
         {0x12, 0xFF, 4},
         {0x13, 0xFF, 1, 98},
         {0x14, 0xFF, 1},
         Bytes{0x15, 0xFF, 98} + Bytes(10, 0xFF),
         {0x16, 0xFF, 63, 1},
-        {0x17, 0xFF, 6},
+        {0x17, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 1},
         {0x18, 0xFF, 1, 10},
         {0x19, 0xFF, 3, 31},
         {0x1B, 0xFF, 1},
@@ -493,12 +493,12 @@ TEST(RtifProto, cmd)
     int max1;
   };
   std::map<int, Args> commands = {
-      {0x01, {1, 1, 0}},  {0x02, {0, 0, 0}},     {0x10, {6, 1, 2}},
-      {0x11, {1, 1, 0}},  {0x12, {1, 4, 0}},     {0x13, {2, 1, 98}},
-      {0x14, {1, 1, 0}},  {0x15, {11, 98, 255}}, {0x16, {2, 63, 1}},
-      {0x17, {1, 6, 0}},  {0x18, {2, 1, 10}},    {0x19, {2, 3, 31}},
-      {0x1B, {1, 1, 0}},  {0x1C, {1, 1, 0}},     {0x1D, {1, 3, 0}},
-      {0x1E, {1, 1, 0}},  {0x1F, {1, 1, 0}},     {0x20, {1, 15, 0}},
+      {0x01, {1, 1, 0}},     {0x02, {0, 0, 0}},     {0x10, {6, 1, 2}},
+      {0x11, {0, 0, 0}},     {0x12, {1, 4, 0}},     {0x13, {2, 1, 98}},
+      {0x14, {1, 1, 0}},     {0x15, {11, 98, 255}}, {0x16, {2, 63, 1}},
+      {0x17, {5, 255, 255}}, {0x18, {2, 1, 10}},    {0x19, {2, 3, 31}},
+      {0x1B, {1, 1, 0}},     {0x1C, {1, 1, 0}},     {0x1D, {1, 3, 0}},
+      {0x1E, {1, 1, 0}},     {0x1F, {1, 1, 0}},     {0x20, {1, 15, 0}},
   };
   for (int id = 0; id < 256; id++) {
     SCOPED_TRACE(id);
@@ -515,10 +515,8 @@ TEST(RtifProto, cmd)
     Bytes p = Bytes{(uint8_t)id, 0} + Bytes(args.len, 0);
     for (int value = 0; value < 256; value++) {
       if (args.len > 0) {
-        // The throttle hold (bit 0) is never released by a command
-        const bool ok = value <= args.max0 && (id != 0x17 || value % 2 == 0);
         p[2] = value;
-        EXPECT_EQ(toRt(MSG_CMD, p), ok) << value;
+        EXPECT_EQ(toRt(MSG_CMD, p), value <= args.max0) << value;
         p[2] = 0;
       }
       if (args.len > 1) {
@@ -527,6 +525,14 @@ TEST(RtifProto, cmd)
         p[3] = 0;
       }
     }
+  }
+}
+
+TEST(RtifProto, startRf)
+{
+  for (int lua = 0; lua < 256; lua++) {
+    const CmdStartRf cmd = {CMD_START_RF, 0, 0xFFFFFFFF, (uint8_t)lua};
+    EXPECT_EQ(toRt(MSG_CMD, bytesOf(cmd)), lua <= 1) << lua;
   }
 }
 

@@ -2,8 +2,8 @@
 
 | Document information | |
 |---|---|
-| Version | 1.2.0 |
-| Date | 2026-12-30 |
+| Version | 1.5.0 |
+| Date | 2027-01-01 |
 | Status | Published version |
 
 ## Foreword
@@ -45,7 +45,7 @@ The present document specifies the interface between the real-time part (RT) and
 - the safety model and the operations that need a key press on the radio;
 - the state, events, commands and streams that RT and UI exchange;
 - the ownership and synchronisation of configuration data;
-- the storage of the configuration on the RT;
+- the storage of the images on the RT across a reset;
 - the handshake, the wire protocol and the message layouts;
 - timeouts and the behaviour after failures;
 - the start of the RT, its boot guard and its firmware update;
@@ -92,8 +92,6 @@ For the purposes of the present document, the following terms apply:
 
 **class A operation, class K operation:** operation of the class that clause 5.2 defines
 
-**cold path:** start of the RT application that loads the images from flash and runs the startup checks
-
 **commit:** transfer of one complete RT image from the UI to the RT, ended by `SYNC_COMMIT`
 
 **confirm chord:** two or more keys that are read by the RT and that the user presses together to confirm a class K operation
@@ -102,9 +100,11 @@ For the purposes of the present document, the following terms apply:
 
 NOTE: A package that is only marked as debuggable is not a debug UI build.
 
+**empty start:** start of the RT application without images, with NO_MODEL and NO_RADIO and with RF off
+
 **extent:** contiguous byte range of an image
 
-**fast path:** start of the RT application that restores the images and the runtime state from the no-init block and does not run the startup checks
+**fast path:** start of the RT application that restores the images and the runtime state from the no-init block and continues RF
 
 **flex switch:** switch whose position follows from a pot input that the user assigns to it
 
@@ -148,9 +148,7 @@ NOTE: A package that is only marked as debuggable is not a debug UI build.
 
 **same-model commit:** commit of a model image whose `modelId` equals the active `modelId`
 
-**slot:** flash area that holds one stored image
-
-**startup hold:** state in which a startup check keeps the RF pulses off
+**startup checks:** throttle, switch and pot warnings that the UI evaluates before it starts RF (clause 17.1.1)
 
 **target:** split radio hardware, consisting of the RT processor, the UI host and the link between them
 
@@ -226,7 +224,7 @@ For the purposes of the present document, the following abbreviations apply:
 
 ### 4.1 Architecture
 
-**RT.** The RT is an EdgeTX firmware without a user interface on a small MCU. It executes inputs, mixer, curves, flight modes, GVars, logical switches, timers, the special functions that are not UI functions, RF modules, telemetry reception, failsafe and watchdog. It stores a binary model image and a binary radio image in flash. The RT contains no GUI, Lua, SD card, YAML, audio or USB device function, except the USB joystick of clause 17.5 and USB DFU in the bootloader, where the target provides them.
+**RT.** The RT is an EdgeTX firmware without a user interface on a small MCU. It executes inputs, mixer, curves, flight modes, GVars, logical switches, timers, the special functions that are not UI functions, RF modules, telemetry reception, failsafe and watchdog. It keeps a binary model image and a binary radio image in its RAM and stores nothing in its flash. The RT contains no GUI, Lua, SD card, YAML, audio or USB device function, except the USB joystick of clause 17.5 and USB DFU in the bootloader, where the target provides them.
 
 **UI.** The UI contains the complete EdgeTX user interface, Lua, YAML storage, audio and logs. It is an application on a host with an operating system, built from the native SDL build of EdgeTX. On an Android host it uses the Android backend of SDL, which provides display, touch and key input.
 
@@ -239,6 +237,8 @@ For the purposes of the present document, the following abbreviations apply:
 #### 4.2.1 RT autonomy
 
 The RT shall keep the mixer and the RF modules running when the UI application crashes, hangs or is absent.
+
+After a power-on and after a model switch, the RT shall start RF only when the UI has sent `CMD_START_RF` (clause 17.1.2). The end or the restart of the UI shall not change RF that is on.
 
 The UI may perform every operation that the menus and Lua of an unsplit radio can perform, with the same effect on RF (item 1 of Annex C). Reboot, loader entry, passthrough, module bridge and module boot mode shall need a key press on the radio.
 
@@ -352,10 +352,9 @@ The UI can be faulty or under the control of an attacker, for example through an
 - Input from the link shall not corrupt the memory of the RT (clause 10.11), and the RT shall validate every image (clause 7.7).
 - The RT shall not perform a class K operation without a key press on the radio.
 - Input from the link shall not starve an RT task and shall not reset the RT.
-- The wear of the flash shall be bounded (clause 8.4).
 - The RT shall end temporary modes automatically after UI loss (clause 5.4).
 
-Every other operation that a hostile UI can perform is also available to a person in the menus of an unsplit radio or to a Lua script (item 1 of Annex C).
+Every other operation that a hostile UI can perform is also available to a person in the menus of an unsplit radio or to a Lua script (item 1 of Annex C). This includes the start of RF with a throttle that is not in its warning position: the RT does not check the position of the throttle.
 
 ### 5.2 Operation classes
 
@@ -386,9 +385,9 @@ Only one request shall be pending at a time. The following events shall cancel a
 
 The RT shall answer a request that the target does not support with UNSUPPORTED, and a `PASSTHRU_OPEN` with a port or baud rate that is not in the list of the target with EINVAL, without a confirmation. These requests, and requests that clause 15.6 refuses with EBUSY, shall not cancel a pending request.
 
-The confirm chord, the key combination that skips the startup checks and the key combination that starts the loader at power-on shall use keys that the RT reads. Each of the three combinations shall have at least two keys, and none shall contain all keys of another one. A combination counts as pressed only if exactly its keys are pressed. The confirm chord shall not use trim keys. These rules shall be checked at compile time.
+The confirm chord and the key combination that starts the loader at power-on shall use keys that the RT reads. Each of the two combinations shall have at least two keys, and none shall contain all keys of the other one. A combination counts as pressed only if exactly its keys are pressed. The confirm chord shall not use trim keys. These rules shall be checked at compile time.
 
-On a target whose RT cannot read keys, these combinations have no effect, and the previous paragraph applies only to their definition in the source code. The RT of such a target cancels every class K request that needs a confirmation when `T_CONFIRM` expires. A startup hold can then be released only in the other ways of Table 17.1.2-1. The documentation of the target shall state this.
+On a target whose RT cannot read keys, these combinations have no effect, and the previous paragraph applies only to their definition in the source code. The RT of such a target cancels every class K request that needs a confirmation when `T_CONFIRM` expires. The documentation of the target shall state this.
 
 ### 5.4 Automatic revert after UI loss
 
@@ -397,11 +396,12 @@ On UI loss the RT shall:
 - set the module modes BIND and RANGECHECK to NORMAL; if the mode was BIND and the module is a DSMP module, the RT shall also set a pending restart of the module;
 - abort a running calibration and restore the previous calibration;
 - close the module bridge, the passthrough port and the module boot mode;
-- cancel a pending confirmation.
+- cancel a pending confirmation;
+- drop a `CMD_START_RF` that waits (clause 17.1.2).
 
 During UI loss, and until the UI is present for the first time, the RT shall answer every class K request, `CMD_SET_MODULE_MODE` with the mode BIND or RANGECHECK, and `CMD_CALIB{SET_MIDPOINT}` with PRECONDITION.
 
-Housekeeping shall evaluate all timeouts of clause 12.1, except `T_LUAMIX_OUT`. This timeout shall be evaluated each time the value of a Lua output is read, each time a `LUAMIX_OUT` arrives (clause 16.1), and at each evaluation of the startup hold of a Lua output (clause 17.1.1). For all other timeouts, the link task shall only record arrival times.
+Housekeeping shall evaluate all timeouts of clause 12.1, except `T_LUAMIX_OUT`. This timeout shall be evaluated each time the value of a Lua output is read, and each time a `LUAMIX_OUT` arrives (clause 16.1). For all other timeouts, the link task shall only record arrival times.
 
 NOTE: A link task that hangs therefore has the same effect as UI loss. Housekeeping itself is supervised by the watchdog (clause 11.3).
 
@@ -423,7 +423,7 @@ The RT shall send the state messages of Table 6.1-1. They are not acknowledged, 
 |---|---|---|
 | `ST_FAST` | fast state, see below | 50 Hz |
 | `ST_INPUTS` | raw and calibrated value of each stick and pot (see below and clause 6.2), switch positions, raw keys and raw trims; the keys of the confirm chord are masked (clause 5.3) | 50 Hz |
-| `ST_TIMERS` | value and state of 3 timers, `sessionTimer`, `s_timeCumThr`, `s_timeCum16ThrP`, `flashLoaded` of the model image (clause 7.2.5) | 10 Hz |
+| `ST_TIMERS` | value and state of 3 timers, `sessionTimer`, `s_timeCumThr`, `s_timeCum16ThrP` | 10 Hz |
 | `ST_TELEM` | telemetry items (clause 10.10.8) | see below |
 | `ST_SLOW` | slow state, see below | 2 Hz, and within 200 ms after a change |
 | `ST_SUB` | data that the UI has subscribed to with `CMD_SUBSCRIBE`: `anas`, `ex_chans`, trainer inputs | at most 25 Hz |
@@ -438,7 +438,7 @@ Both values shall come from the same evaluation of the inputs on the RT.
 
 `ST_FAST` shall contain:
 
-- flags: pulses running, telemetry streaming, reasons of the startup hold, NO_MODEL, confirmation pending;
+- flags: pulses running, telemetry streaming, NO_MODEL, confirmation pending;
 - the flight mode;
 - the 32 channel outputs of type i16;
 - the states of the logical switches;
@@ -452,8 +452,7 @@ Both values shall come from the same evaluation of the inputs on the RT.
 - per module: protocol, mode and `crsf {isELRS u8, major u8, minor u8, revision u8, name[16]}`;
 - `allowNewSensors`;
 - the trainer state;
-- the transmit credit for telemetry (clause 10.12);
-- `flashErr` (clause 8.2).
+- the transmit credit for telemetry (clause 10.12).
 
 The RT shall send an `ST_TELEM` item when it changes, at most at 10 Hz per item. It shall also send the item of every slot whose `label` is not empty (clause 7.4) at least every 2 s, with or without a value.
 
@@ -467,7 +466,7 @@ The field `kind` of an item shall be the view of the RT. The length of an item t
 - A link reset shall take effect in the order of the queue: after the messages of the old session and before those of the new one. Until then, the UI shall refuse every request of the main loop.
 - The transport thread of the UI shall queue the received frames, send `UI_HEARTBEAT` (clause 6.7), and send and repeat `LUAMIX_OUT` (clause 16.1). It shall read `uiLoopCounter` at the time it sends the heartbeat.
 - The transport thread shall acknowledge a reliable frame only when it has queue space for it. The part of the queue for reliable frames shall hold at least 160 frames. If there is no space for a message that is not acknowledged, the transport thread shall drop it.
-- The UI shall write mirrored values into the global variables that the GUI of an unsplit radio reads, without a call of `storageDirty`. Exception: a changed `cfsState` shall mark the model YAML file as changed, as `cfsSetState` does on an unsplit radio. Clause 7.2.5 specifies when the UI shall not write it.
+- The UI shall write mirrored values into the global variables that the GUI of an unsplit radio reads, without a call of `storageDirty`. Exception: a changed `cfsState` shall mark the model YAML file as changed, as `cfsSetState` does on an unsplit radio.
 - While a `CMD_SET_MODULE_MODE` for module m is unanswered, the UI shall ignore the mirrored mode of module m.
 - While a `CMD_DISCOVER_SENSORS` is unanswered, the UI shall ignore the mirrored `allowNewSensors`.
 - The UI shall not calibrate analogue values itself and shall not call `getADC()`. It shall write the raw values with `setAnalogValue()` and the calibrated values into `calibratedAnalogs[]`. It shall set `anaIn()` by a call of `anaSetFiltered()` with the calibrated value, limited to −1024 to +1024. For multi-position pots, the rule after this list applies.
@@ -476,7 +475,7 @@ The field `kind` of an item shall be the view of the RT. The length of an item t
 - When `T_RT_ALIVE` expires (clause 12.1), the UI shall report all keys and trims as released. It shall report a key or trim as pressed again only after an `ST_INPUTS` has shown it as released. It shall treat telemetry in the same way as an unsplit radio that receives none: not streaming, RSSI 0, sensor values old. All other mirrored values shall keep their last state.
 - The UI shall apply mirrored state, except keys and trims, only while the RT has reported the model of the UI as active. This is the case while NO_MODEL does not apply and the last `STATE_SUMMARY` or `SYNC_ACK{OK}` for the model image in the current link session has shown that the `modelId` of the current model of the UI is active (`lastAckedModelId`, clause 7.5.2). From the sending of the `SYNC_BEGIN` of a model image with a `modelId` that differs from `lastAckedModelId` until the end of this push, no model counts as reported. If the push ends by timeout, this continues until the next `SYNC_ACK{OK}` for the model image or the next `STATE_SUMMARY`. This condition does not apply to the flags "pulses running", NO_MODEL and "confirmation pending" of `ST_FAST`, to `ST_INPUTS` and to the battery voltage and the trainer state in `ST_SLOW`, which do not depend on the model. The UI shall evaluate them always, except during a load. When this condition becomes false, the UI shall treat telemetry as at the expiry of `T_RT_ALIVE`. After `STALE` or `CRC`, the model from before the push counts as reported again. After `INVALID` for a model image, the next `ST_FAST` decides: with NO_MODEL, no model counts as reported (clause 7.5.4, step 5); otherwise the model of the pushed image does. Until then, `INVALID` changes nothing. `INVALID` for a radio image never changes which model counts as reported.
 - While the RT has not reported the model of the UI as active, the UI shall send no command for the model or a module. During a load, clause 18.1 applies. Otherwise `CMD_RESTART_MODULE`, `CMD_SET_MODULE_MODE` with the mode BIND, `CMD_TIMER` and `CMD_STICKY_LS` shall wait as specified in clause 7.5.3; the UI shall refuse every other one. In the present document, the commands for the model or a module are `PASSTHRU_OPEN` and all `CMD_*`, except `CMD_CALIB`, `CMD_SUBSCRIBE`, `CMD_RESET_GLOBAL_TIMER`, `CMD_REBOOT`, `CMD_CONFIRM_CANCEL`, and the commands that end a state of a module: `CMD_SET_MODULE_MODE` with the mode NORMAL, `CMD_BRIDGE{off}` and `CMD_MODULE_BOOT{off}`.
-- The UI shall save a mirrored value in the model file only if it has applied this value since it loaded this model, also after the link was lost. Clause 7.2.5 contains further conditions for persistent values and `cfsState`.
+- The UI shall save a mirrored value in the model file only if it has applied this value since it loaded this model, also after the link was lost.
 - `PLAY_SWITCH_MOVED` shall be empty in the UI role, because the RT sends this sound as `EV_PLAY`.
 - The UI shall compute the variometer tone from the mirrored telemetry, under the conditions of an unsplit radio (telemetry is streaming, no FAI mode). The RT shall not send variometer events.
 - The UI shall calculate the throttle graph of the statistics page from `ST_TIMERS`: each time `sessionTimer` has advanced by at least 10 s, it shall add one value: the increase of `s_timeCum16ThrP` since the previous value, multiplied by 2 and divided by the advance of `sessionTimer` in seconds. If one of the two values has become smaller, the UI shall start a new interval.
@@ -573,13 +572,13 @@ The UI shall use the requests of Table 6.5-1. The RT shall apply to each request
 | Request | Purpose | Class |
 |---|---|---|
 | `CMD_TIMER{reset/set, idx, value}` | reset or set a timer (`timerReset`, `timerSet`, Lua `model.setTimer`) | A |
-| `CMD_FLIGHT_RESET{check}` | flight reset from the GUI; does not stop the pulses (clause 6.6.6) | A |
+| `CMD_FLIGHT_RESET` | flight reset from the GUI; does not stop the pulses (clause 6.6.6) | A |
 | `CMD_RESET_GLOBAL_TIMER{type}` | statistics reset; `type` is TOTAL, ALL, SESSION, THROTTLE or THROTTLE_PCT (clause 6.6.3) | A |
 | `CMD_TELEM{reset/clear idx}` | telemetry reset (`telemetryReset`), clear one sensor (Lua `sensor:clear()`) | A |
 | `CMD_DISCOVER_SENSORS{on}` | switch the discovery of new sensors on or off (`allowNewSensors`) | A |
 | `CMD_TELEM_VALUE{idx, id, subId, instance, value, unit, prec}` | value from Lua `setTelemetryValue` (clauses 6.6.4 and 7.4) | A |
 | `CMD_STICKY_LS{idx, on}` | set a sticky logical switch (Lua `setStickySwitch`) | A |
-| `CMD_STARTUP_ACK{holds}` | release a startup hold (clause 17.1.2) | A |
+| `CMD_START_RF{modelId, lua}` | start RF after the startup checks (clause 17.1.2) | A |
 | `CMD_SET_MODULE_MODE{m, mode}` | bind, range check and normal operation (clause 6.6.1) | A |
 | `CMD_TRIM_OP{op, ch}` | `op` is `copyTrimsToOffset`, `moveTrimsToOffsets`, `copySticksToOffset` or `copyMinMaxToOutputs` | A |
 | `CMD_FAILSAFE_CAPTURE{m}` | store the custom failsafe values of module m | A |
@@ -603,6 +602,7 @@ Table 6.5-2 gives an overview of the results of a `CMD_*` or `PASSTHRU_OPEN` oth
 | Result | Request and condition |
 |---|---|
 | PRECONDITION | `CMD_RESTART_MODULE`, `CMD_TRIM_OP`, `CMD_FAILSAFE_CAPTURE`: pulses are off (clause 17.1.3) |
+| PRECONDITION | `CMD_START_RF`: a state of Table 13.5-1 applies, or `modelId` is not the active one (clause 17.1.2) |
 | PRECONDITION | `CMD_TELEM_VALUE`: the slot does not match (clause 7.4) |
 | PRECONDITION | `CMD_CALIB`: step out of order (clause 6.6.2), or `SET_MIDPOINT` during UI loss (clause 5.4) |
 | PRECONDITION | `CMD_SET_MODULE_MODE` with the mode BIND or RANGECHECK: UI loss (clause 5.4) |
@@ -644,7 +644,7 @@ The steps of `CMD_CALIB` are `START`, `SET_MIDPOINT`, `MOVE_STICKS` and `STORE`.
 - The RT shall answer a step that is out of order with PRECONDITION and shall not execute it.
 - The RT shall abort the calibration and restore the previous calibration on UI loss and 120 s (`T_CALIB`) after the last accepted step. The restore shall set `noInitStorePending` (clause 8.7).
 - A commit of the radio image shall not end a running calibration. The swap (clause 7.5.5) shall keep the active `calib` and shall take all other fields from the received image, except the fields of the merge (clause 7.5.4, step 4). `calib`, `potsConfig` and `chkSum` of the received image then become the previous calibration.
-- While a calibration runs, every image that the RT stores in the no-init block or in a flash slot shall contain the previous calibration (`calib`, `potsConfig`, `chkSum`) instead of the values that are being measured.
+- While a calibration runs, every image that the RT stores in the no-init block shall contain the previous calibration (`calib`, `potsConfig`, `chkSum`) instead of the values that are being measured.
 
 The UI shall send `CMD_CALIB{step}` only when the step differs from the last step that it sent. It shall forget the last step at a link reset. If a step other than `START` does not end with OK, the UI shall set the calibration page back to its first step, send `START`, and show that the calibration was not stored. If the link is not UP, or if a link reset ends this `START`, the UI shall send it when the link is UP again with equal builds.
 
@@ -677,13 +677,13 @@ The bits of the mask of `CMD_SUBSCRIBE` select `anas`, `ex_chans`, trainer input
 
 #### 6.6.6 Flight reset
 
-The special function "Reset flight" shall set `rtFlightResetPending`. For this variable and for `CMD_FLIGHT_RESET{check}`, housekeeping shall execute `flightReset(check)` under `mixerTaskLock`, outside the mixer tick. The special function uses `check` = 1.
+The special function "Reset flight" shall set `rtFlightResetPending`. For this variable and for `CMD_FLIGHT_RESET`, housekeeping shall execute `flightReset(false)` under `mixerTaskLock`, outside the mixer tick.
 
 In the next one to three mixer cycles after a flight reset, the mixer settles the flight mode and sends no channels, as on an unsplit radio (`mixerPrimeStep()`). The module stays switched on.
 
 The special function "Reset flight" shall run on the RT and shall not use `CMD_FLIGHT_RESET`. The RT shall apply the repeat delay of the special function (`isRepeatDelayElapsed`).
 
-Where the flight reset includes startup checks, the RT shall evaluate only the throttle, switch and pot warnings (clause 17.1.1).
+The RT shall evaluate no warnings at a flight reset. At a flight reset from the menu, the UI shall evaluate the throttle, switch and pot warnings directly if the last `ST_FAST` reports that the pulses are on and the radio is calibrated. These warnings are information and shall not change RF. While the pulses are off, the startup checks of clause 17.1.1 replace them.
 
 #### 6.6.7 Idle timeout of class K modes
 
@@ -723,7 +723,7 @@ The RT shall:
 
 - evaluate the function switches (`evalFunctionSwitches`), and report the result as `cfsState`; the UI shall take the state from there;
 - evaluate battery alarms, trainer settings, the check for a missing Multi failsafe setting and the inactivity check;
-- start a protocol scan of a Multi module only at the first start of the module after the cold path and, for the external module, after `rtModelActivate()`, and never after a start on the fast path, because a scan replaces the channel frames;
+- start a protocol scan of a Multi module only at the first start of the module after an empty start and, for the external module, after `rtModelActivate()`, and never after a start on the fast path, because a scan replaces the channel frames;
 - end every fatal error with a system reset;
 - never switch the radio off (clause 17.3).
 
@@ -731,7 +731,7 @@ The UI shall:
 
 - evaluate the UI special functions after its start-up (clause 18.1);
 - evaluate the key lock (`checkKeysLock`) on the mirrored keys;
-- use the mirrored startup-hold bits in the throttle and switch warnings;
+- execute the startup checks with the mirrored inputs and send `CMD_START_RF` (clause 17.1);
 - use the mirrored `crsf` fields of `ST_SLOW` as the status of a CRSF module;
 - provide the labels of the Multi protocols until the RT has sent a list (clause 15.4);
 - show no RT value for the mixer stack and for the maximum mixer duration;
@@ -810,7 +810,7 @@ A commit that runs the sequence of clause 7.5.6, or that ends NO_RADIO, shall no
 
 NOTE: The rules react to changes of the fields and not to changes of the type in effect, as the menus of an unsplit radio do. A change of the type in the model to `SWITCH_GLOBAL` therefore changes no state, neither of this switch nor of its old group. In contrast to the menus, only the result of all edits in one commit counts: the order of the edits and a setting that was changed and changed back have no effect.
 
-After the load of an image from the no-init block or from flash, the RT shall set `sfPushState` and the `val2` of every PUSH_CUST_SWITCH to zero. At a model switch, it shall do this for the model image.
+After the load of an image from the no-init block, the RT shall set `sfPushState` and the `val2` of every PUSH_CUST_SWITCH to zero. At a model switch, it shall do this for the model image.
 
 #### 7.2.4 Persistent values
 
@@ -818,22 +818,7 @@ The values of persistent timers and `persistentValue` of sensors are mirrored. T
 
 When it stores the images in the no-init block, the RT shall also save its persistent timers and persistent sensor values into its active image. These bits are masked, so that `rtImageCrc` does not change (clause 7.5.1). The RT shall restore the values at the activation of the model.
 
-#### 7.2.5 flashLoaded
-
-`flashLoaded` is one bit per image kind. It means that the active image was loaded from flash on the cold path (clause 13.2) and that no commit of this image kind has been accepted since. The RT shall keep the bit in the `rt[]` entry of the no-init block (clause 8.6), so that it survives the fast path.
-
-- The first accepted commit of an image kind with `flashLoaded` set, if it is not a model switch, shall run the model-switch sequence (clause 7.5.6) if the pushed image differs from the active image in any byte. Otherwise it shall be a plain swap. In both cases the commit clears the bit.
-- A model switch shall also clear the bit of the model image.
-
-For the model image, this first commit shall take from the pushed image the values that an unsplit radio saves at power-off:
-
-- The merge keeps the pushed `customSwitches[].state` of switches with `FS_START_PREVIOUS`.
-- The image carries the pot positions of `POTS_WARN_AUTO`, which the startup checks of the sequence use.
-- The activation restores persistent timers and `persistentValue`.
-
-Before this commit, an `OWNED_WRITE` that changes the `lsState` of a sticky logical switch with `lsPersist` shall set the state of this switch in the same way as `CMD_STICKY_LS`. It shall not change any other logical switch.
-
-From a `STATE_SUMMARY` with `flashLoaded` of the model image until the next `SYNC_ACK{OK}` for a model image or the next `STATE_SUMMARY` without this bit, the UI shall not apply mirrored values of persistent timers and persistent calculated sensors, and not the mirrored `cfsState`. Clause 6.2 specifies the other cases.
+#### 7.2.5 Void
 
 #### 7.2.6 Reports of the RT
 
@@ -841,7 +826,7 @@ The link task shall compare the active owned fields with a copy of the last repo
 
 At a start, the RT shall set this copy to the owned values of the active image before the first comparison, on the fast path after it has restored the owned values. At a model switch, it shall set this copy to the owned values of the received image, inside the critical section of the swap.
 
-Except in the case of clause 7.2.5, a written `lsState` does not change the state of the switch while the mixer runs. The next evaluation overwrites it, and the RT reports its own value.
+A written `lsState` does not change the state of the switch while the mixer runs. The next evaluation overwrites it, and the RT reports its own value.
 
 The UI shall drop every `EV_OWNED` and `OWNED_DUMP` whose `modelId` is not its current model.
 
@@ -873,7 +858,7 @@ The RT shall drop an `OWNED_WRITE` whose `modelId` is not the active one. While 
 - **Cancellation.** A change by an RT function cancels the clear-pending state of the field. A link reset drops every `reportSeq`, every clear-pending state and the baseline; the bits stay set.
 - **Other events.** An applied `OWNED_WRITE` clears the bit and the clear-pending state of its fields. A model switch drops all clear-pending states, and the activation of the pushed image clears all bits. A commit for the same model keeps the bits.
 
-The RT shall keep the bits together with the owned values in the `rt[]` entry of the no-init block, outside `rtImageCrc`. The fast path restores the bits. After a load on the cold path, all bits are cleared. Each `OWNED_DUMP` entry carries the bit as bit 7 of `field`.
+The RT shall keep the bits together with the owned values in the `rt[]` entry of the no-init block, outside `rtImageCrc`. The fast path restores the bits. At an empty start, all bits are cleared. Each `OWNED_DUMP` entry carries the bit as bit 7 of `field`.
 
 #### 7.2.10 Synchronisation by a dump
 
@@ -883,7 +868,7 @@ The RT shall keep the bits together with the owned values in the `rt[]` entry of
 - While NO_MODEL applies, the RT shall answer an `OWNED_DUMP_REQ` with an empty dump (clause 10.10.20) and shall send no `EV_OWNED`. The `modelId` of the RT is then 0, also in `STATE_SUMMARY`.
 - The UI shall apply an entry with `rtNewer` set to `g_model` and `rtOwned`, because the RT wins.
 - For an entry without `rtNewer`, the UI shall set only `rtOwned`. Step 2 of clause 7.5.2 then writes the fields that differ, because the UI wins.
-- If the UI drops an entry of an `EV_OWNED`, or an entry of an `OWNED_DUMP` with `rtNewer`, because of its `modelId`, it shall mark this value of this model, because the RT has already counted its report as delivered. It shall treat an `OWNED_DUMP` entry of this model with a mark as an entry with `rtNewer` set. When the UI applies an entry of an `EV_OWNED` or an `OWNED_DUMP`, it shall delete the mark of this value. The marks shall stay over a link reset. The UI shall delete all marks before it marks a value of a further model, when a push of the model image of another model ends with `OK` or `INVALID`, and at a `STATE_SUMMARY` that shows another `modelId`, NO_MODEL or `flashLoaded` for the model image.
+- If the UI drops an entry of an `EV_OWNED`, or an entry of an `OWNED_DUMP` with `rtNewer`, because of its `modelId`, it shall mark this value of this model, because the RT has already counted its report as delivered. It shall treat an `OWNED_DUMP` entry of this model with a mark as an entry with `rtNewer` set. When the UI applies an entry of an `EV_OWNED` or an `OWNED_DUMP`, it shall delete the mark of this value. The marks shall stay over a link reset. The UI shall delete all marks before it marks a value of a further model, when a push of the model image of another model ends with `OK` or `INVALID`, and at a `STATE_SUMMARY` that shows another `modelId` or NO_MODEL.
 - The UI shall save the applied RT values to the YAML file through its normal storage procedure.
 
 NOTE: Items 5 and 21 of Annex C describe the effects for the user.
@@ -1018,13 +1003,13 @@ The RT shall process a push as follows:
 2. On `SYNC_DATA`, the RT checks that `txn` matches and that `offset ≤ len && n ≤ len − offset` (clause 10.11).
 3. On `SYNC_COMMIT` with a matching `txn` that is executed within 1 s after the execution of `SYNC_BEGIN` (`T_SYNC`), the RT checks the CRC and answers a mismatch with `CRC`. Any other `SYNC_COMMIT` is dropped without a reply.
 4. If the commit is not a model switch, `rtifMergeRuntime(&staging, &active)` copies the owned units and the runtime scratch from the active image to the received image. This merge runs inside the critical section of step 6. The CFN parameter `val2` is copied only if both images have `func == PUSH_CUST_SWITCH` with the same parameters. For the radio image, the merge applies to `val2` of the global special functions. Clause 7.2.3 specifies how the merge of either image adapts the states of the function switches. For a model switch, there is no merge. While a calibration runs, the merge for the radio image also follows clause 6.6.2.
-5. The RT validates the received image with `rtImageValidate`. If the image is not valid, steps 6 and 7 do not apply. If the commit is not a model switch, the RT then leaves the active image unchanged. If it is a model switch, the RT executes the model-switch sequence (clause 7.5.6) with the empty model image of a start with NO_MODEL (all bytes 0) instead of the received image, and sets NO_MODEL and clears `flashLoaded` of the model image together with the swap. RF is then off, also after a reset (clause 8.4), until the RT accepts a model image. In both cases, the RT finally answers `INVALID` with the first invalid offset of the received image.
+5. The RT validates the received image with `rtImageValidate`. If the image is not valid, steps 6 and 7 do not apply. If the commit is not a model switch, the RT then leaves the active image unchanged. If it is a model switch, the RT executes the model-switch sequence (clause 7.5.6) with the empty model image of a start with NO_MODEL (all bytes 0) instead of the received image, and sets NO_MODEL together with the swap. RF is then off, also after a reset, until the RT has accepted a model image and a `CMD_START_RF`. In both cases, the RT finally answers `INVALID` with the first invalid offset of the received image.
 6. The RT activates the image: a radio image or a same-model commit as specified in clause 7.5.5, and a model switch as specified in clause 7.5.6.
-7. For a model switch, and for a commit that ends NO_MODEL or NO_RADIO, the RT sets `writePending` (clause 8.4). It then answers `SYNC_ACK{OK, rtImageCrc}`.
+7. The RT answers `SYNC_ACK{OK, rtImageCrc}`. While the pulses are off, it shall send the `SYNC_ACK` only after it has sampled the inputs with the new image, one period of housekeeping after the swap. This applies to every kind of swap. So every `ST_INPUTS` that the UI receives after the `SYNC_ACK` contains values that the RT has calculated with the new image (clause 17.1.1).
 
 Figures E.3-3 and E.3-4 show examples of a push, and Figure E.4-3 shows the states of the transfer.
 
-Only a commit of the model image can be a model switch. The RT shall ignore the `modelId` of a push of the radio image, also if it is not the active one. The first differing commit after a load on the cold path (clause 7.2.5) is a model switch only if it is a commit of the model image while NO_MODEL applies or with another `modelId`.
+Only a commit of the model image can be a model switch. The RT shall ignore the `modelId` of a push of the radio image, also if it is not the active one.
 
 #### 7.5.5 Swap for the radio image or the same model
 
@@ -1041,25 +1026,17 @@ After the critical section, the RT shall also set `noInitStorePending` (clause 8
 
 For a model switch, the RT shall not check `patchSeq`. Changes of the old model that were not sent are dropped. The RT shall execute the following sequence:
 
-1. `pulsesStop`, then write an `rt[]` entry with `pulsesOn` = 0. For a model switch in the sense of clause 7.5.4, then program `superseded` (clause 8.4); the sequence does not wait for this.
+1. Drop a `CMD_START_RF` that waits, `pulsesStop`, then write an `rt[]` entry with `pulsesOn` = 0.
 2. `stopTrainer()`.
 3. If the mixer was running, or if the minimum time without supply (clause 15.3) of a module has not ended: wait 200 ms, so that the supply of the modules can discharge.
 4. Swap the image, delete the extents of the old model, calculate `curveEnd[]`, call `updateMixCount()`, and set `noInitStorePending`. If the RT has a USB joystick, set it up again directly after the swap, as specified in clause 17.5.
 5. `rtModelActivate()` (clause 13.3).
-6. Startup checks (clause 17.1).
-7. `pulsesStart`. Exception: the pulses stay off while a startup hold is set (clause 17.1) and, if they were off before step 1, also while a state of Table 13.5-1 applies. They also stay off until the condition of clause 8.4 for the word `superseded` is met. In these cases the sequence ends without waiting, and the later start of the pulses follows clause 17.1.1. If the pulses were on before step 1, a state of Table 13.5-1 does not prevent this later start, unless step 6 or a later evaluation has set a startup hold. NO_MODEL after an image that is not valid (clause 7.5.4, step 5) always prevents it.
+
+The sequence shall end with the pulses off. They start when the UI has sent `CMD_START_RF` (clause 17.1.2).
 
 During the sequence, the link task shall continue (clause 10.6).
 
 During the complete sequence, housekeeping shall continue, but shall not execute `checkTrainerSettings()`, a pending flight reset, a confirmed class K operation or a start of the pulses.
-
-The first differing commit of an image kind after a load on the cold path (clause 7.2.5) shall use this sequence with the following changes, unless it is a model switch:
-
-- The check of `patchSeq` and the merge of clause 7.5.5 apply.
-- Step 4 deletes only the extents of the image kind of the commit.
-- Step 4 sets a USB joystick up again only if the commit changes a setting of it.
-- For the radio image, `rtModelActivate()` is not executed; clause 7.2.3 specifies the states of the function switches.
-- The RT shall make the check before step 1 and again directly before the swap. If it fails before step 1, the RT answers `STALE` and does nothing else. If it fails later, the RT leaves the active image unchanged, continues with the startup checks and the start of the pulses, and answers `STALE`.
 
 #### 7.5.7 Effects of a commit on modules
 
@@ -1145,7 +1122,7 @@ NOTE: The following conditions of the EdgeTX source affect the layout: `PCBHORUS
 
 ### 7.7 Validator
 
-The RT shall validate every received image before its activation (clause 7.5.4, step 5) and every image that it loads from flash or from the no-init block. The validator shall reject everything that a rule does not allow.
+The RT shall validate every received image before its activation (clause 7.5.4, step 5) and every image that it restores from the no-init block. The validator shall reject everything that a rule does not allow.
 
 - A rule shall refuse a value only if the value can harm the RT (index, divisor, shift, bound of a loop, length of a buffer), or if no part of EdgeTX can store it. A value that the RT writes into the image itself shall always be accepted.
 - Every image field shall have a rule. The rule may accept every value. The generator shall stop the build if a rule is missing.
@@ -1186,86 +1163,19 @@ The validator shall not reject a radio image because its calibration is not vali
 
 ## 8 Storage on the RT
 
-### 8.1 Flash areas
+### 8.1 Void
 
-The RT shall store the images in the areas of Table 8.1-1.
+### 8.2 Void
 
-**Table 8.1-1: Flash areas**
+### 8.3 Void
 
-| Area | Size | Content |
-|---|---|---|
-| model slots A and B | 2 × model slot | header, word `superseded`, image |
-| radio slots A and B | 2 × radio slot | header, image |
+### 8.4 Void
 
-- The header of a slot shall be `{magic, buildId, modelId, seq u32, len, crc32}`. In a radio slot, `modelId` shall be 0.
-- The word `superseded` shall be outside `crc32`. Its erased state means "not superseded". Every other value means "superseded".
-- The size of each slot shall be the size of its content, rounded up to the erase unit of the RT flash. Each slot shall occupy its own erase units.
-- The word `superseded`, the word `crc32` of the slot header and the word `magic` of the firmware image (clause 14.1) shall each have their own program unit. They shall be programmed once, from the erased state.
-- The flash of the RT shall endure at least 10 000 erase cycles.
-
-NOTE: The program unit is the smallest unit that the flash can program once, for example the ECC word.
-
-EXAMPLE: With an erase unit of 2 KB, the store takes 2 × 6 KB + 2 × 2 KB = 16 KB.
-
-### 8.2 Slot write
-
-The RT shall write a slot as follows:
-
-1. Erase the slot that is not the newest valid one.
-2. Program the image from its copy in the no-init block.
-3. Program the header, with `crc32` as the last word.
-
-The following rules shall apply to a slot write:
-
-- Each block that is programmed at once, at most 64 bytes, shall be read back directly afterwards.
-- `crc32` shall cover the header and the bytes as they were programmed.
-- The RT shall store the images in the no-init block directly before a write, and shall not change this copy until the write has ended. Changes of the configuration during the write are not part of it and do not end it.
-- The start of a model switch shall end a write after the erase or program operation in progress. The header is then not programmed, unless its programming has already begun.
-- If a word differs when it is read back, or if the flash reports an error, the RT shall stop, leave the header unprogrammed, and set `flashErr` until the next reset. `ST_SLOW` reports `flashErr`, and the UI shall show "Radio part: flash error. It may start with an older model".
-
-### 8.3 Slot load
-
-`rtStorageLoad()` shall load the newest slot that meets all of the following conditions:
-
-- `magic` and `buildId` match;
-- `len` equals `RTIMG_MODEL_SIZE` or `RTIMG_RADIO_SIZE`; this is checked before any CRC calculation or copy;
-- `crc32` is valid;
-- the validator accepts the image.
-
-If `superseded` is programmed in the newest model slot, the RT shall load no model (NO_MODEL, RF off). It shall not use the older slot.
-
-NOTE: After an RT update, `buildId` no longer matches, so that the UI pushes the images again (clause 14.9).
-
-### 8.4 Conditions for a write
-
-The RT shall write its flash slots only in the following cases:
-
-- A model switch with a valid image sets `writePending` for both image kinds.
-- A commit that ends NO_MODEL or NO_RADIO sets `writePending` for its image kind.
-
-Commits for the same model, patches, owned changes and persistent values shall not cause a write. They stay in RAM and in the no-init block (clause 8.6).
-
-At the start of a model switch, also with an image that is not valid, the RT shall program `superseded` in every model slot in which it is not programmed yet, also in a slot with another `buildId`. It shall start the pulses only after this, after an error of the flash, or 1 s after the start of the model switch. In the last two cases it shall set `flashErr`. After `superseded` has been programmed, a reset on the cold path before the end of the write loads no model (item 4 of Annex C).
-
-A write shall be one sequence over the pending image kinds, first model, then radio:
-
-- It shall start 2 s after the last commit that set `writePending`, but not before the write interval has expired. It starts a new write interval. The write shall not start while NO_MODEL or NO_RADIO applies, because the no-init block then contains no valid images.
-- The write interval shall be 15 min if the data sheet of the flash states an endurance of at least 100 000 cycles, and 1 h otherwise.
-- A start without a restored `rt[]` entry shall begin with an expired interval.
-- For each image kind, the write shall clear `writePending`. It shall skip an image kind if the image equals the newest slot. For the model image, `modelId` and `superseded` are part of this comparison.
-- A write that a model switch has ended shall be repeated once, 2 s after the commit of this switch and without waiting for the interval. If a model switch also ends this repetition, or after a flash error, `writePending` stays set until the interval ends.
-- `writePending` and the remaining seconds of the interval shall be kept in the `rt[]` entry. The RT shall restore them at every start that is not a power-on and that has a valid `rt[]` entry (clause 13.2).
-
-If a slot was loaded on the cold path (clause 13.2), the RT shall use its image until the UI connects. The push and the synchronisation of the owned fields then restore the values of the UI (clause 7.2).
-
-### 8.5 Timing of a write
-
-- The erase and program operations of the flash shall stall neither the execution of code nor interrupts. The flash driver shall not mask interrupts or suspend the scheduler for longer than 100 µs at a time during these operations. This shall be measured per target.
-- Slot writes run during operation with RF on. The erase of each erase unit shall start directly after `pulsesSendChannels`.
-- While pulses are off outside the model-switch sequence, for example with NO_RADIO, NO_MODEL, a startup hold or a missing calibration, the erase shall start at once (P = 0 in clause 13.4).
-- If a slot write with all its pending image kinds is not complete 3 s after its start, or the programming of `superseded` 1 s after its start, this is an error of the flash. The operation then counts as ended and no longer as in progress, and the RT shall start no further operation on the flash until the next reset. A model switch after this error does not program `superseded` and does not wait for it.
+### 8.5 Void
 
 ### 8.6 No-init block
+
+The RT shall keep the images and its runtime state in an area of its RAM that it does not initialise at a start (no-init block). It shall store nothing in its flash.
 
 The linker scripts of the RT application and of the bootloader shall both reserve the area `RTIF_NOINIT` of 10 KB, place the stack below it, and check at link time that the end of the stack does not exceed the start of the area. The area shall keep its content across a system, watchdog and NRST reset. This shall be measured per target.
 
@@ -1291,8 +1201,7 @@ struct RtNoInit {                        // size at most 10 KB, checked at compi
   } image;
   struct {
     uint32_t seq, imageSeq, crc;
-    uint8_t pulsesOn, flashLoaded, writePending;
-    uint16_t intervalLeftS;              // remaining seconds of the write interval
+    uint8_t pulsesOn;
     RtOwned owned;
     uint8_t rtNewer[RTIMG_OWNED_BYTES];
     int32_t timerVal[3];
@@ -1304,20 +1213,19 @@ struct RtNoInit {                        // size at most 10 KB, checked at compi
 };
 ```
 
-`RtNoInitBoot` is an interface between bootloader and application, and its layout shall be as shown. Only one build reads and writes the other fields and the slots of clause 8.1. The names and the order of these fields are therefore an example, but the content and the conditions of clause 8.7 apply.
+`RtNoInitBoot` is an interface between bootloader and application, and its layout shall be as shown. Only one build reads and writes the other fields. The names and the order of these fields are therefore an example, but the content and the conditions of clause 8.7 apply.
 
-NOTE: The EdgeTX source code uses the magic values 0x494E5452 ('RTNI') for the no-init block and 0x4C535452 ('RTSL') for the slots.
+NOTE: The EdgeTX source code uses the magic value 0x494E5452 ('RTNI') for the no-init block.
 
 A pair of a value and its `Inv` field shall be valid if, and only if, the second word is the bitwise complement of the first.
 
 ### 8.7 Rules for the no-init block
 
-- `noInitStorePending` requests a new copy of the images. `RTIF_PATCH`, the activation of a received image (clause 7.5.4, step 6), the abort of a calibration and a cold load of both images (clause 13.2) shall set it.
+- `noInitStorePending` requests a new copy of the images. `RTIF_PATCH`, the activation of a received image (clause 7.5.4, step 6) and the abort of a calibration shall set it.
 - Only housekeeping shall write `image`, the `rt[]` entries, `magic` and `buildId`. Exception: a reset or start procedure may clear `magic`.
-- Housekeeping shall store the images as soon as `noInitStorePending` is set, neither NO_MODEL nor NO_RADIO applies, and no slot write or programming of `superseded` is in progress. It shall not store them between steps 4 and 5 of clause 7.5.6. It shall clear `noInitStorePending` in the same critical section in which it copies the images. It shall write `image` with `seq` incremented by 1, then `magic`, `buildId` and `hdrCrc`.
+- Housekeeping shall store the images as soon as `noInitStorePending` is set and neither NO_MODEL nor NO_RADIO applies. It shall not store them between steps 4 and 5 of clause 7.5.6. It shall clear `noInitStorePending` in the same critical section in which it copies the images. It shall write `image` with `seq` incremented by 1, then `magic`, `buildId` and `hdrCrc`.
 - Housekeeping shall write the `rt[]` entries alternately, at 10 Hz, directly after it has stored the images and directly after the start of the pulses, with `imageSeq` equal to `image.seq`. It shall not write them while `noInitStorePending` is set. Exception: when `pulsesOn` changes to 0, it shall write an entry at once in every case.
 - The fast path shall use the `rt[]` entry whose `imageSeq` equals `image.seq` and that has the higher `seq`.
-- `flashLoaded` and `writePending` shall contain one bit per image kind.
 - When the RT writes or reports `pulsesOn`, the value shall be 1 if, and only if, pulses run and no module boot mode or passthrough port is open.
 - The application shall update `rfPins` whenever it switches a module pin. It shall record a BOOT strap only at the level at which the module runs normally.
 - `CMD_REBOOT` shall clear `magic` and `rfPins` directly before its reset (clause 13.4).
@@ -1376,11 +1284,12 @@ In the rest of the present document, a "new", "same" or "current" `bootId` refer
 If the `buildId` of both sides is equal and neither side has the role `RT_BOOT`, both sides shall execute the following steps in this order after the link is UP:
 
 1. The RT sends the patches that the UI has not acknowledged (clause 7.3.4), then `STATE_SUMMARY` (clause 10.10.5). If a commit is still in progress, the RT shall complete it first.
-2. The UI sets `patchSeqSeen` to `patchSeq`. If the RT has another model, NO_MODEL or `flashLoaded` of the model image, the UI first saves persistent timers and persistent sensor values into `g_model` (clause 6.2), but not the pot positions of `POTS_WARN_AUTO`.
-3. The UI sets `lastAckedCrc` of the radio image to `radioCrc`, or to "invalid" if NO_RADIO or `flashLoaded` of the radio image is set.
-4. The UI sets `lastAckedCrc` of the model image to `imageCrc`, or to "invalid" if NO_MODEL or `flashLoaded` of the model image is set or if `modelId` is not its current model.
+2. The UI sets `patchSeqSeen` to `patchSeq`. If the RT has another model or NO_MODEL, the UI first saves persistent timers and persistent sensor values into `g_model` (clause 6.2), but not the pot positions of `POTS_WARN_AUTO`.
+3. The UI sets `lastAckedCrc` of the radio image to `radioCrc`, or to "invalid" if NO_RADIO is set.
+4. The UI sets `lastAckedCrc` of the model image to `imageCrc`, or to "invalid" if NO_MODEL is set or if `modelId` is not its current model.
 5. The UI sets `lastAckedModelId` to `modelId`. It keeps `patched[t]`.
 6. The UI synchronises the owned values (clause 7.2.10) and executes clause 7.5.2 from step 2.
+7. The UI executes the startup checks if they are due, and sends `CMD_START_RF` if RF is to be on (clause 17.1).
 
 The UI may send its subscription (clause 6.6.5) at any time after the link is UP.
 
@@ -1613,7 +1522,7 @@ The RT shall send this message at 2 Hz. It shall set the fields according to the
 
 #### 10.10.5 STATE_SUMMARY
 
-**Table 10.10.5-1: Payload of STATE_SUMMARY, 16 bytes**
+**Table 10.10.5-1: Payload of STATE_SUMMARY, 15 bytes**
 
 | Offset | Field | Type | Meaning |
 |---|---|---|---|
@@ -1621,8 +1530,7 @@ The RT shall send this message at 2 Hz. It shall set the fields according to the
 | 4 | `imageCrc` | u32 | `rtImageCrc` of the model image |
 | 8 | `radioCrc` | u32 | `rtImageCrc` of the radio image |
 | 12 | `patchSeq` | u16 | `patchSeqSent` of the RT |
-| 14 | `startupHold` | u8 | bit 0: throttle, bit 1: switches, bit 2: pots, bit 3: Lua output |
-| 15 | `flags` | u8 | bit 0: NO_RADIO, bit 1: NO_MODEL, bit 2: `flashLoaded` radio, bit 3: `flashLoaded` model |
+| 14 | `flags` | u8 | bit 0: NO_RADIO, bit 1: NO_MODEL |
 
 #### 10.10.6 ST_INPUTS
 
@@ -1640,7 +1548,7 @@ The number n shall be the number of calibrated inputs, `adcGetMaxCalibratedInput
 
 #### 10.10.7 ST_TIMERS
 
-**Table 10.10.7-1: Payload of ST_TIMERS, 28 bytes**
+**Table 10.10.7-1: Payload of ST_TIMERS, 27 bytes**
 
 | Offset | Field | Type | Meaning |
 |---|---|---|---|
@@ -1648,7 +1556,6 @@ The number n shall be the number of calibrated inputs, `adcGetMaxCalibratedInput
 | 15 | `sessionTimer` | u32 | session timer |
 | 19 | `timeCumThr` | u32 | `s_timeCumThr` |
 | 23 | `timeCum16ThrP` | u32 | `s_timeCum16ThrP` |
-| 27 | `flashLoaded` | u8 | `flashLoaded` of the model image |
 
 #### 10.10.8 ST_TELEM
 
@@ -1779,13 +1686,13 @@ The RT shall send at most the first 8 cells and the first 16 characters of an it
 | `cmdId` | Command | Arguments |
 |---|---|---|
 | 0x10 | `TIMER` | `op` u8 (0: reset, 1: set), `idx` u8 (0 to 2), `value` i32 |
-| 0x11 | `FLIGHT_RESET` | `check` u8 (0, 1) |
+| 0x11 | `FLIGHT_RESET` | none |
 | 0x12 | `RESET_GLOBAL_TIMER` | `type` u8 (0: TOTAL, 1: ALL, 2: SESSION, 3: THROTTLE, 4: THROTTLE_PCT) |
 | 0x13 | `TELEM` | `op` u8 (0: reset all, 1: clear one), `idx` u8 (less than 99) |
 | 0x14 | `DISCOVER_SENSORS` | `on` u8 (0, 1) |
 | 0x15 | `TELEM_VALUE` | `idx` u8 (less than 99), `id` u16, `subId` u8, `instance` u8, `value` i32, `unit` u8, `prec` u8 |
 | 0x16 | `STICKY_LS` | `idx` u8 (less than 64), `on` u8 (0, 1) |
-| 0x17 | `STARTUP_ACK` | `holds` u8 (bits 1 and 2 of `startupHold`; all other bits 0) |
+| 0x17 | `START_RF` | `modelId` u32, `lua` u8 (0, 1; 1: the model names a file for at least one mixer script, and Lua is not disabled) |
 | 0x18 | `SET_MODULE_MODE` | `module` u8 (0, 1), `mode` u8 (0 to 10, the values of `ModuleSettingsMode`) |
 | 0x19 | `TRIM_OP` | `op` u8 (0: `copyTrimsToOffset`, 1: `moveTrimsToOffsets`, 2: `copySticksToOffset`, 3: `copyMinMaxToOutputs`), `ch` u8 (less than 32; not used by 1) |
 | 0x1B | `FAILSAFE_CAPTURE` | `module` u8 (0, 1) |
@@ -1974,23 +1881,22 @@ The RT application shall answer an `FW_BEGIN` with `FW_STATUS{USE_LOADER}`. It s
 
 #### 10.10.32 ST_FAST
 
-**Table 10.10.32-1: Payload of ST_FAST, 101 bytes**
+**Table 10.10.32-1: Payload of ST_FAST, 100 bytes**
 
 | Offset | Field | Type | Meaning |
 |---|---|---|---|
 | 0 | `flags` | u8 | bit 0: pulses running, bit 1: telemetry streaming, bit 2: NO_MODEL, bit 3: confirmation pending |
-| 1 | `startupHold` | u8 | bit 0: throttle, bit 1: switches, bit 2: pots, bit 3: Lua output |
-| 2 | `flightMode` | u8 | flight mode, 0 to 8 |
-| 3 | `rssi` | u8 | RSSI |
-| 4 | `cfsState` | u8 | state of the function switches: bit n belongs to the function switch n, counted from 0 in the order of the switches of the board |
-| 5 | `lsStates` | u64 | one bit for each logical switch |
-| 13 | `functions` | 2 × u32 | `activeFunctions`: model, global |
-| 21 | `functionSwitches` | 2 × u64 | `activeSwitches`: model, global |
-| 37 | `channels` | 32 × i16 | channel outputs |
+| 1 | `flightMode` | u8 | flight mode, 0 to 8 |
+| 2 | `rssi` | u8 | RSSI |
+| 3 | `cfsState` | u8 | state of the function switches: bit n belongs to the function switch n, counted from 0 in the order of the switches of the board |
+| 4 | `lsStates` | u64 | one bit for each logical switch |
+| 12 | `functions` | 2 × u32 | `activeFunctions`: model, global |
+| 20 | `functionSwitches` | 2 × u64 | `activeSwitches`: model, global |
+| 36 | `channels` | 32 × i16 | channel outputs |
 
 #### 10.10.33 ST_SLOW
 
-**Table 10.10.33-1: Payload of ST_SLOW, 49 bytes**
+**Table 10.10.33-1: Payload of ST_SLOW, 48 bytes**
 
 | Offset | Field | Type | Meaning |
 |---|---|---|---|
@@ -1999,7 +1905,6 @@ The RT application shall answer an `FW_BEGIN` with `FW_STATUS{USE_LOADER}`. It s
 | 45 | `allowNewSensors` | u8 | 0: off, not 0: on |
 | 46 | `trainerState` | u8 | 0: not connected, 1: connected, 2: disconnected, 3: connected again |
 | 47 | `telemCredit` | u8 | transmit credit for telemetry (clause 10.12) |
-| 48 | `flashErr` | u8 | clause 8.2 |
 
 **Table 10.10.33-2: Status of a module, 22 bytes**
 
@@ -2171,8 +2076,7 @@ The RT shall execute its functions in the following order of priority, from high
 2. interrupts for pulses and telemetry;
 3. timer task (telemetry, `per10ms`);
 4. housekeeping;
-5. link (`rtifPoll`);
-6. flash write.
+5. link (`rtifPoll`).
 
 The values that a state message takes from the mixer shall come from one completed mixer cycle, or from one completed sampling while pulses are off. The sampling of the analogue inputs shall therefore not wait in a way that lets a task of lower priority run.
 
@@ -2189,9 +2093,10 @@ Housekeeping shall run every 10 ms and shall execute:
 - the commands of the UI except `CMD_SUBSCRIBE`, in the order of their arrival;
 - the activation of a received image (clause 7.5.4, step 6);
 - a pending flight reset (clause 6.6.6) and pending module restarts (clause 11.4);
+- the start of the pulses after a `CMD_START_RF` (clause 17.1.2);
 - the new connection of a USB joystick after a change of its descriptor (clause 17.5).
 
-While pulses are off, housekeeping shall also execute `getADC()`, `evalInputs(e_perout_mode_notrainer)`, the sampling for `ST_INPUTS`, and `rtStartupEvaluate()` (clause 17.1.1).
+While pulses are off, housekeeping shall also execute `getADC()`, `evalInputs(e_perout_mode_notrainer)` and the sampling for `ST_INPUTS`.
 
 ### 11.3 Watchdog
 
@@ -2200,7 +2105,7 @@ While pulses are off, housekeeping shall also execute `getADC()`, `evalInputs(e_
 - Until the first run of housekeeping, the start-up of the application (`main()` and `edgeTxInit()`) shall feed the watchdog between its steps.
 - After that, the mixer shall feed the watchdog while it runs, and housekeeping shall feed it otherwise. Both shall do so only if the timer task and housekeeping have run within the last 200 ms.
 - Every interval between two feeds in fault-free operation shall be shorter than the minimum real period. This includes the housekeeping period with its jitter, each step of the start-up, a delay of housekeeping of up to 150 ms while pulses are off, and the wait of 200 ms in `restartModule()`, which shall feed the watchdog before and after the wait.
-- A startup hold, NO_MODEL or a calibration shall never cause a watchdog reset.
+- Pulses that are off, NO_MODEL or a calibration shall never cause a watchdog reset.
 
 NOTE: A task that stalls resets the RT within 200 ms plus the real watchdog period, or within the real watchdog period if housekeeping stalls while the mixer does not run.
 
@@ -2263,7 +2168,7 @@ The RT shall behave after a failure as specified in Table 12.2-1.
 | Failure | Behaviour of the RT |
 |---|---|
 | The UI application crashes or restarts, the link fails, or the main loop of the UI hangs for `T_UI_LOOP` or longer | The RT continues to run. `SWSRC_UI_LINK` is off, the Lua outputs use their fallback, temporary modes are reverted, and critical alarms are buzzer patterns. Timers and telemetry are not reset |
-| The UI side reboots and switches the supply of the RT | The RT restarts on the cold path. RF is off during this time |
+| The UI side reboots and switches the supply of the RT | The RT makes an empty start. RF is off until the UI has pushed the images and has sent `CMD_START_RF` |
 | The UI is hostile | clause 5 and clause 10.11 apply |
 | Noise on the link | Frames with a CRC error are dropped and repeated |
 | A commit is interrupted | The transaction is dropped at `T_SYNC`. The active image is unchanged |
@@ -2286,7 +2191,7 @@ After a reset, the bootloader shall execute the following steps in this order:
 
 `appEntry()` shall start the watchdog with `WDG_DURATION` and jump to the application. It shall be the only way into the application. This also applies to the returns from the loader in step 3 of clause 14.4 and in clause 14.7.
 
-When the bootloader stays in the loader, for any reason, it shall clear `magic` of the no-init block and `rfPins`, and shall switch off the RF pins of the board. So the application takes the cold path afterwards.
+When the bootloader stays in the loader, for any reason, it shall clear `magic` of the no-init block and `rfPins`, and shall switch off the RF pins of the board. So the application makes an empty start afterwards.
 
 The image check shall verify:
 
@@ -2301,13 +2206,13 @@ The RT application shall execute the following steps in this order. It shall nev
 
 1. It starts the watchdog with `WDG_DURATION`. This step has no effect if the watchdog already runs, and covers a start without the bootloader.
 2. It takes the reset cause from `RtNoInitBoot.resetCause`. With a bootloader according to clause 13.1, the application shall not read the reset flags of the MCU, and the cause is a power-on if the pair is not valid. Without such a bootloader, clause 13.7 specifies the reset cause. Every start with a power-on or low-voltage flag is a power-on, whatever other flags are set. `UNEXPECTED_SHUTDOWN` means that the watchdog flag is set.
-3. If `ignoreNvm` is a valid pair and set, it clears `magic`, starts with NO_MODEL and NO_RADIO, and restores neither the no-init block nor the flash slots. `flashLoaded` is then 0. It clears `ignoreNvm` after it has run for 5 s.
+3. If `ignoreNvm` is a valid pair and set, it clears `magic` and makes an empty start. It clears `ignoreNvm` after it has run for 5 s.
 4. It checks the no-init block. The block is valid if `magic`, `buildId`, `hdrCrc` and `image.crc` are correct.
 5. It sets the start counter. At a power-on, the counter gets the random value of clause 9.4. Otherwise it is `RtNoInit.bootId` + 1, whatever the field contains. The application then updates `hdrCrc`. It shall write neither `magic` nor `buildId` in this step.
-6. If the start is not a power-on and the no-init block is valid, it restores `writePending` and the remaining write interval from the newest valid `rt[]` entry (clause 8.4).
-7. It selects the path. The fast path applies if the start is not a power-on, the no-init block is valid, a valid `rt[]` entry with `imageSeq` = `image.seq` exists, and `pulsesOn` is set in the newest such entry (highest `seq`). An older entry is not used if `pulsesOn` of the newest one is 0. In every other case the cold path applies.
-8. It executes the fast path or the cold path as specified below.
-9. It initialises the hardware drivers that are not running yet. On the fast path it then starts the mixer and the pulses. On both paths it then starts the link (`rtifInit`). On the cold path, housekeeping samples the inputs and executes the startup checks (clause 17.1) in its first period; the link can start before that. Housekeeping starts the mixer and the pulses only if no startup hold is set (clause 17.1.2), no state of Table 13.5-1 applies, and the minimum time without supply (clause 15.3) has ended; otherwise the later start of the pulses follows clause 17.1.1.
+6. Void.
+7. It selects the path. The fast path applies if the start is not a power-on, the no-init block is valid, a valid `rt[]` entry with `imageSeq` = `image.seq` exists, and `pulsesOn` is set in the newest such entry (highest `seq`). An older entry is not used if `pulsesOn` of the newest one is 0. In every other case the empty start applies.
+8. It executes the fast path or the empty start as specified below.
+9. It initialises the hardware drivers that are not running yet. On the fast path it then starts the mixer and the pulses. In both cases it then starts the link (`rtifInit`). After an empty start, the pulses stay off until the UI has pushed both images and has sent `CMD_START_RF` (clause 17.1.2).
 
 NOTE 1: The random value of step 5 is available only when the first byte or frame has been received. The start does not wait for it.
 
@@ -2315,28 +2220,26 @@ The initialisation of the power control of the board in the application shall fo
 
 **Fast path.** The RT shall:
 
-- restore the images and the selected `rt[]` entry, including `flashLoaded`, after the validator has accepted them;
+- restore the images and the selected `rt[]` entry after the validator has accepted them;
 - after the owned values are restored, execute `logicalSwitchesInit(true)`, so that sticky logical switches keep their state;
 - execute `loadCurves()`, which calculates `curveEnd[]`;
 - restore the persistent sensor values from the image;
 - restore the table of Lua outputs from the `rt[]` entry; until the next `LUAMIX_OUT`, every output uses its fallback (clause 16.1);
 - set `sfPushState` and the `val2` of every PUSH_CUST_SWITCH to zero (clause 7.2.3);
-- not execute the startup checks and `rtModelActivate()`;
+- not execute `rtModelActivate()`;
 - start the pulses in such a way that `pulsesStart` takes over the module that is already powered.
 
-If the validator rejects an image, the RT shall use the cold path instead.
+If the validator rejects an image, the RT shall make an empty start instead.
 
-**Cold path.** The RT shall:
+**Empty start.** The RT shall:
 
 - switch off the module pins and set `rfPins` to 0;
-- load the flash slots with `rtStorageLoad()` (clause 8.3), and set `flashLoaded` for each image kind that was loaded;
-- set NO_MODEL or NO_RADIO if there is no valid image, and NO_MODEL if the newest model slot is marked `superseded`;
-- set `noInitStorePending` if both images were loaded (clause 8.7);
-- execute `loadCurves()` and `rtModelActivate()`. The startup checks follow in step 9.
+- set NO_MODEL and NO_RADIO, whatever images the no-init block contains;
+- execute `loadCurves()` and `rtModelActivate()`.
 
 The fault handlers of the application and of the loader shall end in a system reset. A debug build may halt first if a debugger is connected.
 
-NOTE 2: `loadCurves()` runs on both paths because `curveEnd[]` is zero after every reset.
+NOTE 2: `loadCurves()` runs at every start because `curveEnd[]` is zero after every reset.
 
 ### 13.3 Activation of a model
 
@@ -2348,26 +2251,25 @@ NOTE 2: `loadCurves()` runs on both paths because `curveEnd[]` is zero after eve
 - `setFSStartupPosition()`;
 - `SEND_FAILSAFE_1S()`;
 - end a protocol scan of the external Multi module and forget its result, so that the start of the pulses scans again (clause 15.4), except in a run that began on the fast path;
-- clear the table of Lua outputs: every value is 0, and the state of every script is 255 (clause 16.1); forget the scripts of the startup hold (clause 17.1.1).
+- clear the table of Lua outputs: every value is 0, and the state of every script is 255 (clause 16.1).
 
-It shall run on the cold path and in the model-switch sequence (clause 7.5.6), and never on the fast path.
+It shall run at an empty start and in the model-switch sequence (clause 7.5.6), and never on the fast path.
 
 ### 13.4 Reboot by command
 
 After it has sent `CMD_RESULT{OK}` for `CMD_REBOOT`, the RT shall:
 
-1. apply no further `CMD_*`, `SYNC_COMMIT` and `OWNED_WRITE`, but acknowledge and drop them without a reply, and start no slot write;
+1. apply no further `CMD_*`, `SYNC_COMMIT` and `OWNED_WRITE`, but acknowledge and drop them without a reply, and drop a `CMD_START_RF` that waits (clause 17.1.2);
 2. wait at most 300 ms for the acknowledgements of `EV_CONFIRM_DONE` and `CMD_RESULT`;
-3. complete a slot write or the programming of `superseded` that is in progress, without a repetition;
-4. clear `magic` and `rfPins` and reset the MCU.
+3. clear `magic` and `rfPins` and reset the MCU.
 
-The reset shall follow the `CMD_RESULT{OK}` within 1 s, also if step 3 is not complete by then. For step 3, the erase of each erase unit waits for one period P of the pulses, and P is 0 while pulses are off. With the erase and program times of the target, the write of both slots shall take at most 340 ms at the longest period (40 ms for PPM), measured on the target. If a flash error occurs, the older slot remains.
+The reset shall follow the `CMD_RESULT{OK}` within 1 s.
 
-`CMD_REBOOT{normal}` leads to the cold path. `CMD_REBOOT{loader}` shall set the reboot command `REBOOT_CMD_RTIF_UPDATE` (clause 14.2). A target without a loader shall answer `CMD_REBOOT{loader}` with UNSUPPORTED (clause 5.3). An application that the loader starts again also uses the cold path. A reboot shall not cause an additional slot write.
+`CMD_REBOOT{normal}` leads to an empty start. The UI then executes the startup checks, also if RF was on before (clause 17.1.1). `CMD_REBOOT{loader}` shall set the reboot command `REBOOT_CMD_RTIF_UPDATE` (clause 14.2). A target without a loader shall answer `CMD_REBOOT{loader}` with UNSUPPORTED (clause 5.3). An application that the loader starts again also makes an empty start.
 
-### 13.5 Empty or invalid flash
+### 13.5 States that prevent the start of RF
 
-The states of Table 13.5-1 shall prevent only the start of RF, and not its continuation on the fast path (clause 13.2, step 9). A commit while RF is on shall never stop RF because of them. Exception: a model switch with an image that is not valid sets NO_MODEL and stops RF (clause 7.5.4, step 5). Clause 17.1.1 specifies the start of the pulses after a state has ended.
+The states of Table 13.5-1 shall prevent only the start of RF, and not its continuation on the fast path (clause 13.2, step 9). While one of them applies, the RT shall answer `CMD_START_RF` with PRECONDITION (clause 17.1.2). A commit while RF is on shall never stop RF because of them. Exception: a model switch with an image that is not valid sets NO_MODEL and stops RF (clause 7.5.4, step 5). The end of a state does not start RF: the UI sends `CMD_START_RF` after its startup checks (clause 17.1).
 
 **Table 13.5-1: States that prevent the start of RF**
 
@@ -2556,9 +2458,9 @@ For `telemQuiet`, the RT shall record the time (`lastTelemRxMs`) exactly where a
 ### 15.1 Module flashing through the passthrough port
 
 - `PASSTHRU_OPEN` is a class K operation. The port and the baud rate shall be in the list of the board.
-- Opening the port shall stop the pulses on the module of that port. While a passthrough port or the module boot mode is open, the RT shall not start the pulses on the module concerned, also when a startup hold or a state of Table 13.5-1 ends. The closing procedure then sets the pending restart of this module.
+- Opening the port shall stop the pulses on the module of that port. While a passthrough port or the module boot mode is open, the RT shall not start the pulses on the module concerned, also after a `CMD_START_RF`. The closing procedure then sets the pending restart of this module.
 - The port shall close after 60 s without activity, when it is stuck (clause 10.7), on `PASSTHRU_CLOSE`, at a link reset and on UI loss.
-- Closing the port shall set a pending restart of the module on that port (clause 11.4). The pulses on that module start again with this restart. If a startup hold or a state of Table 13.5-1 keeps the pulses off, they start as specified in clause 17.1.1 instead.
+- Closing the port shall set a pending restart of the module on that port (clause 11.4). The pulses on that module start again with this restart. If the pulses are off, they start as specified in clause 17.1.2 instead.
 
 ### 15.2 Module bridge
 
@@ -2569,9 +2471,9 @@ The module bridge connects the MCU of an RF module to the UI host through the RT
 
 ### 15.3 End of the module boot mode
 
-When the module boot mode ends, by command, by UI loss, at a link reset or by the idle timeout, the RT shall switch off the supply of the module, set the BOOT strap to its normal level, and set a pending restart of the module (clause 11.4). The start of the pulses on this module switches the supply on again. The supply shall be off for at least 200 ms before that (minimum time without supply); the RT shall not start the pulses on this module earlier. While a startup hold or a state of Table 13.5-1 keeps the pulses off, the supply shall stay off, as at a start with a hold.
+When the module boot mode ends, by command, by UI loss, at a link reset or by the idle timeout, the RT shall switch off the supply of the module, set the BOOT strap to its normal level, and set a pending restart of the module (clause 11.4). The start of the pulses on this module switches the supply on again. The supply shall be off for at least 200 ms before that (minimum time without supply); the RT shall not start the pulses on this module earlier. While the pulses are off, the supply shall stay off.
 
-On the cold path (clause 13.2), the supply of every module shall also be off for at least 200 ms before the RT starts the pulses. The time counts from the moment at which the application switches off the module pins.
+After an empty start (clause 13.2), the supply of every module shall also be off for at least 200 ms before the RT starts the pulses. The time counts from the moment at which the application switches off the module pins.
 
 NOTE: The RT cannot know after a reset whether a module was in its boot mode.
 
@@ -2608,7 +2510,7 @@ The module boot mode can be combined with the passthrough port of the internal m
 
 While a passthrough port, the module boot mode or the module bridge is open, the RT shall refuse with EBUSY every request to open one of them, except for the two combinations above. A port that is closing does not count as open for this rule (clause 10.7). The RT shall not refuse `CMD_REBOOT` because one of them is open. It shall refuse the port of the external module with EBUSY while the trainer uses the module bay. It shall check this on arrival and at the key press, and shall not change the supply if it refuses.
 
-For clause 8.7, clause 11.4, the second item of clause 15.1, and clause 17.1.1, a port or module boot mode that is opening counts as open. When the opening begins, the RT shall clear the pending restart of the module. If the opening ends before the port or the module boot mode is open, the RT shall set it again.
+For clause 8.7, clause 11.4, the second item of clause 15.1, and clause 17.1.2, a port or module boot mode that is opening counts as open. When the opening begins, the RT shall clear the pending restart of the module. If the opening ends before the port or the module boot mode is open, the RT shall set it again.
 
 ## 16 Lua mixer outputs and UI link switch
 
@@ -2625,7 +2527,7 @@ For clause 8.7, clause 11.4, the second item of clause 15.1, and clause 17.1.1, 
 - `rtifLuaScriptNotOk(n)` shall be true if the last `LUAMIX_OUT` since the activation of the model reported for script n a state that is not OK (Table 10.10.10-1; 255 is not such a state), regardless of its age. The mixer lines that use this script are then off, as on an unsplit radio, also while the outputs use their fallback.
 - The UI shall show a warning if a Lua output with the fallback `HOLD`, for whose script the model names a file, is in the chain of a throttle channel. The warning shall recommend the fallback `VALUE` with the idle position. The UI shall show it at the output on the page of the script, and as a notice that does not block when the condition becomes true, also after a load of a model. With the fallback `VALUE`, the page of the script shall state that the value has to be the idle position.
 - If `thrTraceSrc` selects a channel, this is the throttle channel. If it selects a stick or a pot, each channel that has it as the source of any of its mixer lines is a throttle channel: directly, through an input, through another channel, or through a mixer script that has it as an input. A channel whose first mixer line has another stick as its source, directly or through an input, is not a throttle channel. An input that also has the selected stick or pot as the source of one of its lines does not count as another stick here. For a channel that is not a throttle channel for this reason, a channel or script that uses it does not depend on the stick or pot through it. The chain consists of the sources, weights and offsets of the mixer lines and input lines. It shall be determined only from the stored model and radio settings, and not from loaded scripts. Every input of a script shall count as a source with its stored value.
-- Before the UI compares or sends the model image, it shall set the flag `throttle` of an output in its core structure if the output has the fallback `HOLD` and is in the chain of a throttle channel, also if the model names no file for its script. Otherwise it shall clear the flag. The YAML file shall not contain it. The RT shall not start RF before the scripts of these outputs run (clause 17.1.1).
+- After a `CMD_START_RF` with `lua` = 1, the RT shall not start RF before the scripts have run (clause 17.1.2).
 - A write of a GVar by Lua shall be an owned write (clause 7.2) and shall have no timeout.
 
 The fallback mode and value of each output shall be stored in `ModelDataSplitExt`, which is a member of `ModelCoreData` and therefore part of the image. It exists only in the layout of split radios (`DATA_SPLIT`, clause 7.6.3). The YAML file shall contain the values in the optional node `splitExt:`. The node shall not be written if all outputs have the default.
@@ -2634,46 +2536,62 @@ The fallback mode and value of each output shall be stored in `ModelDataSplitExt
 
 On the RT, the switch source `SWSRC_UI_LINK` shall be on while the UI is present, and off from the beginning of UI loss until its end (clause 6.8). It exists only in the layout of split radios (`DATA_SPLIT`, clause 7.6.3) and follows `SWSRC_TRAINER_CONNECTED` in the list of switch sources. Its name in YAML files is `UI_LINK`. In the UI role and on an unsplit radio with this layout, it shall always be on.
 
-## 17 Startup checks, keys, trainer, power, patterns and USB joystick
+## 17 Start of RF, keys, trainer, power, patterns and USB joystick
 
-### 17.1 Startup checks
+### 17.1 Startup checks and start of RF
 
-#### 17.1.1 Evaluation
+#### 17.1.1 Startup checks of the UI
 
-`rtStartupEvaluate()` shall evaluate the throttle, switch and pot warnings by the rules of an unsplit radio and store the result in the `startupHold` bits. While pulses are off and one of the bits is set, the pulses shall stay off, and housekeeping shall sample the inputs and repeat the evaluation (clause 11.2). The throttle shall not be evaluated on a radio that is not calibrated. With NO_MODEL or NO_RADIO, nothing shall be evaluated.
+The startup checks are the throttle, switch and pot warnings of an unsplit radio. The UI shall evaluate them with the mirrored inputs, by the rules of an unsplit radio, and shall show their dialogs. The RT shall evaluate no startup warning.
 
-While pulses are off, the RT shall remember every script that has an output with the flag `throttle` in the model image (clause 16.1). It shall forget them only when the pulses start and in `rtModelActivate()`. While pulses are off and at least one script is remembered, the RT shall set the bit "Lua output" of `startupHold` if at least one of these conditions is true: the state of a remembered script is not 0; no `LUAMIX_OUT` has arrived for `T_LUAMIX_OUT` or since the activation of the model. A commit that does not activate the model shall therefore not end this hold. So RF does not start while the script has not run yet, has no file or has stopped with an error, or while the UI is absent. The bit shall not depend on the setting of the throttle warning.
+For its current model, the UI shall keep two states: "checks due" and "RF wanted".
 
-If the pulses are off because of a startup hold, a state of Table 13.5-1, the minimum time without supply (clause 15.3) or the wait for the word `superseded` (clause 8.4), housekeeping shall start them as soon as none of these applies (exception for a state of Table 13.5-1: clause 7.5.6, step 7). Directly before this start, housekeeping shall sample the inputs and execute `rtStartupEvaluate()` with the active images and the active calibration. If this sets a hold, the pulses stay off. The start leaves out a module whose passthrough port or module boot mode is open (clause 15.1). Directly before it starts the pulses after the checks, the RT shall start the silence period of an unsplit radio (`START_SILENCE_PERIOD`).
+- "Checks due" shall be set, and "RF wanted" cleared, at the start of the UI, at the begin of each load of a model, at a link reset if the last `ST_FAST` of the ended session reported that the pulses are off, at a link reset after the result OK for a `CMD_REBOOT` of the ended session, after an installation of the RT firmware by the UI, and when the RT has accepted `CMD_CALIB{STORE}` while the last `ST_FAST` reports that the pulses are off. Otherwise, a session without an `ST_FAST` shall change neither state.
+- "RF wanted" shall be set, and "checks due" cleared, when an `ST_FAST` of the present session reports that the pulses run while the RT has reported the model of the UI as active (clause 6.2), and when the startup checks have passed.
+- Before the first `ST_FAST` of a session, the state of the pulses is unknown, and not "on".
 
-A hold that was released by `CMD_STARTUP_ACK` or by the key combination shall not be set again until the startup checks of the cold path or of the model-switch sequence run again.
+The UI shall execute the startup checks when all of the following conditions are met:
 
-While pulses run, `rtStartupEvaluate()` shall set the `startupHold` bits for the throttle, the switches and the pots for 1 s as a report and then clear them. In this state they are not a startup hold, and the UI shall show the warnings once.
+- the checks are due;
+- the RT has a radio image that the UI has pushed or that `STATE_SUMMARY` has reported, and has reported the model of the UI as active;
+- no push is running or due. An image that the UI does not push again before a change (`INVALID`, `CRC` or timeout in Table 7.5.2-1) does not count as due;
+- no calibration is running. A calibration runs from its first step until the RT has answered `CMD_CALIB{STORE}` with OK, or until it has answered `CMD_CALIB{START}`, and ends at a link reset;
+- an `ST_FAST` and an `ST_INPUTS` have arrived after the conditions above were met. The RT calibrates and reverses the inputs with its active images; older inputs do not count;
+- the pulses are off, and the radio is calibrated;
+- every mixer script for which the model names a file has run once, has stopped with an error or has no file, or Lua is disabled. So the checks use the inputs directly before the start of RF, also if a script takes long.
 
-Figure E.4-2 shows the states of the pulses.
+If the main loop of the UI has not evaluated these conditions for 300 ms or longer, this shall count as a loss of the link: an `ST_FAST` and an `ST_INPUTS` that it has received before do not count, and startup checks that have begun do not pass.
+
+The startup checks have passed only if the dialogs for the throttle and for the switches and pots have ended while the UI program runs, in the link session and with the model of their begin, and if the link has not been lost (`T_RT_ALIVE`) since their begin. Otherwise the checks stay due. A dialog shall end when its condition ends, when the user closes it, and when the link is lost. The user can close each of the warnings, also the one for the throttle. RF then starts with the throttle in its present position, as on an unsplit radio.
+
+The startup checks shall not delay the start-up of the UI (clause 18.1) and shall not depend on `uiState`.
 
 The other startup checks of an unsplit radio shall be divided as follows:
 
-- The UI shall execute the checks of its configuration and SD card as information for the user: `checkFailsafe`, `checkAlarm`, `checkSDfreeStorage`, `checkMultiLowPower`, the checklist, and the check for stuck keys on the mirrored keys.
+- The UI shall execute the checks of its configuration and SD card as information for the user: `checkFailsafe`, `checkAlarm`, `checkSDfreeStorage`, `checkMultiLowPower`, the checklist, and the check for stuck keys on the mirrored keys. They shall not delay RF, except for a model with a mixer script, whose scripts load after them (item 11 of Annex C).
 - The check of the RTC battery (`checkRTCBattery`) is omitted, because the UI host keeps the time.
 
-#### 17.1.2 Release of a hold
+#### 17.1.2 Start of RF by the UI
 
-The RT shall release a hold when, and only when, one of the conditions of Table 17.1.2-1 is met.
+The RT shall start the pulses only on the fast path (clause 13.2) and after an accepted `CMD_START_RF`.
 
-**Table 17.1.2-1: Startup holds**
+The UI shall send `CMD_START_RF` while "RF wanted" is set, the RT has reported the model of the UI as active, the last `ST_FAST` reports that the pulses are off, no push is running or due and no calibration is running (clause 17.1.1), and no `CMD_START_RF` is unanswered. It shall send it again 500 ms after the last one while these conditions are met. It shall show no notice for the result. `lua` shall be 1 if the model names a file for at least one mixer script and Lua is not disabled.
 
-| Hold | Released by |
-|---|---|
-| throttle, Lua output | the end of the condition, or the key combination that skips the startup checks; never by a command |
-| switches, pots | the end of the condition, `CMD_STARTUP_ACK`, or the key combination that skips the startup checks |
-| information of the UI | not a hold: the UI shows it, and RF is not blocked |
+The RT shall answer `CMD_START_RF` as follows:
 
-The key combination shall release only the holds that are set when the RT detects it, and shall count only if it is pressed after the hold has begun. It shall act once per press; all its keys shall be released before it can act again.
+- PRECONDITION, if a state of Table 13.5-1 applies or `modelId` is not the active one. A command that already waits is not changed by this;
+- otherwise OK. If the pulses run, the command has no other effect. If they are off, the command waits for the start of the pulses. A later accepted command replaces the one that waits. The RT shall accept the command also while the UI is not present yet (clause 6.8).
 
-`holds` of `CMD_STARTUP_ACK` uses the bits 1 and 2 of `startupHold` (clause 10.10.32). All other bits shall be 0. `CMD_STARTUP_ACK` shall release only holds that are set when the RT executes it. It has no effect while pulses run. When the user closes the warning for switches and pots of the UI while a hold for them is set, the UI shall send `CMD_STARTUP_ACK` with the set bits. This applies to each key and to a touch, as on an unsplit radio. When the user closes the warning for the throttle, the UI shall send nothing, and shall not show that RF starts. For the hold of a Lua output, the UI shall open no dialog, because an open dialog can delay the start of the scripts. With this reason, it shall also show that the script does not run, and that the key combination starts RF with a throttle that can be in the middle. While this hold and another one are set, the dialog for the throttle, the switches or the pots shall also show this reason, because the key combination releases all of them. The same applies to the message that the radio is not calibrated.
+Housekeeping shall start the pulses for a command that waits as soon as both of the following conditions are met:
 
-While `T_RT_ALIVE` has not expired and `ST_FAST` reports that the pulses are off, the UI shall show that RF is off. It shall show the reason if it is known: the RT has no model ("Radio part has no model"), or, only while the RT has reported the model of the UI as active (clause 6.2), a startup hold or a missing calibration. Without a known reason, it shall show this after the pulses have been off for 1 s. It shall not show this while the pulses run.
+- the minimum time without supply (clause 15.3) has ended;
+- `lua` is 0, or a `LUAMIX_OUT` has arrived since the activation of the model and within the last `T_LUAMIX_OUT`, and no script that the last one contains has the state 255 (Table 10.10.10-1). A script with an error or without a file has another state and does not delay RF.
+
+The RT shall drop a command that waits when a state of Table 13.5-1 applies, at a model switch, at a link reset, at the begin of UI loss and at a reboot by command. Directly before the start, housekeeping shall check the states of Table 13.5-1 again. The start leaves out a module whose passthrough port or module boot mode is open (clause 15.1). Directly before the start, the RT shall start the silence period of an unsplit radio (`START_SILENCE_PERIOD`).
+
+Figure E.4-2 shows the states of the pulses.
+
+While `T_RT_ALIVE` has not expired and `ST_FAST` reports that the pulses are off, the UI shall show that RF is off. It shall show the reason if it is known: the RT has no model ("Radio part has no model"), or, only while the RT has reported the model of the UI as active (clause 6.2), a missing calibration, or a mixer script that has not run while Lua is not disabled. Without a known reason, it shall show this after the pulses have been off for 1 s. It shall not show this while the pulses run.
 
 `CMD_FLIGHT_RESET` shall not stop the pulses. A flight reset leaves out the channels of up to three mixer cycles (clause 6.6.6).
 
@@ -2690,9 +2608,8 @@ The RT shall scan the keys and trims, and the UI shall use their mirrored state.
 ### 17.3 Power
 
 - The RT shall have no function for the power key and no shutdown procedure. Switching the radio off is a function of the UI side. The RT MCU shall never hold the power latch.
-- An interruption of the supply is a power-on and leads to the cold path (clause 13.2).
-- The RT shall not write its flash because of a shutdown.
-- The YAML files of the UI shall hold the durable copy of persistent timers, persistent sensor values and owned values. The flash of the RT gets them only at the next write after a model switch (clause 8.4). `globalTimer` shall be stored only by the UI. The UI shall replace a YAML file of a model or of the radio settings only by a complete one, so that an interruption at any moment leaves the complete old or the complete new content.
+- An interruption of the supply is a power-on and leads to an empty start (clause 13.2).
+- The YAML files of the UI shall hold the durable copy of persistent timers, persistent sensor values and owned values. `globalTimer` shall be stored only by the UI. The UI shall replace a YAML file of a model or of the radio settings only by a complete one, so that an interruption at any moment leaves the complete old or the complete new content.
 
 NOTE: After an interruption of the supply, the push of the UI restores the values (item 4 of Annex C).
 
@@ -2706,12 +2623,6 @@ The RT shall signal the events of Table 17.4-1.
 
 | Pattern | Event |
 |---|---|
-| P1 | startup hold: throttle or Lua output |
-| P2 | startup hold: switches |
-| P3 | startup hold: pots |
-| P5 | NO_RADIO |
-| P6 | NO_MODEL |
-| P7 | not calibrated |
 | P8 | confirmation requested: update |
 | P9 | confirmation requested: reboot |
 | P10 | confirmation requested: passthrough |
@@ -2721,7 +2632,7 @@ The RT shall signal the events of Table 17.4-1.
 | P14 | critical alarm that the RT cannot report to the UI, because the UI is not present (clause 6.8), the link is not UP or the builds differ: RSSI low, telemetry lost, battery low, timer elapsed |
 | P16 | module bridge, passthrough port or module boot mode is open |
 
-The RT shall repeat P8 to P11 (clause 5.3) and P16 every 2 s, and shall play P14 at each alarm. It shall play P1 to P3 once when the reason of the hold begins. P1 to P3, P5 to P7 and P14 shall follow the sound setting of the radio. P4 and P15 are not used. The loader shall provide P12 and P13. The signalling hardware and the tone sequences are defined per target.
+The RT shall repeat P8 to P11 (clause 5.3) and P16 every 2 s, and shall play P14 at each alarm. P14 shall follow the sound setting of the radio. P1 to P7 and P15 are not used. The loader shall provide P12 and P13. The signalling hardware and the tone sequences are defined per target.
 
 A target whose RT has neither a buzzer nor an LED does not signal the patterns. The documentation of the target shall state this.
 
@@ -2731,7 +2642,7 @@ The RT may have a USB device function as a joystick. This clause applies only to
 
 The settings of the joystick are the fields `usbJoystickExtMode`, `usbJoystickIfMode`, `usbJoystickCircularCut` and `usbJoystickCh` of the model image. The validator shall accept every value of these fields. The buffers of the RT shall hold the longest descriptor and the longest report that result from these values, so that no value can harm the RT (clause 7.7). The RT shall build the descriptor and the reports of the joystick from these settings and from the channel outputs, in the same way as an unsplit radio. The link has no message for the joystick, and there is no selection of a USB mode.
 
-- **Start.** The RT shall start the joystick after it has loaded or restored the images (clause 13.2, step 8), on the fast path and on the cold path. The joystick is available until the RT stops. The start of RF shall not wait for it.
+- **Start.** The RT shall start the joystick after step 8 of clause 13.2, on the fast path and at an empty start. The joystick is available until the RT stops. The start of RF shall not wait for it.
 - **Reports.** After every run of the mixer, the RT shall offer one report to the USB host, before it releases `mixerTaskLock`. It shall never wait for the USB host. If the host has not collected the previous report yet, the RT shall drop the new one. While the mixer does not run, there are no new reports.
 - **Setup.** The RT shall set the joystick up again after a commit that changes one of its settings, and at every model switch, also at one with an image that is not valid (clause 7.5.4, step 5). It shall do this after the critical section of the swap and before it releases `mixerTaskLock`, so that no report uses the new settings with the old descriptor.
 - **New connection.** If the setup results in another descriptor, the RT shall disconnect the joystick from the USB host and connect it again after at least 100 ms, so that the host reads the new descriptor. If the descriptor stays the same, the joystick shall stay connected.
@@ -2742,9 +2653,9 @@ EXAMPLE: A change of the inversion of an axis does not change the descriptor. Th
 
 ### 18.1 Start-up of the UI
 
-The UI shall not evaluate its special functions (`evalUISpecialFunctions()`) before its start-up is complete. `mixerTaskStarted()` shall become true at the point of `edgeTxInit` at which an unsplit radio starts the pulses, and shall stay true afterwards. The UI shall not start pulses or a mixer at this point. The UI shall start the link and its heartbeat before the first dialog of its start-up, because the keys come from the RT. `uiState` shall be starting until `mixerTaskStarted()` becomes true, and running afterwards. While the builds differ (clause 9.6), no dialog of the start-up shall wait for the user. If one is open when a `HELLO` shows that the builds differ, the UI shall close it. When the link is next UP with equal builds, the UI shall show the dialogs that it closed or left out for this reason.
+The UI shall not evaluate its special functions (`evalUISpecialFunctions()`) before its start-up is complete. `mixerTaskStarted()` shall become true at the point of `edgeTxInit` at which an unsplit radio starts the pulses, and shall stay true afterwards. The UI shall not start pulses or a mixer at this point. The UI shall start the link and its heartbeat before the first dialog of its start-up, because the keys come from the RT. No step of the start-up shall wait for the RT; the startup checks for RF follow independently (clause 17.1.1). `uiState` shall be starting until `mixerTaskStarted()` becomes true, and running afterwards. While the builds differ (clause 9.6), no dialog of the start-up shall wait for the user. If one is open when a `HELLO` shows that the builds differ, the UI shall close it. When the link is next UP with equal builds, the UI shall show the dialogs that it closed or left out for this reason.
 
-During a load of the radio settings or of a model, the UI shall keep `EV_POPUP`, `EV_CONFIG_PATCH`, `EV_OWNED`, `OWNED_DUMP` and `STATE_SUMMARY` in their order and process them after the load. A link reset shall keep its place in this order (clause 6.2). The UI shall drop an `EV_PLAY`, `EV_HAPTIC`, `EV_DISPLAY` or `EV_MODULE` that arrives during the load, and also while the RT runs another model than the UI. It shall always execute `EV_AUDIO`. The UI shall send no push, no `OWNED_DUMP_REQ`, no `OWNED_WRITE` and no `LUAMIX_OUT` (clause 16.1), shall refuse every command for the model or a module (clause 6.2), and shall not apply mirrored state except keys and trims. This applies from the start of the UI until the radio settings and the current model are loaded, and during every later load of a model. A load ends when the configuration is complete and repaired, before the first dialog of the startup checks.
+During a load of the radio settings or of a model, the UI shall keep `EV_POPUP`, `EV_CONFIG_PATCH`, `EV_OWNED`, `OWNED_DUMP` and `STATE_SUMMARY` in their order and process them after the load. A link reset shall keep its place in this order (clause 6.2). The UI shall drop an `EV_PLAY`, `EV_HAPTIC`, `EV_DISPLAY` or `EV_MODULE` that arrives during the load, and also while the RT runs another model than the UI. It shall always execute `EV_AUDIO`. The UI shall send no push, no `OWNED_DUMP_REQ`, no `OWNED_WRITE` and no `LUAMIX_OUT` (clause 16.1), shall refuse every command for the model or a module (clause 6.2), and shall not apply mirrored state except keys and trims. This applies from the start of the UI until the radio settings and the current model are loaded, and during every later load of a model. A load ends when the configuration is complete and repaired, before the first dialog of the start-up.
 
 The UI shall repair its configuration when it loads a model, before the push. When it loads a model, the UI shall not stop or start the pulses or the trainer and shall not send `CMD_FLIGHT_RESET`. It shall reset its own copies of the timers, the telemetry and the logical switches as an unsplit radio does at a model load, and shall then restore the persistent timers and sensor values from the model file.
 
@@ -2807,14 +2718,14 @@ A port to a target shall define every value of Table A.2-1 and meet the conditio
 | 2 | shared-memory transport only: method to pass a frame | frame consists of header and payload | 10.1 | |
 | 3 | `boardId` | unique among all targets, not 0 | 14.1 | |
 | 4 | statement whether the UI side can switch the supply of the RT, and the resulting interruption of RF | should not be possible | 4.2.1 | |
-| 5 | confirm chord, key combination that skips the startup checks, key combination that starts the loader | keys read by the RT; at least two keys each; none contains all keys of another one; confirm chord without trim keys; or statement that the RT cannot read keys | 5.3 | |
+| 5 | confirm chord, key combination that starts the loader | keys read by the RT; at least two keys each; none contains all keys of the other one; confirm chord without trim keys; or statement that the RT cannot read keys | 5.3 | |
 | 6 | RF pins of the board, their order, and the normal level of each BOOT strap | restored ≤ 1 ms after a reset; not on a target according to clause 13.7 | 13.1, 8.7 | |
 | 7 | position of the no-init block, proof that it keeps its content | 10 KB; system, watchdog and NRST reset | 8.6 | |
-| 8 | erase unit of the flash, resulting slot sizes | each slot has its own erase units | 8.1 | |
-| 9 | program unit of the flash, resulting offsets in the image header | own unit for `superseded`, `crc32` and `magic` | 8.1, 14.1 | |
-| 10 | endurance of the flash, resulting write interval | ≥ 10 000 cycles; 15 min from 100 000 cycles, otherwise 1 h | 8.1, 8.4 | |
-| 11 | proof that erase and program operations stall neither the execution of code nor interrupts | measured; interrupts masked or scheduler suspended for at most 100 µs at a time | 8.5 | |
-| 12 | erase and program times of the flash | both slots ≤ 340 ms with P = 40 ms; page erase in the loader ≤ 200 ms | 13.4, 14.4 | |
+| 8 | void | | | |
+| 9 | program unit of the flash, resulting offsets in the image header | own unit for `magic` | 14.1 | |
+| 10 | void | | | |
+| 11 | void | | | |
+| 12 | erase time of the flash | page erase in the loader ≤ 200 ms | 14.4 | |
 | 13 | watchdog reload value | real period ≥ 250 ms and < 800 ms over the clock tolerance | 11.3 | |
 | 14 | `APP_START`, `APP_END`, offset of the image header | fixed offset after the vector table | 14.1 | |
 | 15 | mechanism of the write protection of the bootloader | also protects the protection settings | 14.8 | |
@@ -2830,7 +2741,7 @@ A port to a target shall define every value of Table A.2-1 and meet the conditio
 | 25 | mechanism that restricts the access to the link device, or the lower level of protection | only the UI process | 18.4 | |
 | 26 | Android host: storage location of the virtual SD card, method of the user to exchange files | statement whether other applications or a connected computer can change the files | 18.5 | |
 | 27 | first installation, and return to the original firmware of the manufacturer | - | 14.9.4 | |
-| 28 | times until RF is available again on the fast path and on the cold path | first channel frame ≤ 100 ms on the fast path; exceptions: item 13 of Annex C | 4.2.2 | |
+| 28 | time until RF is available again on the fast path, and time from a power-on to RF | first channel frame ≤ 100 ms on the fast path; exceptions: item 13 of Annex C. The time from a power-on includes the start of the UI host | 4.2.2 | |
 | 29 | share of the RT processor time for link and module bridge | measured; design value ≤ 4 % | Annex D | |
 | 30 | start of the RT application: bootloader according to clause 13.1, or boot loader of the manufacturer | in the second case, clause 13.7 applies | 13.1, 13.7 | |
 | 31 | statement whether the RT has a USB joystick | the same in both roles | 17.5, 4.4 | |
@@ -2845,13 +2756,12 @@ Table A.3-1 lists, for information, the names that connect a target with the pro
 |---|---|---|---|
 | `RTIF_BOARD_ID` | RT and UI | `boardId` | 3 |
 | `RTIF_LINK_BAUDRATE` | RT and UI | baud rate of the link | 1 |
-| `RTIF_CONFIRM_KEYS`, `RTIF_SKIP_KEYS` | RT | key combinations as masks of `readKeys()` | 5 |
+| `RTIF_CONFIRM_KEYS` | RT | confirm chord as a mask of `readKeys()` | 5 |
 | `rtifLinkPort` | RT | serial port of the link | 1 |
 | `boardLinkSeed()` | RT | value that differs between radios and between starts (clause 9.4) | - |
 | `boardPattern()` | RT | plays a pattern of clause 17.4 once and returns at once | 23 |
 | `rtSetRfPins()` | RT | function of the protocol implementation; the target calls it with the states of the RF pins whenever it switches one of them (clause 8.7) | 6 |
 | `rtResetCause()` | RT, only for clause 13.7 | reset cause of this start; otherwise the protocol implementation takes it from `RtNoInitBoot` | 30 |
-| `RTIF_STORE_ADDR`, `RTIF_STORE_ERASE_UNIT`, `RTIF_STORE_PROG_UNIT`, `RTIF_STORE_INTERVAL_S` | RT | address, erase unit and program unit of the flash slots, write interval | 8 to 10 |
 | section `.rtif_noinit` | RT | no-init block | 7 |
 | `RTIF_PASSTHRU_BAUDS` | RT, optional | baud rates of the passthrough ports | 19 |
 | `RTIF_MODULE_BRIDGE`, `boardModuleBridge()`, `boardModuleBridgeBytes()` | RT, optional | module bridge | 20 |
@@ -2873,7 +2783,7 @@ The limit for the detection of UI loss, counted from the moment at which the UI 
 
 On a target according to clause 13.7, the tests that need the bootloader of clause 13.1 or its loader change as follows:
 
-- R13 a), F12 b), K8 as far as it concerns the update, U11 a), U12 and U14 to U20 do not apply.
+- R13 a), K8 as far as it concerns the update, U11 a), U12 and U14 to U20 do not apply.
 - R3 a) is executed without the restored pins, and K16 without the decoder of the loader.
 - In R11 and R12, a start with NO_MODEL and NO_RADIO and with RF off replaces the loader.
 - In U13, only the detection of the difference and the refusal of normal commands apply. In U24 d), only the change of `uiState` applies.
@@ -2891,7 +2801,7 @@ The reference is an EdgeTX simulator of an unsplit radio with the layout profile
 | E2 | Models with Lua | outputs are equal after at most 2 Lua cycles |
 | E3 | Audio events | same content; same order within the audio events and within the play requests (item 28 of Annex C) |
 | E4 | Edits with RF on | no missed channel frame, except for module initialisations that an unsplit radio performs for the same edit |
-| E5 | Model switch | interruption of RF at most 100 ms longer than on an unsplit radio; timers, logical switches and telemetry as after a model load on an unsplit radio |
+| E5 | Model switch | without a mixer script and without a warning, interruption of RF at most 130 ms longer than on an unsplit radio (two periods of the main loop of the UI, and the time of the messages); timers, logical switches and telemetry as after a model load on an unsplit radio |
 
 ### B.3 UI loss, watchdog and Lua
 
@@ -2909,10 +2819,10 @@ The reference is an EdgeTX simulator of an unsplit radio with the layout profile
 | L8 | 10 % frame loss for 1 h | at most 1 wrong switch-off of `SWSRC_UI_LINK` and at most 1 wrong Lua fallback | H |
 | L9 | a) every second `HELLO` lost<br>b) random loss of 50 % of the `HELLO` messages in each direction<br>c) one side forced into a link reset | a) link UP ≤ 2 s<br>b) link always UP in the end<br>c) both sides UP ≤ 1 s with restarted sequence numbers; no reliable frame that was queued after both sides are UP is lost, unless a further reset occurs | H |
 | L10 | Random loss, restarts of either side, either task blocked for up to 2.5 s, so that old `HELLO` messages are read after a reset | no reliable frame is acknowledged without being executed; none is executed twice | H |
-| L11 | a) Lua source on the RT<br>b) output with the fallback `VALUE` stops<br>c) output returns<br>d) Lua reload on the UI that takes 600 ms<br>e) Lua source in the throttle chain<br>f) switch to a model whose script is missing<br>g) switch from a model with a script to another one with a script in the same slot, checklist open<br>h) script with an error, then the UI is lost<br>i) reload of Lua in which a script never ends<br>j) Lua output with `HOLD` in the throttle chain, power-on and model switch, each with: UI absent, checklist open, script file missing, script with an error, script that never ends, Lua disabled before the script has run, empty script slot; during the hold `VALUE` selected, script deleted, mixer line removed; then the script runs<br>k) reset of the RT on the fast path with the model of j) and RF on, UI present and UI absent | a) value of `LUAMIX_OUT`<br>b) `VALUE` after `T_LUAMIX_OUT`<br>c) gradual transition, completed in 250 ms<br>d) fallback as for a timeout<br>e) warning in the editor<br>f) 0<br>g) no value of the previous model<br>h) the mixer lines of the script stay off<br>i) `VALUE`, or 0 with `HOLD`, at most 1.5 s after the start of the reload<br>j) RF off with the reason on the UI, P1 once; the key combination starts RF, a command and a change of the model do not; when the script runs, RF starts, and the first channel frame contains its value<br>k) RF continues; until the next `LUAMIX_OUT`, the output keeps the last value; with `VALUE`, it has the configured value | H |
+| L11 | a) Lua source on the RT<br>b) output with the fallback `VALUE` stops<br>c) output returns<br>d) Lua reload on the UI that takes 600 ms<br>e) Lua source in the throttle chain<br>f) switch to a model whose script is missing<br>g) switch from a model with a script to another one with a script in the same slot, checklist open<br>h) script with an error, then the UI is lost<br>i) reload of Lua in which a script never ends<br>j) power-on and model switch with mixer scripts: normal, file missing, script with an error, Lua disabled, first `LUAMIX_OUT` lost, script that loads for more than 1 s, script that never ends and is then removed, also with the throttle moved out of its warning position meanwhile, checklist open; the same with an RT that has lost its RAM while the scripts run<br>k) reset of the RT on the fast path with the model of j) and RF on, UI present and UI absent | a) value of `LUAMIX_OUT`<br>b) `VALUE` after `T_LUAMIX_OUT`<br>c) gradual transition, completed in 250 ms<br>d) fallback as for a timeout<br>e) warning in the editor<br>f) 0<br>g) no value of the previous model<br>h) the mixer lines of the script stay off<br>i) `VALUE`, or 0 with `HOLD`, at most 1.5 s after the start of the reload<br>j) RF off until a `LUAMIX_OUT` without the state 255 has arrived, with the reason on the UI; the first channel frame contains the values of this message; with the script that never ends, RF starts after its removal and the startup checks<br>k) RF continues; until the next `LUAMIX_OUT`, the output keeps the last value; with `VALUE`, it has the configured value | H |
 | L12 | a) UI killed<br>b) RT started without a UI<br>c) different builds, UI present<br>d) direction from the RT to the UI interrupted, heartbeats still arrive, RT has reset the link<br>each followed by RSSI low, telemetry lost, battery low, timer elapsed | a) to d) P14 with the alarm timing of an unsplit radio | H, T |
 | L13 | Special function "Reset flight" with the UI absent and the trainer active | timers and telemetry are reset as on an unsplit radio, in housekeeping; mixer outputs are not affected | H |
-| L14 | a) range check mode while the UI runs and sends no command<br>b) calibration started<br>c) calibration running, only a pot moved, then a slot write and an interruption of the supply; the same with a trim change and a watchdog reset<br>d) type of a pot changed during `MOVE_STICKS`, then `STORE`; the same, then an abort<br>e) `STORE` after the abort at 120 s | a) NORMAL at 60 s<br>b) calibration aborted 120 s after the last accepted step and on UI loss; previous calibration active; no patch of the radio image<br>c) previous calibration active<br>d) after `STORE` the new calibration, after the abort the previous one; in both cases the new type of the pot on RT and UI<br>e) PRECONDITION; page back at its first step with a notice; previous calibration active | H |
+| L14 | a) range check mode while the UI runs and sends no command<br>b) calibration started<br>c) calibration running, only a pot moved, then a trim change and a watchdog reset with RF on<br>d) type of a pot changed during `MOVE_STICKS`, then `STORE`; the same, then an abort<br>e) `STORE` after the abort at 120 s | a) NORMAL at 60 s<br>b) calibration aborted 120 s after the last accepted step and on UI loss; previous calibration active; no patch of the radio image<br>c) previous calibration active<br>d) after `STORE` the new calibration, after the abort the previous one; in both cases the new type of the pot on RT and UI<br>e) PRECONDITION; page back at its first step with a notice; previous calibration active | H |
 | L15 | Continuous messages at the full rate of the link, for each message type | jitter of the mixer and period of the timer task within ± 1 %, except commands that interrupt RF or stop the mixer on an unsplit radio as well (`CMD_RESTART_MODULE`, `CMD_TRIM_OP`); no watchdog reset. With `CMD_FLIGHT_RESET` (clause 6.6.6), `CMD_FAILSAFE_CAPTURE` and `TUN_TELEM_TX` (clause 10.12), frames with channels may be missing, as on an unsplit radio | H, T |
 
 ### B.4 Reset, start paths and boot guard
@@ -2923,40 +2833,26 @@ The reference is an EdgeTX simulator of an unsplit radio with the layout profile
 |---|---|---|---|
 | R1 | Watchdog, fault, software and NRST reset with RF on, also with a Multi module | RF pins restored ≤ 1 ms and internal module does not reboot (no start message on its UART), both except on a target according to clause 13.7; first channel frame ≤ 100 ms (except item 13 of Annex C); trims and timers continue (loss of timer value ≤ 1 s); image equals the last commit; states of function switches kept; persistent sensor values not 0 | H, T |
 | R2 | RT drives a CRSF module (targets with such a module); Lua tool of the module | channel frames after the device information; request and answer of the tool work | T |
-| R3 | a) cold path after the bootloader has restored the pins: wrong image CRC, changed `buildId`, reset during a startup hold<br>b) interruption of the supply ≤ 1 s with RF on | module without supply until the checks pass | H, T |
-| R4 | a) watchdog reset during module boot mode or passthrough<br>b) UI killed during module boot mode<br>c) link task blocked while the bridge is open<br>d) cold path, commit with the model-switch sequence before the 200 ms have ended | a) cold path; supply of the module off ≥ 200 ms; module runs in its normal mode after the checks<br>b) supply of the module switched off and on, module runs in its normal mode, pulses on again<br>c) bridge closed ≤ 360 ms<br>d) supply of the module off ≥ 200 ms before the pulses start | H, T |
-| R5 | Model that uses a curve other than the first on a channel: a) watchdog reset with RF on, b) cold load, c) UI absent | channel outputs equal to those before the reset | H |
-| R6 | a) model switch from a trainer on the port of the external module to an RF module in the module bay<br>b) both models with an external module<br>c) models with curves of different lengths | a), b) module runs after the switch; supply of the module bay off ≥ 200 ms<br>c) outputs equal to those after a cold load of the new model | H, T |
+| R3 | a) empty start after the bootloader has restored the pins: wrong image CRC, changed `buildId`, reset with RF off<br>b) interruption of the supply ≤ 1 s with RF on | module without supply until RF starts by `CMD_START_RF` | H, T |
+| R4 | a) watchdog reset during module boot mode or passthrough<br>b) UI killed during module boot mode<br>c) link task blocked while the bridge is open<br>d) empty start, push of both images and `CMD_START_RF` before the 200 ms have ended | a) empty start; supply of the module off ≥ 200 ms; module runs in its normal mode after `CMD_START_RF`<br>b) supply of the module switched off and on, module runs in its normal mode, pulses on again<br>c) bridge closed ≤ 360 ms<br>d) supply of the module off ≥ 200 ms before the pulses start | H, T |
+| R5 | Model that uses a curve other than the first on a channel, watchdog reset with RF on: a) UI present, b) void, c) UI absent | channel outputs equal to those before the reset | H |
+| R6 | a) model switch from a trainer on the port of the external module to an RF module in the module bay<br>b) both models with an external module<br>c) models with curves of different lengths | a), b) module runs after the switch; supply of the module bay off ≥ 200 ms<br>c) outputs equal to those after a push of the new model to an RT without images | H, T |
 | R7 | Reset 10 ms and 1 s after `copyTrimsToOffset` | offsets and trims are consistent | H |
 | R8 | Reset during the duration of a PUSH_CUST_SWITCH | switch released, or started again while the special function is active; never held for the time of the previous run | H |
-| R9 | a) reset other than a power-on with a damaged no-init block (random content; valid `hdrCrc` with a damaged image; damaged `rt[]`)<br>b) reset between the storage of the image and of the `rt[]` entry<br>c) reset during a model switch | cold path, no crash; the newest valid slot is loaded (previous model, or no model if `superseded`); checks run before RF; every start has a new `bootId` | H |
-| R10 | Throttle not in its warning position for 10 min after a power-on | no reset; `bootAttempts` is 0; RF starts when the throttle is released | H, T |
+| R9 | a) reset other than a power-on with RF on and a damaged no-init block (random content; valid `hdrCrc` with a damaged image; damaged `rt[]`), UI running; the same with a further link reset before the first `ST_FAST`; the same with one after an `ST_FAST` with the pulses off; the same with the UI absent<br>b) reset between the storage of the image and of the `rt[]` entry<br>c) reset during a model switch, before and after the swap, and during a module restart | empty start, no crash; every start has a new `bootId`<br>a) first two: images pushed, RF on without startup checks; third: startup checks; fourth: RF off until the UI is back<br>b), c) RF off until `CMD_START_RF` | H |
+| R10 | Throttle not in its warning position for 10 min after a power-on, UI present | no reset; `bootAttempts` is 0; RF starts when the throttle is released or the user closes the warning | H, T |
 | R11 | a) fault in `rtModelActivate()`, hang during the clock setup<br>b) interruption of the supply, then an image that crashes at its start | watchdog or fault reset is counted by the boot guard; every start sees only its own reset cause; the boot guard reaches the loader | T |
-| R12 | a) crash caused by the image in flash (RF off)<br>b) repeated crashes with RF on | a) NO_MODEL and NO_RADIO with the link in operation at attempt 3; loader at attempt 5 only if the crashes continue<br>b) RF at attempts 3 to 5, NO_MODEL and NO_RADIO at attempt 6, loader at attempt 7; ends at an interruption of the supply | T |
-| R13 | a) loader entered with a valid no-init block and valid `rfPins`, then a reset without power-on<br>b) start with `ignoreNvm`, then a reset | a) `magic` and `rfPins` cleared, RF pins off in the loader; cold path after the reset<br>b) cold path | T |
-| R14 | UI absent: a) startup hold, b) NO_RADIO, NO_MODEL, not calibrated | a) P1 to P3<br>b) P5 to P7 | H |
-| R15 | a) `CMD_STARTUP_ACK` for the throttle<br>b) `CMD_STARTUP_ACK` for the switches<br>c) only an alert for information<br>d) not calibrated, throttle not in its warning position, calibration completed<br>e) throttle hold, calibration started, throttle moved through its warning position | a) hold kept<br>b) hold released, pulses start<br>c) no hold, RF after the minimum time without supply<br>d) throttle hold, RF off until the throttle is in its warning position<br>e) RF off until the calibration has ended, then a new evaluation | H |
-| R16 | Reboot of a UI side that switches the supply of the RT | cold path; the UI pushes the images; interruption of RF as documented for the target | T |
-| R17 | Targets according to clause 13.7, start with a valid no-init block:<br>a) watchdog flag, `bootAttempts` = 2, `rfPins` = 0<br>b) watchdog flag, `bootAttempts` = 5, `rfPins` not 0<br>c) no reset flag, `bootAttempts` = 1 | a), b) NO_MODEL and NO_RADIO, RF off, link in operation; b) `rfPins` = 0<br>c) cold path, `bootAttempts` = 2 after the start | H, T |
+| R12 | a) crash caused by a pushed image while RF is off<br>b) repeated crashes with RF on | a) NO_MODEL and NO_RADIO with the link in operation at attempt 3; loader at attempt 5 only if the crashes continue<br>b) RF at attempts 3 to 5, NO_MODEL and NO_RADIO at attempt 6, loader at attempt 7; ends at an interruption of the supply | T |
+| R13 | a) loader entered with a valid no-init block and valid `rfPins`, then a reset without power-on<br>b) start with `ignoreNvm`, then a reset | a) `magic` and `rfPins` cleared, RF pins off in the loader; empty start after the reset<br>b) empty start | T |
+| R14 | a) power-on with the UI absent<br>b) push of both images without `CMD_START_RF` | RF off, supply of the modules off | H |
+| R15 | `CMD_START_RF`:<br>a) with NO_MODEL, with NO_RADIO, with another `modelId`, not calibrated, during a calibration<br>b) within the minimum time without supply, then nothing<br>c) the same, then before its end: model switch, begin of a calibration, link reset, UI loss<br>d) while the pulses run<br>e) with an open passthrough port or module boot mode | a) PRECONDITION, RF off<br>b) RF starts at the end of the time<br>c) no start by this command<br>d) OK, no effect<br>e) this module is left out and starts after the end | H |
+| R16 | Reboot of a UI side that switches the supply of the RT | empty start; the UI pushes the images and executes the startup checks; interruption of RF as documented for the target | T |
+| R17 | Targets according to clause 13.7, start with a valid no-init block:<br>a) watchdog flag, `bootAttempts` = 2, `rfPins` = 0<br>b) watchdog flag, `bootAttempts` = 5, `rfPins` not 0<br>c) no reset flag, `bootAttempts` = 1 | a), b) NO_MODEL and NO_RADIO, RF off, link in operation; b) `rfPins` = 0<br>c) empty start, `bootAttempts` = 2 after the start | H, T |
+| R18 | Startup checks of the UI with the throttle, a switch and a pot in the wrong position, at a power-on and at a model switch:<br>a) condition ends<br>b) user closes the dialog<br>c) link lost while the dialog is open, for 300 ms and for longer, without and with a link reset<br>d) UI ended while the dialog is open<br>e) reset of the RT, or link reset with an unanswered command, between the end of the checks and the start of RF<br>f) main loop of the UI blocked for 3 s directly after the push and while a dialog is open, throttle moved meanwhile<br>g) `CMD_REBOOT` with RF on | a), b) RF starts<br>c) RF off, checks again after the connection<br>d) no command<br>e) checks again<br>f) result of the checks by the present throttle<br>g) checks again | H |
+| R19 | Inputs of the startup checks:<br>a) switch from a model with a normal to one with a reversed throttle and back, also as a commit for the same model with RF off, with an `ST_INPUTS` due directly after the `SYNC_ACK`<br>b) calibration far from the middle, and flex switches, also with an older radio image on the RT<br>c) first calibration, throttle at its end in its warning position and not; the same after a loss of the RAM of the RT with RF on without a calibration; first run of a script during a calibration<br>d) radio image refused after an accepted one, then a model switch; first radio image refused, then corrected | a), b) dialog only by the rules and values of the pushed images<br>c) RF starts; dialog first; no dialog during the calibration<br>d) RF starts after the checks; no checks before the correction | H |
+| R20 | a) UI killed and started again: RF on, RF off with a dialog open, during a module restart<br>b) checklist open at the start, without and with a mixer script<br>c) UI started with a silent RT, and with an RT of another build<br>d) flight reset from the menu and by special function with the throttle not in its warning position, RF on and RF off | a) RF without a gap and no dialog; dialog again; RF returns after the restart of the module as without the UI<br>b) RF starts while the checklist is open; RF starts after it is closed and the scripts have run<br>c) the UI reaches its main view, no dialog of the startup checks<br>d) RF unchanged; with RF on, one dialog from the menu and none by the special function | H |
 
-### B.5 Flash of the RT
-
-**Table B.5-1: Tests of the flash of the RT**
-
-| Test | Case | Pass criterion | Env. |
-|---|---|---|---|
-| F1 | RT with NO_RADIO and NO_MODEL, also after an RT update: push of both images, interruption of the supply after the write | one write of both slots 2 s after the push of the model image; both load after the interruption | H |
-| F2 | a) same-model commit, then interruption of the supply<br>b) same-model commit, then watchdog reset<br>c) model switch, then watchdog reset before its write | a) no slot write; the cold load uses the slot of the last model switch until the UI pushes<br>b) fast path with the committed image<br>c) fast path with the new model, which is then written to its slot | H, T |
-| F3 | a) switch from model A to B, interruption of the supply before the write<br>b) switches from A to B to A inside the write interval, interruption of the supply | a) NO_MODEL (slot of A is `superseded`), RF off until the push<br>b) NO_MODEL until the write is complete, afterwards A | H |
-| F4 | a) model switch every 10 s with owned writes of a GVar every 300 ms, for 24 h<br>b) only configuration and owned changes, for 24 h<br>c) 100 resets with fast path, each followed by a model switch | a) at most 2 slot erases per interval and image kind; owned writes never abort a write; an image kind whose write was ended twice by a switch is written at the end of the next interval<br>b) no slot write<br>c) the interval continues across the resets | H |
-| F5 | a) commit for the same model during a slot write<br>b) configuration changed from A to B to A during one write<br>c) commit or patch for the other image kind during a write<br>d) patch by sensor discovery during the write after a model switch<br>e) model switch during a slot write, then interruption of the supply after the start of the pulses | a), b) write completes; slot has the images from the start of the write<br>c) write completes<br>d) write completes without a repetition; the patch is in the no-init block directly afterwards<br>e) NO_MODEL or the new model, never an older one | H |
-| F6 | a) bit in the image area that cannot be programmed; erase error<br>b) damaged slot header (`len`, `magic`, `crc32`)<br>c) erase that does not end, during a slot write and during a model switch; then a watchdog reset<br>d) 250 ms and 500 ms per erase unit, switch from model A to B, after the write a switch to C, then interruption of the supply before the next write | a) header not programmed, older slot loads, `flashErr` set, notice on the UI<br>b) slot ignored, other slot or NO_MODEL<br>c) `flashErr` set; after the model switch, RF starts with the new model; fast path with the new model; no further operation on the flash before the reset<br>d) `flashErr` not set; NO_MODEL, never A or B | H |
-| F7 | Cold load of a slot that is older than the YAML files of the UI, then connection of the UI:<br>a) throttle reversed, radio calibrated again<br>b) images equal | a) pulses stop, startup checks with the configuration of the UI, RF after they pass, no slot write<br>b) plain swap, no interruption of RF | H |
-| F8 | `flashLoaded`:<br>a) commit after a reset with fast path, with the bit cleared<br>b) cold load, then watchdog reset before the connection<br>c) first push, not a model switch, ends with STALE, INVALID or a timeout<br>d) model switch | a) timers unchanged<br>b) bit restored and reported in `STATE_SUMMARY` and `ST_TIMERS`<br>c) bit stays set, RF on again, the next push restores the values<br>d) bit of the model image cleared, bit of the radio image unchanged | H |
-| F9 | Persistent timer and `POTS_WARN_AUTO`:<br>a) announced shutdown, power-on, connection<br>b) pots moved since the write<br>c) entry with `rtNewer` applied, or patch sent again, before the push | a) timer continues from the YAML file after one push; no hold because of the pots<br>b) P3 until the push<br>c) timer continues from the YAML file | H |
-| F10 | Function switch with `FS_START_PREVIOUS` changed, then an interruption of the supply | state of the slot until the connection, then the state of the YAML file | H |
-| F11 | `CMD_REBOOT{normal}` with a PPM period of 40 ms during a write after a model switch, with commits every 100 ms, `CMD_TRIM_OP` and GVar writes; also with a flash error; also with withheld acknowledgements | after `CMD_RESULT{OK}` no command is applied and no write starts; the running write completes; reset ≤ 1 s after `CMD_RESULT{OK}`; open commands of the UI end with `nil` | H |
-| F12 | UI killed, trims changed with the trim keys, connection, trims changed in the GUI, then:<br>a) `CMD_REBOOT{normal}`<br>b) `CMD_REBOOT{loader}` with the UI absent for 60 s | no slot write; the RT uses the slot of the last model switch until the connection (b: after the return to the application); the trims then change to the values of the YAML file | H, T |
+### B.5 Void
 
 ### B.6 Owned fields
 
@@ -2969,8 +2865,8 @@ The reference is an EdgeTX simulator of an unsplit radio with the layout profile
 | O3 | Successive owned writes before the report of the first one: Lua writes 1, then 2; GUI steps across 3 comparisons; report delayed by 2 repetitions; trim changed by +1 and back to 0 | one write per field in flight; RT, UI and YAML file have the last value; no additional push | H |
 | O4 | a) GVar that an ADJUST_GVAR function holds, set by GUI or Lua<br>b) trim of the GUI set back with the trim keys within 100 ms | the report carries the value of the RT; UI and YAML file follow; no later `OWNED_WRITE` | H |
 | O5 | a) trim set to 0 in the GUI (report received), changed by +1 and back to 0 with the trim keys, UI killed and started again<br>b) UI killed, ADJUST_GVAR moves a GVar away from its YAML value and back, UI started again | a) trim is 0 on RT, UI and in the YAML file<br>b) this GVar follows the RT (`rtNewer`)<br>other values follow the YAML file; no later `OWNED_WRITE` | H |
-| O6 | UI killed, owned values changed, interruption of the supply, connection | the RT uses the values of the slot; then the owned fields change to the YAML file | H |
-| O7 | Interruption of the supply and cold load, then:<br>a) patch of sensor discovery in the no-init block, watchdog reset before the connection<br>b) owned values edited, including failsafe<br>c) change by ADJUST_GVAR before the connection<br>d) link reset during the `OWNED_WRITE` messages at the connection | a) `rtNewer` cleared and `flashLoaded` restored<br>b) failsafe and trims change to the YAML file<br>c) this GVar follows the RT<br>d) fields that were not sent still change after the reset<br>persistent timers follow the next push | H |
+| O6 | UI killed, owned values changed, interruption of the supply, connection | the owned fields have the values of the YAML file | H |
+| O7 | Interruption of the supply, then:<br>a) both images pushed, RF started, patch of sensor discovery in the no-init block, watchdog reset<br>b) owned values edited, including failsafe<br>c) change by ADJUST_GVAR directly after the push<br>d) link reset during the `OWNED_WRITE` messages at the connection | a) the patch reaches the UI<br>b) failsafe and trims change to the YAML file<br>c) this GVar follows the RT<br>d) fields that were not sent still change after the reset | H |
 | O8 | Clearing of `rtNewer`: acknowledgement withheld or reordered across reports X, Y, X; change not reported; report queued without a sequence number; acknowledgement for the old model after a switch; UI restarted before the dump; b2 that moves back; link reset | the dump has `rtNewer` set in every variant; trim follows the RT; `rtNewer` is cleared after an acknowledged report and a heartbeat at least 2 above the baseline | H |
 | O9 | Baseline: heartbeat before and after the frame that carries the acknowledgement; acknowledgement in b2 of a heartbeat frame; UI main loop blocked for 10 s before it empties the queue, then restart | the baseline is the first heartbeat after the frame that carries the acknowledgement; `rtNewer` stays set; values follow the RT and are saved | H |
 | O10 | a) `OWNED_WRITE` with an entry out of bounds (`lsState` = 2, failsafe = 32768, unknown index) and a valid trim<br>b) UI stopped while the RT continues to run; one trim in the YAML file of the active model gets the mode 20; UI started, then this trim corrected in the GUI | a) complete write dropped and acknowledged, no reply, drop counted, link UP; field no longer in flight after 1 s<br>b) no `OWNED_WRITE` with this value and no push, "Radio part rejected `<field>`" shown until the correction, corrected trim reaches the RT | H |
@@ -2985,7 +2881,7 @@ The reference is an EdgeTX simulator of an unsplit radio with the layout profile
 | Test | Case | Pass criterion | Env. |
 |---|---|---|---|
 | C1 | a) RT withholds `SYNC_ACK`, then an edit in the GUI<br>b) late acknowledgement after the `SYNC_BEGIN` of the repetition<br>c) `SYNC_BEGIN` or `OWNED_DUMP_REQ` above the rate limits<br>d) dump request repeated, or link reset, during a dump<br>e) dumps that the UI drops; model loaded between the request and the dump, or during the dump | a) 3 repetitions 2 s apart, notice, removed by the OK for the edit<br>b) late acknowledgement ignored<br>c) repetitions are answered<br>d) running dump completes; after a new connection a complete dump arrives<br>e) repetition ends after the first complete dump; a complete dump of the current model arrives after its push or after the return to it | H |
-| C2 | a) `SYNC_BEGIN` and data without `SYNC_COMMIT`<br>b) push with a rejected field<br>c) `SYNC_BEGIN` with a wrong `crc32`<br>d) `SYNC_BEGIN` with a wrong `len` during a transaction<br>e) RF on, switch to a model with a rejected field, also with an owned value outside Table 7.2.2-1; then a reset of the RT, an interruption of the supply and a restart of the UI; then the previous model selected with the throttle raised | a) dropped after 1 s, image and slots unchanged<br>b) RT unchanged, one push, notice until a corrected push is accepted or the change is taken back<br>c) CRC, RT unchanged, notice, no repetition<br>d) dropped and acknowledged, older transaction completes<br>e) RF off, NO_MODEL, one push for each connection, "Radio part rejected `<field>`" and "Radio part has no model"; RF stays off after each of the three events; the previous model is accepted, and RF starts when the throttle is released | H |
+| C2 | a) `SYNC_BEGIN` and data without `SYNC_COMMIT`<br>b) push with a rejected field<br>c) `SYNC_BEGIN` with a wrong `crc32`<br>d) `SYNC_BEGIN` with a wrong `len` during a transaction<br>e) RF on, switch to a model with a rejected field, also with an owned value outside Table 7.2.2-1; then a reset of the RT, an interruption of the supply and a restart of the UI; then the previous model selected with the throttle raised | a) dropped after 1 s, image unchanged<br>b) RT unchanged, one push, notice until a corrected push is accepted or the change is taken back<br>c) CRC, RT unchanged, notice, no repetition<br>d) dropped and acknowledged, older transaction completes<br>e) RF off, NO_MODEL, one push for each connection, "Radio part rejected `<field>`" and "Radio part has no model"; RF stays off after each of the three events; the previous model is accepted, and RF starts when the throttle is released or the user closes the warning | H |
 | C3 | a) patch during a commit, also between validation and swap<br>b) change recorded but not sent<br>c) list collapsed to one extent, with a commit after the first frame<br>d) last frame during a push, applied or dropped because of the old model<br>e) first patch after a start of the RT, push answered with `STALE`, reset of the RT before the patch arrives | a) to d) STALE, snapshot completes, no patch is lost, the repetition gets OK; a model switch completes<br>e) after the connection the push gets OK without a further patch | H |
 | C4 | a) link reset during a snapshot<br>b) model switch during a snapshot with the patch of a new sensor that was not sent<br>c) patch of the model not sent, then a switch | a) one complete snapshot, then `STATE_SUMMARY`; no frame of the old session<br>b) frames of the old model dropped, no sensor slot changed<br>c) one frame with `len` = 0, no write of a YAML file, no push<br>no endless repetition of STALE | H |
 | C5 | a) 18 sensors discovered at once with edits of a GVar and a mixer line pending<br>b) more than 16 separate patches with different trims and `lsState` and a mixer edit that is not pushed | a) one extent, edits kept<br>b) trim and `lsState` unchanged, mixer edit reverted (item 19 of Annex C) | H |
@@ -3001,7 +2897,7 @@ The reference is an EdgeTX simulator of an unsplit radio with the layout profile
 | C15 | Configuration from an AFHDS3 module with `phyMode` = 5 | configuration of the driver and model unchanged, no patch, no memory error | H |
 | C16 | a) model with a PPM, AFHDS2A, AFHDS3 or PXX2 module, start channel 25 and the maximum number of channels<br>b) then a patch from the RT | a) accepted<br>b) number of channels in the YAML file unchanged | H |
 | C17 | Flex switch:<br>a) input assigned in the menu, pot moved to its three positions<br>b) assignment changed, then removed, without another edit<br>c) watchdog reset<br>d) UI started again | a) RT and UI have the position of an unsplit radio<br>b) one push of the radio image for each change; new input used, then position up<br>c) correct position in the first mixer tick<br>d) no push of the radio image | H |
-| C18 | Function switch that is on (in k): off), one commit for each step:<br>a) type changed to `SWITCH_TOGGLE`<br>b) moved to a group with a switch that is on<br>c) moved out of its group while a switch without a group is on<br>d) type in the radio settings changed to `SWITCH_TOGGLE` while the model has its own type<br>e) type in the model changed to `SWITCH_GLOBAL`, type in the radio settings `SWITCH_TOGGLE`<br>f) last switch that is on moved out of a group that is always on; group without an active switch set to always on<br>g) two switches that are on moved to the same empty group<br>h) change of group 1 while group 2 is always on without an active switch<br>i) first differing commit of the model image after a cold start<br>j) switch that is on, in a group that is always on: type in the model changed to `SWITCH_GLOBAL`, then another switch moved out of this group<br>k) cold start with a radio image in the flash that is older than the settings of the UI: startup position of a switch changed from off to on, type in the model `SWITCH_GLOBAL`, model image equal; the same with NO_RADIO | a) to f) states as on an unsplit radio with the same steps; in a) the first mixer tick after the swap already has the new state<br>g) the switch with the lower index stays on, the other is off<br>h) group 2 unchanged<br>i) pushed states kept for `FS_START_PREVIOUS`<br>j) as on an unsplit radio with the same steps: no change after the first commit; after the second, the first remaining switch of the group is on<br>k) switch on before the pulses start | H |
+| C18 | Function switch that is on (in k): off), one commit for each step:<br>a) type changed to `SWITCH_TOGGLE`<br>b) moved to a group with a switch that is on<br>c) moved out of its group while a switch without a group is on<br>d) type in the radio settings changed to `SWITCH_TOGGLE` while the model has its own type<br>e) type in the model changed to `SWITCH_GLOBAL`, type in the radio settings `SWITCH_TOGGLE`<br>f) last switch that is on moved out of a group that is always on; group without an active switch set to always on<br>g) two switches that are on moved to the same empty group<br>h) change of group 1 while group 2 is always on without an active switch<br>i) first commit of the model image after an empty start<br>j) switch that is on, in a group that is always on: type in the model changed to `SWITCH_GLOBAL`, then another switch moved out of this group<br>k) empty start, model image pushed before the radio image: startup position of a switch on, type in the model `SWITCH_GLOBAL` | a) to f) states as on an unsplit radio with the same steps; in a) the first mixer tick after the swap already has the new state<br>g) the switch with the lower index stays on, the other is off<br>h) group 2 unchanged<br>i) pushed states kept for `FS_START_PREVIOUS`<br>j) as on an unsplit radio with the same steps: no change after the first commit; after the second, the first remaining switch of the group is on<br>k) switch on before the pulses start | H |
 | C19 | Targets whose RT has a USB joystick:<br>a) models with random settings of the joystick, in comparison with an unsplit radio<br>b) commits with values of the four fields that the menu does not offer, and with the settings that result in the longest descriptor<br>c) commit that changes no setting of the joystick; commit of the radio image<br>d) commit that changes the format of the reports; model switch to a model with another format<br>e) inversion of an axis changed<br>f) switch to a model image that is not valid<br>g) watchdog reset | a) descriptor and reports equal<br>b) accepted; the image on the RT equals the image of the UI; no memory error<br>c) no new setup<br>d) one setup, new connection; every report has the format of the descriptor that applies<br>e) one setup, no new connection; the next report has the inverted value<br>f) descriptor of a model with all settings 0<br>g) the first report already has the settings of the stored model | H |
 
 ### B.8 Link, requests and passthrough
@@ -3021,14 +2917,14 @@ The reference is an EdgeTX simulator of an unsplit radio with the layout profile
 | K9 | Passthrough from the UI at the lowest baud rate:<br>a) closed directly after the last data<br>b) `CMD_*`, cancel of a class K request, and push during a long transfer<br>c) port stops before or after the close, or with a full buffer and two frames waiting<br>d) data after a close or an idle close<br>e) port opened directly after a close<br>f) second `PASSTHRU_OPEN` while a port is open | a) no byte lost, no link reset, close acknowledged on arrival and executed after the last byte; no pulses on this UART while the port is open, pulses on again after the close<br>b) other requests answered in time<br>c) stuck port closes 300 ms to 310 ms after the start of the last block, waiting frames acknowledged and dropped<br>d) data acknowledged and dropped<br>e) OK only after the close is complete<br>f) EBUSY | T |
 | K10 | Passthrough to the UI with a full window while the UI sends `CMD_*` | each command answered; data complete | T |
 | K11 | Push with a model switch, push that changes the protocol, or `CMD_RESTART_MODULE` while a passthrough port or module boot mode is open | closed before the module is initialised or `pulsesStart` | H, T |
-| K12 | During a throttle hold:<br>a) `CMD_RESTART_MODULE`, `CMD_TRIM_OP`, `CMD_FAILSAFE_CAPTURE`<br>b) module boot mode closed by UI loss<br>c) passthrough port open, then the throttle hold ends | a) PRECONDITION, RF stays off, stored failsafe unchanged<br>b) RF and supply of the module stay off<br>c) no pulses on this module until the port closes, then pulses on | H |
-| K13 | a) model switch directly after `CMD_RESTART_MODULE`<br>b) model switch with an open passthrough port | a) the switch completes and does not wait for a pending restart; the module runs with the new model<br>b) startup checks run before RF | H |
+| K12 | While the throttle warning of the UI is open and the pulses are off:<br>a) `CMD_RESTART_MODULE`, `CMD_TRIM_OP`, `CMD_FAILSAFE_CAPTURE`<br>b) module boot mode closed by UI loss<br>c) passthrough port open, then the throttle warning ends | a) PRECONDITION, RF stays off, stored failsafe unchanged<br>b) RF and supply of the module stay off<br>c) no pulses on this module until the port closes, then pulses on | H |
+| K13 | a) model switch directly after `CMD_RESTART_MODULE`<br>b) model switch with an open passthrough port | a) the switch completes and does not wait for a pending restart; the module runs with the new model<br>b) RF starts after the startup checks | H |
 | K14 | Module bridge, passthrough port or module boot mode without activity for 60 s | closed; for the module boot mode also strap at its normal level and supply of the module switched off and on | T |
 | K15 | `SYNC_DATA`, `FW_DATA` and `EV_CONFIG_PATCH` with an offset of len − n + 1, 0xFFFF and 0xFFFFFF00 | dropped, or BOUNDS; no write, no memory error | H |
 | K16 | Random and invalid messages to the decoders of RT, UI and loader: wrong channel or direction, channel 3, duplicate, sequence number outside the window, gap, continuous messages with withheld acknowledgements, and the inputs of clause B.9 | no crash; duplicates and frames out of order not executed, b2 unchanged; no blocking (reset after 8 transmissions); link not UP because of an echo | H |
 | K17 | Random images, including negative `srcRaw`, `CurveRef` and CFN parameters | rejected, or 1000 mixer ticks without an error | H |
 | K18 | a) layout check compiled with the definitions of both roles<br>b) one layout definition changed so that an offset, a size or the value of a constant in the layout table changes, except a new value at the end of an enumeration (clause 7.6.2) | a) no error<br>b) build error | H |
-| K19 | Multi module:<br>a) packets of every type<br>b) additional bytes: 1 to 8, 0 and 9, a lost acknowledgement, a module that reports a full buffer, a commit that changes the type or the protocol<br>c) byte for HoTT, then no more bytes, UI loss, link reset<br>d) scan after the cold path, a model load, a restart of the module, the fast path and during a hold<br>e) module that does not answer, stops in the middle or sends too much; model switch and change of the type before the first answer<br>f) link reset and new scan while the list is sent; BIND during the scan | a) the types of clause 15.4 arrive, the others do not; sensors still work<br>b) 1 to 8 bytes in one frame, not repeated; 0 and 9 bytes dropped; not sent while the buffer is full, dropped after 2 s; dropped by the commit<br>c) in every frame, gone after 300 ms<br>d) scan only after the first two<br>e) empty list, channels return; after the model switch a second scan; frames of the new type at once<br>f) complete list from the beginning; EBUSY | H |
+| K19 | Multi module:<br>a) packets of every type<br>b) additional bytes: 1 to 8, 0 and 9, a lost acknowledgement, a module that reports a full buffer, a commit that changes the type or the protocol<br>c) byte for HoTT, then no more bytes, UI loss, link reset<br>d) scan after an empty start, a model load, a restart of the module, the fast path and while the pulses are off<br>e) module that does not answer, stops in the middle or sends too much; model switch and change of the type before the first answer<br>f) link reset and new scan while the list is sent; BIND during the scan | a) the types of clause 15.4 arrive, the others do not; sensors still work<br>b) 1 to 8 bytes in one frame, not repeated; 0 and 9 bytes dropped; not sent while the buffer is full, dropped after 2 s; dropped by the commit<br>c) in every frame, gone after 300 ms<br>d) scan only after the first two<br>e) empty list, channels return; after the model switch a second scan; frames of the new type at once<br>f) complete list from the beginning; EBUSY | H |
 
 ### B.9 Inputs for the decoder tests
 
@@ -3091,18 +2987,15 @@ This annex lists the permitted differences between a split radio and an unsplit 
 
 1. A hostile UI has the authority of the menus and of Lua: it can change the configuration, switch the model, change module mode and type, restart a module, send tunnel commands, and control Lua outputs, GVars, sticky logical switches, Lua sensors and timers. Some of these operations can interrupt RF, as on an unsplit radio. Without a key press on the radio, it cannot reboot or update the RT or open the passthrough port or module bridge.
 2. Edits in the UI become effective after approximately 500 ms, also while the user continues to change a value.
-3. Lua mixer outputs have an additional delay of 5 ms to 10 ms, keep their value or use a fallback instead of zero for up to 1 s during a reload, use the configured value of the fallback `VALUE` while Lua is disabled and, after this second, as long as the script has not run once, are 0 with the fallback `HOLD` from a start of the RT with the cold path or the activation of a model until the first message, also while RF is on and a dialog of the UI is open (for the throttle, see item 31), are limited to −1024 to +1024, and return gradually over 250 ms.
-4. After an interruption of the supply, or another reset with the cold path (`CMD_REBOOT`, a return from the loader, a fault or watchdog reset during a startup hold, module boot mode or passthrough, a damaged no-init block), the RT uses the configuration, owned values, failsafe and calibration that were written after the last model switch. Later changes are missing until the UI connects.
-    - A user who never switches the model sees this at every power-on, until the UI host has started.
-    - A radio that was not calibrated at the time of the write keeps RF off (pattern P7, clause 17.4), and pots that were moved since the write keep RF off (pattern P3), until the push.
-    - The first push of each image that differs runs the model-switch sequence, with one interruption of RF and startup checks with the configuration of the UI. The owned fields then change to the YAML values of the UI while RF is on.
-    - Persistent timers, `persistentValue` and the states of `FS_START_PREVIOUS` switches come from the UI. The time that timers counted between the cold start and the push is lost.
-    - At the first push of an image that differs, function switches with the startup position on or off return to this position. A switch position that the user has changed since the cold start is lost.
-    - If the write after a model switch is not complete, a reset with the cold path loads no model (`superseded`, RF off) until the UI connects. If the flash reported an error or did not answer before or during the model switch, the RT can load an older model instead, until the UI connects.
+3. Lua mixer outputs have an additional delay of 5 ms to 10 ms, keep their value or use a fallback instead of zero for up to 1 s during a reload, use the configured value of the fallback `VALUE` while Lua is disabled and, after this second, as long as the script has not run once, are limited to −1024 to +1024, and return gradually over 250 ms.
+4. After an interruption of the supply, or another reset that leads to an empty start (`CMD_REBOOT`, a return from the loader, a fault or watchdog reset while the pulses are off, during a model switch or a module restart, or with an open module boot mode or passthrough port, a damaged no-init block), RF is off until the UI has connected, has pushed the images and has sent `CMD_START_RF`.
+    - At every power-on, RF therefore waits until the UI host and the UI application have started.
+    - If RF was on and the UI has continued to run, the UI starts RF again without the startup checks, also if the throttle is not in its warning position. Exception: after `CMD_REBOOT` and after an installation of the RT firmware, the UI executes the startup checks.
+    - Owned values and configuration changes of the RT that the UI has not received are lost. Persistent timers, `persistentValue` and the states of `FS_START_PREVIOUS` switches come from the UI.
 5. After an absence of the UI, owned fields that the RT has changed and that the UI has not acknowledged (`rtNewer`) keep the value of the RT. All other owned fields change to the YAML values.
 6. While the UI is not present, the link is not UP or the builds differ, alarms are buzzer patterns only.
-7. A power-on uses the cold path, as on an unsplit radio. The fast path covers fault, software and NRST resets, and not only watchdog resets.
-8. The startup hold of the throttle can be skipped only with a key combination of the radio, and not with any key. The hold of switches and pots can be skipped with any key or a touch only while the UI shows the warning; the key combination also releases it. RF starts when no warning is left at the same moment; an unsplit radio checks the warnings one after the other. The warnings after a flight reset with pulses on use the inputs after the trainer.
+7. The fast path covers fault, software and NRST resets, and not only watchdog resets.
+8. If the link is lost while a throttle, switch or pot warning is open, the warning closes, and the UI evaluates the startup checks again after the connection. The warnings after a flight reset with pulses on use the inputs after the trainer.
 9. The fallback settings of Lua outputs and uses of the switch `UI_LINK` are lost or become unknown when an unsplit radio or EdgeTX Companion saves the model. On the unsplit radio, a mixer or input line that is gated by `UI_LINK` or `!UI_LINK` has no switch and is always active. The AND switch of a logical switch is then ignored.
 10. The functions of clause 4.4 are not available. In addition:
     - The DSMP tools are not available. Lua can send one piece of data to a Multi module every 50 ms.
@@ -3115,11 +3008,10 @@ This annex lists the permitted differences between a split radio and an unsplit 
     - The calibration of the battery voltage shows the filtered voltage in steps of 0.1 V.
     - Lua can send at most one telemetry frame to a Crossfire module every 50 ms. An unsplit radio has no such limit.
     - Where the RT has a USB joystick, the joystick is available without the selection of a USB mode, and a change of its settings becomes effective with the next commit (item 2), without a command of the user. If the descriptor changes, also by the selection of another model, the USB host sees a new connection. While no RF module is active, the RT runs the mixer and offers a report every 4 ms; an unsplit radio in the USB mode "joystick" does so every 1 ms.
-11. Startup alerts for information do not block RF.
+11. Startup alerts for information do not block RF. Exception: for a model with a mixer script, RF starts only after the user has closed these alerts, because the scripts load after them.
 12. A reboot from the UI needs a key press on the radio.
-13. During a reset with the fast path, the internal module continues to run. On the cold path it is switched off and connects to the receiver again.
+13. During a reset with the fast path, the internal module continues to run. At an empty start it is switched off and connects to the receiver again.
     - On a target according to clause 13.7, the internal module can restart also on the fast path. RF is then available later than the limit in clause 4.2.2.
-    - On the cold path, RF starts up to 200 ms later than on an unsplit radio, because of the minimum time without supply (clause 15.3).
     - A long reset pulse, during which the pins have no defined level, can restart the internal module.
     - A reboot of the UI side that interrupts the supply of the RT switches RF off.
     - Persistent sensor values return to those of the last stored image.
@@ -3141,8 +3033,10 @@ This annex lists the permitted differences between a split radio and an unsplit 
 28. A sound of an audio event can be played before a play request that the RT sent shortly before it.
 29. A Lua function that sends a request returns before the RT has executed it. It does not report a later failure, and the new value can be read only after the RT has reported it.
 30. From the selection of a model until the RT has accepted it (approximately 0.5 s), the UI refuses commands that use the present sticks, switches or module, for example the capture of the failsafe values or a range check, and shows a notice. Bind, the restart of a module, timers and sticky switches wait for the RT, but not longer than for the first push without an answer.
-31. If a Lua output with the fallback `HOLD` is in the chain of a throttle channel, RF does not start before the RT has received the state OK for its script. It stays off while the UI is absent, a dialog delays the start of the scripts, the script has no file, an error or no end, its slot is empty, or Lua is disabled after the load. The key combination that skips the startup checks starts RF. An unsplit radio starts RF without the script. The condition does not exist for an output that already has the fallback `VALUE` when the model is activated. A change of the model during the hold does not start RF. If the first push after a start on the cold path runs the model-switch sequence (item 4), the condition applies again, also if the key combination has started RF before. The chain is found by the rules of clause 16.1. If only a script drives the throttle channel and reads the stick without an input of its own, RF does not wait, unless the channel is selected as the throttle source of the model.
+31. If a model names a file for a mixer script and Lua is not disabled, RF does not start before every script has run once, has stopped with an error or has no file. The startup checks also wait for this. A mixer or function script that never ends keeps RF off until it is removed from the model; the UI shows that RF waits for a script. An unsplit radio executes the startup checks and starts RF without waiting for the scripts.
 32. Play special functions and vibration by special functions that are active when the radio starts are executed after the UI has connected.
+33. After the special function "Reset flight", there are no throttle, switch and pot warnings. After a flight reset from the menu, the UI shows them.
+34. After a change of the stick mode, there is no throttle warning, and RF stays on. An unsplit radio stops RF for the change and shows the warning if the new throttle stick is not in its warning position.
 
 ## Annex D (informative): Estimates and budgets
 
@@ -3162,15 +3056,6 @@ The values of this annex are estimates for the design of a target. They are not 
 | size of the model image | 6161 bytes |
 | size of the radio image | 918 bytes |
 | reliable frames after a reset of the RT | approximately 143 |
-
-**Wear of the flash.** For each image kind, the RT performs at most 2 writes per write interval, and 1 write per start without a restored `rt[]` entry (power-on, `CMD_REBOOT`, update, `ignoreNvm`, damaged no-init block). The writes are distributed over two slots. Table D-2 shows the result. Half of the number of such starts is added to the erases.
-
-**Table D-2: Estimated wear of the flash**
-
-| Write interval | Erases per erase unit and day | Endurance | Life time |
-|---|---|---|---|
-| 15 min | at most 96 | 100 000 cycles | at least 2.8 years |
-| 1 h | at most 24 | 10 000 cycles | at least 1.1 years |
 
 ## Annex E (informative): Examples
 
@@ -3355,7 +3240,7 @@ Each of the following tables shows one frame before COBS, divided into its field
 
 The charts show typical sequences. They leave out separate `ACK` frames, state messages and heartbeats, except where a chart is about them. An arrow with a cross is a frame that is lost.
 
-Figure E.3-1 shows how both sides come UP and synchronise when their builds are equal (clauses 9.3 and 9.5). If the RT runs another model, the UI requests the dump only after the `SYNC_ACK{OK}` of the model image (clause 7.2.10).
+Figure E.3-1 shows how both sides come UP and synchronise when their builds are equal (clauses 9.3 and 9.5), and the start of RF (clause 17.1). If the RT runs another model, the UI requests the dump only after the `SYNC_ACK{OK}` of the model image (clause 7.2.10).
 
 ```mermaid
 sequenceDiagram
@@ -3386,6 +3271,13 @@ sequenceDiagram
     opt an image differs
         UI->>RT: push, see Figures E.3-3 and E.3-4
         RT->>UI: SYNC_ACK
+    end
+    opt pulses are off
+        RT->>UI: ST_FAST, ST_INPUTS
+        Note over UI: startup checks, if they are due,<br/>after the first run of the mixer scripts
+        UI->>RT: CMD_START_RF {modelId, lua}
+        RT->>UI: CMD_RESULT {OK}
+        Note over RT: pulses start
     end
 ```
 
@@ -3428,7 +3320,7 @@ sequenceDiagram
 
 **Figure E.3-2: Different builds and automatic update**
 
-Figure E.3-3 shows the push after the user has selected another model, up to the start of the pulses (clauses 7.5.2, 7.5.4, 7.5.6 and 17.1.1). `T_SYNC` limits the time from `SYNC_BEGIN` to `SYNC_COMMIT`. The figure does not show the programming of the word `superseded` and the wait for it (clause 8.4).
+Figure E.3-3 shows the push after the user has selected another model, up to the start of the pulses (clauses 7.5.2, 7.5.4, 7.5.6 and 17.1). `T_SYNC` limits the time from `SYNC_BEGIN` to `SYNC_COMMIT`.
 
 ```mermaid
 sequenceDiagram
@@ -3445,15 +3337,17 @@ sequenceDiagram
     Note over RT: CRC and validator accept the image,<br/>from now until SYNC_ACK is queued,<br/>reliable frames are treated as not received
     Note over RT: pulsesStop, stopTrainer
     Note over RT: wait 200 ms
-    Note over RT: swap, rtModelActivate, startup checks
-    alt no startup hold
-        Note over RT: pulses start
-        RT->>UI: SYNC_ACK {txn, OK, rtImageCrc}
-    else startup hold
-        RT->>UI: SYNC_ACK {txn, OK, rtImageCrc}
-        RT->>UI: ST_FAST with the reasons of the hold
-        Note over RT: hold ends, inputs evaluated again, pulses start
+    Note over RT: swap, rtModelActivate,<br/>inputs sampled with the new image
+    RT->>UI: SYNC_ACK {txn, OK, rtImageCrc}
+    RT->>UI: ST_FAST {pulses off}, ST_INPUTS
+    opt the model has a mixer script
+        Note over UI: first run of the scripts
+        UI->>RT: LUAMIX_OUT, every script has run, then repeated
     end
+    Note over UI: startup checks: throttle, switches, pots
+    UI->>RT: CMD_START_RF {modelId, lua}
+    RT->>UI: CMD_RESULT {OK}
+    Note over RT: pulses start
 ```
 
 **Figure E.3-3: Push of a model image with a model switch**
@@ -3606,30 +3500,24 @@ stateDiagram-v2
 
 **Figure E.4-1: States of the link on one side**
 
-Figure E.4-2 shows when the pulses are on (clauses 7.5.6, 13.2, 13.5, 15.3 and 17.1.1). "State" in the diagram means a state of Table 13.5-1. "Waiting" is the time until the supply of the modules has been off for 200 ms, on the cold path and after the end of a module boot mode (clause 15.3). Before each start from "Pulses off" or "Waiting", the RT samples and evaluates the inputs again; if this sets a hold, the pulses stay off. The diagram covers all modules together; an open passthrough port or module boot mode keeps the pulses off for its own module only (clause 15.1). The diagram does not show the wait for the word `superseded` (clause 8.4).
+Figure E.4-2 shows when the pulses are on (clauses 7.5.6, 13.2, 13.5, 15.3 and 17.1.2). "State" in the diagram means a state of Table 13.5-1. "Waiting" is the time from an accepted `CMD_START_RF` until the supply of the modules has been off for 200 ms (clause 15.3) and, with `lua` = 1, the scripts have run. The diagram covers all modules together; an open passthrough port or module boot mode keeps the pulses off for its own module only (clause 15.1).
 
 ```mermaid
 %%{init: {"state": {"nodeSpacing": 190, "rankSpacing": 130}}}%%
 stateDiagram-v2
-    state "Startup checks" as C
     state "Pulses on" as O
     state "Model-switch sequence" as M
     state "Pulses off" as F
     state "Waiting" as W
     [*] --> O: fast path
-    [*] --> C: cold path
-    C --> O: no hold, no state,<br/>supply off for 200 ms
-    C --> F: hold<br/>or state
-    C --> W: no hold, no state,<br/>supply off < 200 ms
-    O --> M: commit that runs<br/>the sequence
-    M --> O: no hold, and no state<br/>or pulses on before
-    F --> M: commit that runs<br/>the sequence
-    M --> F: hold, or state<br/>and pulses off before,<br/>or image not valid
-    F --> O: hold and state<br/>have ended
-    F --> W: hold and state<br/>have ended, supply<br/>off < 200 ms
-    W --> O: 200 ms<br/>have passed
-    W --> F: hold<br/>or state
-    W --> M: commit that runs<br/>the sequence
+    [*] --> F: empty start
+    F --> W: CMD_START_RF<br/>accepted
+    W --> O: supply off for 200 ms,<br/>scripts have run
+    W --> F: state, link reset,<br/>UI loss or reboot
+    O --> M: model switch
+    F --> M: model switch
+    W --> M: model switch
+    M --> F: end of<br/>the sequence
 ```
 
 **Figure E.4-2: States of the pulses on the RT**
@@ -3725,3 +3613,5 @@ Table F-1 lists the parts of the present document that the EdgeTX source code do
 | 1.0.0 | 2026-12-29 | first published version |
 | 1.1.0 | 2026-12-30 | changes against version 1.0.0:<br>- The RT can have a USB joystick (new clause 17.5; clauses 1, 4.1, 4.3.2, 4.4, 5.5, 7.1, 7.5.5 to 7.5.7 and 11.2, Annexes A and C, test C19).<br>- `usbJoystickCh` is part of the model image, whose size changes from 5712 to 5764 bytes (clause 7.6.1, Annex D). Estimate for the push of a model image corrected (Annex D).<br>- The macros of the layout profile have the prefix `DATA_` (clause 7.6.3). An unsplit radio defines no role macro (clause 4.3.1).<br>- `RTIF_SET_MODULE_MODE` is required for Lua and the GUI of radios with a colour screen (clause 6.6.1).<br>- New texts of the notices of the UI |
 | 1.2.0 | 2026-12-30 | changes against version 1.1.0:<br>- The RT forwards packets of a Multi module and reads its list of protocols (clauses 6.1, 6.4, 6.5, 6.6.1, 6.6.5, 6.9, 13.3 and 15.4, new message `EV_MULTI_LIST` in clause 10.10.41, test K19).<br>- `TUN_TELEM_TX` carries additional bytes for a Multi module (clauses 10.10.25, 10.11, 10.12 and 12.1).<br>- `telemCredit` is also 1 for 40 ms after an accepted `TUN_TELEM_TX` (clause 10.12, test K7).<br>- The Lua function `multiBuffer` is supported, except for DSMP, and `sportTelemetryPush` for Multi modules (clause 4.4, Annex C) |
+| 1.3.0 | 2026-12-31 | changes against version 1.2.0:<br>- RF starts only on the fast path or by the new command `CMD_START_RF`, which replaces `CMD_STARTUP_ACK` (clauses 4.2.1, 6.5, 7.5.4, 7.5.6, 13.2, 13.5 and 17.1). The UI executes the startup checks; the startup hold and the key combination that skips the checks are removed.<br>- The RT stores nothing in its flash. The flash slots, the word `superseded`, the cold load and `flashLoaded` are removed (clauses 7.2.5 and 8.1 to 8.5 are void); the empty start replaces the cold path.<br>- `STATE_SUMMARY`, `ST_FAST`, `ST_TIMERS` and `ST_SLOW` have lost the fields `startupHold`, `flashLoaded` and `flashErr`, and `CMD_FLIGHT_RESET` its argument (clause 10.10).<br>- The model image has lost the flag `throttle` of a Lua output (clause 16.1).<br>- The patterns P1 to P3 and P5 to P7 are removed (clause 17.4) |
+| 1.5.0 | 2027-01-01 | changes against version 1.3.0:<br>- The RT images are the core structures `ModelCoreData` and `RadioCoreData`. The marker `UIONLY`, the second copy of the structures and the functions `copyToRt` and `copyFromRt` are removed (clauses 3, 6.6.3, 7.1, 7.2.1, 7.3.5, 7.5.2, 7.6, 16.1 and B.11).<br>- The image contains the labels of the sensors, which replace the bit `inUse`. The RT sets the label of a new sensor. `EV_SENSOR_CREATED` and the list `createdProto` are removed (clauses 6.1, 6.4, 7.2.6, 7.3.2, 7.3.4, 7.4, 10.9 and 18.1; clause 10.10.16 is void). A new label does not clear the value of the sensor (clause 7.5.5, test C9).<br>- The UI stores the switch positions for the switch warning by itself. `CMD_PREFLIGHT_CAPTURE` is removed (clauses 6.5, 7.3.1 and 10.10.17).<br>- The field `throttleOk` of `STATE_MIN` is a reserved byte. The throttle is no condition for an automatic update any more (clauses 10.10.4, 14.9.3 and 17.1.1, test U11).<br>- The UI reports also the keys and the rotary encoder as activity, not only the touch screen and host keys (clause 6.7).<br>- The model image changes from 5764 to 6161 bytes, the radio image from 921 to 918 bytes (Annex D) |

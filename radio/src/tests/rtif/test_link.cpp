@@ -353,12 +353,13 @@ static void expectFrozenOnly(Pair& p)
   // Not sent
   EXPECT_TRUE(p.ui.unreliable(MSG_UI_ACTIVITY, {}).empty());
   EXPECT_TRUE(p.ui.unreliable(MSG_PING, PING_T).empty());
-  EXPECT_TRUE(p.rt.unreliable(MSG_ST_TIMERS, Bytes(28, 0)).empty());
+  EXPECT_TRUE(p.rt.unreliable(MSG_ST_TIMERS, bytesOf(StTimers{})).empty());
   EXPECT_FALSE(p.ui.unreliable(MSG_UI_HEARTBEAT, HEARTBEAT).empty());
   EXPECT_FALSE(p.rt.unreliable(MSG_STATE_MIN, Bytes(5, 0)).empty());
 
   // Not accepted
-  p.ui.rx(message(CH_STATE, 0, 0xFF, MSG_ST_TIMERS, Bytes(28, 0)), p.now);
+  p.ui.rx(message(CH_STATE, 0, 0xFF, MSG_ST_TIMERS, bytesOf(StTimers{})),
+          p.now);
   p.ui.rx(message(CH_LINK, 0, 0xFF, MSG_PING, PING_T), p.now);
   p.rt.rx(message(CH_STATE, 0, 0xFF, MSG_UI_ACTIVITY), p.now);
   EXPECT_TRUE(p.ui.msgs.empty());
@@ -391,7 +392,7 @@ TEST_F(RtByHand, unreliableMessagesByLinkState)
   const Bytes heartbeat =
       message(CH_STATE, 0, 0xFF, MSG_UI_HEARTBEAT, HEARTBEAT);
   const Bytes activity = message(CH_STATE, 0, 0xFF, MSG_UI_ACTIVITY);
-  const Bytes timers(28, 0);
+  const Bytes timers(sizeof(StTimers), 0);
   const Bytes stateMin(5, 1);
 
   // Down: only frozen messages

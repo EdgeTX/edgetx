@@ -129,7 +129,7 @@ enum CmdId : uint8_t {
   CMD_DISCOVER_SENSORS = 0x14,
   CMD_TELEM_VALUE = 0x15,
   CMD_STICKY_LS = 0x16,
-  CMD_STARTUP_ACK = 0x17,
+  CMD_START_RF = 0x17,
   CMD_SET_MODULE_MODE = 0x18,
   CMD_TRIM_OP = 0x19,
   CMD_FAILSAFE_CAPTURE = 0x1B,
@@ -260,13 +260,6 @@ enum FastFlag : uint8_t {
   FAST_CONFIRM_PENDING = 1 << 3,
 };
 
-enum StartupHold : uint8_t {
-  HOLD_THROTTLE = 1 << 0,
-  HOLD_SWITCHES = 1 << 1,
-  HOLD_POTS = 1 << 2,
-  HOLD_LUA = 1 << 3,  // a script that controls the throttle does not run
-};
-
 enum Subscription : uint8_t {
   SUB_ANAS = 1 << 0,
   SUB_EX_CHANS = 1 << 1,
@@ -314,8 +307,6 @@ enum CalibStep : uint8_t {
 enum SummaryFlag : uint8_t {
   SUMMARY_NO_RADIO = 1 << 0,
   SUMMARY_NO_MODEL = 1 << 1,
-  SUMMARY_FLASH_RADIO = 1 << 2,
-  SUMMARY_FLASH_MODEL = 1 << 3,
 };
 
 // ---- Payloads. Messages without a struct have no payload. ----
@@ -428,12 +419,12 @@ static_assert(sizeof(FwStatus) == 1, "FwStatus");
 
 // Not frozen
 
-// The commands with one argument: FLIGHT_RESET (check), RESET_GLOBAL_TIMER
-// (GlobalTimerType), DISCOVER_SENSORS (on), STARTUP_ACK (HOLD_SWITCHES,
-// HOLD_POTS), FAILSAFE_CAPTURE (module), RESTART_MODULE (module), CALIB
-// (CalibStep), BRIDGE (on), MODULE_BOOT (on), SUBSCRIBE (Subscription).
-// The others have a struct each. A field that an
-// operation does not use must be valid too; the sender sets it to 0.
+// The commands with one argument: RESET_GLOBAL_TIMER (GlobalTimerType),
+// DISCOVER_SENSORS (on), FAILSAFE_CAPTURE (module), RESTART_MODULE (module),
+// CALIB (CalibStep), BRIDGE (on), MODULE_BOOT (on), SUBSCRIBE (Subscription).
+// FLIGHT_RESET has none. The others have a struct each.
+// A field that an operation does not use must be valid too; the sender sets it
+// to 0.
 struct CmdOneArg {
   uint8_t cmdId;
   uint8_t token;
@@ -479,6 +470,14 @@ struct CmdStickyLs {
 };
 static_assert(sizeof(CmdStickyLs) == 4, "CmdStickyLs");
 
+struct CmdStartRf {
+  uint8_t cmdId;
+  uint8_t token;
+  uint32_t modelId;
+  uint8_t lua;  // 1: the start waits until the mixer scripts have run
+};
+static_assert(sizeof(CmdStartRf) == 7, "CmdStartRf");
+
 struct CmdSetModuleMode {
   uint8_t cmdId;
   uint8_t token;
@@ -505,14 +504,12 @@ struct StateSummary {
   uint32_t imageCrc;
   uint32_t radioCrc;
   uint16_t patchSeq;
-  uint8_t startupHold;  // StartupHold
-  uint8_t flags;        // SummaryFlag
+  uint8_t flags;  // SummaryFlag
 };
-static_assert(sizeof(StateSummary) == 16, "StateSummary");
+static_assert(sizeof(StateSummary) == 15, "StateSummary");
 
 struct StFast {
-  uint8_t flags;        // FastFlag
-  uint8_t startupHold;  // StartupHold
+  uint8_t flags;  // FastFlag
   uint8_t flightMode;
   uint8_t rssi;
   uint8_t cfsState;              // 1 bit per function switch
@@ -521,7 +518,7 @@ struct StFast {
   uint64_t functionSwitches[2];  // activeSwitches: model, global
   int16_t channels[PROTO_CHANNELS];
 };
-static_assert(sizeof(StFast) == 101, "StFast");
+static_assert(sizeof(StFast) == 100, "StFast");
 
 // ST_INPUTS: n u8 (<= PROTO_MAX_INPUTS), n * InputValue in the order of the ADC
 // inputs, StInputsTail
@@ -549,9 +546,8 @@ struct StTimers {
   uint32_t sessionTimer;
   uint32_t timeCumThr;
   uint32_t timeCum16ThrP;
-  uint8_t flashLoaded;
 };
-static_assert(sizeof(StTimers) == 28, "StTimers");
+static_assert(sizeof(StTimers) == 27, "StTimers");
 
 struct ModuleStatus {
   uint8_t protocol;  // ChannelsProtocols
@@ -570,9 +566,8 @@ struct StSlow {
   uint8_t allowNewSensors;
   uint8_t trainerState;
   uint8_t telemCredit;
-  uint8_t flashErr;
 };
-static_assert(sizeof(StSlow) == 49, "StSlow");
+static_assert(sizeof(StSlow) == 48, "StSlow");
 
 // Followed, for each bit set in mask, by the i16 values of that group
 struct StSub {
