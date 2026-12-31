@@ -24,6 +24,15 @@ Use one short entry per durable finding. Link longer design notes, measurements 
 - Follow a working example across configuration, implementation, callers, persistence and tests. Use `git log -S` or -G and `git blame` to find the originating change. Follow linked PRs for rejected approaches and constraints.
 - Keep each upstream PR focused on one reviewable change. Separate a dependency migration from performance recovery, storage changes, optional diagnostics and local automation.
 
+## Apply lessons from other projects
+
+Look for projects that face the same failure, even when they share no code with EdgeTX. Search for the constraint, such as recovering after a dropped byte, alongside the feature name.
+
+- Trace the idea to source or a test at a specific revision. Use reviews to understand tradeoffs. Verify what shipped separately against the relevant release tag.
+- Identify the assumption that makes the approach work. Check who owns the data, when it can change, and what happens if a deadline is missed. A flight controller and a handset can use the same protocol yet require different responses to lost data.
+- Turn the idea into an EdgeTX test that would expose a wrong assumption. In the review, distinguish the external example, current EdgeTX behavior and proposed change. Cite the local path and test before treating the behavior as established.
+- When a prototype benefits several callers, compare it with an improvement to the shared implementation. Prefer the shared path when it preserves the contract and meets the timing and memory budgets. Document the measured constraint behind any exception.
+
 ## Find the owner of a change
 
 Paths below are relative to the EdgeTX checkout. Use the definitions in the checked-out revision, especially across release and experimental branches.
@@ -57,6 +66,8 @@ Paths below are relative to the EdgeTX checkout. Use the definitions in the chec
 - Check framing, scaling, signedness, precision, sensor identity and units at both ends. Keep GPS and barometric altitude distinct. See [CRSF altitude](https://github.com/EdgeTX/edgetx/pull/6995) and [Ghost heading](https://github.com/EdgeTX/edgetx/pull/7883).
 - For shared telemetry queues, enumerate every producer and consumer, including interrupt and task contexts. Verify locking, lifetime, overflow and reset behavior on every path. See [Lua telemetry review](https://github.com/EdgeTX/edgetx/pull/7773).
 - For new persisted fields test old data, defaults, reset, sparse entries, save, reload, power cycle and Companion round trips. Exercise absent and malformed fields. See [script data persistence](https://github.com/EdgeTX/edgetx/pull/7562).
+- Test parser recovery with a valid frame, malformed or truncated input, then another valid frame. Split the stream across reads. Check that rejected data cannot update a sensor and the next valid frame reaches its consumer exactly once. Compare [ExpressLRS telemetry tests](https://github.com/ExpressLRS/ExpressLRS/blob/4d7e86cbf0b5f872937e81d8bad69171263b1b16/src/test/test_telemetry/test_telemetry.cpp) with `Crossfire.frameParser_badFrames` in `radio/src/tests/crossfire.cpp`. The EdgeTX test needs `CROSSFIRE` and `HARDWARE_EXTERNAL_MODULE` and returns early if driver initialization fails. Verify the assertions ran.
+- For telemetry consumers, test never received, valid zero, aging, expired and recovered readings. In `radio/src/telemetry/telemetry_sensors.h`, an old sample can still satisfy `isAvailable()`. Check `isOld()` and `isFresh()` separately and trace the result through `radio/src/lua/api_general.cpp`. Decide whether each consumer should display a last-known value, flag it stale or stop using it. Test loss of one sensor while other telemetry continues.
 
 ## Display and performance
 
