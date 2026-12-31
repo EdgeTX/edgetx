@@ -31,8 +31,6 @@ enum RtifTarget {
 extern volatile uint8_t rtState;  // SUMMARY_NO_RADIO, SUMMARY_NO_MODEL
 extern uint8_t menuCalibrationState;
 extern volatile bool rtFlightResetPending;
-// StartupHold: with pulses off the reasons that keep them off, else a report
-extern volatile uint8_t startupHold;
 extern volatile bool uiLink;             // the UI is connected
 // Play functions and vibration wait: the UI was never connected, or it loads its
 // permanent Lua scripts
@@ -50,15 +48,8 @@ uint32_t boardLinkSeed();
 void boardUiHeartbeat(uint32_t loopCounter);
 
 // The target plays a pattern once and returns at once. hal.h has the keys that
-// skip a startup hold (RTIF_SKIP_KEYS) or confirm a request
-// (RTIF_CONFIRM_KEYS), each as a mask of readKeys().
+// confirm a request (RTIF_CONFIRM_KEYS) as a mask of readKeys().
 enum RtPattern {
-  PATTERN_HOLD_THROTTLE = 1,
-  PATTERN_HOLD_SWITCHES = 2,
-  PATTERN_HOLD_POTS = 3,
-  PATTERN_NO_RADIO = 5,
-  PATTERN_NO_MODEL = 6,
-  PATTERN_NOT_CALIBRATED = 7,
   PATTERN_CONFIRM_UPDATE = 8,
   PATTERN_CONFIRM_REBOOT = 9,
   PATTERN_CONFIRM_PASSTHROUGH = 10,
@@ -79,29 +70,19 @@ uint32_t boardModuleBridgeBytes();
 void rtifLinkStart();
 // Sessions that have ended since the start
 uint32_t rtifLinkResets();
-// Resets the RT after the messages to the UI and a running write of the flash.
-// For housekeeping and the link task. A repeated call changes nothing.
+// Resets the RT after the messages to the UI. For housekeeping and the link
+// task. A repeated call changes nothing.
 void rtifReboot();
 // Only for the housekeeping task, every 10 ms: the UI and its commands
 void rtHousekeeping();
 
-// Restores the images and values
+// Restores the images and values after a reset with RF on, else the RT starts
+// without images
 void rtStorageLoad();
-// After a reset with RF on: the pulses start again at once
+// They were restored: the pulses start again at once
 bool rtContinues();
 // For the board: the states of its RF pins, which survive a reset
 void rtSetRfPins(uint32_t pins);
-// After a flight reset: reports the startup warnings if the pulses are on
-void rtStartupEvaluate();
-// The throttle is in the position of its warning, or there is nothing to check
-bool rtThrottleOk();
-// Only for housekeeping: releases holds; starts the pulses if nothing prevents
-// it, or ends the report
-void rtStartupAck(uint8_t holds);
-void rtEvalStartup();
-// Only for housekeeping: the checks begin again, for a new model. If the pulses
-// were on before, only a hold can prevent their start.
-void rtStartupBegin(bool pulsesWereOn);
 // The supply of all modules has been off for the minimum time
 bool rtSupplyDischarged();
 // Only for housekeeping: the pulses are off while the model changes

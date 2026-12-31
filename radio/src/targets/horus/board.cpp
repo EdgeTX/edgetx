@@ -218,11 +218,6 @@ void boardInit()
   TRACE("\nHorus board started :)");
   TRACE("RCC->CSR = %08x", RCC->CSR);
 
-#if defined(RTIF_ROLE_RT)
-  flashRegisterDriver(RTIF_STORE_ADDR, 4 * RTIF_STORE_ERASE_UNIT,
-                      &stm32_flash_driver);
-#endif
-
   boardInitModulePorts();
   board_trainer_init();
 

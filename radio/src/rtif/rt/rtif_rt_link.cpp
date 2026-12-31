@@ -64,9 +64,11 @@ static volatile bool uiWasConnected;
 
 void rtifEvalUi()
 {
+  const bool wasConnected = uiLink;
   scheduler_suspend();
   uiLink = monitor.eval(time_get_ms());
   scheduler_resume();
+  if (wasConnected && !uiLink) rtDropStart();
   if (uiLink) uiWasConnected = true;
 }
 

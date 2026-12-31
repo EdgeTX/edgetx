@@ -40,7 +40,7 @@ struct OwnedTest : PortTest {
 
   OwnedTest() : PortTest("basic")
   {
-    EXPECT_EQ(push(TARGET_MODEL, MODEL_A), SYNC_OK);
+    selectModel(MODEL_A);
     line.run(700);
     received.clear();
   }
@@ -250,7 +250,7 @@ TEST(RtOwned, FailsafeValuesAtOnce)
   l.images.calls = l.rt.calls;
   l.connectUi();
   l.images.set(FIELD_FAILSAFE_MODE, 0, 2);  // values of the channels
-  EXPECT_EQ(l.push(TARGET_MODEL, MODEL_A), SYNC_OK);
+  l.selectModel(MODEL_A);
   int frames = 0;
   l.rt.afterStep = [&] {
     // Start, length, type, number, flags
@@ -352,7 +352,7 @@ TEST(RtOwned, ModelSwitch)
   l.startPush(TARGET_MODEL, MODEL_B);
   l.line.runUntil(500, [&] { return !l.rt.out.pulses; });
   l.setTrim(55);  // of the old model
-  l.line.runUntil(500, [&] { return l.rt.out.pulses != 0; });
+  l.line.runUntil(500, [&] { return l.rt.out.trim == -17; });
   // The model is active, the UI does not know it yet
   EXPECT_TRUE(l.all(MSG_SYNC_ACK).empty());
   l.setTrim(9, 1);
@@ -662,8 +662,7 @@ TEST(RtOwned, ModelSwitchDuringADump)
   };
   l.line.runUntil(500, [&] { return !l.rt.out.pulses; });
   ASSERT_FALSE(l.rt.out.pulses);
-  l.line.runUntil(500, [&] { return l.rt.out.pulses; });
-  ASSERT_TRUE(l.rt.out.pulses);
+  l.line.run(230);
   l.line.lose = nullptr;
   l.line.run(500);
   EXPECT_EQ(l.lastAck(0), SYNC_OK);

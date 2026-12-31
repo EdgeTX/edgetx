@@ -14,7 +14,7 @@
  */
 
 // Start after a reset: the RT goes on with RF from the no-init block, or it
-// starts cold
+// starts without images
 
 #include "store_test.h"
 
@@ -48,14 +48,26 @@ TEST_F(RtRestart, RfGoesOn)
   }
 }
 
-// The first frame needs the answer of the module to the ping
+// The first frame needs the answer of the module to the ping. The UI is absent
+// and the throttle is up.
 TEST_F(RtRestart, FirstFrameIsFast)
 {
-  startNew();
-  restart(STEP_WATCHDOG);
-  const uint32_t ms = l->line.runUntil(
-      1000, [&] { return l->modules.channelFrames[0] > 0; });
-  EXPECT_LE(ms, 100u);
+  for (int cause : {STEP_WATCHDOG, STEP_SOFTWARE, STEP_PIN}) {
+    start(STEP_POWER_ON, "checks");
+    l->line.run(100);
+    EXPECT_TRUE(l->rfOn());
+    l->line.lose = [](Direction, uint8_t) { return true; };
+    l->rt.in.analogs[TEST_THROTTLE_INPUT] = 2048;
+    l->line.run(1000);
+    restart(cause);
+    l->line.lose = [](Direction, uint8_t) { return true; };
+    l->rt.in.analogs[TEST_THROTTLE_INPUT] = 2048;
+    const uint32_t ms =
+        l->line.runUntil(1000, [&] { return l->modules.channelFrames[0] > 0; });
+    EXPECT_LE(ms, 100u);
+    l->line.run(1000);
+    EXPECT_TRUE(l->rfOn());
+  }
 }
 
 TEST_F(RtRestart, AfterTheWatchdog)
@@ -90,11 +102,6 @@ TEST_F(RtRestart, Curves)
   l->line.run(2500);
   restart();
   l->connectUi();
-  EXPECT_EQ(outputs(), before);
-  // The same with the slots
-  losePower();
-  l->connectUi();
-  EXPECT_TRUE(l->rfOn());
   EXPECT_EQ(outputs(), before);
 }
 
@@ -167,7 +174,7 @@ TEST_F(RtRestart, PersistentSensor)
 {
   startNew();
   l->images.set(FIELD_SENSOR_CONSUMPTION, 3, 1234);
-  EXPECT_EQ(l->push(TARGET_MODEL, MODEL_B), SYNC_OK);
+  l->selectModel(MODEL_B);
   l->line.run(500);
   restart();
   l->line.run(20);
@@ -233,7 +240,7 @@ TEST_F(RtRestart, ResetDuringTheStore)
   l->line.run(20);
   ASSERT_TRUE(l->rt.ended);
   restart();
-  expectColdPath();
+  expectEmptyStart();
 }
 
 // The images are stored, the state that belongs to them is not yet
@@ -245,27 +252,25 @@ TEST_F(RtRestart, ResetBeforeTheState)
   setWord(b, NOINIT_IMAGE, word(b, NOINIT_IMAGE) + 1);
   setNoInit(b);
   start(STEP_SOFTWARE);
-  expectColdPath();
+  expectEmptyStart();
 }
 
 // ---- A damaged block
 
 struct RtRestartDamaged : StoreTest {
-  void expectCold(const Bytes& block, const std::string& what)
+  void expectEmpty(const Bytes& block, const std::string& what)
   {
     SCOPED_TRACE(what);
     setNoInit(block);
     start(STEP_SOFTWARE);
-    expectColdPath();
-    // The slots have both images
-    EXPECT_TRUE(l->untilRf(true));
+    expectEmptyStart();
     end();
   }
 };
 
 TEST_F(RtRestartDamaged, EachField)
 {
-  startWritten();
+  startNew();
   end();
   const Bytes good = noInit();
   const int states[] = {NOINIT_STATE, NOINIT_STATE + NOINIT_STATE_SIZE};
@@ -285,12 +290,12 @@ TEST_F(RtRestartDamaged, EachField)
       b[place[0]] ^= 4;
       setNoInit(b);
       start(0);
-      expectColdPath();
+      expectEmptyStart();
       end();
       continue;
     }
     for (int p : place) b[p] ^= 1;
-    expectCold(b, std::to_string(place[0]));
+    expectEmpty(b, std::to_string(place[0]));
   }
   setNoInit(good);
   start(STEP_SOFTWARE);
@@ -299,18 +304,18 @@ TEST_F(RtRestartDamaged, EachField)
 
 TEST_F(RtRestartDamaged, RandomContents)
 {
-  startWritten();
+  startNew();
   end();
   std::mt19937 rng(1);
   Bytes b(NOINIT_SIZE);
   for (uint8_t& byte : b) byte = rng();
-  expectCold(b, "random");
+  expectEmpty(b, "random");
 }
 
 // Each CRC is right
 TEST_F(RtRestartDamaged, BadValues)
 {
-  startWritten();
+  startNew();
   l->breakModel();
   const Bytes bad = l->images.readImages().model;
   end();
@@ -318,7 +323,7 @@ TEST_F(RtRestartDamaged, BadValues)
   Bytes b = good;
   std::copy(bad.begin(), bad.end(), &b[NOINIT_MODEL]);
   correctImageCrc(b);
-  expectCold(b, "model");
+  expectEmpty(b, "model");
 
   const auto withState = [&](int offset, uint8_t value) {
     b = good;
@@ -328,9 +333,9 @@ TEST_F(RtRestartDamaged, BadValues)
     }
     return b;
   };
-  expectCold(withState(STATE_OWNED + 1, 0xF0), "trim mode");
-  expectCold(withState(STATE_TIMER_STATE, 4), "timer state");
-  expectCold(withState(STATE_PULSES_ON, 0), "pulses off");
+  expectEmpty(withState(STATE_OWNED + 1, 0xF0), "trim mode");
+  expectEmpty(withState(STATE_TIMER_STATE, 4), "timer state");
+  expectEmpty(withState(STATE_PULSES_ON, 0), "pulses off");
   // Changes nothing
   setNoInit(withState(STATE_PULSES_ON, 1));
   start(STEP_SOFTWARE);
@@ -340,19 +345,19 @@ TEST_F(RtRestartDamaged, BadValues)
 // Only the newest state counts
 TEST_F(RtRestartDamaged, OlderStateWithPulses)
 {
-  startWritten();
+  startNew();
   end();
   Bytes b = noInit();
   const int s[] = {NOINIT_STATE, NOINIT_STATE + NOINIT_STATE_SIZE};
   const int newest = word(b, s[1]) > word(b, s[0]);
   b[s[newest] + STATE_PULSES_ON] = 0;
   correctStateCrc(b, newest);
-  expectCold(b, "newest state");
+  expectEmpty(b, "newest state");
 }
 
 TEST_F(RtRestart, IgnoresAllMemory)
 {
-  startWritten();
+  startNew();
   end();
   Bytes b = noInit();
   setPair(b, NOINIT_IGNORE, 1);
@@ -374,71 +379,76 @@ TEST_F(RtRestart, IgnoresAllMemory)
     EXPECT_EQ(word(b, pair), 0u);
     EXPECT_EQ(word(b, pair + 4), ~0u);
   }
-  // The slots are still there
-  start(STEP_WATCHDOG);
-  EXPECT_EQ(model(), MODEL_A);
+}
+
+// The UI pushes its images and starts RF again
+TEST_F(RtRestart, NewStartByTheUi)
+{
+  startNew();
+  losePower();
+  expectEmptyStart();
+  l->connectUi();
+  EXPECT_EQ(l->push(TARGET_RADIO), SYNC_OK);
+  l->selectModel(MODEL_A);
+  l->line.run(120);
+  restart(STEP_WATCHDOG);
+  expectFastPath();
 }
 
 // ---- Resets while RF is off or about to be
 
-// In each period of the switch: never the old model
+// In each period of the switch, then with the new model and RF still off
 TEST_F(RtRestart, DuringAModelSwitch)
 {
-  bool started = false;
-  for (int ms = 0; ms < 300 && !started; ms += 10) {
+  bool switched = false;
+  for (int ms = 0; ms < 300 && !switched; ms += 10) {
     SCOPED_TRACE(ms);
-    startWritten();
+    startNew();
     l->weight(40);
     l->startPush(TARGET_MODEL, MODEL_B);
     ASSERT_TRUE(l->untilRf(false));
     l->line.run(ms);
-    started = l->rfOn();
-    restart();
-    if (started) {
-      // The mixer had not switched the modules on yet
-      EXPECT_TRUE(l->untilRf(true, 20));
-      EXPECT_EQ(model(), MODEL_B);
-    } else {
-      expectColdPath();
-      // Before the first operation of the flash the old model is still there
-      const uint32_t active = model();
-      if (ms) {
-        EXPECT_EQ(active, 0u);
-      }
-    }
+    switched = !l->ui.waiting();
+    restart(STEP_WATCHDOG);
+    expectEmptyStart();
   }
-  EXPECT_TRUE(started);
+  EXPECT_TRUE(switched);
 }
 
 TEST_F(RtRestart, WithAnOpenModule)
 {
-  startWritten();
-  l->sendCmd(CmdOneArg{CMD_MODULE_BOOT, 0, 1});
-  l->line.run(50);
-  l->rt.in.keys = TEST_CONFIRM_KEYS;
-  l->line.run(1025);
-  l->rt.in.keys = 0;
-  l->line.run(20);  // the module is off now
-  EXPECT_TRUE(l->rfOn());
-  restart(STEP_WATCHDOG);
-  expectColdPath();
-  EXPECT_TRUE(l->untilRf(true));
-  EXPECT_FALSE(l->rt.out.modules[0].bootStrap);
+  for (bool boot : {false, true}) {
+    startNew();
+    if (boot) {
+      l->sendCmd(CmdOneArg{CMD_MODULE_BOOT, 0, 1});
+    } else {
+      EXPECT_TRUE(l->ui.passthruOpen(1, 0, 115200));
+    }
+    l->line.run(50);
+    l->rt.in.keys = TEST_CONFIRM_KEYS;
+    l->line.run(1025);
+    l->rt.in.keys = 0;
+    l->line.run(20);  // the module is off now
+    EXPECT_TRUE(l->rfOn());
+    restart(STEP_WATCHDOG);
+    expectEmptyStart();
+    EXPECT_FALSE(l->rt.out.modules[0].bootStrap);
+  }
 }
 
 TEST_F(RtRestart, WhileAModuleRestarts)
 {
-  startWritten();
+  startNew();
   EXPECT_EQ(l->command(CmdOneArg{CMD_RESTART_MODULE, 0, 1}), STATUS_OK);
   l->line.runUntil(100, [&] { return !l->rt.out.modules[1].supply; });
   restart(STEP_WATCHDOG);
-  expectColdPath();
+  expectEmptyStart();
 }
 
 // The block has the calibration to go back to
 TEST_F(RtRestart, DuringACalibration)
 {
-  startWritten();
+  startNew();
   const auto calib = l->read();
   EXPECT_EQ(l->command(CMD_CALIB, 1), STATUS_OK);
   EXPECT_EQ(l->command(CMD_CALIB, 2), STATUS_OK);
@@ -469,70 +479,15 @@ struct RtReboot : StoreTest {
   }
 };
 
-TEST_F(RtReboot, StartsCold)
+TEST_F(RtReboot, StartsWithoutImages)
 {
-  startWritten();
-  const Bytes before = flash();
+  startNew();
   EXPECT_LE(reboot(), 330u);
   const Bytes b = noInit();
   EXPECT_EQ(word(b, NOINIT_MAGIC), 0u);
   EXPECT_EQ(word(b, 8), 0u);  // rfPins
-  EXPECT_EQ(flash(), before);
   start(STEP_SOFTWARE);
-  expectColdPath();
-  EXPECT_EQ(model(), MODEL_A);
-}
-
-// The write has begun when the reboot is confirmed: it completes
-TEST_F(RtReboot, CompletesAWrite)
-{
-  startWritten();
-  l->line.run(STEP_INTERVAL_S * 1000);
-  l->call(TestCall::MIXER_PERIOD, 0, 0, 40);
-  l->call(TestCall::FLASH, 20, 2);
-  l->weight(40);
-  EXPECT_EQ(l->push(TARGET_MODEL, MODEL_B), SYNC_OK);
-  l->line.run(1000);
-  l->call(TestCall::FLASH_FAULT);  // counts from now on
-  EXPECT_LE(reboot(), 1000u);
-  EXPECT_EQ(l->rt.out.flashOps, MODEL_OPS);
-  start(STEP_SOFTWARE);
-  EXPECT_EQ(model(), MODEL_B);
-}
-
-// A write becomes due while the RT waits for the acknowledgement of its answer
-TEST_F(RtReboot, StartsNoWrite)
-{
-  startWritten();
-  l->line.run(STEP_INTERVAL_S * 1000);
-  l->weight(40);
-  EXPECT_EQ(l->push(TARGET_MODEL, MODEL_B), SYNC_OK);
-  const uint32_t pushed = l->line.now;
-  l->line.run(850);
-  l->call(TestCall::FLASH_FAULT);  // counts from now on
-  l->line.lose = [](Direction dir, uint8_t type) {
-    return dir == RT_TO_UI &&
-           (type == MSG_CMD_RESULT || type == MSG_EV_CONFIRM_DONE);
-  };
-  reboot();
-  EXPECT_GT(l->line.now - pushed, 2100u);
-  EXPECT_LT(l->line.now - pushed, 2300u);
-  EXPECT_EQ(l->rt.out.flashOps, 0u);
-  start(STEP_SOFTWARE);
-  EXPECT_EQ(model(), 0u);
-}
-
-// A flash that hangs does not hold it up for longer than 1 s
-TEST_F(RtReboot, FlashHangs)
-{
-  startNew();
-  l->line.run(1000);
-  l->call(TestCall::FLASH_FAULT, 4, 3, 30000);
-  EXPECT_LE(reboot(), 1000u);
-  EXPECT_LE(l->rt.out.flashOps, 4u);
-  start(STEP_SOFTWARE);
-  expectColdPath();
-  EXPECT_EQ(model(), 0u);
+  expectEmptyStart();
 }
 
 // ---- Function switches, with the second board

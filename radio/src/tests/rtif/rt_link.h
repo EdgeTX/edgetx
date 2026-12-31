@@ -112,6 +112,13 @@ struct RtLink {
     return command(rtif::CmdOneArg{cmdId, 0, arg});
   }
 
+  // The UI has done its checks. RF follows after the minimum time without
+  // supply
+  int startRf(uint32_t modelId = TEST_MODEL_ID, bool lua = false)
+  {
+    return command(rtif::CmdStartRf{rtif::CMD_START_RF, 0, modelId, lua});
+  }
+
   // ---- Images
 
   void startPush(uint8_t target, uint32_t modelId = TEST_MODEL_ID)
@@ -139,6 +146,16 @@ struct RtLink {
     EXPECT_EQ(acks.size(), before + 1);
     ack = as<rtif::SyncAck>(acks.back());
     return ack.result;
+  }
+
+  // Another model, then RF
+  void selectModel(uint32_t modelId)
+  {
+    EXPECT_EQ(push(rtif::TARGET_MODEL, modelId), rtif::SYNC_OK);
+    EXPECT_FALSE(rt.out.pulses);
+    EXPECT_EQ(startRf(modelId), rtif::STATUS_OK);
+    line.runUntil(300, [this] { return rt.out.pulses != 0; });
+    EXPECT_TRUE(rt.out.pulses);
   }
 
   // The active images of the RT

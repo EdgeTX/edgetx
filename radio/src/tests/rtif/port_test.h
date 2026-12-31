@@ -37,7 +37,7 @@ struct PortTest : RtLink {
       RtLink(image)
   {
     images.calls = rt.calls;  // the types of the modules
-    rt.in.analogs[TEST_CHECKED_POT] = 2 * testCalib(TEST_CHECKED_POT).mid;
+    rt.startsRf = rfOn;
     connectUi();
     line.run(300);
     EXPECT_EQ(rt.out.pulses, rfOn);

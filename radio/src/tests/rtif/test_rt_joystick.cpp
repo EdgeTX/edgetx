@@ -130,7 +130,8 @@ TEST(RtJoystick, FirstReportAfterAChange)
     setups = l.joystick().setups;
     reports[0] = reports[1] = 0;
     EXPECT_EQ(l.setupsOf(TARGET_MODEL, modelId), 1);
-    l.line.run(3000);  // the start of RF after a model switch
+    EXPECT_EQ(l.startRf(modelId), STATUS_OK);
+    l.line.run(500);
     EXPECT_GT(reports[0], 0u);
     EXPECT_GT(reports[1], 0u);
     setups = l.joystick().setups;

@@ -26,7 +26,6 @@
 #include "os/time.h"
 #include "rtif/rt/rtif_rt.h"
 #include "rtif/rt/rtif_rt_link.h"
-#include "rtif/rt/rtif_rt_store.h"
 #include "switches.h"
 #include "tasks/mixer_task.h"
 #include "telemetry/crossfire.h"
@@ -67,7 +66,6 @@ static uint8_t fillFast(uint8_t* p)
   if (telemetryStreaming) s.flags |= FAST_TELEM_STREAMING;
   if (rtState & SUMMARY_NO_MODEL) s.flags |= FAST_NO_MODEL;
   if (rtifConfirmPending()) s.flags |= FAST_CONFIRM_PENDING;
-  s.startupHold = startupHold;
   s.flightMode = mixerCurrentFlightMode;
   s.rssi = telemetryData.rssi.value();
 #if defined(FUNCTION_SWITCHES)
@@ -111,7 +109,6 @@ static uint8_t fillTimers(uint8_t* p)
   s.sessionTimer = sessionTimer;
   s.timeCumThr = s_timeCumThr;
   s.timeCum16ThrP = s_timeCum16ThrP;
-  s.flashLoaded = rtFlashLoaded >> TARGET_MODEL & 1;
   return sizeof(s);
 }
 
@@ -123,7 +120,6 @@ static uint8_t fillSlow(uint8_t* p)
   StSlow& s = *(StSlow*)p;
   memset(&s, 0, sizeof(s));
   s.vbat = g_vbat100mV;
-  s.flashErr = rtFlashErr;
   for (uint8_t i = 0; i < NUM_MODULES; i++) {
     const CrossfireModuleStatus& crsf = crossfireModuleStatus[i];
     ModuleStatus& m = s.modules[i];

@@ -123,7 +123,7 @@ static void abortCalib()
   memcpy(g_eeGeneral.calib, previousCalib, sizeof(previousCalib));
   menuCalibrationState = CALIB_STEP_START;
   mixerTaskUnlock();
-  rtConfigChanged(RTIF_TARGET_RADIO, CONFIG_OTHER);
+  rtConfigChanged();
 }
 
 void rtifMergeCalib(RadioCoreData& to)
@@ -166,7 +166,6 @@ static void endStates()
 #define CONFIRM_HOLD_TIME 1000 /*ms*/
 #define PATTERN_PERIOD 2000    /*ms*/
 #define REBOOT_WAIT_TIME 300   /*ms*/
-#define REBOOT_LIMIT 950       /*ms*/
 
 static enum {
   CONFIRM_NONE,
@@ -360,7 +359,6 @@ static void evalReboot()
   if (!rtifRebooting) return;
   const uint32_t time = time_get_ms() - rebootMs;
   if (!rtifRebootReady && time < REBOOT_WAIT_TIME) return;
-  if (rtStoreBusy() && time < REBOOT_LIMIT) return;
   rtStoreClear();
   NVIC_SystemReset();
 }
@@ -485,10 +483,10 @@ static Status captureFailsafe(uint8_t module)
   return STATUS_OK;
 }
 
-static void resetFlight(uint8_t check)
+static void resetFlight()
 {
   mixerTaskLock();
-  flightReset(check);
+  flightReset(false);
   mixerTaskUnlock();
 }
 
@@ -520,7 +518,7 @@ static Status execute(const CmdEntry& e)
       return STATUS_OK;
     }
     case CMD_FLIGHT_RESET:
-      resetFlight(arg);
+      resetFlight();
       return STATUS_OK;
     case CMD_RESET_GLOBAL_TIMER:
       return resetGlobalTimer(arg);
@@ -543,9 +541,11 @@ static Status execute(const CmdEntry& e)
       memcpy(&c, cmd, sizeof(c));
       return setStickySwitch(c);
     }
-    case CMD_STARTUP_ACK:
-      rtStartupAck(arg);
-      return STATUS_OK;
+    case CMD_START_RF: {
+      CmdStartRf c;
+      memcpy(&c, cmd, sizeof(c));
+      return rtStartRf(c, e.session);
+    }
     case CMD_SET_MODULE_MODE: {
       CmdSetModuleMode c;
       memcpy(&c, cmd, sizeof(c));
@@ -605,7 +605,7 @@ void rtHousekeeping()
     executeCmds();
     if (rtFlightResetPending) {
       rtFlightResetPending = false;
-      resetFlight(1);
+      resetFlight();
     }
   }
   measureCalib();
@@ -614,7 +614,7 @@ void rtHousekeeping()
   evalReboot();
   if (!rtModelSwitching) {
     restartOneModule();
-    rtEvalStartup();
+    rtEvalStart();
   }
   rtifEvalSync();
 #if defined(RT_USB_JOYSTICK)

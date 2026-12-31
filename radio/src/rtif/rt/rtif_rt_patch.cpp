@@ -91,7 +91,7 @@ void rtifPatch(RtifTarget target, const void* ptr, uint16_t size)
   scheduler_suspend();
   add({(uint8_t)target, offset, size});
   scheduler_resume();
-  rtConfigChanged(target, CONFIG_OTHER);
+  rtConfigChanged();
 }
 
 void rtifDeletePatches(uint8_t target)

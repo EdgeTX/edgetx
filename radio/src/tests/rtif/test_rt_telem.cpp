@@ -208,7 +208,7 @@ TEST(RtTelem, StreamingAndRssi)
   EXPECT_FALSE(l.ui.state.telemQuiet);
 
   // These do not make it quiet
-  EXPECT_EQ(l.command(CMD_FLIGHT_RESET, 0), STATUS_OK);
+  EXPECT_EQ(l.command(Cmd{CMD_FLIGHT_RESET, 0}), STATUS_OK);
   EXPECT_EQ(l.command(CmdTelem{CMD_TELEM, 0, TELEM_OP_RESET_ALL, 0}),
             STATUS_OK);
   l.line.run(600);

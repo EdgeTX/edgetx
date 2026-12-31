@@ -48,35 +48,29 @@ struct TestCall {
     SET_FAILSAFE,  // of channel index, internal module
     TRAINER,       // for 1 s, a trainer replaces stick 1 by value
     BEEP_MODE,     // g_eeGeneral.beepMode
-    STATE,         // rtState = value
     SET_CHECKSUM,  // of the calibration, to value
-    TRAINER_MODE,      // of the model
-    BRIDGE_BYTES,      // value more bytes went to the module bridge
-    STOP_UART,         // module index gets no more bytes
-    MIXER_PERIOD,      // value in ms instead of 4
-    RESTART,           // of timers, sensors, logical switches and functions
-    START_MIXER,       // the reference: the mixer can run from this step on
-    HOLD_MIXER,        // the reference: until START_MIXER
-    SELECT_MODEL,      // the reference: file text, as the menu does it
-    STOP_PULSES,       // as a model change does
-    BLOCK_TASK,        // task index does not run for the next value ms
-    SET_FIELD,         // of the images: field part (TestField), index, value
-    SET_BYTE,          // of image index at value to part
-    READ,              // the answer contains a TestData
-    READ_IMAGES,       // the answer contains the active images
-    PATCH,             // the RT has changed image index: part bytes at value
-    DISCOVER,          // finds value new sensors, but the first index ones
-    NO_SENSORS,        // no sensor is in use
-    TEST_STATE,        // state of modules, trainer and timers: test_images.h
-    FLASH,             // an erase takes index + value ms, a program operation
-                       // part ms
-    FLASH_FAULT,       // FlashEmuConfig::Fault index, in part more operations
-                       // than now, HANG: value ms
-    RESET,             // as from a fault handler
-    SLEEP,             // the task that is running sleeps for value ms
-    NO_MEMORY,         // value 1: the RT cannot allocate a list of protocols
-    AT_POINT,          // the next calls of this step wait until the program is
-                       // at this point (Point index) for the time value, from 1
+    TRAINER_MODE,  // of the model
+    BRIDGE_BYTES,  // value more bytes went to the module bridge
+    STOP_UART,     // module index gets no more bytes
+    MIXER_PERIOD,  // value in ms instead of 4
+    RESTART,       // of timers, sensors, logical switches and functions
+    START_MIXER,   // the reference: the mixer can run from this step on
+    HOLD_MIXER,    // the reference: until START_MIXER
+    SELECT_MODEL,  // the reference: file text, as the menu does it
+    STOP_PULSES,   // as a model change does
+    BLOCK_TASK,    // task index does not run for the next value ms
+    SET_FIELD,     // of the images: field part (TestField), index, value
+    SET_BYTE,      // of image index at value to part
+    READ,          // the answer contains a TestData
+    READ_IMAGES,   // the answer contains the active images
+    PATCH,         // the RT has changed image index: part bytes at value
+    DISCOVER,      // finds value new sensors, but the first index ones
+    NO_SENSORS,    // no sensor is in use
+    TEST_STATE,    // state of modules, trainer and timers: test_images.h
+    RESET,         // as from a fault handler
+    NO_MEMORY,     // value 1: the RT cannot allocate a list of protocols
+    AT_POINT,      // the next calls of this step wait until the program is
+                   // at this point (Point index) for the time value, from 1
   };
   // Of value, for sensors that get more than one
   enum Part : uint8_t { WHOLE, CELL, LATITUDE, LONGITUDE, YEAR };
@@ -87,9 +81,7 @@ struct TestCall {
     TASK_LINK
   };
   enum Point : uint8_t {
-    POINT_STORE,       // the images are copied to the no-init block, no CRC yet
-    POINT_FLASH_END,   // the flash task is ready, housekeeping can't know it
-    POINT_BEFORE_OP,   // of the flash
+    POINT_STORE,  // the images are copied to the no-init block, no CRC yet
   };
   uint8_t type;
   uint8_t index;
@@ -156,7 +148,6 @@ struct StepOut {
   uint16_t txLen;
   uint8_t uiLink;
   uint8_t pulses;
-  uint8_t startupHold;
   uint8_t vbat;                     // g_vbat100mV
   uint8_t vibrator;                 // it is busy
   uint8_t bridge;                   // open towards the module
@@ -174,16 +165,14 @@ struct StepOut {
   uint8_t patterns[STEP_PATTERNS];  // how often each was played
   StepModule modules[STEP_MODULES];
   uint32_t auxBaudrate;  // of the first serial port, 0: closed
-  uint32_t flashOps;     // number of operations since the start or FLASH_FAULT
   StepJoystick joystick;
-  uint32_t pointsReached;  // number of AT_POINT calls that were executed
   uint8_t hasData;
   uint8_t hasImages;
   uint8_t resetRequested;  // the program ends after this answer
   uint8_t watchdogReset;   // the same
 };
 
-// ---- The memory that survives the end of the program, in two files
+// ---- The memory that survives the end of the program, in a file
 
 // Cause of the start (RtResetCause)
 constexpr int STEP_POWER_ON = 1;
@@ -202,24 +191,9 @@ constexpr int NOINIT_IMAGE = 52;        // seq, crc, modelId, both images
 constexpr int NOINIT_MODEL = 64;
 constexpr int NOINIT_RADIO = NOINIT_MODEL + STEP_MODEL_SIZE;
 constexpr int NOINIT_STATE = (NOINIT_RADIO + STEP_RADIO_SIZE + 3) / 4 * 4;
-constexpr int NOINIT_STATE_SIZE = 812;
+constexpr int NOINIT_STATE_SIZE = 808;
 constexpr int NOINIT_SIZE = NOINIT_STATE + 2 * NOINIT_STATE_SIZE;
 // In a state: seq, imageSeq, crc
 constexpr int STATE_PULSES_ON = 12;
-constexpr int STATE_WRITE_PENDING = 14;
-constexpr int STATE_INTERVAL = 16;
-constexpr int STATE_OWNED = 18;
-constexpr int STATE_TIMER_STATE = 676;
-
-// Slots in the flash: magic, build ID, model ID, seq, len, then:
-constexpr int SLOT_BUILD_ID = 4;
-constexpr int SLOT_MODEL_ID = 12;
-constexpr int SLOT_SEQ = 16;
-constexpr int SLOT_LEN = 20;
-constexpr int SLOT_CRC = 24;
-constexpr int SLOT_SUPERSEDED = 28;
-constexpr int SLOT_IMAGE = 32;
-constexpr int SLOT_MODEL_SIZE = 6144;
-constexpr int SLOT_RADIO_SIZE = 2048;
-constexpr int STEP_FLASH_SIZE = 2 * (SLOT_MODEL_SIZE + SLOT_RADIO_SIZE);
-constexpr int STEP_INTERVAL_S = 20;  // between two writes
+constexpr int STATE_OWNED = 14;
+constexpr int STATE_TIMER_STATE = 672;

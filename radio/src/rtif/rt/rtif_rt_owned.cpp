@@ -125,16 +125,6 @@ static void scan()
   }
 }
 
-// The model from the flash is active: a switch that keeps its state gets the
-// one of the UI, as at the load of the file
-static void startSticky(uint8_t idx, bool on)
-{
-  const LogicalSwitchData& ls = g_model.logicalSw[idx];
-  if (rtFlashLoaded & 1 << TARGET_MODEL && ls.func == LS_FUNC_STICKY &&
-      ls.lsPersist)
-    setStickySwitch(idx, on);
-}
-
 bool rtifOwnedWrite(const Msg& m)
 {
   if (rtifCmdsPending()) return false;
@@ -161,8 +151,6 @@ bool rtifOwnedWrite(const Msg& m)
   for (uint8_t i = 0; i < list.n; i++) {
     const OwnedValue v = entry(i);
     const int index = ownedIndex(v);
-    if (v.field == OWNED_LS_STATE && v.value != readOwned(g_model, index))
-      startSticky(v.idx, v.value);
     writeOwned(g_model, index, v.value);
     setReported(index, v.value, false);
   }

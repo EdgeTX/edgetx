@@ -618,9 +618,9 @@ TEST(RtPort, TrainerInTheModuleBay)
 // ---- With pulses off, and at the reboot
 
 // The supply stays off after the end
-TEST(RtPort, UiLossDuringAHold)
+TEST(RtPort, UiLossWithRfOff)
 {
-  PortTest l("checks", false);
+  PortTest l("basic", false);
   l.open(OP_MODULE_BOOT);
   l.ui.loopRuns = false;
   l.line.runUntil(6000, [&] { return !l.module(0).supply; });
@@ -633,19 +633,19 @@ TEST(RtPort, UiLossDuringAHold)
   EXPECT_FALSE(l.rt.out.pulses);
 }
 
-// The hold ends while the port is opening or open.
-TEST(RtPort, HoldEndsBeforeThePort)
+// RF starts while the port is opening or open: without this module
+TEST(RtPort, RfStartsBeforeTheEndOfThePort)
 {
   for (bool opening : {false, true}) {
-    PortTest l("checks", false);
+    PortTest l("basic", false);
     if (opening) {
       l.request(OP_PASSTHROUGH);
       l.pressKeys();
     } else {
       l.open(OP_PASSTHROUGH);
     }
-    l.rt.in.analogs[TEST_THROTTLE_INPUT] = 0;
-    l.line.run(50);
+    EXPECT_EQ(l.startRf(), STATUS_OK);
+    l.line.run(20);
     EXPECT_TRUE(l.rt.out.pulses);
     EXPECT_EQ(l.module(0).supply, !opening);
     l.line.run(600);
@@ -662,15 +662,15 @@ TEST(RtPort, HoldEndsBeforeThePort)
 }
 
 // A restart that waits since the first port must not hit the second one
-TEST(RtPort, SecondPortDuringAHold)
+TEST(RtPort, SecondPortBeforeTheStart)
 {
-  PortTest l("checks", false);
+  PortTest l("basic", false);
   l.open(OP_PASSTHROUGH);
   l.close();
   l.line.run(100);
   EXPECT_FALSE(l.module(0).supply);
   l.open(OP_PASSTHROUGH);
-  l.rt.in.analogs[TEST_THROTTLE_INPUT] = 0;
+  EXPECT_EQ(l.startRf(), STATUS_OK);
   l.line.run(500);
   ASSERT_TRUE(l.rt.out.pulses);
   int gap = 0;
@@ -684,15 +684,16 @@ TEST(RtPort, SecondPortDuringAHold)
 }
 
 // The time without supply counts from the end of the port
-TEST(RtPort, HoldEndsWithThePort)
+TEST(RtPort, RfStartsAtTheEndOfThePort)
 {
-  PortTest l("checks", false);
+  PortTest l("basic", false);
   l.open(OP_MODULE_BOOT);
   l.sendCmd(CmdOneArg{CMD_MODULE_BOOT, 0, 0});
   l.line.runUntil(100, [&] { return !l.module(0).supply; });
-  l.rt.in.analogs[TEST_THROTTLE_INPUT] = 0;
-  const uint32_t ms =
-      l.line.runUntil(1000, [&] { return l.module(0).supply != 0; });
+  const uint32_t from = l.line.now;
+  EXPECT_EQ(l.startRf(), STATUS_OK);
+  l.line.runUntil(1000, [&] { return l.module(0).supply != 0; });
+  const uint32_t ms = l.line.now - from;
   EXPECT_GE(ms, 200u);
   EXPECT_LE(ms, 240u);
 }

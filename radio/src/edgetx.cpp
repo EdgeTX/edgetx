@@ -1282,13 +1282,11 @@ void flightReset(uint8_t check)
 
   logicalSwitchesReset();
 
+#if !defined(RTIF_ROLE_RT)  // the UI has the warnings
   if (check) {
-#if defined(RTIF_ROLE_RT)
-    rtStartupEvaluate();
-#else
     checkAll();
-#endif
   }
+#endif
 }
 
 #if !defined(RTIF_ROLE_RT)
@@ -1863,7 +1861,7 @@ void edgeTxInit()
   LED_ERROR_END();
 
 #if defined(RTIF_ROLE_RT)
-  if (rtContinues()) pulsesStart();  // else housekeeping starts them
+  if (rtContinues()) pulsesStart();  // else the UI starts them
 #else
   pulsesStart();
 #endif

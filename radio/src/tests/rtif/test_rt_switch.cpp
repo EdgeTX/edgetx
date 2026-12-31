@@ -28,18 +28,13 @@ static void call(RtProcess& rt, uint8_t type, uint8_t index, int32_t value)
   rt.calls.push_back({type, index, 0, value, {}});
 }
 
-static void setThrottle(RtProcess& rt, bool up)
-{
-  rt.in.analogs[TEST_THROTTLE_INPUT] = up ? 2048 : 0;
-}
-
 // With two modules. The first model is known by its number.
 struct SwitchTest : PortTest {
   explicit SwitchTest(const char* image = "basic", bool rfOn = true) :
       PortTest(image, rfOn)
   {
     if (!rfOn) return;
-    EXPECT_EQ(push(TARGET_MODEL, MODEL_A), SYNC_OK);
+    selectModel(MODEL_A);
     line.run(500);
     received.clear();
   }
@@ -79,27 +74,17 @@ TEST(RtSwitch, OneInterruptionOfRf)
   l.untilPulses(false);
   ASSERT_FALSE(l.rt.out.pulses);
   EXPECT_TRUE(l.all(MSG_SYNC_ACK).empty());
-  for (int i : {0, 1}) EXPECT_FALSE(l.module(i).supply);
-  l.expectOneRestart(1);
-  EXPECT_TRUE(l.module(0).supply);
+  l.line.runUntil(500, [&] {
+    for (int i : {0, 1}) EXPECT_FALSE(l.module(i).supply);
+    return !l.ui.waiting();
+  });
   EXPECT_EQ(l.lastAck(0), SYNC_OK);
+  EXPECT_EQ(l.startRf(MODEL_B), STATUS_OK);
+  l.line.run(500);
+  for (int i : {0, 1}) EXPECT_GT(l.framesIn(i, 500), 50);
   EXPECT_EQ(+l.ack.crc, l.images.readImages().modelCrc);
   l.expectSameImages();
   l.expectActive(MODEL_B);
-}
-
-TEST(RtSwitch, AnswerAfterTheStart)
-{
-  SwitchTest l;
-  l.startPush(TARGET_MODEL, MODEL_B);
-  l.untilPulses(false);
-  bool started = false;
-  l.line.runUntil(1000, [&] {
-    started |= l.rt.out.pulses;
-    return !l.all(MSG_SYNC_ACK).empty();
-  });
-  EXPECT_EQ(l.lastAck(0), SYNC_OK);
-  EXPECT_TRUE(started);
 }
 
 // The owned values of the pushed model are used, and patches do not matter
@@ -113,12 +98,28 @@ TEST(RtSwitch, NothingOfTheOldModelStays)
   EXPECT_EQ(l.rt.out.trim, -17);
 }
 
+// The modules had no supply for long enough, so the command does not wait
+TEST(RtSwitch, RfOnlyByTheCommand)
+{
+  SwitchTest l;
+  EXPECT_EQ(l.push(TARGET_MODEL, MODEL_B), SYNC_OK);
+  for (int ms = 0; ms < 5000; ms++) {
+    l.line.step();
+    ASSERT_FALSE(l.rt.out.pulses);
+    ASSERT_FALSE(l.module(1).supply);
+  }
+  EXPECT_EQ(l.startRf(MODEL_A), STATUS_PRECONDITION);
+  l.line.run(500);
+  EXPECT_FALSE(l.rt.out.pulses);
+  EXPECT_EQ(l.startRf(MODEL_B), STATUS_OK);
+  EXPECT_LE(l.untilPulses(true), 20u);
+}
+
 // ---- Refused model
 
 TEST(RtSwitch, RefusedModelLeavesNone)
 {
   SwitchTest l;
-  const int patterns = l.rt.out.patterns[6];
   const size_t offset = l.setBadTrim();
   EXPECT_EQ(l.push(TARGET_MODEL, MODEL_B), SYNC_INVALID);
   EXPECT_EQ(+l.ack.badOffset, offset);
@@ -126,7 +127,6 @@ TEST(RtSwitch, RefusedModelLeavesNone)
   EXPECT_FALSE(l.module(1).supply);
   l.line.run(1000);
   EXPECT_FALSE(l.rt.out.pulses);
-  EXPECT_EQ(l.rt.out.patterns[6], patterns + 1);
   EXPECT_TRUE(l.ui.fast.flags & FAST_NO_MODEL);
   const std::vector<uint8_t> model = l.readImages().model;
   EXPECT_EQ(model, Bytes(model.size(), 0));
@@ -138,17 +138,9 @@ TEST(RtSwitch, RefusedModelLeavesNone)
   EXPECT_FALSE(l.rt.out.pulses);
   l.expectActive(0);
 
-  // The one from before, now with a throttle that is up
+  // The one from before
   l.setBadTrim(0);
-  call(l.images, TestCall::THROTTLE_WARNING, 0, 1);
-  setThrottle(l.rt, true);
-  EXPECT_EQ(l.push(TARGET_MODEL, MODEL_A), SYNC_OK);
-  l.line.run(500);
-  EXPECT_EQ(l.rt.out.startupHold, HOLD_THROTTLE);
-  EXPECT_FALSE(l.rt.out.pulses);
-  setThrottle(l.rt, false);
-  l.line.run(50);
-  EXPECT_TRUE(l.rt.out.pulses);
+  l.selectModel(MODEL_A);
   l.expectActive(MODEL_A);
 }
 
@@ -209,8 +201,7 @@ TEST(RtSwitch, WithoutAModelBefore)
   EXPECT_EQ(l.push(TARGET_RADIO, MODEL_B), SYNC_OK);
   l.line.run(500);
   EXPECT_FALSE(l.rt.out.pulses);
-  EXPECT_EQ(l.push(TARGET_MODEL, MODEL_B), SYNC_OK);
-  EXPECT_TRUE(l.rt.out.pulses);
+  l.selectModel(MODEL_B);
   l.expectSameImages();
 }
 
@@ -234,7 +225,7 @@ TEST(RtSwitch, TrainerInTheModuleBay)
   SwitchTest l;
   l.images.calls.push_back({TestCall::MODULE_TYPE, 1, 0, TYPE_NONE, {}});
   call(l.images, TestCall::TRAINER_MODE, 0, TRAINER_SBUS_IN_BAY);
-  EXPECT_EQ(l.push(TARGET_MODEL, MODEL_B), SYNC_OK);
+  l.selectModel(MODEL_B);
   l.line.run(300);
   EXPECT_EQ(l.module(1).baudrate, 100000u);
   EXPECT_TRUE(l.module(1).supply);
@@ -243,7 +234,11 @@ TEST(RtSwitch, TrainerInTheModuleBay)
   call(l.images, TestCall::TRAINER_MODE, 0, 0);
   l.startPush(TARGET_MODEL, MODEL_A);
   l.line.runUntil(500, [&] { return !l.module(1).supply; });
-  l.expectOneRestart(1);
+  l.line.runUntil(500, [&] { return !l.ui.waiting(); });
+  EXPECT_FALSE(l.module(1).supply);
+  EXPECT_EQ(l.startRf(MODEL_A), STATUS_OK);
+  l.line.run(500);
+  EXPECT_GT(l.framesIn(1, 500), 50);
 }
 
 TEST(RtSwitch, TwoWithTheTrainer)
@@ -257,7 +252,9 @@ TEST(RtSwitch, TwoWithTheTrainer)
     l.line.run(50);
     EXPECT_FALSE(l.module(1).supply);
     EXPECT_EQ(l.module(1).baudrate, 0u);
-    l.line.run(500);
+    l.line.run(200);
+    EXPECT_EQ(l.startRf(id), STATUS_OK);
+    l.line.run(300);
     EXPECT_TRUE(l.module(1).supply);
     EXPECT_EQ(l.module(1).baudrate, 100000u);
   }
@@ -268,8 +265,7 @@ TEST(RtSwitch, TwoAtOnce)
   SwitchTest l;
   for (uint32_t id : {MODEL_B, MODEL_A}) {
     l.setMixWeight(id & 0xFF);
-    EXPECT_EQ(l.push(TARGET_MODEL, id), SYNC_OK);
-    EXPECT_TRUE(l.rt.out.pulses);
+    l.selectModel(id);
     l.expectSameImages();
   }
   EXPECT_GT(l.framesIn(1, 500), 50);
@@ -286,6 +282,7 @@ TEST(RtSwitch, PendingRestarts)
   l.line.runUntil(2000, [&] { return !l.ui.waiting(); });
   EXPECT_EQ(l.lastAck(0), SYNC_OK);
   for (uint8_t token : tokens) EXPECT_EQ(l.result(token), STATUS_OK);
+  EXPECT_EQ(l.startRf(MODEL_B), STATUS_OK);
   // Nothing is left of the restarts
   l.line.run(20);
   for (int ms = 0; ms < 1000; ms++) {
@@ -294,20 +291,16 @@ TEST(RtSwitch, PendingRestarts)
   }
 }
 
-TEST(RtSwitch, ClosesThePortAndChecksBeforeRf)
+TEST(RtSwitch, ClosesThePort)
 {
   for (uint8_t op : {OP_PASSTHROUGH, OP_MODULE_BOOT}) {
     SwitchTest l;
     l.open(op, 0);
-    call(l.images, TestCall::THROTTLE_WARNING, 0, 1);
-    setThrottle(l.rt, true);
     EXPECT_EQ(l.push(TARGET_MODEL, MODEL_B), SYNC_OK);
     EXPECT_FALSE(l.module(0).supply);
     EXPECT_FALSE(l.module(0).bootStrap);
     EXPECT_EQ(l.module(0).baudrate, 0u);
-    l.line.run(500);
-    EXPECT_FALSE(l.rt.out.pulses);
-    setThrottle(l.rt, false);
+    EXPECT_EQ(l.startRf(MODEL_B), STATUS_OK);
     EXPECT_GT(l.framesIn(0, 500), 50);
   }
 }
@@ -323,7 +316,7 @@ TEST(RtSwitch, EndsTheOpeningOfAPort)
   l.pressKeys();
   EXPECT_EQ(l.result(token), -1);
   EXPECT_FALSE(l.module(1).supply);
-  EXPECT_EQ(l.push(TARGET_MODEL, MODEL_A), SYNC_OK);
+  l.selectModel(MODEL_A);
   l.line.run(20);
   EXPECT_EQ(l.result(token), STATUS_CANCELLED);
   EXPECT_GT(l.framesIn(1, 500), 50);
@@ -331,8 +324,7 @@ TEST(RtSwitch, EndsTheOpeningOfAPort)
 
 TEST(RtSwitch, AfterAPortWithoutPulses)
 {
-  // During a hold
-  SwitchTest l("checks", false);
+  SwitchTest l("basic", false);
   l.open(OP_PASSTHROUGH, 0);
   l.close();
   l.line.run(20);
@@ -340,7 +332,7 @@ TEST(RtSwitch, AfterAPortWithoutPulses)
   l.startPush(TARGET_MODEL, MODEL_B);
   l.line.runUntil(2000, [&] { return !l.ui.waiting(); });
   EXPECT_EQ(l.lastAck(0), SYNC_OK);
-  setThrottle(l.rt, false);
+  EXPECT_EQ(l.startRf(MODEL_B), STATUS_OK);
   EXPECT_GT(l.framesIn(0, 500), 50);
 
   // Without a model
@@ -350,7 +342,7 @@ TEST(RtSwitch, AfterAPortWithoutPulses)
   l.close();
   l.line.run(20);
   l.setBadTrim(0);
-  EXPECT_EQ(l.push(TARGET_MODEL, MODEL_A), SYNC_OK);
+  l.selectModel(MODEL_A);
   EXPECT_GT(l.framesIn(1, 500), 50);
   EXPECT_EQ(l.ui.link.counters().resets, 0u);
 }
@@ -374,7 +366,7 @@ TEST_F(RtSwitchPause, ConfirmationEndsAtItsTime)
   EXPECT_EQ(result(token), -1);
   line.runUntil(500, [&] { return result(token) >= 0; });
   EXPECT_EQ(result(token), STATUS_CANCELLED);
-  EXPECT_FALSE(rt.out.pulses);
+  EXPECT_EQ(lastAck(0), -1);  // the switch goes on
 }
 
 TEST_F(RtSwitchPause, KeyPressCountsAfterIt)
@@ -384,7 +376,8 @@ TEST_F(RtSwitchPause, KeyPressCountsAfterIt)
     line.run(50);
     rt.in.keys = TEST_CONFIRM_KEYS;
     line.run(shortPress ? 700 : 850);
-    startPush(TARGET_MODEL, shortPress ? MODEL_A : MODEL_B);
+    const uint32_t modelId = shortPress ? MODEL_A : MODEL_B;
+    startPush(TARGET_MODEL, modelId);
     untilPulses(false);
     line.run(shortPress ? 50 : 180);
     rt.in.keys = 0;
@@ -394,6 +387,8 @@ TEST_F(RtSwitchPause, KeyPressCountsAfterIt)
     EXPECT_EQ(module(1).baudrate == BAUD, !shortPress);
     close();
     line.run(500);
+    EXPECT_EQ(startRf(modelId), STATUS_OK);
+    line.run(300);
   }
 }
 
@@ -416,8 +411,7 @@ TEST_F(RtSwitchPause, BatteryIsMeasured)
   line.run(500);
   EXPECT_EQ(rt.out.vbat, 80);
   rt.in.battery = 70;
-  for (int i = 0; i < 80; i++)
-    EXPECT_EQ(push(TARGET_MODEL, i % 2 ? MODEL_A : MODEL_B), SYNC_OK);
+  for (int i = 0; i < 80; i++) selectModel(i % 2 ? MODEL_A : MODEL_B);
   EXPECT_EQ(rt.out.vbat, 70);
 }
 
@@ -431,7 +425,7 @@ TEST_F(RtSwitchPause, CommandsWait)
       CmdTimer{CMD_TIMER, 0, TIMER_OP_SET, 2, 55});
   line.run(150);
   EXPECT_EQ(result(token), -1);
-  EXPECT_FALSE(rt.out.pulses);
+  EXPECT_EQ(lastAck(0), -1);
   line.run(400);
   EXPECT_EQ(result(token), STATUS_OK);
   EXPECT_EQ(+ui.timers.timers[2].value, 55);
@@ -448,7 +442,8 @@ TEST_F(RtSwitchPause, LinkReset)
   ASSERT_EQ(all(MSG_STATE_SUMMARY).size(), 1u);
   EXPECT_EQ(+ui.summary.modelId, MODEL_B);
   EXPECT_EQ(+ui.summary.imageCrc, images.readImages().modelCrc);
-  EXPECT_TRUE(rt.out.pulses);
+  EXPECT_FALSE(rt.out.pulses);
+  EXPECT_EQ(startRf(MODEL_B), STATUS_OK);
   EXPECT_EQ(push(TARGET_MODEL, MODEL_A), SYNC_OK);
 }
 
@@ -478,7 +473,7 @@ TEST(RtSwitch, StickySwitchOfTheModel)
   SwitchTest l;
   for (int state : {1, 0, 1}) {
     l.images.set(FIELD_STICKY, 0, state);
-    EXPECT_EQ(l.push(TARGET_MODEL, state ? MODEL_B : MODEL_A), SYNC_OK);
+    l.selectModel(state ? MODEL_B : MODEL_A);
     l.line.run(100);
     EXPECT_EQ(l.ui.fast.lsStates >> TEST_STICKY_SWITCH & 1, (uint64_t)state);
   }
@@ -497,7 +492,7 @@ TEST(RtSwitch, SpecialFunctionsBeginAgain)
   l.rt.in.switches[TEST_SW_SOUND] = 2;
   l.line.run(1000);
   EXPECT_EQ(count(), 1);
-  EXPECT_EQ(l.push(TARGET_MODEL, MODEL_B), SYNC_OK);
+  l.selectModel(MODEL_B);
   l.line.run(1000);
   EXPECT_EQ(count(), 2);
 }
@@ -510,9 +505,7 @@ TEST(RtSwitch, FailsafeValues)
   l.images.calls.push_back({TestCall::MODULE_TYPE, 0, 0, TYPE_XJT_LITE, {}});
   EXPECT_EQ(l.push(TARGET_RADIO), SYNC_OK);
   l.images.set(FIELD_FAILSAFE_MODE, 0, HOLD);
-  l.startPush(TARGET_MODEL, MODEL_B);
-  l.untilPulses(false);
-  l.untilPulses(true);
+  l.selectModel(MODEL_B);
   const uint32_t ms = l.line.runUntil(5000, [&] {
     const std::vector<uint8_t>& frame = l.rt.moduleTx[0];
     return frame.size() > 4 && frame[2] == 1 && frame[3] == 3 &&
@@ -531,10 +524,10 @@ TEST(RtSwitch, CurvesOfDifferentLengths)
     EXPECT_EQ(link->push(TARGET_RADIO), SYNC_OK);
     if (link == &l) {
       link->images.set(FIELD_CURVES, 0, 12);
-      EXPECT_EQ(link->push(TARGET_MODEL, MODEL_A), SYNC_OK);
+      link->selectModel(MODEL_A);
     }
     link->images.set(FIELD_CURVES, 0, 5);
-    EXPECT_EQ(link->push(TARGET_MODEL, MODEL_B), SYNC_OK);
+    link->selectModel(MODEL_B);
   }
   int different = 0;
   for (int raw = 400; raw < 3700; raw += 300) {
@@ -550,104 +543,28 @@ TEST(RtSwitch, CurvesOfDifferentLengths)
   EXPECT_GT(different, 5);
 }
 
-// ---- Checks before RF starts
+// ---- Calibration
 
-TEST(RtSwitch, HoldOfTheNewModel)
-{
-  SwitchTest l;
-  call(l.images, TestCall::THROTTLE_WARNING, 0, 1);
-  setThrottle(l.rt, true);
-  EXPECT_EQ(l.push(TARGET_MODEL, MODEL_B), SYNC_OK);
-  l.line.run(1000);
-  EXPECT_FALSE(l.rt.out.pulses);
-  EXPECT_EQ(l.rt.out.patterns[1], 1);
-  // The command does not release it
-  EXPECT_EQ(l.command(CMD_STARTUP_ACK, HOLD_SWITCHES), STATUS_OK);
-  l.line.run(100);
-  EXPECT_EQ(l.rt.out.startupHold, HOLD_THROTTLE);
-  setThrottle(l.rt, false);
-  l.line.run(50);
-  EXPECT_TRUE(l.rt.out.pulses);
-}
-
-TEST(RtSwitch, ReleasedHoldBeginsAgain)
-{
-  SwitchTest l("checks", false);
-  // The pot is wrong, too. The command releases only this hold.
-  l.rt.in.analogs[TEST_CHECKED_POT] = 0;
-  l.line.run(50);
-  EXPECT_EQ(l.command(CMD_STARTUP_ACK, HOLD_POTS), STATUS_OK);
-  l.line.run(50);
-  EXPECT_EQ(l.rt.out.startupHold, HOLD_THROTTLE);
-  EXPECT_EQ(l.push(TARGET_MODEL, MODEL_B), SYNC_OK);
-  EXPECT_EQ(l.rt.out.startupHold, HOLD_THROTTLE | HOLD_POTS);
-  setThrottle(l.rt, false);
-  l.line.run(50);
-  EXPECT_FALSE(l.rt.out.pulses);
-  EXPECT_EQ(l.command(CMD_STARTUP_ACK, HOLD_POTS), STATUS_OK);
-  l.line.run(50);
-  EXPECT_TRUE(l.rt.out.pulses);
-}
-
-// Pressed during the hold of the old model, in the period of the switch
-TEST(RtSwitch, KeysDoNotSkipTheHoldOfTheNewModel)
-{
-  SwitchTest l("checks", false);
-  l.line.run(100);
-  EXPECT_EQ(l.rt.out.startupHold, HOLD_THROTTLE);
-  l.startPush(TARGET_MODEL, MODEL_B);
-  l.line.runUntil(500, [&] {
-    l.rt.calls.push_back(
-        {TestCall::BLOCK_TASK, TestCall::TASK_HOUSEKEEPING, 0, 2, {}});
-    return l.ui.link.idle();
-  });
-  EXPECT_TRUE(l.all(MSG_SYNC_ACK).empty());
-  l.rt.in.keys = TEST_SKIP_KEYS;
-  l.line.run(500);
-  EXPECT_EQ(l.lastAck(0), SYNC_OK);
-  EXPECT_EQ(l.rt.out.startupHold, HOLD_THROTTLE);
-  EXPECT_FALSE(l.rt.out.pulses);
-  l.rt.in.keys = 0;
-  l.line.run(100);
-  l.rt.in.keys = TEST_SKIP_KEYS;
-  l.line.run(100);
-  EXPECT_TRUE(l.rt.out.pulses);
-}
-
-// RF was on before, so a lost calibration does not keep it off, but a hold
-// does. Then the calibration counts again.
+// RF was on before the switch, but it needs the calibration to start again
 TEST(RtSwitch, WithoutACalibration)
 {
-  for (bool hold : {false, true}) {
-    SwitchTest l;
-    call(l.rt, TestCall::SET_CHECKSUM, 0, 0);
-    l.line.run(100);
-    EXPECT_TRUE(l.rt.out.pulses);
-    call(l.images, TestCall::WARN_SWITCH, 0, 1);
-    l.rt.in.switches[0] = hold ? 2 : 0;
-    EXPECT_EQ(l.push(TARGET_MODEL, MODEL_B), SYNC_OK);
-    EXPECT_EQ(l.rt.out.startupHold, hold ? HOLD_SWITCHES : 0);
-    EXPECT_EQ(l.rt.out.pulses, !hold);
-    l.rt.in.switches[0] = 0;
-    l.line.run(100);
-    EXPECT_EQ(l.rt.out.startupHold, 0);
-    EXPECT_EQ(l.rt.out.pulses, !hold);
-    EXPECT_EQ(l.rt.out.patterns[7], hold);
-    EXPECT_EQ(l.push(TARGET_RADIO), SYNC_OK);
-    l.line.run(50);
-    EXPECT_TRUE(l.rt.out.pulses);
-  }
+  SwitchTest l;
+  call(l.rt, TestCall::SET_CHECKSUM, 0, 0);
+  l.line.run(100);
+  EXPECT_TRUE(l.rt.out.pulses);
+  EXPECT_EQ(l.push(TARGET_MODEL, MODEL_B), SYNC_OK);
+  EXPECT_EQ(l.startRf(MODEL_B), STATUS_PRECONDITION);
+  EXPECT_EQ(l.push(TARGET_RADIO), SYNC_OK);
+  EXPECT_FALSE(l.rt.out.pulses);
+  EXPECT_EQ(l.startRf(MODEL_B), STATUS_OK);
+  EXPECT_LE(l.untilPulses(true), 20u);
 }
 
-// The first calibration, with the throttle up
-TEST(RtSwitch, ThrottleAfterTheCalibration)
+// The end of the first calibration does not start RF
+TEST(RtSwitch, FirstCalibration)
 {
   RtLink l("uncalibrated");
   l.connectUi();
-  call(l.images, TestCall::THROTTLE_WARNING, 0, 1);
-  EXPECT_EQ(l.push(TARGET_MODEL, MODEL_B), SYNC_OK);
-  EXPECT_EQ(l.rt.out.startupHold, 0);
-  EXPECT_FALSE(l.rt.out.pulses);
   EXPECT_EQ(l.command(CMD_CALIB, CALIB_STEP_MIDPOINT), STATUS_OK);
   l.line.run(100);
   EXPECT_EQ(l.command(CMD_CALIB, CALIB_STEP_MOVE_STICKS), STATUS_OK);
@@ -655,32 +572,11 @@ TEST(RtSwitch, ThrottleAfterTheCalibration)
     for (int i = 0; i < 4; i++) l.rt.in.analogs[i] = raw;
     l.line.run(300);
   }
+  EXPECT_EQ(l.startRf(), STATUS_PRECONDITION);
   EXPECT_EQ(l.command(CMD_CALIB, CALIB_STEP_STORE), STATUS_OK);
   l.line.run(500);
-  EXPECT_EQ(l.rt.out.startupHold, HOLD_THROTTLE);
   EXPECT_FALSE(l.rt.out.pulses);
-  l.rt.in.analogs[TEST_THROTTLE_INPUT] = 100;
-  l.line.run(500);
+  EXPECT_EQ(l.startRf(), STATUS_OK);
+  l.line.run(50);
   EXPECT_TRUE(l.rt.out.pulses);
-}
-
-// Without a UI
-TEST(RtSwitch, PatternsOfTheStates)
-{
-  RtProcess empty;
-  empty.run(1000);
-  EXPECT_EQ(empty.out.patterns[5], 1);
-  EXPECT_EQ(empty.out.patterns[6], 0);
-  call(empty, TestCall::STATE, 0, SUMMARY_NO_MODEL);
-  empty.run(3000);
-  EXPECT_EQ(empty.out.patterns[5], 1);
-  EXPECT_EQ(empty.out.patterns[6], 1);
-  call(empty, TestCall::BEEP_MODE, 0, -2);  // quiet
-  call(empty, TestCall::STATE, 0, SUMMARY_NO_RADIO);
-  empty.run(100);
-  EXPECT_EQ(empty.out.patterns[5], 1);
-
-  RtProcess uncalibrated("uncalibrated");
-  uncalibrated.run(5000);
-  EXPECT_EQ(uncalibrated.out.patterns[7], 1);
 }

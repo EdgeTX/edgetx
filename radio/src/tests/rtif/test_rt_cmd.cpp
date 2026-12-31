@@ -311,12 +311,10 @@ static void expectReset(RtLink& l)
 
 TEST(RtCmd, FlightReset)
 {
-  for (uint8_t check : {0, 1}) {
-    RtLink l("basic");
-    prepareReset(l);
-    EXPECT_EQ(l.command(CMD_FLIGHT_RESET, check), STATUS_OK);
-    expectReset(l);
-  }
+  RtLink l("basic");
+  prepareReset(l);
+  EXPECT_EQ(l.command(Cmd{CMD_FLIGHT_RESET, 0}), STATUS_OK);
+  expectReset(l);
 }
 
 // By the special function, without the UI and with an active trainer: the

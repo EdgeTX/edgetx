@@ -13,418 +13,467 @@
  * GNU General Public License for more details.
  */
 
-// The startup warnings: what keeps the pulses off, and what ends a hold
+// RF starts by the command of the UI and by nothing else. test_rt_restart.cpp
+// has the other start, after a reset with RF on.
 
-#include "rt_link.h"
-#include "tests/rt_host/test_images.h"
+#include <random>
 
-using namespace rtif;
+#include "store_test.h"
 
-static constexpr uint8_t ALL_HOLDS = HOLD_THROTTLE | HOLD_SWITCHES | HOLD_POTS;
+static constexpr uint32_t DISCHARGE_MS = 200;
 
-static void setThrottle(RtProcess& rt, bool up)
+static void call(RtLink& l, uint8_t type, uint8_t index = 0, int32_t value = 0)
 {
-  rt.in.analogs[TEST_THROTTLE_INPUT] = up ? 2048 : 0;
+  l.rt.calls.push_back({type, index, 0, value, {}});
 }
 
-static void setPot(RtProcess& rt, bool wrong)
+static uint32_t untilRf(RtLink& l, uint32_t limitMs)
 {
-  rt.in.analogs[TEST_CHECKED_POT] =
-      wrong ? 0 : 2 * testCalib(TEST_CHECKED_POT).mid;
+  return l.line.runUntil(limitMs, [&] { return l.rt.out.pulses != 0; });
 }
 
-// The model wants switch 1 up
-static void setSwitch(RtProcess& rt, bool wrong) { rt.in.switches[0] = wrong; }
-
-static void call(RtProcess& rt, uint8_t type, uint8_t index, int32_t value)
+static void expectOff(RtLink& l, uint32_t ms = 1000)
 {
-  rt.calls.push_back({type, index, 0, value, {}});
-}
-
-// Sets the positions so that exactly these holds begin at the start
-static void prepare(RtProcess& rt, uint8_t holds)
-{
-  call(rt, TestCall::WARN_SWITCH, 0, 1);
-  setThrottle(rt, holds & HOLD_THROTTLE);
-  setSwitch(rt, holds & HOLD_SWITCHES);
-  setPot(rt, holds & HOLD_POTS);
-}
-
-static void expectOff(const RtProcess& rt, uint8_t holds)
-{
-  EXPECT_EQ(rt.out.startupHold, holds);
-  EXPECT_FALSE(rt.out.pulses);
-  EXPECT_FALSE(rt.out.modules[1].supply);
-}
-
-static void expectOn(const RtProcess& rt)
-{
-  EXPECT_EQ(rt.out.startupHold, 0);
-  EXPECT_TRUE(rt.out.pulses);
-}
-
-// Of the holds. The others were for the time before the first push.
-static int patternCount(const RtProcess& rt)
-{
-  return rt.out.patterns[1] + rt.out.patterns[2] + rt.out.patterns[3];
-}
-
-// The pulses start again, as after a model change, with these holds
-static void restart(RtProcess& rt, uint8_t holds)
-{
-  prepare(rt, 0);
-  rt.run(300);
-  expectOn(rt);
-  prepare(rt, holds);
-  call(rt, TestCall::STOP_PULSES, 0, 0);
-}
-
-TEST(RtStartup, WithoutWarningsAfterTheTimeWithoutSupply)
-{
-  RtProcess rt("checks");
-  restart(rt, 0);
-  rt.step();
-  uint32_t ms = 0;
-  while (ms < 1000 && !rt.out.pulses) {
-    rt.step();
-    ms++;
-  }
-  EXPECT_GE(ms, 200u);
-  EXPECT_LE(ms, 220u);
-  EXPECT_EQ(patternCount(rt), 0);
-}
-
-TEST(RtStartup, EachWarningKeepsRfOffUntilItEnds)
-{
-  for (uint8_t hold : {HOLD_THROTTLE, HOLD_SWITCHES, HOLD_POTS}) {
-    RtProcess rt("checks");
-    prepare(rt, hold);
-    rt.run(5000);
-    expectOff(rt, hold);
-    // Once, by the number of the bit
-    EXPECT_EQ(patternCount(rt), 1);
-    EXPECT_EQ(rt.out.patterns[hold == HOLD_THROTTLE   ? 1
-                              : hold == HOLD_SWITCHES ? 2
-                                                      : 3],
-              1);
-    prepare(rt, 0);
-    rt.run(30);
-    expectOn(rt);
-    prepare(rt, ALL_HOLDS);
-    rt.run(1000);
-    expectOn(rt);
+  while (ms--) {
+    l.line.step();
+    ASSERT_FALSE(l.rt.out.pulses);
+    ASSERT_FALSE(l.rt.out.modules[1].supply);
   }
 }
 
-TEST(RtStartup, PatternOfTheFirstHold)
+// An RT with both images and RF off, connected
+struct ReadyLink : RtLink {
+  explicit ReadyLink(const char* image = "basic") : RtLink(image)
+  {
+    call(*this, TestCall::MODULE_TYPE, 1, TEST_CROSSFIRE);
+    images.calls = rt.calls;
+    rt.startsRf = false;
+    connectUi();
+  }
+
+  // The supply goes off now, as at the end of the pulses
+  void beginDischarge()
+  {
+    call(*this, TestCall::STOP_PULSES);
+    line.step();
+  }
+
+  void newSession()
+  {
+    ui.cfg.bootId++;
+    ui.start(line.now);
+  }
+
+  void sendTable(uint8_t firstState, uint8_t secondState)
+  {
+    static const int16_t outputs[1] = {};
+    LuamixTable table;
+    table.add(0, firstState, outputs, 1);
+    table.add(1, secondState, outputs, 1);
+    ui.luamixOut(table);
+  }
+};
+
+TEST(RtStartup, ImagesAloneDoNotStartRf)
 {
-  RtProcess rt("checks");
-  prepare(rt, ALL_HOLDS);
-  rt.run(1000);
-  expectOff(rt, ALL_HOLDS);
-  EXPECT_EQ(patternCount(rt), 1);
-  setThrottle(rt, false);
-  rt.run(1000);
-  setSwitch(rt, false);
-  rt.run(1000);
-  EXPECT_EQ(rt.out.patterns[1], 1);
-  EXPECT_EQ(rt.out.patterns[2], 1);
-  EXPECT_EQ(rt.out.patterns[3], 1);
+  ReadyLink l;
+  expectOff(l, 5000);
+  l.expectSameImages();
+  EXPECT_EQ(l.startRf(), STATUS_OK);
+  EXPECT_LE(untilRf(l, 1000), 20u);
+  l.line.run(50);
+  EXPECT_TRUE(l.rt.out.modules[1].supply);
 }
 
-TEST(RtStartup, PatternsFollowTheSoundSetting)
+TEST(RtStartup, RefusedWithoutAnImage)
 {
-  RtProcess rt("checks");
-  call(rt, TestCall::BEEP_MODE, 0, -2);  // quiet
-  prepare(rt, ALL_HOLDS);
-  rt.run(1000);
-  expectOff(rt, ALL_HOLDS);
-  EXPECT_EQ(patternCount(rt), 0);
-}
-
-TEST(RtStartup, NothingToCheckWithoutAModel)
-{
-  RtLink l;
-  prepare(l.rt, ALL_HOLDS);
-  l.connectUi();
-  EXPECT_EQ(l.push(TARGET_RADIO), SYNC_OK);
-  l.line.run(1000);
-  expectOff(l.rt, 0);
-  EXPECT_EQ(patternCount(l.rt), 0);
-  EXPECT_EQ(l.rt.out.patterns[6], 1);
-  EXPECT_TRUE(l.ui.state.throttleOk);
-}
-
-TEST(RtStartup, ThrottleOk)
-{
-  RtLink l("checks");
-  prepare(l.rt, HOLD_THROTTLE);
-  l.connectUi();
-  l.line.run(1000);
-  EXPECT_FALSE(l.ui.state.throttleOk);
-  EXPECT_EQ(l.ui.fast.startupHold, HOLD_THROTTLE);
-  for (bool up : {false, true}) {  // also while the pulses run
-    setThrottle(l.rt, up);
-    l.line.run(1000);
-    EXPECT_EQ(l.ui.state.throttleOk, !up);
-    EXPECT_EQ(l.ui.fast.startupHold, 0);
-    EXPECT_TRUE(l.rt.out.pulses);
+  for (uint8_t target : {TARGET_RADIO, TARGET_MODEL}) {
+    RtLink l;
+    l.connectUi();
+    for (uint32_t modelId : {0u, TEST_MODEL_ID})
+      EXPECT_EQ(l.startRf(modelId), STATUS_PRECONDITION);
+    EXPECT_EQ(l.push(target), SYNC_OK);
+    for (uint32_t modelId : {0u, TEST_MODEL_ID})
+      EXPECT_EQ(l.startRf(modelId), STATUS_PRECONDITION);
+    expectOff(l);
+    EXPECT_EQ(l.push(target == TARGET_RADIO ? TARGET_MODEL : TARGET_RADIO),
+              SYNC_OK);
+    expectOff(l);
+    EXPECT_EQ(l.startRf(), STATUS_OK);
+    EXPECT_LE(untilRf(l, 1000), 20u);
   }
 }
 
-// The throttle does not count without a calibration, the switches do
-TEST(RtStartup, NotCalibrated)
+TEST(RtStartup, RefusedForAnotherModel)
 {
-  RtLink l("uncalibrated");
-  call(l.rt, TestCall::THROTTLE_WARNING, 0, 1);
-  prepare(l.rt, HOLD_THROTTLE | HOLD_SWITCHES);
-  l.connectUi();
-  l.line.run(1000);
-  EXPECT_FALSE(l.rt.out.pulses);
-  EXPECT_EQ(l.ui.fast.startupHold, HOLD_SWITCHES);
-  EXPECT_TRUE(l.ui.state.throttleOk);
-  setSwitch(l.rt, false);
-  l.line.run(1000);
-  expectOff(l.rt, 0);
+  ReadyLink l;
+  EXPECT_EQ(l.startRf(MODEL_B), STATUS_PRECONDITION);
+  expectOff(l);
+  EXPECT_EQ(l.push(TARGET_MODEL, MODEL_B), SYNC_OK);
+  EXPECT_EQ(l.startRf(), STATUS_PRECONDITION);
+  expectOff(l);
+  EXPECT_EQ(l.startRf(MODEL_B), STATUS_OK);
+  EXPECT_LE(untilRf(l, 1000), 20u);
 }
 
-// ---- Commands
-
-TEST(RtStartup, CommandReleasesSwitchesAndPots)
+TEST(RtStartup, RefusedWithoutACalibration)
 {
-  RtLink l("checks");
-  prepare(l.rt, ALL_HOLDS);
-  l.connectUi();
-  EXPECT_EQ(l.command(CMD_STARTUP_ACK, HOLD_SWITCHES), STATUS_OK);
-  l.line.run(100);
-  expectOff(l.rt, HOLD_THROTTLE | HOLD_POTS);
-  EXPECT_EQ(l.command(CMD_STARTUP_ACK, HOLD_SWITCHES | HOLD_POTS), STATUS_OK);
-  l.line.run(100);
-  expectOff(l.rt, HOLD_THROTTLE);
-  // A released hold does not come back
-  setSwitch(l.rt, false);
-  l.line.run(100);
-  setSwitch(l.rt, true);
-  l.line.run(100);
-  expectOff(l.rt, HOLD_THROTTLE);
-  setThrottle(l.rt, false);
-  l.line.run(100);
-  expectOn(l.rt);
+  ReadyLink l("uncalibrated");
+  EXPECT_EQ(l.startRf(), STATUS_PRECONDITION);
+  expectOff(l);
 }
 
-TEST(RtStartup, CommandReleasesOnlyWhatIsHeld)
+TEST(RtStartup, RefusedDuringACalibration)
 {
-  RtLink l("checks");
-  prepare(l.rt, HOLD_THROTTLE);
-  l.connectUi();
-  EXPECT_EQ(l.command(CMD_STARTUP_ACK, HOLD_SWITCHES), STATUS_OK);
-  setSwitch(l.rt, true);
-  l.line.run(100);
-  expectOff(l.rt, HOLD_THROTTLE | HOLD_SWITCHES);
-
-  // With pulses, also not for the next start
-  prepare(l.rt, 0);
-  l.line.run(100);
-  expectOn(l.rt);
-  prepare(l.rt, HOLD_SWITCHES);
-  l.line.run(100);
-  EXPECT_EQ(l.command(CMD_FLIGHT_RESET, 1), STATUS_OK);
-  EXPECT_EQ(l.command(CMD_STARTUP_ACK, HOLD_SWITCHES), STATUS_OK);
-  call(l.rt, TestCall::STOP_PULSES, 0, 0);
-  l.line.run(100);
-  expectOff(l.rt, HOLD_SWITCHES);
-}
-
-// They would start the mixer
-TEST(RtStartup, HoldRefusesTrimCommands)
-{
-  RtLink l("checks");
-  prepare(l.rt, HOLD_THROTTLE);
-  l.connectUi();
-  for (uint8_t op = 0; op <= TRIM_OP_MIN_MAX_TO_OUTPUTS; op++) {
-    EXPECT_EQ(l.command(CmdTrimOp{CMD_TRIM_OP, 0, op, 0}), STATUS_PRECONDITION);
-    expectOff(l.rt, HOLD_THROTTLE);
+  ReadyLink l;
+  for (uint8_t step : {CALIB_STEP_MIDPOINT, CALIB_STEP_MOVE_STICKS}) {
+    EXPECT_EQ(l.command(CMD_CALIB, step), STATUS_OK);
+    EXPECT_EQ(l.startRf(), STATUS_PRECONDITION);
+    expectOff(l);
   }
+  EXPECT_EQ(l.command(CMD_CALIB, CALIB_STEP_START), STATUS_OK);
+  expectOff(l);
+  EXPECT_EQ(l.startRf(), STATUS_OK);
+  EXPECT_LE(untilRf(l, 1000), 20u);
+}
+
+// With RF on it has no effect
+TEST(RtStartup, RepeatedCommand)
+{
+  ReadyLink l;
+  EXPECT_EQ(l.startRf(), STATUS_OK);
+  untilRf(l, 1000);
+  l.rt.afterStep = [&] { EXPECT_TRUE(l.rt.out.pulses); };
+  EXPECT_EQ(l.startRf(), STATUS_OK);
+  EXPECT_EQ(l.startRf(TEST_MODEL_ID, true), STATUS_OK);
   l.line.run(500);
-  expectOff(l.rt, HOLD_THROTTLE);
+  l.rt.afterStep = nullptr;
+  // Nothing of it is left for the time after the pulses
+  call(l, TestCall::STOP_PULSES);
+  l.line.step();
+  l.sendTable(LUAMIX_OK, LUAMIX_OK);
+  l.line.run(50);
+  expectOff(l);
 }
 
-// The switches are read again before each comparison
-TEST(RtStartup, NewWarningPositionsDuringAHold)
+// ---- A command that waits
+
+TEST(RtStartup, WaitsUntilTheModulesAreDischarged)
 {
-  RtLink l("checks");
-  prepare(l.rt, HOLD_THROTTLE | HOLD_SWITCHES);
-  l.connectUi();
-  EXPECT_EQ(l.command(Cmd{CMD_PREFLIGHT_CAPTURE, 0}), STATUS_OK);
-  l.line.run(100);
-  expectOff(l.rt, HOLD_THROTTLE);
-  setSwitch(l.rt, false);
-  l.line.run(100);
-  expectOff(l.rt, HOLD_THROTTLE | HOLD_SWITCHES);
-  setSwitch(l.rt, true);
-  l.line.run(100);
-  expectOff(l.rt, HOLD_THROTTLE);
+  ReadyLink l;
+  const uint32_t from = l.line.now;
+  l.beginDischarge();
+  EXPECT_EQ(l.startRf(), STATUS_OK);
+  EXPECT_LT(l.line.now - from, 100u);
+  untilRf(l, 1000);
+  EXPECT_GE(l.line.now - from, DISCHARGE_MS);
+  EXPECT_LE(l.line.now - from, DISCHARGE_MS + 20);
 }
 
-// ---- Keys
-
-TEST(RtStartup, KeysSkipAllHolds)
+TEST(RtStartup, ModelSwitchEndsTheWait)
 {
-  RtProcess rt("checks");
-  prepare(rt, ALL_HOLDS);
-  rt.run(1000);
-  for (uint32_t keys : {TEST_SKIP_KEYS & (TEST_SKIP_KEYS - 1),
-                        TEST_SKIP_KEYS | 1, TEST_CONFIRM_KEYS}) {
-    rt.in.keys = keys;
-    rt.run(1000);
-    rt.in.keys = 0;
-    rt.run(100);
-    expectOff(rt, ALL_HOLDS);
+  ReadyLink l;
+  l.beginDischarge();
+  EXPECT_EQ(l.startRf(), STATUS_OK);
+  EXPECT_EQ(l.push(TARGET_MODEL, MODEL_B), SYNC_OK);
+  expectOff(l);
+  EXPECT_EQ(l.push(TARGET_MODEL), SYNC_OK);  // back again
+  expectOff(l);
+}
+
+TEST(RtStartup, CalibrationEndsTheWait)
+{
+  ReadyLink l;
+  l.beginDischarge();
+  EXPECT_EQ(l.startRf(), STATUS_OK);
+  EXPECT_EQ(l.command(CMD_CALIB, CALIB_STEP_MIDPOINT), STATUS_OK);
+  l.line.run(50);
+  EXPECT_EQ(l.command(CMD_CALIB, CALIB_STEP_START), STATUS_OK);
+  expectOff(l);
+}
+
+TEST(RtStartup, LinkResetEndsTheWait)
+{
+  ReadyLink l;
+  l.beginDischarge();
+  EXPECT_EQ(l.startRf(), STATUS_OK);
+  l.newSession();
+  expectOff(l);
+}
+
+// The loss is noticed later than the end of the discharge, so this command
+// waits for the scripts
+TEST(RtStartup, LossOfTheUiEndsTheWait)
+{
+  ReadyLink l;
+  EXPECT_EQ(l.startRf(TEST_MODEL_ID, true), STATUS_OK);
+  l.ui.loopRuns = false;
+  l.line.runUntil(10000, [&] { return !l.rt.out.uiLink; });
+  ASSERT_FALSE(l.rt.out.uiLink);
+  l.ui.loopRuns = true;
+  l.line.runUntil(2000, [&] { return l.rt.out.uiLink != 0; });
+  EXPECT_EQ(l.ui.link.counters().resets, 0u);
+  l.sendTable(LUAMIX_OK, LUAMIX_OK);
+  expectOff(l);
+}
+
+TEST(RtStartup, RebootEndsTheWait)
+{
+  ReadyLink l;
+  EXPECT_EQ(l.startRf(TEST_MODEL_ID, true), STATUS_OK);
+  l.sendCmd(CmdReboot{CMD_REBOOT, 0, 0});
+  l.line.run(50);
+  l.rt.in.keys = TEST_CONFIRM_KEYS;
+  // Its result does not arrive, so the RT waits some time before the reset
+  l.line.lose = [](Direction dir, uint8_t) { return dir == RT_TO_UI; };
+  l.line.run(1020);
+  ASSERT_FALSE(l.rt.ended);
+  for (int ms = 0; ms < 400 && !l.rt.ended; ms++) {
+    l.sendTable(LUAMIX_OK, LUAMIX_OK);
+    l.line.step();
+    ASSERT_FALSE(l.rt.out.pulses);
   }
-  rt.in.keys = TEST_SKIP_KEYS;
-  rt.run(9);  // one period
-  rt.in.keys = 0;
-  rt.run(100);
-  expectOff(rt, ALL_HOLDS);
-  rt.in.keys = TEST_SKIP_KEYS;
-  rt.run(31);
-  expectOn(rt);
+  EXPECT_TRUE(l.rt.ended);
 }
 
-TEST(RtStartup, KeysPressedBeforeTheHoldDoNothing)
+// ---- Mixer scripts
+
+TEST(RtStartup, WaitsForAllScriptsOfTheTable)
 {
-  RtProcess rt("checks");
-  prepare(rt, HOLD_THROTTLE);
-  rt.in.keys = TEST_SKIP_KEYS;
-  rt.run(3000);
-  expectOff(rt, HOLD_THROTTLE);
-  // One key was not released
-  rt.in.keys = TEST_SKIP_KEYS & (TEST_SKIP_KEYS - 1);
-  rt.run(100);
-  rt.in.keys = TEST_SKIP_KEYS;
-  rt.run(100);
-  expectOff(rt, HOLD_THROTTLE);
-  rt.in.keys = 0;
-  rt.run(100);
-  rt.in.keys = TEST_SKIP_KEYS;
-  rt.run(100);
-  expectOn(rt);
+  ReadyLink l;
+  EXPECT_EQ(l.startRf(TEST_MODEL_ID, true), STATUS_OK);
+  expectOff(l, 5000);
+  l.sendTable(LUAMIX_OK, LUAMIX_NOT_RUN);
+  expectOff(l);
+  l.sendTable(LUAMIX_NOT_RUN, LUAMIX_OK);
+  expectOff(l);
+  l.sendTable(LUAMIX_OK, LUAMIX_OK);
+  EXPECT_LE(untilRf(l, 1000), 25u);
 }
 
-// Skips the switches while the time without supply still keeps RF off
-TEST(RtStartup, KeysDoNotSkipALaterHold)
+// A script with an error or without a file does not hold RF back
+TEST(RtStartup, FailedScripts)
 {
-  for (bool released : {false, true}) {
-    RtProcess rt("checks");
-    restart(rt, HOLD_SWITCHES);
-    rt.run(30);
-    expectOff(rt, HOLD_SWITCHES);
-    rt.in.keys = TEST_SKIP_KEYS;
-    // The other hold begins in the very next period
-    for (int ms = 0; ms < 40 && rt.out.startupHold; ms++) rt.step();
-    expectOff(rt, 0);
-    if (released) rt.in.keys = 0;
-    setThrottle(rt, true);
-    rt.run(1000);
-    expectOff(rt, HOLD_THROTTLE);
-    rt.in.keys = 0;
-    rt.run(100);
-    rt.in.keys = TEST_SKIP_KEYS;
-    rt.run(100);
-    expectOn(rt);
+  for (uint8_t state : {1, 2, 3, 254}) {
+    ReadyLink l;
+    EXPECT_EQ(l.startRf(TEST_MODEL_ID, true), STATUS_OK);
+    l.sendTable(state, LUAMIX_OK);
+    EXPECT_LE(untilRf(l, 1000), 25u) << (int)state;
   }
 }
 
-// The keys count only if they are pressed during the hold that they skip
-TEST(RtStartup, KeysPressedBetweenTwoHolds)
+TEST(RtStartup, TableBeforeTheCommand)
 {
-  RtProcess rt("checks");
-  restart(rt, HOLD_THROTTLE);
-  rt.run(30);
-  setThrottle(rt, false);
-  rt.run(30);
-  expectOff(rt, 0);
-  rt.in.keys = TEST_SKIP_KEYS;
-  rt.run(10);  // one of the two periods
-  setThrottle(rt, true);
-  rt.run(1000);
-  expectOff(rt, HOLD_THROTTLE);
+  ReadyLink l;
+  l.sendTable(LUAMIX_OK, LUAMIX_OK);
+  l.line.run(100);
+  EXPECT_EQ(l.startRf(TEST_MODEL_ID, true), STATUS_OK);
+  EXPECT_LE(untilRf(l, 1000), 20u);
+  // That of the old model does not count
+  EXPECT_EQ(l.push(TARGET_MODEL, MODEL_B), SYNC_OK);
+  EXPECT_EQ(l.startRf(MODEL_B, true), STATUS_OK);
+  expectOff(l);
+  l.sendTable(LUAMIX_OK, LUAMIX_OK);
+  EXPECT_LE(untilRf(l, 1000), 25u);
 }
 
-TEST(RtStartup, NewChecksAfterEachStop)
+// The app has started again, and its scripts have not run yet
+TEST(RtStartup, TableOfTheAppBefore)
 {
-  RtProcess rt("checks");
-  prepare(rt, ALL_HOLDS);
-  rt.run(100);
-  rt.in.keys = TEST_SKIP_KEYS;
-  rt.run(500);
-  expectOn(rt);
-  call(rt, TestCall::STOP_PULSES, 0, 0);
-  rt.run(1000);
-  expectOff(rt, ALL_HOLDS);
+  ReadyLink l;
+  l.sendTable(LUAMIX_OK, LUAMIX_OK);
+  l.line.run(100);
+  l.newSession();
+  l.line.run(3000);
+  EXPECT_EQ(l.startRf(TEST_MODEL_ID, true), STATUS_OK);
+  expectOff(l);
+  l.sendTable(LUAMIX_OK, LUAMIX_OK);
+  EXPECT_LE(untilRf(l, 1000), 25u);
+}
+
+TEST(RtStartup, LastCommandCounts)
+{
+  ReadyLink l;
+  EXPECT_EQ(l.startRf(TEST_MODEL_ID, true), STATUS_OK);
+  expectOff(l);
+  EXPECT_EQ(l.startRf(), STATUS_OK);
+  EXPECT_LE(untilRf(l, 1000), 20u);
+
+  l.beginDischarge();
+  EXPECT_EQ(l.startRf(), STATUS_OK);
+  EXPECT_EQ(l.startRf(TEST_MODEL_ID, true), STATUS_OK);
+  expectOff(l);
 }
 
 // ---- Around the start of the pulses
 
-TEST(RtStartup, NoInstantTrimAtTheEndOfAHold)
+TEST(RtStartup, NoInstantTrimAtTheStart)
 {
   for (int start : {0, 1}) {
-    RtProcess rt("checks");
-    prepare(rt, HOLD_THROTTLE);
-    rt.in.analogs[0] = 1000;
-    if (start) rt.in.switches[TEST_SW_TRIM] = 2;
-    rt.run(5000);
-    setThrottle(rt, false);
-    rt.run(1000);
-    expectOn(rt);
-    rt.in.switches[TEST_SW_TRIM] = 2;
-    rt.run(1000);
+    RtLink l("checks");
+    l.rt.startsRf = false;
+    l.rt.in.analogs[0] = 1000;
+    if (start) l.rt.in.switches[TEST_SW_TRIM] = 2;
+    l.connectUi();
+    l.line.run(5000);
+    EXPECT_EQ(l.startRf(), STATUS_OK);
+    l.line.run(1000);
+    l.rt.in.switches[TEST_SW_TRIM] = 2;
+    l.line.run(1000);
     if (start)
-      EXPECT_EQ(rt.out.trim, 0);  // was active at the start
+      EXPECT_EQ(l.rt.out.trim, 0);  // was active at the start
     else
-      EXPECT_NE(rt.out.trim, 0);
+      EXPECT_NE(l.rt.out.trim, 0);
   }
 }
 
-TEST(RtStartup, FlightResetOnlyReports)
+TEST(RtStartup, FlightResetWithTheThrottleUp)
 {
   RtLink l("checks");
-  prepare(l.rt, 0);
   l.connectUi();
-  expectOn(l.rt);
-  call(l.rt, TestCall::TRAINER, 0, 700);
-  setThrottle(l.rt, true);
+  l.rt.in.analogs[TEST_THROTTLE_INPUT] = 2048;
   l.line.run(300);
-  l.received.clear();
-  EXPECT_EQ(l.command(CMD_FLIGHT_RESET, 1), STATUS_OK);
-  l.line.run(400);
-  for (int ms = 400; ms < 900; ms++) {
-    if (ms % 400 == 0) call(l.rt, TestCall::TRAINER, 0, 700);
-    l.line.run(1);
-    ASSERT_EQ(l.rt.out.startupHold, HOLD_THROTTLE) << ms;
-  }
-  EXPECT_EQ(l.ui.fast.startupHold, HOLD_THROTTLE);
-  l.line.run(200);
-  expectOn(l.rt);
-  EXPECT_EQ(patternCount(l.rt), 0);
-  for (const RtLink::Received& r : l.all(MSG_ST_INPUTS)) {
-    InputValue v;
-    memcpy(&v, r.msg.payload + 1, sizeof(v));
-    EXPECT_EQ(+v.calibrated, 700);
-  }
-  for (const RtLink::Received& r : l.all(MSG_ST_FAST))
-    EXPECT_TRUE(RtLink::as<StFast>(r).flags & FAST_PULSES);
-
-  // Not even until the next run of the mixer
-  l.rt.afterStep = [&] { EXPECT_EQ(l.rt.out.input, 700); };
-  for (int i = 0; i < 10; i++) {
-    call(l.rt, TestCall::TRAINER, 0, 700);
-    EXPECT_EQ(l.command(CMD_FLIGHT_RESET, 1), STATUS_OK);
-  }
+  l.rt.afterStep = [&] { EXPECT_TRUE(l.rt.out.pulses); };
+  EXPECT_EQ(l.command(Cmd{CMD_FLIGHT_RESET, 0}), STATUS_OK);
+  l.rt.in.switches[TEST_SW_RESET] = 2;
+  l.line.run(1000);
   l.rt.afterStep = nullptr;
-  l.line.run(1050);
+}
 
-  EXPECT_EQ(l.command(CMD_FLIGHT_RESET, 0), STATUS_OK);  // without checks
-  l.line.run(50);
-  EXPECT_EQ(l.rt.out.startupHold, 0);
+// ---- Nothing else starts RF
+
+struct RandomStarts : StoreTest {
+  std::mt19937 rng{(uint32_t)GTEST_FLAG_GET(random_seed)};
+  // What the RT must have
+  uint32_t activeModel = 0;
+  bool hasRadio = false;
+  bool calibrating = false;
+  bool mayStart = false;  // since a command for the active model
+  bool wasOn = false;
+
+  int random(int n) { return rng() % n; }
+  bool isReady() const { return hasRadio && activeModel && !calibrating; }
+
+  void check()
+  {
+    if (l->rfOn()) {
+      EXPECT_TRUE(isReady());
+      EXPECT_TRUE(wasOn || mayStart);
+      mayStart = false;
+    }
+    wasOn = l->rfOn();
+  }
+
+  void run(uint32_t ms)
+  {
+    while (ms--) {
+      l->line.step();
+      check();
+    }
+  }
+
+  void begin(int cause)
+  {
+    start(cause);
+    l->rt.in.analogs[TEST_THROTTLE_INPUT] = random(4096);
+    mayStart = calibrating = false;
+    if (cause == STEP_POWER_ON || !wasOn) {
+      activeModel = 0;
+      hasRadio = wasOn = false;
+    }
+    runUntilConnected();
+  }
+
+  void runUntilConnected()
+  {
+    for (int ms = 0; ms < 2500 && !(l->ui.link.up() && l->rt.out.uiLink); ms++)
+      run(1);
+    ASSERT_TRUE(l->rt.out.uiLink);
+  }
+
+  void push(uint8_t target)
+  {
+    const uint32_t modelId = random(3) ? MODEL_A : MODEL_B;
+    const bool valid = random(10);
+    const bool isSwitch = target == TARGET_MODEL && modelId != activeModel;
+    if (target == TARGET_MODEL)
+      l->breakModel(!valid);
+    else
+      l->images.set(FIELD_FLEX_INPUT, 0, valid ? 255 : 200);
+    l->startPush(target, modelId);
+    if (isSwitch) mayStart = false;
+    for (int ms = 0; ms < 2100 && l->ui.waiting(); ms++) run(1);
+    ASSERT_FALSE(l->ui.waiting());
+    if (isSwitch) activeModel = valid ? modelId : 0;
+    if (target == TARGET_RADIO && valid) hasRadio = true;
+    run(250);  // not more than 5 in a second
+  }
+
+  void command()
+  {
+    const uint32_t modelId = random(3) ? activeModel : MODEL_C;
+    const bool expected = isReady() && modelId == activeModel;
+    if (expected) mayStart = true;
+    EXPECT_EQ(l->startRf(modelId), expected ? STATUS_OK : STATUS_PRECONDITION);
+    check();
+    run(random(2) ? 10 : 300);
+  }
+
+  void calibrate()
+  {
+    const bool begins = !calibrating;
+    // The pulses go on: the menu is only a menu
+    EXPECT_EQ(
+        l->command(CMD_CALIB, begins ? CALIB_STEP_MIDPOINT : CALIB_STEP_START),
+        STATUS_OK);
+    calibrating = begins && !l->rfOn();
+    if (begins && l->rfOn()) {
+      EXPECT_EQ(l->command(CMD_CALIB, CALIB_STEP_START), STATUS_OK);
+    }
+    if (begins) mayStart = false;
+    run(20);
+  }
+};
+
+TEST_F(RandomStarts, OnlyByTheCommandOrAfterAReset)
+{
+  int starts = 0;
+  begin(STEP_POWER_ON);
+  for (int i = 0; i < 400 && !HasFatalFailure() && !HasFailure(); i++) {
+    SCOPED_TRACE(i);
+    const bool before = wasOn;
+    switch (random(9)) {
+      case 0:
+        push(TARGET_RADIO);
+        break;
+      case 1:
+      case 2:
+        push(TARGET_MODEL);
+        break;
+      case 3:
+      case 4:
+      case 5:
+        command();
+        break;
+      case 6:
+        calibrate();
+        break;
+      case 7:
+        l->ui.cfg.bootId++;
+        l->ui.start(l->line.now);
+        mayStart = false;
+        runUntilConnected();
+        // Only a loss of the UI ends a calibration
+        if (calibrating) calibrate();
+        break;
+      case 8: {
+        const int cause = random(3) ? STEP_WATCHDOG : STEP_POWER_ON;
+        end();
+        begin(cause);
+        break;
+      }
+    }
+    starts += !before && wasOn;
+  }
+  EXPECT_GT(starts, 5);
 }

@@ -188,7 +188,6 @@ TEST(RtState, TimersRun)
   EXPECT_NEAR(l.ui.timers.timers[0].value - before, 10, 1);
   EXPECT_NEAR(l.ui.timers.sessionTimer - session, 10, 1);
   EXPECT_EQ(+l.ui.timers.timers[1].value, TEST_COUNTDOWN_START);
-  EXPECT_EQ(l.ui.timers.flashLoaded, 0);
 }
 
 // The longest and the shortest time between two messages of a type

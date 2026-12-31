@@ -28,14 +28,12 @@
 #include "hal/switch_driver.h"
 #include "hal/usb_driver.h"
 #include "hal/watchdog_driver.h"
-#include "os/sleep.h"
 #include "os/time.h"
 #include "rtif/rt/rtif_rt.h"
 #include "rtif/rt/rtif_rt_store.h"
 #include "targets/simu/simulib.h"
 #include "tasks/mixer_task.h"
 #include "telemetry/telemetry_sensors.h"
-#include "tests/rt_host/flash_emu.h"
 #include "tests/rt_host/module_emu.h"
 #include "tests/rt_host/os_stepped.h"
 #include "tests/rt_host/step_io.h"
@@ -154,9 +152,6 @@ static void fillData()
 // ---- Memory that survives the end of the program
 
 static const char* noInitPath;
-static FlashEmuConfig flashConfig = {nullptr, STEP_FLASH_SIZE,
-                                     0, 0, FlashEmuConfig::NONE, 0, 0,
-                                     RTIF_STORE_ADDR};
 
 static_assert(offsetof(RtNoInitBoot, ignoreNvm) == NOINIT_IGNORE &&
               offsetof(RtNoInitBoot, resetCause) == NOINIT_CAUSE &&
@@ -171,18 +166,8 @@ static_assert(offsetof(RtNoInit, states) == NOINIT_STATE &&
               sizeof(RtNoInitState) == NOINIT_STATE_SIZE &&
               sizeof(RtNoInit) == NOINIT_SIZE &&
               offsetof(RtNoInitState, pulsesOn) == STATE_PULSES_ON &&
-              offsetof(RtNoInitState, writePending) == STATE_WRITE_PENDING &&
-              offsetof(RtNoInitState, intervalLeftS) == STATE_INTERVAL &&
               offsetof(RtNoInitState, owned) == STATE_OWNED &&
               offsetof(RtNoInitState, timerState) == STATE_TIMER_STATE);
-static_assert(offsetof(RtSlotHeader, modelId) == SLOT_MODEL_ID &&
-              offsetof(RtSlotHeader, seq) == SLOT_SEQ &&
-              offsetof(RtSlotHeader, len) == SLOT_LEN &&
-              offsetof(RtSlot, crc) == SLOT_CRC &&
-              offsetof(RtSlot, superseded) == SLOT_SUPERSEDED &&
-              sizeof(RtSlot) == SLOT_IMAGE &&
-              rtSlotSize(RTIMG_MODEL_SIZE) == SLOT_MODEL_SIZE &&
-              rtSlotSize(RTIMG_RADIO_SIZE) == SLOT_RADIO_SIZE);
 
 static void saveNoInit()
 {
@@ -218,9 +203,7 @@ struct Waiting {
 static std::vector<Waiting> waiting;
 
 static void atPoint(uint8_t point);
-void rtTestPoint(RtTestPoint point) { atPoint(point); }
-static_assert((int)TEST_POINT_STORE == TestCall::POINT_STORE &&
-              (int)TEST_POINT_FLASH_END == TestCall::POINT_FLASH_END);
+void rtTestPoint() { atPoint(TestCall::POINT_STORE); }
 
 // The block for the protocols of a Multi module, see CMakeLists.txt
 static bool noMemory;
@@ -272,9 +255,6 @@ static void execute(const TestCall& call)
     case TestCall::BEEP_MODE:
       g_eeGeneral.beepMode = call.value;
       break;
-    case TestCall::STATE:
-      rtState = call.value;
-      break;
     case TestCall::SET_CHECKSUM:
       g_eeGeneral.chkSum = call.value;
       break;
@@ -318,24 +298,10 @@ static void execute(const TestCall& call)
     case TestCall::TEST_STATE:
       setTestState();
       break;
-    case TestCall::FLASH:
-      flashConfig.eraseMs = call.index + call.value;
-      flashConfig.programMs = call.part;
-      flashEmuConfigure(flashConfig);
-      break;
-    case TestCall::FLASH_FAULT:
-      flashConfig.fault = (FlashEmuConfig::Fault)call.index;
-      flashConfig.faultAt = call.part;
-      flashConfig.hangMs = call.value;
-      flashEmuConfigure(flashConfig);
-      break;
     case TestCall::RESET:
       NVIC_SystemReset();
     case TestCall::NO_MEMORY:
       noMemory = call.value;
-      break;
-    case TestCall::SLEEP:
-      sleep_ms(call.value);
       break;
     case TestCall::AT_POINT:
       break;  // see executeCalls()
@@ -364,7 +330,6 @@ static void atPoint(uint8_t point)
 {
   for (size_t i = 0; i < waiting.size(); i++) {
     if (waiting[i].point != point || --waiting[i].times) continue;
-    out.pointsReached++;
     const std::vector<TestCall> calls = waiting[i].calls;
     executeCalls(calls);
   }
@@ -372,7 +337,6 @@ static void atPoint(uint8_t point)
 
 static void answer()
 {
-  out.startupHold = startupHold;
   out.uiLink = uiLink;
 #if defined(HAPTIC)
   out.vibrator = haptic.busy();
@@ -380,7 +344,6 @@ static void answer()
   out.timerTaskMs = rtTimerTaskMs;
   out.eventsDropped = rtEventsDropped;
   out.messagesDropped = rtMsgsDropped;
-  out.flashOps = flashEmuOperations();
   stepAnswer(tx);
   if (out.hasData) {
     fillData();
@@ -443,9 +406,9 @@ gtime_t rtcGetCalibrationRef() { return 0; }
 void rtcSetCalibrationRef(gtime_t) {}
 void rtcClearCalibrationRef() {}
 
-// Usage: rt-host [--build <name> | <no-init file> <flash file> <cause>]
-// The files keep their content for the next start. Flash file "-": the board
-// has no flash driver. Cause: RtResetCause, 0: the block does not contain it.
+// Usage: rt-host [--build <name> | <no-init file> <cause>]
+// The file keeps its content for the next start. Cause: RtResetCause, 0: the
+// block does not contain it.
 // With --build no task runs. The calls only change the test image and read it.
 int main(int argc, char** argv)
 {
@@ -458,15 +421,9 @@ int main(int argc, char** argv)
     }
     return 0;
   }
-  if (argc == 4) {
+  if (argc == 3) {
     noInitPath = argv[1];
-    flashConfig.path = argv[2];
-    startMemory(atoi(argv[3]));
-  }
-  if (!flashConfig.path || strcmp(flashConfig.path, "-")) {
-    flashEmuOpen(flashConfig);
-    flashEmuHook = [] { atPoint(TestCall::POINT_BEFORE_OP); };
-    flashRegisterDriver(RTIF_STORE_ADDR, STEP_FLASH_SIZE, &flashEmu);
+    startMemory(atoi(argv[2]));
   }
   g_tmr10ms = 1;  // special functions take 0 as "never"
   simuMain();

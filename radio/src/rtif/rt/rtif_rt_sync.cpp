@@ -186,14 +186,8 @@ static void sendAnswer(Link& link)
 static bool sendSummary(Link& link)
 {
   if (!link.room()) return false;
-  const StateSummary s = {rtifActiveModelId,
-                          activeCrc(TARGET_MODEL),
-                          activeCrc(TARGET_RADIO),
-                          rtifPatchSeqSent,
-                          startupHold,
-                          (uint8_t)(rtState | rtFlashLoaded << 2)};
-  static_assert(SUMMARY_FLASH_RADIO == 1 << TARGET_RADIO << 2 &&
-                SUMMARY_FLASH_MODEL == 1 << TARGET_MODEL << 2);
+  const StateSummary s = {rtifActiveModelId, activeCrc(TARGET_MODEL),
+                          activeCrc(TARGET_RADIO), rtifPatchSeqSent, rtState};
   return link.send(MSG_STATE_SUMMARY, &s, sizeof(s));
 }
 
@@ -317,9 +311,6 @@ static void merge(ModelCoreData& to)
     writeOwned(to, i, readOwned(g_model, i));
   to.sfPushState = g_model.sfPushState;
   mergePushTimes(to.customFn, g_model.customFn);
-  // At the first push for a model from the flash, the start positions follow,
-  // and the UI knows the previous states
-  if (rtModelSwitching) return;
   for (int i = 0; i < DATA_FUNCTION_SWITCHES; i++)
     to.customSwitches[i].state = g_model.customSwitches[i].state;
 #if defined(FUNCTION_SWITCHES)
@@ -332,8 +323,7 @@ static void merge(RadioCoreData& to)
   mergePushTimes(to.customFn, g_eeGeneral.customFn);
   rtifMergeCalib(to);
 #if defined(FUNCTION_SWITCHES)
-  if (!(rtState & SUMMARY_NO_RADIO) && !rtModelSwitching)
-    adaptFunctionSwitches(to);
+  if (!(rtState & SUMMARY_NO_RADIO)) adaptFunctionSwitches(to);
 #endif
 }
 
@@ -438,17 +428,15 @@ static void swapRadio()
   memcpy(&g_eeGeneral, &staging.radio, sizeof(g_eeGeneral));
   rtifDeletePatches(TARGET_RADIO);
 #if defined(FUNCTION_SWITCHES)
-  if (rtState & SUMMARY_NO_RADIO || rtModelSwitching) setFSStartupPosition();
+  if (rtState & SUMMARY_NO_RADIO) setFSStartupPosition();
 #endif
   rtState = rtState & ~SUMMARY_NO_RADIO;
-  rtFlashLoaded = rtFlashLoaded & ~(1 << TARGET_RADIO);
 }
 
 static void copyModel()
 {
   memcpy(&g_model, &staging.model, sizeof(g_model));
   rtifDeletePatches(TARGET_MODEL);
-  rtFlashLoaded = rtFlashLoaded & ~(1 << TARGET_MODEL);
   loadCurves();
   updateMixCount();
 }
@@ -464,9 +452,6 @@ static SyncResult swap()
   // The UI does not have all changes of the RT yet
   if (begin.patchSeqSeen != rtifPatchSeq) return SYNC_STALE;
   const bool isModel = begin.target == TARGET_MODEL;
-  const RtConfigReason reason =
-      !isModel && rtState & SUMMARY_NO_RADIO ? CONFIG_FIRST_IMAGE
-                                             : CONFIG_OTHER;
   Changes changes = {};
   if (isModel)
     compare(staging.model, changes);
@@ -497,7 +482,7 @@ static SyncResult swap()
   mixerTaskUnlock();
   if (stale) return SYNC_STALE;
 
-  rtConfigChanged(begin.target, reason);
+  rtConfigChanged();
   apply(changes);
 #if defined(FUNCTION_SWITCHES_RGB_LEDS)
   const uint32_t unused = used & ~usedFunctionSwitches();
@@ -507,15 +492,13 @@ static SyncResult swap()
   return SYNC_OK;
 }
 
-// ---- Model switch, only for housekeeping. It takes several of its periods.
-// The first push for an image from the flash takes the same way.
-
-static bool pulsesWereOn;
+// ---- Model switch, only for housekeeping. It takes several of its periods and
+// ends with the pulses off: the UI checks the inputs with the new model first.
 
 static void stopForSwitch()
 {
-  pulsesWereOn = mixerTaskRunning();
-  if (pulsesWereOn) {
+  rtDropStart();
+  if (mixerTaskRunning()) {
     pulsesStop();
     rtSupplyOffMs = time_get_ms();
   }
@@ -585,20 +568,9 @@ static void endModelSwitch()
 #endif
   mixerTaskUnlock();
 
-  rtConfigChanged(TARGET_MODEL, valid ? CONFIG_MODEL_SWITCH : CONFIG_OTHER);
+  rtConfigChanged();
   rtModelActivate();
-  rtStartupBegin(valid && pulsesWereOn);
   rtModelSwitching = false;
-}
-
-// The image from the flash gives way to a different one of the UI
-static SyncResult endFirstPush()
-{
-  const SyncResult result = swap();
-  if (result == SYNC_OK && begin.target == TARGET_MODEL) rtModelActivate();
-  rtStartupBegin(pulsesWereOn);
-  rtModelSwitching = false;
-  return result;
 }
 
 static bool isModelSwitch()
@@ -607,41 +579,27 @@ static bool isModelSwitch()
          (begin.modelId != rtifActiveModelId || rtState & SUMMARY_NO_MODEL);
 }
 
-static bool isFirstPush()
-{
-  if (badOffset >= 0 || begin.patchSeqSeen != rtifPatchSeq ||
-      !(rtFlashLoaded & 1 << begin.target))
-    return false;
-  return begin.target == TARGET_MODEL
-             ? memcmp(&staging.model, &g_model, sizeof(g_model))
-             : memcmp(&staging.radio, &g_eeGeneral, sizeof(g_eeGeneral));
-}
-
 void rtifEvalSync()
 {
-  static enum { SWAP, MODEL_SWITCH, FIRST_PUSH } kind;
-  // The pulses can start in the period between a switch and its answer
-  static bool switched;
-  static SyncResult result;
+  // While the pulses are off, the answer waits for the next period: perMain()
+  // has then sampled the inputs with the new image, and the UI can use the next
+  // ones for its startup checks
+  static bool swapped;
   if (syncState != SYNC_EXECUTE) return;
-  if (!switched) {
-    if (!rtModelSwitching) {
-      kind = isModelSwitch() ? MODEL_SWITCH : isFirstPush() ? FIRST_PUSH : SWAP;
-      if (kind != SWAP) stopForSwitch();
-      if (kind == MODEL_SWITCH) rtStoreModelSwitch();
-    }
-    if (kind != SWAP) {
+  if (!swapped) {
+    if (isModelSwitch()) {
+      if (!rtModelSwitching) stopForSwitch();
       if (!rtSupplyDischarged()) return;
-      result = SYNC_OK;
-      if (kind == MODEL_SWITCH)
-        endModelSwitch();
-      else
-        result = endFirstPush();
-      switched = true;
+      endModelSwitch();
+      commitResult = badOffset >= 0 ? SYNC_INVALID : SYNC_OK;
+    } else {
+      commitResult = badOffset >= 0 ? SYNC_INVALID : swap();
+    }
+    if (!mixerTaskRunning()) {
+      swapped = true;
       return;
     }
   }
-  commitResult = badOffset >= 0 ? SYNC_INVALID : switched ? result : swap();
-  switched = false;
+  swapped = false;
   syncState = SYNC_ANSWER;
 }

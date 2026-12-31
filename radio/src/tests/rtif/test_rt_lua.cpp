@@ -13,8 +13,8 @@
  * GNU General Public License for more details.
  */
 
-// Outputs of the Lua mixer scripts: their values in the mixer, what replaces
-// them, and the start of RF with a script that controls the throttle
+// Outputs of the Lua mixer scripts: their values in the mixer and what replaces
+// them. test_rt_startup.cpp has the conditions for the start of RF.
 
 #include "store_test.h"
 
@@ -79,20 +79,13 @@ struct RtLua : StoreTest {
     l->images.set(FIELD_LUA_FALLBACK, 1, CONFIGURED);
   }
 
-  // A throttle needs output 1 of script 1
-  void mark(bool on = true) { l->images.set(FIELD_LUA_THROTTLE, 0, on); }
-
-  // A new RT with these settings, connected
-  void load(bool marked = false, const char* image = "basic")
+  // A new RT with these settings, connected and with RF on
+  void load()
   {
-    begin(STEP_POWER_ON, image);
+    begin(STEP_POWER_ON, "basic");
     setImages();
-    mark(marked);
     l->connectUi();
-    EXPECT_EQ(l->push(TARGET_MODEL, MODEL_A), SYNC_OK);
-    if (!marked) {
-      EXPECT_TRUE(l->untilRf(true));
-    }
+    l->selectModel(MODEL_A);
     l->line.run(20);
   }
 
@@ -107,24 +100,8 @@ struct RtLua : StoreTest {
     }
   }
 
-  void expectOff(uint8_t holds, uint32_t ms = 1000)
-  {
-    while (ms--) {
-      l->line.step();
-      ASSERT_FALSE(l->rfOn()) << l->line.now;
-    }
-    EXPECT_EQ(l->rt.out.startupHold, holds);
-  }
-
   // Nothing reaches the RT
   void unplug() { l->line.pipe[UI_TO_RT].cfg.drops = 1000000; }
-
-  void pressSkipKeys()
-  {
-    l->rt.in.keys = TEST_SKIP_KEYS;
-    l->line.run(100);
-    l->rt.in.keys = 0;
-  }
 };
 
 TEST_F(RtLua, FallbackBeforeTheFirstTable)
@@ -308,8 +285,7 @@ TEST_F(RtLua, NothingOfTheOldModel)
   l->line.run(400);
   sending = false;
   l->images.set(FIELD_LUA_FALLBACK, 1, 333);
-  EXPECT_EQ(l->push(TARGET_MODEL, MODEL_B), SYNC_OK);
-  EXPECT_TRUE(l->untilRf(true));
+  l->selectModel(MODEL_B);
   l->line.run(5);
   expectChannels(0, 333, 1000);
   // The first table of B
@@ -321,223 +297,32 @@ TEST_F(RtLua, NothingOfTheOldModel)
   expectChannels(-900, -900, 100);
 }
 
-TEST_F(RtLua, ColdStart)
-{
-  load();
-  set(600, 700);
-  waitForWrite();
-  begin(STEP_POWER_ON);
-  EXPECT_TRUE(l->untilRf(true));
-  l->line.run(20);
-  expectChannels(0, CONFIGURED, 1000);
-}
-
-// ---- RF waits for a script that controls the throttle
-
-struct RtLuaHold : RtLua {
-};
-
 // The value of channel n in the frame of the external module
 static int inFrame(const CrossfireModules& modules, int n)
 {
   return modules.channel(1, n);
 }
 
-TEST_F(RtLuaHold, UntilTheScriptRuns)
+// The first frame has the values of the scripts, without a transition
+TEST_F(RtLua, FirstFrameHasTheValues)
 {
-  load(true);
-  expectOff(HOLD_LUA);
-  EXPECT_EQ(l->rt.out.patterns[1], 1);
-  EXPECT_EQ(l->framesIn(1, 100), 0);
-
-  set(-1024, 0);
-  while (!l->framesIn(1, 1)) ASSERT_LT(l->line.now, 5000u);
-  EXPECT_NEAR(inFrame(l->modules, HOLD_CH), 172, 2);  // no transition
-  EXPECT_NEAR(inFrame(l->modules, VALUE_CH), 992, 2);
-  EXPECT_TRUE(l->rfOn());
-  EXPECT_EQ(l->rt.out.startupHold, 0);
-  expectChannels(-1024, 0, 500);
-}
-
-TEST_F(RtLuaHold, EachStateExceptOk)
-{
-  load(true);
-  for (uint8_t other : {1, 2, 3, 254, (int)LUAMIX_NOT_RUN}) {
-    state[0] = other;
-    startSending();
-    expectOff(HOLD_LUA);
-  }
-  scripts = 2;  // the slot is empty
-  startSending();
-  expectOff(HOLD_LUA);
-  scripts = 3;
-  state[0] = RUNS;
-  send();
-  EXPECT_TRUE(l->untilRf(true, 100));
-}
-
-// A state of another script does not matter
-TEST_F(RtLuaHold, OnlyTheMarkedScript)
-{
-  load(true);
-  state[1] = FAILED;
-  startSending();
-  EXPECT_TRUE(l->untilRf(true, 100));
-}
-
-TEST_F(RtLuaHold, NoMark)
-{
-  load();
-  EXPECT_TRUE(l->rfOn());
-}
-
-TEST_F(RtLuaHold, WithoutAUi)
-{
-  load(true);
-  unplug();
-  for (int second = 0; second < 60; second++) {
-    l->line.run(1000);
-    ASSERT_FALSE(l->rt.ended);
-    ASSERT_FALSE(l->rfOn());
-    ASSERT_EQ(l->rt.out.startupHold, HOLD_LUA);
-  }
-  EXPECT_EQ(l->rt.out.patterns[1], 1);
-}
-
-TEST_F(RtLuaHold, KeysButNoCommand)
-{
-  load(true);
-  const CmdOneArg ack = {CMD_STARTUP_ACK, 0, HOLD_LUA};
-  EXPECT_FALSE(l->ui.request(MSG_CMD, &ack, sizeof(ack)));  // not valid
-  EXPECT_EQ(l->command(CMD_STARTUP_ACK, HOLD_SWITCHES | HOLD_POTS), STATUS_OK);
-  expectOff(HOLD_LUA);
-  pressSkipKeys();
-  EXPECT_TRUE(l->rfOn());
-  expectChannels(0, CONFIGURED, 1000);
-  EXPECT_EQ(l->rt.out.startupHold, 0);
-}
-
-// The last value is old when the other hold ends
-TEST_F(RtLuaHold, UiLostDuringAnotherHold)
-{
-  load(true, "checks");
-  l->setThrottle(true);
-  set(500, 0);
-  l->line.run(500);
-  expectOff(HOLD_THROTTLE);
-  sending = false;
-  l->line.run(400);
-  expectOff(HOLD_THROTTLE | HOLD_LUA);
-  l->setThrottle(false);
-  expectOff(HOLD_LUA);
-  startSending();
-  EXPECT_TRUE(l->untilRf(true, 100));
-}
-
-TEST_F(RtLuaHold, WithTheHoldOfTheThrottle)
-{
-  begin(STEP_POWER_ON, "checks");
-  setImages();
-  mark();
-  l->connectUi();
-  l->setThrottle(true);
-  EXPECT_EQ(l->push(TARGET_MODEL, MODEL_A), SYNC_OK);
-  l->line.run(20);
-  expectOff(HOLD_THROTTLE | HOLD_LUA);
-  startSending();
-  expectOff(HOLD_THROTTLE);
-  l->setThrottle(false);
-  EXPECT_TRUE(l->untilRf(true, 100));
-}
-
-TEST_F(RtLuaHold, FlightResetAndNewMarkWithRfOn)
-{
-  load();
-  mark();
-  EXPECT_EQ(l->push(TARGET_MODEL, MODEL_A), SYNC_OK);
-  EXPECT_EQ(l->command(CMD_FLIGHT_RESET, 1), STATUS_OK);
-  for (int ms = 0; ms < 3000; ms++) {
-    l->line.step();
-    ASSERT_EQ(l->rt.out.startupHold, 0);
-    ASSERT_TRUE(l->rfOn());
-  }
-}
-
-// A menu does not start RF
-TEST_F(RtLuaHold, ChangeOfTheModel)
-{
-  for (int change = 0; change < 3; change++) {
-    SCOPED_TRACE(change);
-    load(true);
-    expectOff(HOLD_LUA, 100);
-    mark(false);
-    if (change == 0) l->images.set(FIELD_LUA_FALLBACK, 0, 0);
-    if (change == 1) l->images.set(FIELD_MIX_SOURCE, HOLD_CH, 0);
-    if (change == 2) {  // the script is deleted
-      scripts = 2;
-      startSending();
+  for (bool wait : {false, true}) {
+    load();
+    EXPECT_EQ(l->push(TARGET_MODEL, MODEL_B), SYNC_OK);
+    if (!wait) {
+      set(-1024, 0);
+      l->line.run(100);
     }
-    EXPECT_EQ(l->push(TARGET_MODEL, MODEL_A), SYNC_OK);
-    expectOff(HOLD_LUA, 2000);
-    if (change == 2) {
-      // Selected again
-      EXPECT_EQ(l->push(TARGET_MODEL, MODEL_B), SYNC_OK);
-      EXPECT_TRUE(l->untilRf(true));
-      scripts = 3;
-      continue;
+    EXPECT_EQ(l->startRf(MODEL_B, true), STATUS_OK);
+    if (wait) {
+      EXPECT_EQ(l->framesIn(1, 1000), 0);
+      set(-1024, 0);
     }
-    pressSkipKeys();
-    EXPECT_TRUE(l->rfOn());
-    // The next start forgets it
-    l->call(TestCall::STOP_PULSES);
-    l->line.run(5);
-    EXPECT_FALSE(l->rfOn());
-    EXPECT_TRUE(l->untilRf(true));
+    while (!l->framesIn(1, 1)) ASSERT_LT(l->line.now, 8000u);
+    EXPECT_NEAR(inFrame(l->modules, HOLD_CH), 172, 2);
+    EXPECT_NEAR(inFrame(l->modules, VALUE_CH), 992, 2);
+    expectChannels(-1024, 0, 500);
   }
-}
-
-TEST_F(RtLuaHold, MarkAddedDuringAnotherHold)
-{
-  begin(STEP_POWER_ON, "checks");
-  setImages();
-  l->connectUi();
-  l->setThrottle(true);
-  EXPECT_EQ(l->push(TARGET_MODEL, MODEL_A), SYNC_OK);
-  expectOff(HOLD_THROTTLE);
-  mark();
-  EXPECT_EQ(l->push(TARGET_MODEL, MODEL_A), SYNC_OK);
-  expectOff(HOLD_THROTTLE | HOLD_LUA);
-}
-
-// Also before the radio settings are there
-TEST_F(RtLuaHold, MarkGoneBeforeTheRadioSettings)
-{
-  begin(STEP_POWER_ON);
-  setImages();
-  mark();
-  l->connectUi();
-  EXPECT_EQ(l->push(TARGET_MODEL, MODEL_A), SYNC_OK);
-  l->line.run(100);
-  EXPECT_EQ(l->rt.out.startupHold, 0);  // nothing is evaluated
-  mark(false);
-  EXPECT_EQ(l->push(TARGET_MODEL, MODEL_A), SYNC_OK);
-  EXPECT_EQ(l->push(TARGET_RADIO), SYNC_OK);
-  expectOff(HOLD_LUA);
-}
-
-TEST_F(RtLuaHold, ModelSwitchWithRfOn)
-{
-  load();
-  set(500, 500);
-  l->line.run(300);
-  sending = false;
-  mark();
-  EXPECT_EQ(l->push(TARGET_MODEL, MODEL_B), SYNC_OK);
-  expectOff(HOLD_LUA);
-  set(-700, 0);
-  EXPECT_TRUE(l->untilRf(true, 100));
-  l->line.run(5);
-  expectChannels(-700, 0, 300);
 }
 
 // ---- With the memory of the RT
@@ -550,15 +335,12 @@ TEST_F(RtLuaStore, ResetKeepsTheLastValue)
   for (bool ui : {false, true}) {
     SCOPED_TRACE(ui);
     load();
-    mark();  // does not matter with RF on
-    EXPECT_EQ(l->push(TARGET_MODEL, MODEL_A), SYNC_OK);
     set(614, 614);
     l->line.run(1000);
     end();
     begin(STEP_SOFTWARE);
     if (!ui) unplug();
     expectFastPath();
-    EXPECT_EQ(l->rt.out.startupHold, 0);
     // 992 + 614 * 4 / 5
     ASSERT_GE(l->modules.channelFrames[1], 1);
     EXPECT_NEAR(inFrame(l->modules, HOLD_CH), 1483, 2);
@@ -606,88 +388,25 @@ TEST_F(RtLuaStore, ResetWithAFailedScript)
   expectChannels(0, 0, 1000);
 }
 
+// The scripts run on in the UI
 TEST_F(RtLuaStore, DamagedBlock)
 {
-  load(true);
+  load();
   set(614, 614);
-  EXPECT_TRUE(l->untilRf(true, 100));
-  waitForWrite();
+  l->line.run(500);
   end();
   Bytes block = noInit();
   for (int i = 0; i < 2; i++)  // the last state of a script
     block[NOINIT_STATE + (i + 1) * NOINIT_STATE_SIZE - 4] ^= 1;
   setNoInit(block);
   begin(STEP_SOFTWARE);
-  expectColdPath();
-  expectOff(HOLD_LUA);
+  expectEmptyStart();
+  setImages();
   l->connectUi();
   startSending();
-  EXPECT_TRUE(l->untilRf(true, 200));
-}
-
-TEST_F(RtLuaStore, PowerOnWithoutAUi)
-{
-  load(true);
-  set(614, 614);
-  EXPECT_TRUE(l->untilRf(true, 100));
-  waitForWrite();
-  begin(STEP_POWER_ON);
-  unplug();
-  expectOff(HOLD_LUA, 10000);
-  pressSkipKeys();
-  EXPECT_TRUE(l->rfOn());
-  expectChannels(0, CONFIGURED, 500);
-}
-
-TEST_F(RtLuaStore, FirstPushWithoutTheMark)
-{
-  load(true);
-  set(614, 614);
-  EXPECT_TRUE(l->untilRf(true, 100));
-  waitForWrite();
-  begin(STEP_POWER_ON);
-  l->connectUi();
-  expectOff(HOLD_LUA, 100);
-  l->images.set(FIELD_LUA_FALLBACK, 0, -1024);
-  setImages();
+  EXPECT_EQ(l->push(TARGET_RADIO), SYNC_OK);
   EXPECT_EQ(l->push(TARGET_MODEL, MODEL_A), SYNC_OK);
-  EXPECT_TRUE(l->untilRf(true));
-}
-
-// The UI comes after the keys have started RF
-TEST_F(RtLuaStore, FirstPushAfterTheKeys)
-{
-  enum { SAME, MODEL, RADIO };
-  for (int differs : {SAME, MODEL, RADIO}) {
-    SCOPED_TRACE(differs);
-    load(true);
-    set(614, 614);
-    EXPECT_TRUE(l->untilRf(true, 100));
-    waitForWrite();
-    begin(STEP_POWER_ON);
-    l->line.run(500);
-    pressSkipKeys();
-    EXPECT_TRUE(l->rfOn());
-    setImages();
-    mark();
-    if (differs == MODEL) l->weight(77);
-    if (differs == RADIO) l->images.set(FIELD_BATTERY_WARNING, 0, 66);
-    l->connectUi();
-    int offMs = 0;
-    const auto afterStep = l->rt.afterStep;
-    l->rt.afterStep = [&, afterStep] {
-      afterStep();
-      offMs += !l->rfOn();
-    };
-    EXPECT_EQ(l->push(TARGET_RADIO), SYNC_OK);
-    EXPECT_EQ(l->push(TARGET_MODEL, MODEL_A), SYNC_OK);
-    l->line.run(1000);
-    if (differs == SAME) {
-      EXPECT_EQ(offMs, 0);
-      continue;
-    }
-    expectOff(HOLD_LUA);
-    startSending();
-    EXPECT_TRUE(l->untilRf(true, 100));
-  }
+  EXPECT_EQ(l->startRf(MODEL_A, true), STATUS_OK);
+  while (!l->framesIn(1, 1)) ASSERT_LT(l->line.now, 8000u);
+  EXPECT_NEAR(inFrame(l->modules, HOLD_CH), 1483, 2);
 }

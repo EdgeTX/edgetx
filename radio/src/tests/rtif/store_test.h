@@ -38,7 +38,6 @@ struct StoreLink : RtLink {
   {
     images.calls = rt.calls;  // the types of the modules
     if (!image) rt.calls.clear();
-    rt.in.analogs[TEST_CHECKED_POT] = 2 * testCalib(TEST_CHECKED_POT).mid;
   }
 
   void call(uint8_t type, uint8_t index = 0, uint8_t part = 0, int value = 0)
@@ -97,24 +96,9 @@ struct StoreTest : testing::Test {
   {
     start(STEP_POWER_ON, "basic");
     l->connectUi();
-    EXPECT_EQ(l->push(TARGET_MODEL, MODEL_A), SYNC_OK);
-    EXPECT_TRUE(l->untilRf(true));
+    l->selectModel(MODEL_A);
     l->line.run(20);
     return *l;
-  }
-
-  // The same, and the slots are written
-  StoreLink& startWritten()
-  {
-    startNew();
-    waitForWrite();
-    return *l;
-  }
-
-  void waitForWrite()
-  {
-    l->line.run(2500);
-    EXPECT_EQ(l->ui.slow.flashErr, 0);
   }
 
   // As a fault or CMD_REBOOT. Nothing of the next step is executed.
@@ -145,15 +129,16 @@ struct StoreTest : testing::Test {
     EXPECT_TRUE(s.rfOn());
   }
 
-  // Modules off first. Runs the first steps.
-  void expectColdPath()
+  // Without images, modules and RF off. Runs the first steps.
+  void expectEmptyStart()
   {
     StoreLink& s = *l;
-    for (int ms = 0; ms < 190; ms++) {
+    for (int ms = 0; ms < 1000; ms++) {
       s.line.step();
       ASSERT_FALSE(s.rt.out.modules[1].supply) << ms;
       ASSERT_FALSE(s.rfOn()) << ms;
     }
+    EXPECT_EQ(flags(), SUMMARY_NO_RADIO | SUMMARY_NO_MODEL);
   }
 
   // The number of the active model, 0: none
@@ -173,8 +158,6 @@ struct StoreTest : testing::Test {
 
   // ---- Files
 
-  enum : int { MODEL_OPS = 96, RADIO_OPS = 18 };  // of a write
-
   using Bytes = std::vector<uint8_t>;
 
   Bytes noInit() const { return RtMemory::read(memory.noInitPath); }
@@ -182,7 +165,6 @@ struct StoreTest : testing::Test {
   {
     RtMemory::write(memory.noInitPath, bytes);
   }
-  Bytes flash() const { return RtMemory::read(memory.flashPath); }
 
   static uint32_t word(const Bytes& bytes, size_t pos)
   {
@@ -214,53 +196,5 @@ struct StoreTest : testing::Test {
     Bytes covered(&b[s], &b[s] + 8);
     covered.insert(covered.end(), &b[s] + 12, &b[s] + NOINIT_STATE_SIZE);
     setWord(b, s + 8, crc(covered, 0, covered.size()));
-  }
-
-  // The next write does not wait for the end of the interval
-  static void endInterval(Bytes& b)
-  {
-    for (int i : {0, 1}) {
-      b[NOINIT_STATE + i * NOINIT_STATE_SIZE + STATE_INTERVAL] = 0;
-      correctStateCrc(b, i);
-    }
-  }
-
-  static size_t slotAddress(uint8_t target, int slot)
-  {
-    return target == TARGET_MODEL
-               ? slot * SLOT_MODEL_SIZE
-               : 2 * SLOT_MODEL_SIZE + slot * SLOT_RADIO_SIZE;
-  }
-
-  struct Slot {
-    uint32_t seq = 1;
-    uint32_t modelId = 0;
-    bool superseded = false;
-  };
-
-  static void correctSlotCrc(Bytes& f, size_t s, size_t len)
-  {
-    Bytes covered(&f[s], &f[s] + SLOT_CRC);
-    covered.insert(covered.end(), &f[s] + SLOT_IMAGE, &f[s] + SLOT_IMAGE + len);
-    setWord(f, s + SLOT_CRC, crc(covered, 0, covered.size()));
-  }
-
-  // Writes the flash file as the RT does
-  void setSlot(uint8_t target, int slot, const Bytes& image, const Slot& values)
-  {
-    Bytes f = flash();
-    if (f.empty()) f.assign(STEP_FLASH_SIZE, 0xFF);
-    const size_t s = slotAddress(target, slot);
-    std::fill_n(&f[s], target == TARGET_MODEL ? SLOT_MODEL_SIZE
-                                              : SLOT_RADIO_SIZE, 0xFF);
-    memcpy(&f[s], "RTSL", 4);
-    memcpy(&f[s] + SLOT_BUILD_ID, RTIF_BUILD_ID, 8);
-    setWord(f, s + SLOT_MODEL_ID, values.modelId);
-    setWord(f, s + SLOT_SEQ, values.seq);
-    setWord(f, s + SLOT_LEN, image.size());
-    std::copy(image.begin(), image.end(), &f[s] + SLOT_IMAGE);
-    if (values.superseded) setWord(f, s + SLOT_SUPERSEDED, 0);
-    correctSlotCrc(f, s, image.size());
-    RtMemory::write(memory.flashPath, f);
   }
 };

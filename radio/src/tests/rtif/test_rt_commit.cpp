@@ -250,10 +250,39 @@ TEST(RtCommit, FirstImagesEndTheStates)
   EXPECT_FALSE(l.rt.out.pulses);
   EXPECT_EQ(l.push(TARGET_RADIO), SYNC_OK);
   EXPECT_FALSE(l.rt.out.pulses);
-  EXPECT_EQ(l.push(TARGET_MODEL, 7), SYNC_OK);
-  l.line.run(50);
-  EXPECT_TRUE(l.rt.out.pulses);
+  l.selectModel(7);
   l.expectSameImages();
+}
+
+// The UI checks the first inputs that it gets after the answer. The next
+// message with inputs can be due at any time after the swap.
+TEST(RtCommit, InputsAfterTheAnswerBelongToTheImage)
+{
+  constexpr int RAW = 2300;
+  RtLink l("basic");
+  l.rt.startsRf = false;
+  l.connectUi();
+  l.rt.in.analogs[0] = RAW;
+  l.line.run(500);
+  for (int i = 0; i < 25; i++) {
+    const int mid = i % 2 ? testCalib(0).mid : 1100;
+    l.images.set(FIELD_CALIB_MID, 0, mid);
+    l.line.run(200 + i);
+    l.received.clear();
+    EXPECT_EQ(l.push(TARGET_RADIO), SYNC_OK);
+    l.line.run(50);
+    const uint32_t answered = l.all(MSG_SYNC_ACK)[0].ms;
+    Inputs first = {};
+    for (const RtLink::Received& r : l.all(MSG_ST_INPUTS)) {
+      if (r.ms < answered) continue;
+      first.read(r.msg.payload);
+      break;
+    }
+    ASSERT_NE(first.n, 0);
+    EXPECT_NEAR(first.values[0].calibrated,
+                (RAW - 2 * mid) * 512 / testCalib(0).spanPos, 1)
+        << i;
+  }
 }
 
 // The change of the serial port and the new type would close the port
@@ -416,7 +445,6 @@ TEST(RtCommit, DuringACalibration)
     // The type of the pot is in the image of both; nothing else differs
     l.rt.set(FIELD_POT_TYPE, 0, POT_SLIDER);
     EXPECT_EQ(l.readImages().radio, radio);
-    // The calibration is valid, so RF is on again
     EXPECT_TRUE(l.rt.out.pulses);
   }
 }
@@ -607,13 +635,12 @@ TEST(RtCommit, NewProtocolClosesThePort)
 }
 
 // The external module can use a serial port of the board
-TEST(RtCommit, ReleasedPortKeepsRfOffInAHold)
+TEST(RtCommit, ReleasedPortKeepsRfOff)
 {
   constexpr int MODE_EXT_MODULE = 10;
-  RtLink l("checks");
+  RtLink l("basic");
+  l.rt.startsRf = false;
   l.connectUi();
-  l.line.run(300);
-  EXPECT_NE(l.rt.out.startupHold, 0);
   for (int mode : {MODE_EXT_MODULE, 0}) {
     l.images.set(FIELD_SERIAL_PORT, 0, mode);
     EXPECT_EQ(l.push(TARGET_RADIO), SYNC_OK);

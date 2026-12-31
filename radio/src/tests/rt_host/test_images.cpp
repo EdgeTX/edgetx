@@ -40,7 +40,6 @@ static_assert(TEST_ALARMS[0] == AU_TX_BATTERY_LOW &&
               TEST_ALARMS[3] == AU_TELEMETRY_LOST &&
               TEST_ALARMS[4] == AU_TIMER1_ELAPSED &&
               TEST_ALARMS[6] == AU_TIMER3_ELAPSED);
-static_assert(TEST_SKIP_KEYS == RTIF_SKIP_KEYS);
 static_assert(TEST_CONFIRM_KEYS == RTIF_CONFIRM_KEYS);
 
 static int switchDown(int sw) { return SWSRC_FIRST_SWITCH + 3 * sw + 2; }
@@ -207,9 +206,6 @@ void setTestField(TestField field, int index, int value)
     case FIELD_SWITCH_TYPE:
       g_eeGeneral.switchConfig[index].type = value;
       break;
-    case FIELD_SWITCH_START:
-      g_eeGeneral.switchConfig[index].start = value;
-      break;
     case FIELD_BAUDRATE:
       g_eeGeneral.internalModuleBaudrate = value;
       break;
@@ -237,9 +233,6 @@ void setTestField(TestField field, int index, int value)
       luaOutput.mode =
           value == TEST_LUA_HOLD ? LUA_FALLBACK_HOLD : LUA_FALLBACK_VALUE;
       luaOutput.value = value == TEST_LUA_HOLD ? 0 : value;
-      break;
-    case FIELD_LUA_THROTTLE:
-      luaOutput.throttle = value;
       break;
     case FIELD_FAILSAFE_MODE:
       module.failsafeMode = value;

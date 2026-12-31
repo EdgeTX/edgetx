@@ -3,13 +3,11 @@
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${WARNING_FLAGS}")
 
 add_executable(rt-host EXCLUDE_FROM_ALL
-  flash_emu.cpp
   main.cpp
   module_emu.cpp
   os_stepped.cpp
   step_io.cpp
   test_images.cpp
-  ${RADIO_SRC_DIR}/hal/flash_driver.cpp
   ${RADIO_SRC_DIR}/targets/simu/abnormal_reboot.cpp
   ${RADIO_SRC_DIR}/targets/simu/adc_driver.cpp
   ${RADIO_SRC_DIR}/targets/simu/backlight_driver.cpp
@@ -27,11 +25,7 @@ set(RT_HOST_OPTIONS -O1 -g -ffunction-sections -fdata-sections)
 # GCC defines the left shift of a negative value, and the mixer uses it
 set(RT_HOST_SANITIZERS -fsanitize=address,undefined -fno-sanitize=shift-base
     -fno-sanitize-recover=all)
-# The layout of a store in the flash of an MCU, with a shorter interval
-set(RT_HOST_STORE RTIF_STORE_ADDR=0x08038800 RTIF_STORE_ERASE_UNIT=2048
-  RTIF_STORE_PROG_UNIT=4 RTIF_STORE_INTERVAL_S=20)
-add_compile_definitions(${RT_HOST_STORE})
-target_compile_definitions(radiolib_native PRIVATE ${RT_HOST_STORE} USE_WATCHDOG
+target_compile_definitions(radiolib_native PRIVATE USE_WATCHDOG
   "RTIF_PASSTHRU_BAUDS=9600,115200,400000" RTIF_MODULE_BRIDGE RT_USB_JOYSTICK)
 target_compile_options(radiolib_native PRIVATE
   ${RT_HOST_OPTIONS} ${RT_HOST_SANITIZERS})

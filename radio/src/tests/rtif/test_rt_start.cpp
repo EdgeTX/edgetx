@@ -38,8 +38,10 @@ TEST(RtStart, RunsWithoutAModel)
     EXPECT_NE(rt.out.trace, trace);  // the tasks run
     EXPECT_FALSE(rt.out.resetRequested);
     EXPECT_FALSE(rt.out.pulses);
+    EXPECT_FALSE(rt.out.modules[1].supply);
     trace = rt.out.trace;
   }
+  for (uint8_t count : rt.out.patterns) EXPECT_EQ(count, 0);
 }
 
 // Blocks a task for ms, returns the time until the watchdog reset or 0

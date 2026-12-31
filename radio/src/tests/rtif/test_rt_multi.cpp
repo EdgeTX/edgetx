@@ -293,7 +293,7 @@ TEST(RtMulti, CommitDropsBytes)
 
   waits({3});
   l.module.frames.clear();
-  EXPECT_EQ(l.push(TARGET_MODEL, TEST_MODEL_ID + 1), SYNC_OK);
+  l.selectModel(TEST_MODEL_ID + 1);
   l.line.run(1000);
   EXPECT_TRUE(l.module.additional().empty());
   EXPECT_TRUE(after().empty());
@@ -425,7 +425,7 @@ TEST(RtMulti, ScanForEachModel)
     l.module.asked.clear();
     l.received.clear();
     l.module.list.back()[1]++;
-    EXPECT_EQ(l.push(TARGET_MODEL, TEST_MODEL_ID + id), SYNC_OK);
+    l.selectModel(TEST_MODEL_ID + id);
     l.line.run(1000);
     EXPECT_EQ(l.module.asked.size(), 5u);
     EXPECT_EQ(l.list(), l.completeList());
@@ -459,18 +459,16 @@ TEST(RtMulti, NoScanOnTheFastPath)
   EXPECT_TRUE(l.list().empty());
 }
 
-TEST(RtMulti, NoScanDuringAHold)
+TEST(RtMulti, NoScanBeforeTheStart)
 {
   MultiLink l;
   l.run();
   l.module.asked.clear();
-  l.images.calls.push_back({TestCall::THROTTLE_WARNING, 0, 0, 1, {}});
-  l.rt.in.analogs[TEST_THROTTLE_INPUT] = 2048;
   EXPECT_EQ(l.push(TARGET_MODEL, TEST_MODEL_ID + 1), SYNC_OK);
   l.line.run(4000);
   EXPECT_TRUE(l.module.asked.empty());
   EXPECT_FALSE(l.scans());
-  l.rt.in.analogs[TEST_THROTTLE_INPUT] = 0;
+  EXPECT_EQ(l.startRf(TEST_MODEL_ID + 1), STATUS_OK);
   l.line.run(1000);
   EXPECT_EQ(l.list(), l.completeList());
 }
@@ -553,7 +551,7 @@ TEST(RtMulti, NoMemory)
   l.rt.calls.insert(l.rt.calls.begin() + l.images.calls.size(), other);
   l.connectUi();
   l.rt.calls.push_back({TestCall::NO_MEMORY, 0, 0, 1, {}});
-  EXPECT_EQ(l.push(TARGET_MODEL, TEST_MODEL_ID + 1), SYNC_OK);
+  l.selectModel(TEST_MODEL_ID + 1);
   EXPECT_TRUE(l.module.asked.empty());
   EXPECT_GT(l.framesIn(500), 50);
   l.received.clear();
@@ -573,6 +571,7 @@ TEST(RtMulti, ModelSwitchDuringTheScan)
   l.module.asked.clear();
   l.module.answersScan = true;
   l.received.clear();
+  EXPECT_EQ(l.startRf(TEST_MODEL_ID + 1), STATUS_OK);
   l.line.run(1000);
   EXPECT_FALSE(l.scans());
   EXPECT_EQ(l.module.asked.size(), 5u);
@@ -594,6 +593,8 @@ TEST(RtMulti, OtherTypeDuringTheScan)
     l.images.calls.push_back(l.type(type));
     EXPECT_EQ(l.push(TARGET_MODEL), SYNC_OK);
     EXPECT_EQ(l.mode(), MODE_NORMAL);
+    l.line.run(50);  // the mixer still sends for the type before
+    l.module.frames.clear();
     l.line.run(4000);
     EXPECT_EQ(l.mode(), MODE_NORMAL);
     EXPECT_TRUE(l.module.frames.empty());

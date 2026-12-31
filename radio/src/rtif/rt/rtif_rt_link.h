@@ -93,9 +93,8 @@ void rtifSyncPoll(rtif::Link& link);
 // For housekeeping
 void rtifEvalSync();
 extern uint32_t rtifActiveModelId;  // changes while the scheduler is suspended
-// Called after each change of an image. Any task may do it with CONFIG_OTHER.
-enum RtConfigReason { CONFIG_MODEL_SWITCH, CONFIG_FIRST_IMAGE, CONFIG_OTHER };
-void rtConfigChanged(uint8_t target, RtConfigReason reason);
+// Called after each change of an image. Any task may do it.
+void rtConfigChanged();
 // After the load of a model
 void rtModelActivate();
 void rtRestorePersistentSensors();
@@ -160,10 +159,16 @@ void rtifLuaSave(int16_t (&out)[MAX_SCRIPTS][MAX_SCRIPT_OUTPUTS],
 // table.
 void rtifLuaRestore(const int16_t (&out)[MAX_SCRIPTS][MAX_SCRIPT_OUTPUTS],
                     const uint8_t (&state)[MAX_SCRIPTS]);
-// For housekeeping while the pulses are off: a script that controls the
-// throttle does not run
-bool rtifLuaHold();
-void rtifLuaEndHold();  // the pulses start
+// A table has arrived since the activation of the model, and each script in the
+// last one has run or cannot run
+bool rtifLuaHasRun();
+
+// ---- Start of the pulses, in rtif_rt.cpp. For housekeeping.
+
+// The command of the UI waits until rtEvalStart() can start the pulses
+rtif::Status rtStartRf(const rtif::CmdStartRf& cmd, uint8_t session);
+void rtDropStart();
+void rtEvalStart();
 
 // Keys that ST_INPUTS reports as released
 extern volatile uint32_t rtifMaskedKeys;

@@ -35,6 +35,7 @@ static_assert(RETURN_TIME < TABLE_TIMEOUT, "a loss during the return");
 static int16_t values[MAX_SCRIPTS][MAX_SCRIPT_OUTPUTS];
 static uint8_t states[MAX_SCRIPTS];
 static bool received;  // since the activation of the model or the start
+static bool haveRun;   // no script of the last table has the state 255
 static uint32_t tableMs;
 
 // After a loss the outputs move from these values to the ones of the table
@@ -77,6 +78,7 @@ void rtifLuaTable(const uint8_t* payload)
   // A script or an output that is not in the table
   int16_t newValues[MAX_SCRIPTS][MAX_SCRIPT_OUTPUTS] = {};
   uint8_t newStates[MAX_SCRIPTS];
+  bool allHaveRun = true;
   memset(newStates, LUAMIX_NOT_RUN, sizeof(newStates));
 
   LuamixOut head;
@@ -88,6 +90,7 @@ void rtifLuaTable(const uint8_t* payload)
     memcpy(&script, payload, sizeof(script));
     payload += sizeof(script);
     newStates[i] = script.state;
+    if (script.state == LUAMIX_NOT_RUN) allHaveRun = false;
     memcpy(newValues[i], payload, script.n * sizeof(int16_t));
     payload += script.n * sizeof(int16_t);
     for (int16_t& value : newValues[i])
@@ -110,6 +113,7 @@ void rtifLuaTable(const uint8_t* payload)
   memcpy(values, newValues, sizeof(values));
   memcpy(states, newStates, sizeof(states));
   received = true;
+  haveRun = allHaveRun;
   tableMs = now;
   scheduler_resume();
 }
@@ -122,8 +126,9 @@ void rtifLuaClear()
   received = false;
   returning = false;
   scheduler_resume();
-  rtifLuaEndHold();
 }
+
+bool rtifLuaHasRun() { return !isLost() && haveRun; }
 
 void rtifLuaSave(int16_t (&out)[MAX_SCRIPTS][MAX_SCRIPT_OUTPUTS],
                  uint8_t (&state)[MAX_SCRIPTS])
@@ -138,23 +143,3 @@ void rtifLuaRestore(const int16_t (&out)[MAX_SCRIPTS][MAX_SCRIPT_OUTPUTS],
   memcpy(values, out, sizeof(values));
   memcpy(states, state, sizeof(states));
 }
-
-// ---- Startup hold, only for housekeeping
-
-// Scripts that a throttle needed since the pulses are off. A change of the
-// model does not start the pulses.
-static uint16_t heldScripts;
-
-bool rtifLuaHold()
-{
-  for (int i = 0; i < MAX_SCRIPTS; i++)
-    for (const LuaFallbackData& output : g_model.splitExt.scripts[i].outputs)
-      if (output.throttle) heldScripts |= 1 << i;
-  if (!heldScripts) return false;
-  if (isLost()) return true;
-  for (int i = 0; i < MAX_SCRIPTS; i++)
-    if (heldScripts & 1 << i && states[i] != LUAMIX_OK) return true;
-  return false;
-}
-
-void rtifLuaEndHold() { heldScripts = 0; }

@@ -349,14 +349,13 @@ TEST(RtStates, NoReliableMessageDuringARestart)
   EXPECT_EQ(l.ui.link.counters().resets, 0u);
 }
 
-TEST(RtStates, NoRestartDuringAHold)
+TEST(RtStates, NoRestartWithRfOff)
 {
-  RtLink l("checks");
+  RtLink l("basic");
+  l.rt.startsRf = false;
   call(l.rt, TestCall::MODULE_TYPE, 1, TEST_CROSSFIRE);
   call(l.rt, TestCall::SET_FAILSAFE, 0, 123);
-  l.rt.in.analogs[TEST_CHECKED_POT] = 2 * testCalib(TEST_CHECKED_POT).mid;
   l.connectUi();
-  ASSERT_EQ(l.rt.out.startupHold, HOLD_THROTTLE);
   EXPECT_EQ(l.command(CMD_RESTART_MODULE, 1), STATUS_PRECONDITION);
   EXPECT_EQ(l.command(CMD_FAILSAFE_CAPTURE, 1), STATUS_PRECONDITION);
   EXPECT_EQ(l.command(CmdTrimOp{CMD_TRIM_OP, 0, TRIM_OP_MOVE_TRIMS, 0}),
@@ -366,7 +365,7 @@ TEST(RtStates, NoRestartDuringAHold)
   EXPECT_FALSE(l.rt.out.modules[1].supply);
   EXPECT_EQ(l.read().failsafe[0], 123);
 
-  l.rt.in.analogs[TEST_THROTTLE_INPUT] = 0;
+  EXPECT_EQ(l.startRf(), STATUS_OK);
   l.line.runUntil(1000, [&] { return l.rt.out.modules[1].supply != 0; });
   RestartWatch watch(l);
   l.line.run(1000);
@@ -424,7 +423,7 @@ TEST(RtStates, NewCalibration)
   l.line.run(100);
   EXPECT_NE(l.read().chkSum, chkSum);
   EXPECT_NEAR(calibOf(l, 0).pos, 900, 20);
-  EXPECT_TRUE(l.rt.out.pulses);
+  EXPECT_FALSE(l.rt.out.pulses);
   // It is over: no abort, and a new one can start
   EXPECT_EQ(calibrate(l, CALIB_STEP_START), STATUS_OK);
   EXPECT_NEAR(calibOf(l, 0).pos, 900, 20);
@@ -482,22 +481,6 @@ TEST(RtStates, AbortedCalibration)
     expectOldCalib(l, chkSum);
     EXPECT_TRUE(l.rt.out.pulses);
   }
-}
-
-// The throttle passes the position of its warning while the sticks move
-TEST(RtStates, NoStartDuringACalibration)
-{
-  RtLink l("checks");
-  l.rt.in.analogs[TEST_CHECKED_POT] = 2 * testCalib(TEST_CHECKED_POT).mid;
-  l.connectUi();
-  ASSERT_EQ(l.rt.out.startupHold, HOLD_THROTTLE);
-  EXPECT_EQ(calibrate(l, CALIB_STEP_MIDPOINT), STATUS_OK);
-  l.rt.in.analogs[TEST_THROTTLE_INPUT] = 0;
-  l.line.run(1000);
-  EXPECT_FALSE(l.rt.out.pulses);
-  EXPECT_EQ(calibrate(l, CALIB_STEP_START), STATUS_OK);
-  l.line.run(100);
-  EXPECT_TRUE(l.rt.out.pulses);
 }
 
 // ---- Alarms

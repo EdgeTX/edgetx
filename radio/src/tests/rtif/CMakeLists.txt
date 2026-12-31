@@ -59,15 +59,12 @@ add_test(NAME rtif-tests COMMAND rtif-tests)
 # scheduler of that program is tested here directly.
 add_executable(rtif-rt-tests EXCLUDE_FROM_ALL
   ${CORE_SRC}
-  ../rt_host/flash_emu.cpp
   ../rt_host/os_stepped.cpp
   test_rt_afhds3.cpp
   test_rt_cmd.cpp
   test_rt_commit.cpp
   test_rt_confirm.cpp
   test_rt_events.cpp
-  test_rt_first_push.cpp
-  test_rt_flash.cpp
   test_rt_functions.cpp
   test_rt_joystick.cpp
   test_rt_link.cpp
@@ -80,7 +77,6 @@ add_executable(rtif-rt-tests EXCLUDE_FROM_ALL
   test_rt_port.cpp
   test_rt_random.cpp
   test_rt_restart.cpp
-  test_rt_slots.cpp
   test_rt_start.cpp
   test_rt_startup.cpp
   test_rt_state.cpp
@@ -89,7 +85,6 @@ add_executable(rtif-rt-tests EXCLUDE_FROM_ALL
   test_rt_switch.cpp
   test_rt_telem.cpp
   test_rt_tunnel.cpp
-  test_rt_write.cpp
 )
 
 foreach(TARGET rtif-rt-tests)

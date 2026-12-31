@@ -34,7 +34,7 @@ struct PatchTest : RtLink {
   {
     connectUi();
     if (!modelId) return;
-    EXPECT_EQ(push(TARGET_MODEL, modelId), SYNC_OK);
+    selectModel(modelId);
     line.run(300);
     received.clear();
   }

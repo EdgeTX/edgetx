@@ -33,7 +33,6 @@ enum TestField : uint8_t {
   FIELD_TRAINER_CONTACTS,  // trainerTipOnly
   FIELD_FLEX_INPUT,        // flex switch, the pot
   FIELD_SWITCH_TYPE,       // switch
-  FIELD_SWITCH_START,      // switch, its position at the start
   FIELD_BAUDRATE,          // internalModuleBaudrate
   FIELD_POWER_OFF,         // pwrOffIfInactive, in minutes
   FIELD_USB_MODE,          // USBMode
@@ -42,7 +41,6 @@ enum TestField : uint8_t {
   FIELD_MIX_SWITCH,      // mix: only while this switch is down
   FIELD_MIX_SOURCE,      // mix, for the channel with the same number, 0: none
   FIELD_LUA_FALLBACK,    // Lua output: value, or TEST_LUA_HOLD
-  FIELD_LUA_THROTTLE,    // Lua output: a throttle needs it
   FIELD_FAILSAFE_MODE,   // module
   FIELD_CHANNELS_COUNT,  // module, 0 = 8 channels
   FIELD_SUB_TYPE,        // module
@@ -149,15 +147,13 @@ constexpr int TEST_TEXT_SENSOR = 40;
 constexpr int TEST_SENSOR_STEP = 5;
 
 // Masks as in readKeys()
-constexpr uint32_t TEST_SKIP_KEYS = 0x2800;   // RTIF_SKIP_KEYS
 constexpr uint32_t TEST_CONFIRM_KEYS = 0x18;  // RTIF_CONFIRM_KEYS
 
 // ---- Contents of "checks"
 
-// As "basic", but the model warns if the throttle is not down or this pot is
-// not in the centre. The instant trim does not work at the start.
+// As "basic", but the model has the throttle warning, and the instant trim does
+// not work at the start
 constexpr int TEST_THROTTLE_INPUT = 2;
-constexpr int TEST_CHECKED_POT = 4;
 
 // ---- Contents of "uncalibrated"
 

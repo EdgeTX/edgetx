@@ -45,25 +45,21 @@
 // The number of the model at the start and of the pushes of a test
 constexpr uint32_t TEST_MODEL_ID = 0x7E57;
 
-// What an RT keeps after its end: the no-init block and the flash,
-// see step_proto.h
+// What an RT keeps after its end: the no-init block, see step_proto.h
 class RtMemory
 {
  public:
   std::string noInitPath;
-  std::string flashPath;
 
   RtMemory()
   {
     std::string pattern = testing::TempDir() + "/rtXXXXXX";
     dir_ = mkdtemp(&pattern[0]);
     noInitPath = dir_ + "/noinit";
-    flashPath = dir_ + "/flash";
   }
   ~RtMemory()
   {
     unlink(noInitPath.c_str());
-    unlink((dir_ + "/flash").c_str());  // flashPath can be "-"
     rmdir(dir_.c_str());
   }
   RtMemory(const RtMemory&) = delete;
@@ -107,18 +103,18 @@ class RtProcess
   std::vector<uint8_t> moduleRx[STEP_MODULES];
   std::vector<uint8_t> moduleTx[STEP_MODULES];
   std::function<void()> afterStep;  // may be empty
-  // The program has ended with a reset, or with FlashEmuConfig::POWER_OFF if
-  // the test has set mayLosePower. Further steps do nothing.
+  // The program has ended with a reset. Further steps do nothing.
   bool ended = false;
-  bool mayLosePower = false;
+  bool startsRf = true;  // after the push of the image, see below
 
   enum Kind { RUN, BUILD };
 
   // Null: a new RT without settings. Else the first step begins with a push of
-  // this image (test_images.h), with the calls that change an image. The UI
-  // that does this never reports that it runs. BUILD: only holds the image.
-  // With a memory the RT starts from it, after this cause (STEP_POWER_ON ...),
-  // and leaves it for the next one.
+  // this image (test_images.h), with the calls that change an image. RF is on
+  // after it if startsRf is set and the image allows this. The UI that does
+  // this never reports that it runs. BUILD: only holds the image. With a memory
+  // the RT starts from it, after this cause (STEP_POWER_ON ...), and leaves it
+  // for the next one.
   explicit RtProcess(const char* image = nullptr, Kind kind = RUN,
                      const RtMemory* memory = nullptr,
                      int cause = STEP_POWER_ON) :
@@ -141,8 +137,7 @@ class RtProcess
         execl(path, path, "--build", image, nullptr);
       else if (memory)
         execl(path, path, memory->noInitPath.c_str(),
-              memory->flashPath.c_str(), std::to_string(cause).c_str(),
-              nullptr);
+              std::to_string(cause).c_str(), nullptr);
       else
         execl(path, path, nullptr);
       _exit(127);
@@ -157,7 +152,6 @@ class RtProcess
     if (pid_ <= 0) return;
     int status = 0;
     waitpid(pid_, &status, 0);
-    if (ended && WIFEXITED(status) && WEXITSTATUS(status) == 4) return;
     EXPECT_EQ(status, 0) << "the RT program failed, see its message";
   }
 
@@ -182,13 +176,6 @@ class RtProcess
     }
     transmit(calls.data(), calls.size() * sizeof(TestCall));
     calls.clear();
-    if (mayLosePower) {
-      uint8_t byte;
-      if (recv(fd_, &byte, 1, MSG_PEEK) <= 0) {
-        ended = true;
-        return;
-      }
-    }
     receive(&out, sizeof(out));
     tx.resize(out.txLen);
     receive(tx.data(), tx.size());
@@ -298,6 +285,11 @@ class RtProcess
       EXPECT_EQ(ui.answer.type, rtif::MSG_SYNC_ACK);
       EXPECT_EQ(ui.answer.payload[offsetof(rtif::SyncAck, result)],
                 rtif::SYNC_OK);
+    }
+    if (startsRf) {
+      const rtif::CmdStartRf start = {rtif::CMD_START_RF, 1, TEST_MODEL_ID, 0};
+      EXPECT_TRUE(ui.request(rtif::MSG_CMD, &start, sizeof(start)));
+      line.runUntil(300, [&] { return out.pulses != 0; });
     }
     line.run(10);  // the last acknowledgement
     calls = later;
