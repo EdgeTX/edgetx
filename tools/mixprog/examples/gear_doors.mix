@@ -1,0 +1,29 @@
+; The doors open, the gear moves, the doors close (issue #7455)
+.program gear_doors
+.hook   source
+.in     down                ; switch
+.param  t_door, t_gear      ; seconds
+.state  pos                 ; position in the sequence, in seconds
+.out    doors, gear
+
+    mul   r0, t_door, 2
+    add   r0, t_gear        ; length of the sequence
+    mul   r1, down, r0      ; end that the switch selects
+    cmov  pos, first, r1    ; no movement at the start
+    sub   r2, r1, pos
+    clamp r2, dt
+    add   pos, r2
+
+    sub   r2, r0, pos       ; doors: closed at both ends
+    min   r2, pos
+    div   r2, t_door
+    min   r2, 1
+    mul   r2, 2             ; 0 to 1 -> -100% to 100%
+    sub   doors, r2, 1
+
+    sub   r2, pos, t_door   ; gear: moves between the doors
+    div   r2, t_gear
+    max   r2, 0
+    min   r2, 1
+    mul   r2, 2
+    sub   gear, r2, 1

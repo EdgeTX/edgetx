@@ -1,0 +1,13 @@
+; Switches on at "on", and off again at "off", which is lower.
+.program hysteresis
+.hook   switch
+.in     src
+.param  on, off
+.state  active
+.out    result
+
+    ge    r0, src, on
+    gt    r1, src, off
+    and   r1, active            ; stays on above "off"
+    or    active, r0, r1
+    mov   result, active

@@ -47,12 +47,15 @@ set_source_files_properties(${FIRMWARE_FLOAT_SRC} PROPERTIES
 set(TEST_SRC_FILES ${TEST_SRC_FILES}
   ${SIMU_SRC}
   ${FIRMWARE_FLOAT_SRC}
+  ${RADIO_SRC_DIR}/../../tools/mixprog/mixasm.cpp
 )
 
 add_executable(gtests-radio EXCLUDE_FROM_ALL
   ${TEST_SRC_FILES}
 )
 target_compile_options(gtests-radio PRIVATE ${SIMU_SRC_OPTIONS})
+target_include_directories(gtests-radio PRIVATE
+  ${RADIO_SRC_DIR}/../../tools/mixprog)
 
 target_link_libraries(gtests-radio gtests-radio-lib)
 message(STATUS "Added optional gtests target")

@@ -1,0 +1,14 @@
+; Limits how fast a value can change. rate: largest change per second.
+.program slew
+.hook   source
+.in     src
+.param  rate
+.state  last
+.out    value
+
+    cmov  last, first, src      ; start at the present value
+    sub   r0, src, last
+    mul   r1, rate, dt          ; largest change in this run
+    clamp r0, r1
+    add   last, r0
+    mov   value, last

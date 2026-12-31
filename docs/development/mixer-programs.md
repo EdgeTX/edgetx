@@ -1,0 +1,649 @@
+# Mixer Programs
+
+!!! warning "Draft"
+    This is a design proposal. A prototype of the loader and the interpreter is in
+    `radio/src/mixer_program/`, and the assembler is in `tools/mixprog/`. The mixer does not use it yet.
+    The public format can still change until the first release that loads programs. All limits are
+    starting points, not measured values.
+
+Mixer programs are small programs that run inside the mixer. They add functions to the
+mixer without changing its code. A program has a fixed size, uses a fixed amount of
+memory, always ends, and is checked before it runs.
+
+The idea is close to the PIO programs of the RP2040 (small programs, assembled from
+text, connected to the outside by a mapping) and to eBPF in the Linux kernel (programs
+are checked when they are loaded, not while they run).
+
+## Why
+
+- **Lua mixer scripts do not run in the mixer.** They run in the UI task. Their outputs
+  are as old as the last UI loop, and a busy UI delays them. We do not want to run Lua in
+  the mixer, because its run time and memory use are not predictable.
+- **Features in the core cost space and complexity for everybody.** Heli swash mixing and
+  every logical switch type are part of the mixer code, even if a model does not use them.
+- **On a split radio** ([#8377](https://github.com/EdgeTX/edgetx/pull/8377)), the realtime
+  part (RT) should be small and change rarely. With programs, the UI can add features
+  without a new RT firmware.
+
+Goals:
+
+- the same result and the same code on radios with one and with two processors;
+- a run time that is known before the program runs;
+- no error that can occur while a program runs;
+- programs continue after a watchdog reset without the UI.
+
+Not goals:
+
+- a replacement for Lua in widgets, tools, telemetry or function scripts;
+- programs with side effects: a program cannot set GVars, timers, trims or telemetry
+  values, play sounds, or access files and serial ports;
+- running existing Lua mixer scripts without changes.
+
+## Where programs come from
+
+| | Built-in programs | User programs |
+|---|---|---|
+| Purpose | features of the UI, e.g. heli swash mixing, a sequencer, predefined mixes | own functions, or imported ones |
+| Source | constant tables in the UI firmware, or put together by the UI | file on the SD card |
+| Visible as | the feature, e.g. the heli page | a program with inputs and parameters |
+
+Both are the same bytecode, with the same checks and limits. **There is no assembler on the radio.**
+User programs are assembled on a computer, as PIO programs are.
+
+The UI can build bytecode itself. Changing a value never needs a change of the code, because parameters
+and constants are separate from the instructions. For a feature with a free number of steps, the UI
+repeats some instructions for each step and changes the numbers of their constants and outputs.
+
+The loader and the interpreter are portable code. The simulator, Companion, the unit tests and the
+command line tool use the same source files as the radio.
+
+## Terms
+
+- **Program:** the code. It exists once, even if it is used several times.
+- **Instance:** one use of a program, with its own mapping, parameters and state.
+- **Mapping:** the sources or switches that are connected to the inputs of an instance. As
+  with the pins of a PIO program, the program does not know them.
+- **Hook:** the place in the mixer where a program runs.
+
+## Hooks
+
+| Hook | Runs | Result |
+|---|---|---|
+| `source` | in every pass of the mixer | up to 6 values, available as mixer sources |
+| `switch` | every 10 ms, with the logical switches | the condition of one logical switch |
+
+The order in one pass of the mixer stays as it is today:
+
+1. inputs
+2. logical switches, including `switch` programs (every 10 ms)
+3. `source` programs (today: heli swash mixing)
+4. mixes
+
+Instances of the same hook run in the order of their number. An instance can use the
+outputs of an instance with a lower number from the same pass. Every other output has its
+value from the previous pass.
+
+The hook is part of the program header, so more hooks can be added later.
+
+### Logical switches
+
+There is one new logical switch function, "program", which selects an instance. The
+program only replaces the comparison. The AND switch, the delay and the duration work as
+for every other function. The condition is true if the output is not 0.
+
+The name and the settings of a new switch type exist only in the UI. The mixer only knows
+the function "program".
+
+## Execution
+
+### Registers and state
+
+All values are 32-bit floating point numbers. A program can write to:
+
+- up to 16 **registers**, `r0` to `r15`, which are only valid during one run;
+- up to 8 **state** values, which keep their value from one run to the next;
+- its **outputs**.
+
+Before a run, the mixer copies the state of the instance to a working copy. The program only
+changes this copy. After the run, the mixer either **commits** the copy to the instance or
+**discards** it.
+
+### Flight modes
+
+During a fade between flight modes, the mixer calculates the mixes once for each flight mode
+that is involved. `source` programs run in each of these passes, because their inputs can
+depend on the flight mode.
+
+Only the pass of the active flight mode commits the state. Otherwise, a slew limiter would
+run too fast during a fade. A program does not know about flight modes and cannot get this
+wrong.
+
+All flight modes share one state per instance. After a change of the flight mode, a program
+continues from its last state. The limit of this: a filter whose input differs a lot between
+two flight modes follows the new flight mode at once, instead of fading between two filters.
+Separate states per flight mode would solve this, but need up to 9 times the memory. The core
+can change this later without a change of the programs.
+
+### Time
+
+The period of the mixer depends on the module, so a program must not count its runs. It gets
+two values:
+
+- `dt`: the time in seconds since the last committed run of the instance, limited to 0.1 s;
+- `first`: 1 until the first run has been committed, then 0.
+
+### Units
+
+A program must not depend on how the mixer stores its values, because the mixer may change to floating
+point numbers. The mapping converts them:
+
+| Value | Unit |
+|---|---|
+| sticks, inputs, channels, trims, curves | 1 is 100% |
+| switches and logical switches | 0 or 1 |
+| telemetry | unit of the sensor, 12.3 V is 12.3 |
+| time | seconds |
+
+Today, the inputs and outputs are converted from and to integers, where 1024 is 100%.
+
+### No errors at run time
+
+| Case | Result |
+|---|---|
+| division by 0 | 0 |
+| square root of a negative number | 0 |
+| result that is not a finite number | 0 |
+| input without a source, or a source that is not available | 0 |
+| output outside of the range of a mixer source | limited to the range |
+
+A program can therefore not be stopped while it runs, and the mixer does not need a rule for
+stopped programs. For Lua, it has one: a mix is switched off if its script has been stopped.
+
+## Instructions
+
+`d` is a register, a state value or an output. `a` and `b` can also be inputs, parameters, constants,
+`dt` or `first`.
+
+| Instruction | Result |
+|---|---|
+| `mov d, a` | `a` |
+| `neg d, a` | `-a` |
+| `abs d, a` | absolute value of `a` |
+| `sqrt d, a` | square root of `a` |
+| `sin d, a` | sine of `a` in degrees |
+| `add d, a, b` | `a + b` |
+| `sub d, a, b` | `a - b` |
+| `mul d, a, b` | `a * b` |
+| `div d, a, b` | `a / b` |
+| `min d, a, b` | smaller value |
+| `max d, a, b` | larger value |
+| `clamp d, a, b` | `a`, limited to the range from `-abs(b)` to `abs(b)` |
+| `gt d, a, b` | 1 if `a > b`, else 0 |
+| `ge d, a, b` | 1 if `a >= b`, else 0 |
+| `eq d, a, b` | 1 if `a == b`, else 0 |
+| `and d, a, b` | 1 if both are not 0, else 0 |
+| `or d, a, b` | 1 if one of them is not 0, else 0 |
+| `not d, a` | 1 if `a` is 0, else 0 |
+| `cmov d, a, b` | `b` if `a` is not 0, else `d` keeps its value |
+| `curve d, a, c` | value `a` on the curve `c`, which is mapped in the model like an input |
+
+If `d` and `a` are the same, an instruction with three operands can be written with two:
+`add r0, r1` is `add r0, r0, r1`.
+
+**There are no jumps.** A choice between two values is made with `cmov`. This way every
+instruction runs exactly once, the run time does not depend on the inputs, and the checks stay
+simple. Jumps, if we ever need them, should only go forward, so that a program still always
+ends.
+
+## Public format
+
+Files of users contain the bytecode, and it is sent between the processors of a split radio. It is
+therefore a **public format** that has to keep working. The numbers are defined in
+`mixer_program_format.h`, and a unit test compares them byte by byte.
+
+### Rules
+
+- A number is never changed or used again, and an instruction never changes its result.
+- New instructions, operands, hooks or higher limits get new numbers and a new version.
+- A radio loads all versions up to its own. It refuses newer ones, and everything that it does not know.
+- The assembler writes the lowest version that has everything the program needs.
+- The limits belong to the version and are the same on all radios.
+- 0 is never a valid version, hook or operation, so that empty memory is not a program.
+- The radio translates the public format when it loads a program. What the interpreter uses is not
+  public and can change with every firmware.
+
+### Image
+
+An image has no gaps, and all numbers are little endian.
+
+| Offset | Size | Content |
+|---|---|---|
+| 0 | 1 | version, 1 |
+| 1 | 1 | hook: 1 `source`, 2 `switch` |
+| 2 | 2 | number of instructions |
+| 4 | 1 | number of constants |
+| 5 | 1 | number of state values |
+| 6 | 1 | number of outputs |
+| 7 | 1 | number of inputs |
+| 8 | 1 | number of parameters |
+| 9 | 1 | number of curves |
+| 10 | 2 | reserved, 0 |
+| 12 | 4 each | constants, IEEE 754 single precision |
+| | 4 each | instructions |
+
+### Instruction
+
+An instruction has 4 bytes: operation, `d`, `a`, `b`. An operand that is not used is 0.
+
+| Operation | |
+|---|---|
+| 0x01 to 0x3F | with `d` and `a`: `mov` 01, `neg` 02, `abs` 03, `not` 04, `sqrt` 05, `sin` 06 |
+| 0x40 to 0x7F | with `d`, `a` and `b`: `add` 40, `sub` 41, `mul` 42, `div` 43, `min` 44, `max` 45, `clamp` 46, `gt` 47, `ge` 48, `eq` 49, `and` 4A, `or` 4B, `cmov` 4C |
+| 0x80 to 0x9F | with `d` and `a`, where `b` is a number and not an operand: `curve` 80 |
+| 0xA0 to 0xFF | free, for example for jumps |
+
+The upper 3 bits of an operand are its kind, the lower 5 bits its number:
+
+| Operand | | Used in version 1 |
+|---|---|---|
+| 0x00 to 0x1F | register | 16 |
+| 0x20 to 0x3F | state | 8 |
+| 0x40 to 0x5F | output | 8 |
+| 0x60 to 0x7F | input, read only | 8 |
+| 0x80 to 0x9F | parameter, read only | 16 |
+| 0xA0 to 0xBF | value of the mixer, read only | `dt` A0, `first` A1 |
+| 0xC0 to 0xDF | constant, read only | 32 |
+| 0xE0 to 0xFF | free | |
+
+### Precision
+
+Each instruction rounds its result to a 32-bit number. Very small results may become 0. The error of
+`sin` is below 0.001 for up to 100 turns. The result can therefore differ in the last digits between
+a radio and a computer.
+
+### File
+
+A file on the SD card needs more than the image, because the UI shows the program to the user: names,
+units, ranges and default values. This is only a proposal for its content:
+
+```yaml
+name: slew
+description: Limits how fast a value can change
+inputs:
+  - name: src
+params:
+  - name: rate
+    unit: percent per second
+    min: 1
+    max: 1000
+    default: 100
+outputs:
+  - name: value
+image: 0101060000010101010000004c20a160...
+source: |
+  .program slew
+  ...
+```
+
+Only the image decides what the program does. The radio ignores what it does not know in the rest of the
+file, so this part can grow without a new version. The source text is for people and tools.
+
+## Text format
+
+The text is only used by the assembler. A program consists of the following directives and of instructions. `;` starts a comment.
+
+| Directive | Meaning |
+|---|---|
+| `.program name` | name of the program, must be first |
+| `.hook source` or `.hook switch` | where the program runs |
+| `.in name, ...` | inputs, mapped in the model |
+| `.param name, ...` | parameters, set in the model |
+| `.curve name, ...` | curves, mapped in the model |
+| `.state name, ...` | values that are kept until the next run |
+| `.const name value` | constant |
+| `.out name, ...` | outputs |
+
+Numbers can also be written directly in an instruction. The assembler makes constants from them.
+
+## Command line tool
+
+`mixprog` checks and runs programs on a computer, with the loader and the interpreter of the radio:
+
+```
+cmake -S tools/mixprog -B builds/mixprog && cmake --build builds/mixprog
+
+mixprog check slew.mix                 # or a finished image in hex
+mixprog asm slew.mix                   # prints the image in hex
+mixprog run slew.mix test.csv rate=1   # runs it once for each line
+```
+
+The CSV file has a column for each input, and can have the columns `dt` and `commit`. If it also has a
+column with the name of an output, the tool compares the values and fails if they differ. A program can
+so be delivered with its tests:
+
+```
+src,dt,value
+0.1,0.01,0.1
+1,0.01,0.11
+1,0.01,0.12
+```
+
+The simulator will run the programs as part of the mixer, as the radio does.
+
+## Examples
+
+They are also in `tools/mixprog/examples/`, except for the swash mixing, whose four types are in the unit
+test.
+
+### Slew limiter
+
+Limits how fast a value can change. `rate` is the largest change per second.
+
+```
+.program slew
+.hook   source
+.in     src
+.param  rate
+.state  last
+.out    value
+
+    cmov  last, first, src      ; start at the present value
+    sub   r0, src, last
+    mul   r1, rate, dt          ; largest change in this run
+    clamp r0, r1
+    add   last, r0
+    mov   value, last
+```
+
+### Logical switch with hysteresis
+
+Switches on at `on`, and off again at `off`, where `off` is lower than `on`.
+
+```
+.program hysteresis
+.hook   switch
+.in     src
+.param  on, off
+.state  active
+.out    result
+
+    ge    r0, src, on
+    gt    r1, src, off
+    and   r1, active            ; stays on above "off"
+    or    active, r0, r1
+    mov   result, active
+```
+
+### Heli swash mixing, 120°
+
+Each swash type is a program of its own. The UI selects it, so it needs no choice at run time.
+
+```
+.program swash120
+.hook   source
+.in     ele, ele_trim, ail, ail_trim, col
+.param  ring, w_ele, w_ail, w_col
+.out    cyc1, cyc2, cyc3
+.const  sin60 0.8660254
+
+    mul   r0, ele, ele          ; swash ring, before the trims
+    mul   r1, ail, ail
+    add   r0, r1
+    sqrt  r0, r0
+    div   r0, ring, r0
+    min   r0, 1
+
+    mul   r1, ele, r0
+    add   r1, ele_trim
+    mul   r1, w_ele
+
+    mul   r2, ail, r0
+    add   r2, ail_trim
+    mul   r2, w_ail
+
+    mul   r3, col, w_col
+
+    mul   r2, sin60             ; from here on: 120°
+    sub   cyc1, r3, r1          ; col - ele
+    mul   r1, 0.5
+    add   r3, r1                ; col + ele / 2
+    add   cyc2, r3, r2
+    sub   cyc3, r3, r2
+```
+
+These are 19 instructions. If the swash ring is off, the UI sets `ring` to a value that is
+never reached.
+
+The model file does not change: `swashR` and the heli page stay, and the UI makes an instance
+from them. The outputs stay available as the sources CYC1 to CYC3.
+
+**Accuracy:** the aim is the correct geometry, not the same rounding as the present code. The
+unit test compares both with the exact result, for all four types and 20,000 random settings each, with trims.
+The largest error of the programs is below 0.001 of 1024. The present code has errors up to 4.4 of
+1024, because it cuts off after each integer step and uses 0.8652 for the sine of 60°. If the mixer
+changes to floating point numbers, this difference disappears.
+
+**Factors:** the factors of the present types are the usual ones. The type 140 moves all three
+servos by the same amount for the elevator and the aileron, as ArduPilot does for its type H3-140.
+Rotorflight calls these factors 135, and uses 0.866 for the aileron of its type 140. The aileron
+weight can compensate for that.
+
+**Swash ring:** it is applied before the weights and the trims. The trims, which Rotorflight also adds
+after its ring, can therefore move the swash plate beyond the ring. Rotorflight also has a limit for the sum of
+collective and cyclic pitch, which we do not have. With a program, this would be a few more
+instructions.
+
+### Sequencer
+
+This is the example of [#7455](https://github.com/EdgeTX/edgetx/issues/7455): the doors open, the
+gear moves, and the doors close again. The state is only the position in the sequence. If the switch
+is turned back in the middle, everything goes back from where it is.
+
+```
+.program gear_doors
+.hook   source
+.in     down                ; switch
+.param  t_door, t_gear      ; seconds
+.state  pos                 ; position in the sequence, in seconds
+.out    doors, gear
+
+    mul   r0, t_door, 2
+    add   r0, t_gear        ; length of the sequence
+    mul   r1, down, r0      ; end that the switch selects
+    cmov  pos, first, r1    ; no movement at the start
+    sub   r2, r1, pos
+    clamp r2, dt
+    add   pos, r2
+
+    sub   r2, r0, pos       ; doors: closed at both ends
+    min   r2, pos
+    div   r2, t_door
+    min   r2, 1
+    mul   r2, 2             ; 0 to 1 -> -100% to 100%
+    sub   doors, r2, 1
+
+    sub   r2, pos, t_door   ; gear: moves between the doors
+    div   r2, t_gear
+    max   r2, 0
+    min   r2, 1
+    mul   r2, 2
+    sub   gear, r2, 1
+```
+
+These are 19 instructions. Different times for the two directions need two more parameters. A
+sequencer with a free number of steps is discussed in
+[Features with their own page](#features-with-their-own-page).
+
+### Predefined mix
+
+A wing with two ailerons and two flaps, with differential, camber and butterfly. Positive values
+move a surface up.
+
+```
+.program wing4
+.hook   source
+.in     ail, flap, brake
+.param  diff, flap_ail, ail_flap, brake_ail, brake_flap
+.out    ail_l, ail_r, flap_l, flap_r
+
+    min   r0, ail, 0        ; left aileron, less movement down
+    mul   r0, diff
+    sub   r0, ail, r0
+    neg   r2, ail           ; right aileron
+    min   r1, r2, 0
+    mul   r1, diff
+    sub   r1, r2, r1
+    mul   r2, flap, flap_ail
+    mul   r3, brake, brake_ail
+    add   r2, r3
+    add   ail_l, r0, r2
+    add   ail_r, r1, r2
+
+    mul   r2, brake, brake_flap
+    add   r2, flap
+    mul   r3, ail, ail_flap
+    add   flap_l, r2, r3
+    sub   flap_r, r2, r3
+```
+
+These are 17 instructions.
+
+## Features with their own page
+
+Radios with menus have pages like "butterfly" or "sequencer". If such a page creates mixes, logical
+switches and inputs, the UI has to find them again later, keep them consistent, and handle the case
+that the user has changed one of them. With a program, the page has one object: the instance with
+its mapping and parameters.
+
+Points that this needs in addition:
+
+- **Channels:** a program only provides sources. In a first step, the user (or the page) adds one mix
+  for each output, as for CYC1 to CYC3. This keeps the order of the mixes, weights and curves visible.
+  A hook that writes to channels directly is possible later.
+- **Parameters per flight mode:** a butterfly page needs other values for landing than for speed.
+  Parameters should therefore accept GVars, as weights do today. The mixer reads the value before each
+  pass, so the program does not change.
+- **Free number of steps:** the UI repeats the instructions of one step for every step of the page. The
+  page stores the steps in the model, and the program is only the result. With 6 instructions and 3
+  constants per step and output, 8 steps fit into one program (tested), and 10 are the limit.
+- **Visibility:** the mixer page must show where a value comes from, and Companion needs the same pages.
+
+## Limits and checks
+
+| Limit | Version 1 |
+|---|---|
+| instructions per program | 64 |
+| registers | 16 |
+| state | 8 values |
+| inputs | 8 |
+| parameters | 16 |
+| curves | 4 |
+| constants | 32 |
+| outputs | 8, or 1 for `switch` |
+
+These are not part of the format and depend on the measurements: the number of instances (proposal: 16),
+the memory for all programs, and the instructions of all instances in one pass.
+
+Because there are no jumps, the time for one pass of the mixer is proportional to the number of
+instructions of all instances. This limit must allow for a fade between flight modes, where
+`source` programs run several times.
+
+Built-in programs have a reserved share of all limits, so that a user program cannot prevent a
+feature from working.
+
+**Every program is checked each time it is loaded**, also the built-in ones. The interpreter only gets
+programs that the loader has accepted. The following is checked:
+
+- the version and the hook are known, and the size matches the header;
+- all operations are known, and all operands are declared;
+- nothing is written that is read only;
+- no register or output is read before it has been written;
+- every output is written;
+- all constants and parameters are finite numbers;
+- program, instances and the sum of all instances are within the limits.
+
+The radio never relies on an earlier check, because a file can be damaged or written by hand. The command
+line tool uses the same checks, but only to help the author of a program find mistakes early. On a split
+radio, the RT makes them, because it must not rely on the data that it receives.
+
+### Tests
+
+- Unit tests: `radio/src/tests/mixer_program.cpp`.
+- Coverage-guided fuzzing with libFuzzer: `tools/mixprog/fuzz.cpp`, one target for images and one for
+  the text. It repeats the rules of the format independently of the loader, because the address
+  sanitizer does not see a wrong access inside of the array with all values.
+
+## Data in the model
+
+An instance consists of the program, the mapping of the inputs and the parameters. The model file
+contains the name of the program, a checksum of its image, and the names of the mapped inputs. The program
+itself stays in its own file.
+
+- **File missing or checksum different:** the UI shows it as a failed startup check. It must not
+  replace the program silently, because the model could then fly differently.
+- **Change while the mixer runs:** a new program is checked completely and then swapped between two
+  runs of the mixer. The state of an instance is kept if only its parameters or its mapping
+  change, and starts again if its program changes.
+- **Watchdog reset:** the images, instances and state belong to the data that is kept in RAM. The images are
+  loaded and checked again before the first pass of the mixer, because the RAM could be damaged. State
+  that is not a finite number starts again.
+
+## Split radios
+
+The RT only contains the loader and the interpreter. The names and the pages are on the UI. Programs, in the
+public format, and instances are part of the model image.
+
+- **Version:** the RT reports the highest version of the format that it supports. New programs must not need the same build on both sides,
+  otherwise the main advantage is lost.
+- **Lua:** if mixer programs replace Lua mixer scripts on split radios, the transfer of Lua outputs
+  to the RT is not needed, and neither are the fallback values for the time without the UI.
+
+## Lua mixer scripts
+
+On radios with one processor, Lua mixer scripts can stay as they are. Mixer programs get their own
+range of sources, so both can be used in the same model.
+
+A script that only calculates its outputs from its inputs should be easy to rewrite as a program. A
+script that sets GVars, timers or telemetry values, or uses strings, tables or files, cannot be
+replaced.
+
+## Alternatives
+
+- **Lua in the mixer:** dynamic types, garbage collection and errors at run time. The run time cannot
+  be limited without stopping a script in the middle.
+- **eBPF or WebAssembly:** both have tools and compilers. eBPF uses 64-bit registers and pointers, which
+  makes the interpreter slower on a 32-bit MCU and the checks much larger. WebAssembly needs a larger
+  interpreter and has loops and memory that must be limited while the program runs.
+- **A stack machine:** the assembler is simpler and the instructions are shorter, but a program needs
+  more of them, and each one costs time in the interpreter.
+- **More features in the core:** the fastest code, but every feature needs a new firmware, on a split
+  radio for the RT as well.
+
+A compiler for a more comfortable language can be added later, outside of the radio. It would produce the
+same bytecode.
+
+## Plan
+
+1. **Prototype (done):** loader, interpreter, assembler, command line tool, unit tests and fuzzing. Compiled
+   with `-Os` for a Cortex-M4, the loader and the interpreter need 1.8 KB of flash, and one run needs 416
+   bytes of stack.
+2. **Measure** the time per instruction on an STM32F4 and an STM32H7.
+3. **Decide on the limits** with these values, or stop here if the cost is too high.
+4. **Heli swash mixing:** all four types as built-in programs. This needs no change in the UI or in the
+   model file.
+5. **Logical switches:** the function "program" and hysteresis as the first new type.
+6. **User programs:** files, model data, a page in the UI, and Companion.
+7. **Sequencer** as the first feature with its own page.
+
+## Open questions
+
+- Which functions do existing Lua mixer scripts provide, and which of them can be written as a program?
+  One example is the sequencer script linked in #7455. Its servo ramps fit; its sounds, haptic and
+  commands to external modules do not, and would have to stay in the UI.
+- What exactly is in the file, and how does the assembler get the ranges and labels? The ranges matter:
+  the gear sequence with a time of 0 for the gear would never extend it, because a division by 0 is 0.
+- Should a program be stored in the model file as well, so that a model can be shared as one file?
+- Which other built-in features would need another hook, for example after the mixes?
+- Does a program need to know that an input is not valid, for example a lost telemetry sensor? It gets 0
+  today. An instruction for this can be added in a later version.
+- Are floating point numbers fast enough in the mixer on all supported MCUs?

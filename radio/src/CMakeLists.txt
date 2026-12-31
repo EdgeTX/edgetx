@@ -521,6 +521,7 @@ set(SRC
   mixes.cpp
   mixer.cpp
   mixer_scheduler.cpp
+  mixer_program/mixer_program.cpp
   stamp.cpp
   timers.cpp
   trainer.cpp
