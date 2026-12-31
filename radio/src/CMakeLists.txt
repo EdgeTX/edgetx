@@ -61,7 +61,7 @@ endif()
 option(AUDIO "Enable audio" ON)
 option(EXFAT "Enable exFAT filesystem support in FatFs" OFF)
 
-if(NATIVE_BUILD)
+if(NATIVE_BUILD AND WASI)
   option(ALL_LANGUAGES "Enable runtime language selection" ON)
 else()
   option(ALL_LANGUAGES "Enable runtime language selection" OFF)

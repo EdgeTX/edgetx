@@ -107,12 +107,17 @@ TEST(StrHelpers, CurveString)
 {
   MODEL_RESET();
   char s[64];
+  char t[64];
 
   EXPECT_STREQ(STR_MMMINV[0], getCurveString(s, 0));
-  EXPECT_STREQ("CV1", getCurveString(s, 1));
-  EXPECT_STREQ("-CV1", getCurveString(s, -1));
-  EXPECT_STREQ("CV32", getCurveString(s, MAX_CURVES));
-  EXPECT_STREQ("-CV32", getCurveString(s, -MAX_CURVES));
+  sprintf(t, "%s1", STR_CV);
+  EXPECT_STREQ(t, getCurveString(s, 1));
+  sprintf(t, "-%s1", STR_CV);
+  EXPECT_STREQ(t, getCurveString(s, -1));
+  sprintf(t, "%s32", STR_CV);
+  EXPECT_STREQ(t, getCurveString(s, MAX_CURVES));
+  sprintf(t, "-%s32", STR_CV);
+  EXPECT_STREQ(t, getCurveString(s, -MAX_CURVES));
 
   memcpy(g_model.curves[0].name, "Abc", LEN_CURVE_NAME);
   memcpy(g_model.curves[MAX_CURVES - 1].name, "Xyz", LEN_CURVE_NAME);
@@ -125,11 +130,15 @@ TEST(StrHelpers, CurveStringOutOfRange)
 {
   MODEL_RESET();
   char s[64];
+  char t[64];
 
   // No custom curve name lookup past the last curve
-  EXPECT_STREQ("CV33", getCurveString(s, MAX_CURVES + 1));
-  EXPECT_STREQ("-CV33", getCurveString(s, -(MAX_CURVES + 1)));
-  EXPECT_STREQ("CV511", getCurveString(s, 511));
+  sprintf(t, "%s33", STR_CV);
+  EXPECT_STREQ(t, getCurveString(s, MAX_CURVES + 1));
+  sprintf(t, "-%s33", STR_CV);
+  EXPECT_STREQ(t, getCurveString(s, -(MAX_CURVES + 1)));
+  sprintf(t, "%s511", STR_CV);
+  EXPECT_STREQ(t, getCurveString(s, 511));
 }
 
 #if defined(COLORLCD)
@@ -148,6 +157,7 @@ TEST(StrHelpers, CurveRefString)
 {
   MODEL_RESET();
   char s[64];
+  char t[64];
 
   for (uint8_t type : {CURVE_REF_DIFF, CURVE_REF_EXPO, CURVE_REF_FUNC,
                        CURVE_REF_CUSTOM}) {
@@ -170,10 +180,12 @@ TEST(StrHelpers, CurveRefString)
   }
 
   memset(s, 0, sizeof(s));
-  EXPECT_STREQ("CV1", getCurveRefString(s, sizeof(s),
+  sprintf(t, "%s1", STR_CV);
+  EXPECT_STREQ(t, getCurveRefString(s, sizeof(s),
                                         makeCurveRef(CURVE_REF_CUSTOM, 1)));
   memset(s, 0, sizeof(s));
-  EXPECT_STREQ("-CV32",
+  sprintf(t, "-%s32", STR_CV);
+  EXPECT_STREQ(t,
                getCurveRefString(s, sizeof(s),
                                  makeCurveRef(CURVE_REF_CUSTOM, -MAX_CURVES)));
 }
@@ -182,6 +194,7 @@ TEST(StrHelpers, CurveRefStringOutOfRange)
 {
   MODEL_RESET();
   char s[64];
+  char t[64];
 
   for (int value : {(int)CURVE_BASE, 100, 511, -1, -512}) {
     memset(s, 0, sizeof(s));
@@ -191,7 +204,8 @@ TEST(StrHelpers, CurveRefStringOutOfRange)
   }
 
   memset(s, 0, sizeof(s));
-  EXPECT_STREQ("CV33",
+  sprintf(t, "%s33", STR_CV);
+  EXPECT_STREQ(t,
                getCurveRefString(s, sizeof(s),
                                  makeCurveRef(CURVE_REF_CUSTOM, MAX_CURVES + 1)));
 }
