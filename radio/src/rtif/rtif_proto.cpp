@@ -78,13 +78,13 @@ constexpr CmdRule CMD_RULES[] = {
   {CMD_REBOOT, sizeof(CmdReboot), REBOOT_LOADER, 0},
   {CMD_CONFIRM_CANCEL, sizeof(Cmd), 0, 0},
   {CMD_TIMER, sizeof(CmdTimer), TIMER_OP_SET, PROTO_TIMERS - 1},
-  {CMD_FLIGHT_RESET, sizeof(CmdOneArg), 1, 0},
+  {CMD_FLIGHT_RESET, sizeof(Cmd), 0, 0},
   {CMD_RESET_GLOBAL_TIMER, sizeof(CmdOneArg), GLOBAL_TIMER_THROTTLE_PCT, 0},
   {CMD_TELEM, sizeof(CmdTelem), TELEM_OP_CLEAR, PROTO_SENSORS - 1},
   {CMD_DISCOVER_SENSORS, sizeof(CmdOneArg), 1, 0},
   {CMD_TELEM_VALUE, sizeof(CmdTelemValue), PROTO_SENSORS - 1, 0xFF},
   {CMD_STICKY_LS, sizeof(CmdStickyLs), PROTO_LOGICAL_SWITCHES - 1, 1},
-  {CMD_STARTUP_ACK, sizeof(CmdOneArg), HOLD_SWITCHES | HOLD_POTS, 0},
+  {CMD_START_RF, sizeof(CmdStartRf), 0xFF, 0xFF},
   {CMD_SET_MODULE_MODE, sizeof(CmdSetModuleMode),
    PROTO_MODULES - 1, PROTO_LAST_MODULE_MODE},
   {CMD_TRIM_OP, sizeof(CmdTrimOp),
@@ -108,8 +108,7 @@ bool checkCmd(Role, const uint8_t* p, uint8_t len)
     if (len != r.len) return false;
     if (len > 2 && p[2] > r.max0) return false;
     if (len > 3 && p[3] > r.max1) return false;
-    // The throttle hold cannot be released by a command
-    return id != CMD_STARTUP_ACK || !(p[2] & HOLD_THROTTLE);
+    return id != CMD_START_RF || p[offsetof(CmdStartRf, lua)] <= 1;
   }
   return false;
 }
