@@ -23,23 +23,26 @@
 
 #if defined(RTC_BACKUP_RAM)
 #include "storage/rtc_backup.h"
-namespace Backup {
-#define BACKUP
-#include "datastructs_private.h"
-PACK(struct RamBackupUncompressed {
-  ModelData model;
-  RadioData radio;
-});
-#undef BACKUP
-};
-extern Backup::RamBackupUncompressed ramBackupUncompressed;
-TEST(Storage, BackupAndRestore)
+
+class StorageTest : public EdgeTxTest {};
+
+TEST_F(StorageTest, BackupAndRestore)
 {
+  g_model.mixData[1].weight = 42;
+  g_eeGeneral.internalModule = MODULE_TYPE_CROSSFIRE;
+#if !defined(COLORLCD)
+  g_model.view = 1;
+#endif
   rambackupWrite();
-  Backup::RamBackupUncompressed ramBackupRestored;
-  if (uncompress((uint8_t *)&ramBackupRestored, sizeof(ramBackupRestored), ramBackup->data, ramBackup->size) != sizeof(ramBackupUncompressed))
-    TRACE("ERROR uncompress");
-  if (memcmp(&ramBackupUncompressed, &ramBackupRestored, sizeof(ramBackupUncompressed)) != 0)
-    TRACE("ERROR restore");
+
+  memset(&g_model, 0, sizeof(g_model));
+  memset(&g_eeGeneral, 0, sizeof(g_eeGeneral));
+  ASSERT_TRUE(rambackupRestore());
+
+  EXPECT_EQ(42, g_model.mixData[1].weight);
+  EXPECT_EQ(MODULE_TYPE_CROSSFIRE, g_eeGeneral.internalModule);
+#if !defined(COLORLCD)
+  EXPECT_EQ(1, g_model.view);
+#endif
 }
 #endif
