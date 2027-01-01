@@ -1639,14 +1639,19 @@ static const NameArray nameArrays[] = {
 static char* get_name(void* user, uint8_t& len)
 {
   auto tw = reinterpret_cast<YamlTreeWalker*>(user);
-  auto names = nameArrays;
-  while (strcmp(names->tag, tw->getNode()->tag)) names++;
+  for (const auto& names : nameArrays) {
+    if (strcmp(names.tag, tw->getNode()->tag)) continue;
 
-  len = names->len;
-  // the index is one level up when the attributes of the element are walked
-  // and the array has indexes in the file, the other level is 0
-  return (char*)tw->getData() + names->offset +
-         (tw->getElmts() + tw->getElmts(1)) * len;
+    len = names.len;
+    // the index is one level up when the attributes of the element are walked
+    // and the array has indexes in the file, the other level is 0
+    return (char*)tw->getData() + names.offset +
+           (tw->getElmts() + tw->getElmts(1)) * len;
+  }
+
+  // elements without names: always empty, nothing is written to it
+  len = 0;
+  return (char*)"";
 }
 
 static void r_name(void* user, uint8_t* data, uint32_t bitoffs,
