@@ -1399,7 +1399,7 @@
 #define TR_USBJOYSTICK_CH_BTNNUM       "Tastennr."
 #define TR_USBJOYSTICK_BTN_COLLISION   "!Tastennr. Kollision!"
 #define TR_USBJOYSTICK_AXIS_COLLISION  "!Achsen Kollision!"
-#define TR_USBJOYSTICK_CIRC_COUTOUT    TR("Ringbegr.", "Ring Begrbenzung")
+#define TR_USBJOYSTICK_CIRC_COUTOUT    TR("Ringbegr.", "Ring Begrenzung")
 #define TR_VUSBJOYSTICK_CIRC_COUTOUT_1 "kein"
 #define TR_VUSBJOYSTICK_CIRC_COUTOUT_2 "X-Y, Z-rX"
 #define TR_VUSBJOYSTICK_CIRC_COUTOUT_3 "X-Y, rX-rY"
