@@ -34,6 +34,9 @@
 
 #include <stdlib.h>
 
+static_assert(n_switches + MAX_FLEX_SWITCHES <= MAX_SWITCHES,
+              "Too many switches");
+
 __weak void boardInitSwitches()
 {
   _init_switches();

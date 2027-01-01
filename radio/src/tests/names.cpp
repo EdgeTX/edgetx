@@ -247,7 +247,7 @@ TEST_F(NamesTest, ModelYaml)
   fillNames(model.flightModeNames);
   fillNames(model.gvarNames);
 #if defined(FUNCTION_SWITCHES)
-  fillNames(model.customSwitchNames);
+  fillNames(model.customSwitchNames, NUM_FUNCTIONS_SWITCHES);
 #endif
   auto yaml = writeYaml(get_modeldata_nodes(), &model);
 

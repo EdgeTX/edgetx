@@ -67,7 +67,7 @@ class BindWaitDialog : public BaseDialog
   {
     new StaticText(form, rect_t{}, STR_WAITING_FOR_RX);
 
-    onClosing([=]() { if (resetOnClose) moduleState[moduleIdx].mode = MODULE_MODE_NORMAL; });
+    onClosing([=]() { if (resetOnClose) RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_NORMAL); });
   }
 
   void checkEvents() override
@@ -142,7 +142,7 @@ static void startBindWaitDialog(uint8_t moduleIdx, uint8_t receiverIdx)
          receiverName, PXX2_LEN_RX_NAME);
   bindInfo.step = BIND_OK;
   setPXX2ReceiverUsed(moduleIdx, receiverIdx);
-  moduleState[moduleIdx].mode = MODULE_MODE_NORMAL;
+  RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_NORMAL);
   new MessageDialog(STR_BIND, STR_BIND_OK);
 #else
   bindInfo.step = BIND_START;
@@ -208,7 +208,7 @@ BindRxChoiceMenu::BindRxChoiceMenu(uint8_t moduleIdx,
     });
   }
 
-  setCancelHandler([=]() { moduleState[moduleIdx].mode = MODULE_MODE_NORMAL; });
+  setCancelHandler([=]() { RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_NORMAL); });
 }
 
 static const lv_coord_t line_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1),
@@ -242,7 +242,7 @@ uint8_t ReceiverButton::pressBind()
     menu->addLine(STR_SHARE, [=]() {
       auto& modSetup = getPXX2ModuleSetupBuffer();
       modSetup.shareReceiverIndex = receiverIdx;
-      moduleState[moduleIdx].mode = MODULE_MODE_SHARE;
+      RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_SHARE);
       return 0;
     });
     menu->addLine(STR_DELETE, [=]() {
@@ -251,7 +251,7 @@ uint8_t ReceiverButton::pressBind()
       modSetup.resetReceiverIndex = receiverIdx;
       modSetup.resetReceiverFlags = 0x01;
       new ConfirmDialog(STR_RECEIVER, STR_RECEIVER_DELETE, [=]() {
-        moduleState[moduleIdx].mode = MODULE_MODE_RESET;
+        RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_RESET);
         removePXX2Receiver(moduleIdx, receiverIdx);
       });
       return 0;
@@ -262,7 +262,7 @@ uint8_t ReceiverButton::pressBind()
       modSetup.resetReceiverIndex = receiverIdx;
       modSetup.resetReceiverFlags = 0xFF;
       new ConfirmDialog(STR_RECEIVER, STR_RECEIVER_RESET, [=]() {
-        moduleState[moduleIdx].mode = MODULE_MODE_RESET;
+        RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_RESET);
         removePXX2Receiver(moduleIdx, receiverIdx);
       });
       return 0;
@@ -368,14 +368,14 @@ RegisterDialog::RegisterDialog(uint8_t moduleIdx) :
   });
   btn_ok->hide();
 
-  onClosing([=]() { moduleState[moduleIdx].mode = MODULE_MODE_NORMAL; });
+  onClosing([=]() { RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_NORMAL); });
 }
 
 void RegisterDialog::start()
 {
   auto& pxx2Setup = getPXX2ModuleSetupBuffer();
   memclear(&pxx2Setup, sizeof(pxx2Setup));
-  moduleState[moduleIdx].mode = MODULE_MODE_REGISTER;
+  RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_REGISTER);
   old_registerStep = REGISTER_INIT;
 }
 
@@ -389,7 +389,7 @@ void RegisterDialog::checkEvents()
     modSetup.registerStep = REGISTER_RX_NAME_RECEIVED;
   } else if (modSetup.registerStep == REGISTER_RX_NAME_SELECTED) {
     modSetup.registerStep = REGISTER_OK;
-    moduleState[moduleIdx].mode = MODULE_MODE_NORMAL;
+    RTIF_SET_MODULE_MODE(moduleIdx, MODULE_MODE_NORMAL);
   }
 #endif
 

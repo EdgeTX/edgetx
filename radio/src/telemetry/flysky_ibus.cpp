@@ -316,7 +316,7 @@ void processFlySkyAFHDS3Sensor(const uint8_t * packet, uint8_t len )
   else if (SENSOR_TYPE_RX_ERR_RATE == type)
   {
     telemetryData.rssi.set( value );
-    if (value > 0) telemetryStreaming = TELEMETRY_TIMEOUT10ms;
+    if (value > 0) RTIF_SET_TELEM_STREAMING(TELEMETRY_TIMEOUT10ms);
   }
   else if (SENSOR_TYPE_PRES == type)
   {
@@ -375,11 +375,11 @@ void processFlySkySensor(const uint8_t * packet, uint8_t type)
   else if (id == AFHDS2A_ID_RX_ERR_RATE) {
     value = 100 - value;
     telemetryData.rssi.set(value);
-    if (value > 0) telemetryStreaming = TELEMETRY_TIMEOUT10ms;
+    if (value > 0) RTIF_SET_TELEM_STREAMING(TELEMETRY_TIMEOUT10ms);
   }
   else if(id == AFHDS2A_ID_RX_SIG_AFHDS3) {
     telemetryData.rssi.set(value);
-    if(value>0) telemetryStreaming = TELEMETRY_TIMEOUT10ms;
+    if(value>0) RTIF_SET_TELEM_STREAMING(TELEMETRY_TIMEOUT10ms);
   }
   else if (id == SENSOR_TYPE_PRES && value) {
     // Extract temperature to a new sensor

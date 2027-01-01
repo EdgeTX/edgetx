@@ -25,7 +25,7 @@
 #include "choice.h"
 #include "edgetx.h"
 #include "getset_helpers.h"
-#if defined(IMU)
+#if defined(DATA_IMU)
   #include "gyro.h"
 #endif
 #include "hal/adc_driver.h"
@@ -83,7 +83,7 @@ HWSticks::HWSticks(Window* parent) : Window(parent, {0, 0, LV_PCT(100), LV_SIZE_
   });
 #endif
 
-#if defined(IMU)
+#if defined(DATA_IMU)
   int imuRow = max_sticks;
 #if defined(STICK_DEAD_ZONE)
   imuRow += 1;

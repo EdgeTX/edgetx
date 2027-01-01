@@ -104,7 +104,7 @@ class FrskyOtaFlashDialog : public BaseDialog
     reusableBuffer.sdManager.otaUpdateInformation.module = module;
     moduleState[reusableBuffer.sdManager.otaUpdateInformation.module].startBind(&reusableBuffer.sdManager.otaUpdateInformation, onUpdateStateChangedCallbackFor(this));
 
-    onClosing([=]() { moduleState[reusableBuffer.sdManager.otaUpdateInformation.module].mode = MODULE_MODE_NORMAL; });
+    onClosing([=]() { RTIF_SET_MODULE_MODE(reusableBuffer.sdManager.otaUpdateInformation.module, MODULE_MODE_NORMAL); });
   }
 
   void onUpdateConfirmation()

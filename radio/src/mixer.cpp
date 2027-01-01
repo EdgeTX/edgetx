@@ -409,7 +409,7 @@ getvalue_t _getValue(mixsrc_t i, bool* valid)
     return calibratedAnalogs[i + adcGetInputOffset(ADC_INPUT_FLEX)];
   }
 
-#if defined(IMU)
+#if defined(DATA_IMU)
   else if (i == MIXSRC_TILT_X) {
     return gyroScaledX();
   }
@@ -421,7 +421,7 @@ getvalue_t _getValue(mixsrc_t i, bool* valid)
   }
 #endif
 
-#if defined(PCBHORUS)
+#if defined(DATA_SPACEMOUSE)
   else if (i >= MIXSRC_FIRST_SPACEMOUSE && i <= MIXSRC_LAST_SPACEMOUSE) {
 #if defined(SPACEMOUSE)
     return get_spacemouse_value(i - MIXSRC_FIRST_SPACEMOUSE);
@@ -494,8 +494,9 @@ getvalue_t _getValue(mixsrc_t i, bool* valid)
       return _switch_3pos_lookup[switchGetPosition(sw_idx)];
     }
   }
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
     else if (i <= MIXSRC_LAST_CUSTOMSWITCH_GROUP) {
+#if defined(FUNCTION_SWITCHES)
       uint8_t group_idx = (uint8_t)(i - MIXSRC_FIRST_CUSTOMSWITCH_GROUP + 1);
       uint8_t stepcount = getSwitchCountInFSGroup(group_idx);
       if (stepcount == 0)
@@ -518,6 +519,10 @@ getvalue_t _getValue(mixsrc_t i, bool* valid)
         }
       }
       return -RESX;
+#else
+      if (valid != nullptr) *valid = false;
+      return 0;
+#endif
   }
 #endif
 
@@ -610,6 +615,7 @@ void evalTrims()
 // TODO: move to analogs.cpp
 void evalInputs(uint8_t mode)
 {
+  RTIF_RT_ONLY();
   BeepANACenter anaCenter = 0;
 
 #if defined(STICK_DEAD_ZONE)
@@ -817,6 +823,7 @@ uint8_t mixerCurrentFlightMode;
 
 void evalFlightModeMixes(uint8_t mode, uint8_t tick10ms)
 {
+  RTIF_RT_ONLY();
   evalInputs(mode);
 
   if (tick10ms) {
@@ -916,7 +923,7 @@ void evalFlightModeMixes(uint8_t mode, uint8_t tick10ms)
       mixsrc_t srcRawAbs = abs(srcRaw);
 
       if (srcRaw == 0) {
-#if defined(COLORLCD)
+#if defined(DATA_COLORLCD)
         continue;
 #else
         break;
@@ -1247,6 +1254,7 @@ uint8_t   flightModeTransitionLast = 255;
 
 bool evalMixes(uint8_t tick10ms)
 {
+  RTIF_RT_ONLY();
   PERF_START(MIXER_EVAL);
 
   int32_t sum_chans512[MAX_OUTPUT_CHANNELS];

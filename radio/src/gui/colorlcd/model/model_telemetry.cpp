@@ -927,7 +927,7 @@ void ModelTelemetryPage::build(Window* window)
       line, rect_t{},
       (allowNewSensors) ? STR_STOP_DISCOVER_SENSORS : STR_DISCOVER_SENSORS);
   discover->setPressHandler([=]() {
-    allowNewSensors = !allowNewSensors;
+    RTIF_SET_ALLOW_NEW_SENSORS(!allowNewSensors);
     if (allowNewSensors) {
       discover->setText(STR_STOP_DISCOVER_SENSORS);
       return 1;

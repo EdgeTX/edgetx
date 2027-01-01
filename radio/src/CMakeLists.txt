@@ -16,6 +16,12 @@ option(HELI "Heli menu" ON)
 option(FLIGHT_MODES "Flight Modes" ON)
 option(CURVES "Curves" ON)
 option(GVARS "Global variables" ON)
+
+option(SPLIT_PROFILE "Use the data layout of the split roles in a build without a split, for tests" OFF)
+if(SPLIT_PROFILE)
+  add_definitions(-DSPLIT_PROFILE)
+endif()
+
 option(GUI "GUI enabled" ON)
 option(PPM_CENTER_ADJUSTABLE "PPM center adjustable" ON)
 option(PPM_LIMITS_SYMETRICAL "PPM limits symetrical" OFF)
@@ -609,6 +615,25 @@ else()
   if(WARNINGS_AS_ERRORS)
     set(WARNING_FLAGS "${WARNING_FLAGS} /WX")
   endif(WARNINGS_AS_ERRORS)
+endif()
+
+if(SPLIT_PROFILE)
+  set(SRC ${SRC} rtif/rt_image.cpp rtif/rtif_limits.cpp)
+endif()
+
+if(SPLIT_PROFILE)
+  set(RT_IMAGE_GEN   ${RADIO_DIRECTORY}/util/generate_rt_image.py)
+  set(RT_IMAGE_RULES rtif/rt_image_rules.txt)
+  AddCompilerFlags(RT_IMAGE_GEN_ARGS)
+
+  add_custom_target(rt_image_data
+    WORKING_DIRECTORY ${RADIO_DIRECTORY}/src
+    COMMAND ${PYTHON_EXECUTABLE} ${RT_IMAGE_GEN} ${RT_IMAGE_RULES} ${RT_IMAGE_GEN_ARGS}
+      -Wno-inconsistent-missing-override -Wno-asm-operand-widths ${SYSROOT_ARG}
+      > rtif/rt_image_gen.inc
+  )
+  add_dependencies(rt_image_data
+    hal_settings hal_pwm_sticks hal_keys hal_keys_lock hal_adc_inputs)
 endif()
 
 if(NATIVE_BUILD)

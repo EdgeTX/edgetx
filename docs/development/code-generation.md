@@ -10,6 +10,7 @@ commit the regenerated output alongside your change.
 | `radio/src/fonts/lvgl/make_fonts.sh` | `radio/src/fonts/lvgl/{std,sml,lrg}/lv_font_*.c` | a font source, or add a character to the `cn`/`tw`/`jp`/`he`/`ko`/`ru`/`ua` translations |
 | `tools/cfn_sorter.sh` | `radio/src/cfn_sort.cpp` | a special function name (`TR_SF_*`) in any translation, or `radio/src/dataconstants.h` |
 | `tools/generate-yaml.sh` | `radio/src/storage/yaml/yaml_datastructs_*.cpp` | `ModelData`/`RadioData` structures |
+| `tools/generate-rt-image.sh` | `radio/src/rtif/rt_image_gen.inc` | `ModelCoreData`/`RadioCoreData` structures, a constant they use, or `radio/src/rtif/rt_image_rules.txt` |
 
 !!! note
     Both translation-driven generators are narrower than they look. `cfn_sorter.cpp`
@@ -23,7 +24,7 @@ commit the regenerated output alongside your change.
 
 ## Using the development container
 
-All three generators need tooling that is awkward to install by hand — a set of
+These generators need tooling that is awkward to install by hand — a set of
 system locales, the `lv_font_conv` npm package, and a specific `libclang` version.
 The [EdgeTX development container](https://github.com/EdgeTX/build-edgetx) has all
 of it preinstalled, and is the reference environment:
@@ -124,12 +125,36 @@ docker run -it --rm -v $(pwd):/src \
 See [YAML Parser/Generator](yaml-parser-generator.md) for how the parsers work, and
 for what to do when adding a new radio.
 
+## RT image
+
+A split radio sends the model and the radio settings from the UI to the RT, the part
+that runs the mixer, as the bytes of `ModelCoreData` and `RadioCoreData` (the RT
+image). `tools/generate-rt-image.sh` generates the checks and a table of the layout
+for them:
+
+```shell
+tools/generate-rt-image.sh
+```
+
+Every field of the image has one line in `radio/src/rtif/rt_image_rules.txt`, which
+says which values are safe for the RT. The head of the file explains the syntax. If
+the build of a split radio stops with `RT image layout changed`:
+
+1. Correct the size in `radio/src/rtif/rt_image.h` if the build reports
+   `struct size changed`. The compiler prints the new size.
+2. Add or remove the rule of the field.
+3. Run the script and commit its output.
+
+A new value at the end of an enumeration can need a new upper limit in a rule. The
+build does not report this; for example, the RT would refuse a model with a new
+trainer mode.
+
 ## Checking your regenerated output
 
 After running a generator, review what changed before committing:
 
 ```shell
-git status --porcelain -- radio/src/fonts/lvgl radio/src/cfn_sort.cpp radio/src/storage/yaml
+git status --porcelain -- radio/src/fonts/lvgl radio/src/cfn_sort.cpp radio/src/storage/yaml radio/src/rtif
 git diff --stat
 ```
 

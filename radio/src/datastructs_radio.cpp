@@ -55,7 +55,7 @@ char* RadioData::switchName(uint8_t n) {
   return switchNames[n];
 }
 
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
 fsStartPositionType RadioCoreData::switchStart(uint8_t n) {
   return (fsStartPositionType)switchConfig[n].start;
 }
@@ -67,7 +67,7 @@ void RadioCoreData::switchSetStart(uint8_t n, fsStartPositionType v) {
   }
 }
 
-#if defined(FUNCTION_SWITCHES_RGB_LEDS)
+#if defined(DATA_FUNCTION_SWITCHES_RGB_LEDS)
 RGBLedColor& RadioCoreData::switchOnColor(uint8_t n) {
   return switchConfig[n].onColor;
 }

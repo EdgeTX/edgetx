@@ -36,3 +36,4 @@ void per10ms();
 bool touchPanelInit();
 void touchPanelDown(short x, short y);
 void touchPanelUp();
+bool touchPanelReadDown();  // last state read by the UI

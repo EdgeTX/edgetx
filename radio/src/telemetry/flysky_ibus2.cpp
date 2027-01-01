@@ -332,7 +332,7 @@ void processFlySkyIbus2AFHDS3Sensor(const uint8_t * packet, uint8_t len )
   else if (IBDT_SIGNAL_STRENGTH == type)
   {
     telemetryData.rssi.set( value );
-    if (value > 0) telemetryStreaming = TELEMETRY_TIMEOUT10ms;
+    if (value > 0) RTIF_SET_TELEM_STREAMING(TELEMETRY_TIMEOUT10ms);
   }
   else if (IBDT_PRESSURE == type)
   {

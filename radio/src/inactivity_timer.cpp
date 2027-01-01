@@ -72,12 +72,12 @@ bool inactivityCheckInputs()
   for (uint8_t i = 0; i < getSwitchCount(); i++)
     sum += getValue(MIXSRC_FIRST_SWITCH + i) >> INAC_SWITCHES_SHIFT;
 
-#if defined(IMU)
+#if defined(DATA_IMU)
   for (uint8_t i = 0; i < 3; i++)
     sum += getValue(MIXSRC_TILT_X + i) >> INAC_STICKS_SHIFT;
 #endif
 
-#if defined(SPACEMOUSE)
+#if defined(SPACEMOUSE) && defined(DATA_SPACEMOUSE)
   for (uint8_t i = 0; i < (MIXSRC_LAST_SPACEMOUSE - MIXSRC_FIRST_SPACEMOUSE + 1);
        i++)
     sum += get_spacemouse_value(i) >> INAC_STICKS_SHIFT;

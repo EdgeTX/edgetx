@@ -21,6 +21,8 @@
 
 #pragma once
 
+#include "value_flags.h"
+
 #define OFS_CHECKTRIMS                 CENTER_OFS+(9*FW)
 #define INDENT_WIDTH                   (FW/2)
 
@@ -53,8 +55,6 @@
 
 /* lcdDrawNumber additional flags */
 #define LEADING0                       0x10
-#define PREC1                          0x20
-#define PREC2                          0x30
 #define MODE(flags)                    ((((int8_t)(flags) & 0x30) - 0x10) >> 4)
 
 #define IS_LEFT_ALIGNED(att)           !((att) & RIGHT)
@@ -80,7 +80,6 @@
 #define VERTICAL                     0x0800
 
 #define TIMEBLINK                    0x1000
-#define TIMEHOUR                     0x2000
 #define STREXPANDED                  0x4000
 
 extern pixel_t displayBuf[DISPLAY_BUFFER_SIZE];
@@ -98,7 +97,6 @@ extern coord_t lcdNextPos;
 #if defined(BOOT)
   #define BLINK_ON_PHASE               (0)
 #else
-  #define SLOW_BLINK_ON_PHASE          (g_blinkTmr10ms & (1<<7))
   #define BLINK_ON_PHASE               (g_blinkTmr10ms & (1<<6))
   #define FAST_BLINK_ON_PHASE          (g_blinkTmr10ms & (1<<4))
 #endif

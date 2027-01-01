@@ -181,11 +181,11 @@ const char * const audioFilenames[] = {
   "midstck4",
   "midpot1",
   "midpot2",
-#if defined(PCBX9E)
+#if defined(PCBX9E) && !defined(DATA_SPLIT)
   "midpot3",
   "midpot4",
 #endif
-#if defined(PCBX10)
+#if defined(PCBX10) && !defined(DATA_SPLIT)
   "midpot4",
   "midpot5",
   "midpot6",
@@ -193,7 +193,7 @@ const char * const audioFilenames[] = {
 #endif
   "midslid1",
   "midslid2",
-#if defined(PCBX9E)
+#if defined(PCBX9E) && !defined(DATA_SPLIT)
   "midslid3",
   "midslid4",
 #endif
@@ -993,24 +993,7 @@ void audioTimerCountdown(uint8_t timer, int value)
     }
   }
 #if defined(HAPTIC)
-  if ( (g_model.timers[timer].countdownBeep == COUNTDOWN_HAPTIC) ||
-       (g_model.timers[timer].extraHaptic) ) {
-    if (value == 0) {
-      haptic.play(15, 3, PLAY_NOW);
-    }
-    else if (value > 0 && value <= TIMER_COUNTDOWN_START(timer)) {
-      haptic.play(10, 0, PLAY_NOW);
-    }
-    else if (value == 30) {
-      haptic.play(10, 3, PLAY_REPEAT(2) | PLAY_NOW);
-    }
-    else if (value == 20) {
-      haptic.play(10, 3, PLAY_REPEAT(1) | PLAY_NOW);
-    }
-    else if (value == 10) {
-      haptic.play(10, 3, PLAY_NOW);
-    }
-  }
+  countdownHaptic(timer, value);
 #endif
 }
 
@@ -1074,11 +1057,11 @@ void audioEvent(unsigned int index)
       case AU_STICK4_MIDDLE:
       case AU_POT1_MIDDLE:
       case AU_POT2_MIDDLE:
-#if defined(PCBX9E)
+#if defined(PCBX9E) && !defined(DATA_SPLIT)
       case AU_POT3_MIDDLE:
       case AU_POT4_MIDDLE:
 #endif
-#if defined(PCBX10)
+#if defined(PCBX10) && !defined(DATA_SPLIT)
       case AU_POT4_MIDDLE:
       case AU_POT5_MIDDLE:
       case AU_POT6_MIDDLE:
@@ -1086,7 +1069,7 @@ void audioEvent(unsigned int index)
 #endif
       case AU_SLIDER1_MIDDLE:
       case AU_SLIDER2_MIDDLE:
-#if defined(PCBX9E)
+#if defined(PCBX9E) && !defined(DATA_SPLIT)
       case AU_SLIDER3_MIDDLE:
       case AU_SLIDER4_MIDDLE:
 #endif

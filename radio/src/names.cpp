@@ -54,7 +54,7 @@ static constexpr NameStorage nameStorage[] = {
 #else
     {},
 #endif
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
     NAMES(customSwitchNames),
 #endif
 };

@@ -77,5 +77,8 @@ class hapticQueue
 
 extern hapticQueue haptic;
 
+// Vibration that belongs to the countdown of a timer
+void countdownHaptic(uint8_t timer, int value);
+
 #define IS_HAPTIC_BUSY()     haptic.busy()
 #define HAPTIC_HEARTBEAT()   haptic.heartbeat()

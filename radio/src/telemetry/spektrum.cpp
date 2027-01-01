@@ -750,7 +750,7 @@ void processSpektrumPacket(const uint8_t *packet)
         // Range is 0-31, multiply by 3.2 to get an almost full reading, the maximum the cyrf chip reports
         uint16_t rssi = packet[1] * 32 / 10;
         telemetryData.rssi.set(min((uint16_t)99, rssi)); // Canot be more than 99
-        telemetryStreaming = TELEMETRY_TIMEOUT10ms;  // Telemery Alive
+        RTIF_SET_TELEM_STREAMING(TELEMETRY_TIMEOUT10ms);  // Telemery Alive
       } // FdeA
       else if (sensor->startByte == 10) { // Hold
         // Lemon-RX populates H = 0x7FFF (alternative N0-DATA)

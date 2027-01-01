@@ -115,6 +115,7 @@ extern JitterMeter<uint16_t> avgJitter[MAX_ANALOG_INPUTS];
 
 void getADC();
 uint16_t anaIn(uint8_t chan);
+void anaSetFiltered(uint8_t chan, uint16_t val);
 uint32_t anaIn_diag(uint8_t chan);
 
 // Warning:

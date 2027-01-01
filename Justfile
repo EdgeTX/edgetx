@@ -38,6 +38,13 @@ cfn-sort:
 gen-yaml FLAVOR='':
     FLAVOR="{{ FLAVOR }}" tools/generate-yaml.sh
 
+# Uses build/gen-rt-image as scratch space, and needs the libclang version from
+# the edgetx-dev container.
+[doc('Regenerate the checks of the RT image (radio/src/rtif/rt_image_gen.inc)')]
+[group('codegen')]
+gen-rt-image:
+    tools/generate-rt-image.sh
+
 # Needs: node. Which radios are included comes from fw.json, so this only
 # picks up a new target once it is listed there.
 [doc('Regenerate the web simulator radio list (web/public/radios.json)')]
@@ -59,9 +66,9 @@ gen-simstr:
 gen-icons:
     python3 tools/convert-gfx.py make all
 
-[doc('Regenerate the YAML parsers, LVGL fonts, cfn sort order, radio list, simulator string list and icons')]
+[doc('Regenerate the YAML parsers, RT image, LVGL fonts, cfn sort order, radio list, simulator string list and icons')]
 [group('codegen')]
-codegen: gen-fonts cfn-sort gen-yaml gen-radios gen-simstr gen-icons
+codegen: gen-fonts cfn-sort gen-yaml gen-rt-image gen-radios gen-simstr gen-icons
 
 # Needs: python3 only.
 [doc('Check every referenced RADIO_* macro can be defined')]
@@ -106,6 +113,13 @@ docker-gen-yaml FLAVOR='':
         FETCHCONTENT_BASE_DIR=/src/.cache/fetchcontent-docker \
         tools/generate-yaml.sh
 
+# FetchContent cache: see docker-gen-yaml
+[doc('Regenerate the checks of the RT image in the dev container')]
+[group('codegen (docker)')]
+docker-gen-rt-image:
+    {{ _docker }} env FETCHCONTENT_BASE_DIR=/src/.cache/fetchcontent-docker \
+        tools/generate-rt-image.sh
+
 [doc('Regenerate the web simulator radio list in the dev container')]
 [group('codegen (docker)')]
 docker-gen-radios:
@@ -123,7 +137,7 @@ docker-gen-icons:
 
 [doc('Regenerate everything in the dev container')]
 [group('codegen (docker)')]
-docker-codegen: docker-gen-fonts docker-cfn-sort docker-gen-yaml docker-gen-radios docker-gen-simstr docker-gen-icons
+docker-codegen: docker-gen-fonts docker-cfn-sort docker-gen-yaml docker-gen-rt-image docker-gen-radios docker-gen-simstr docker-gen-icons
 
 [doc('Run the checks in the dev container')]
 [group('checks (docker)')]

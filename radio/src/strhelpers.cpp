@@ -425,7 +425,12 @@ char *getSwitchPositionName(char *dest, swsrc_t idx, bool defaultOnly)
   } else if (idx == SWSRC_TRAINER_CONNECTED) {
     strcpy(s, "Trn");
   }
-#if defined(DEBUG_LATENCY)
+#if defined(DATA_SPLIT)
+  else if (idx == SWSRC_UI_LINK) {
+    strcpy(s, "UI");
+  }
+#endif
+#if defined(DATA_LATENCY_SWITCH)
   else if (idx == SWSRC_LATENCY_TOGGLE) {
     strcpy(s, "Ltc");
   }
@@ -631,13 +636,13 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
     strncpy(pos, name, dest_len - 1);
     pos[dest_len - 1] = '\0';
   }
-#if defined(IMU)
+#if defined(DATA_IMU)
   else if (idx <= MIXSRC_G_FORCE) {
     idx -= MIXSRC_TILT_X;
     getStringAtIndex(dest, STR_IMU_VSRCRAW, idx);
   }
 #endif
-#if defined(PCBHORUS)
+#if defined(DATA_SPACEMOUSE)
   else if (idx <= MIXSRC_LAST_SPACEMOUSE) {
     idx -= MIXSRC_FIRST_SPACEMOUSE;
     getStringAtIndex(dest, STR_SM_VSRCRAW, idx);
@@ -670,7 +675,7 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
     idx -= MIXSRC_FIRST_SWITCH;
     char *pos = strAppend(dest, CHAR_SWITCH, sizeof(CHAR_SWITCH) - 1);
     getSwitchName(pos, idx, defaultOnly);
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
   } else if (idx <= MIXSRC_LAST_CUSTOMSWITCH_GROUP) {
     idx -= MIXSRC_FIRST_CUSTOMSWITCH_GROUP;
     char *pos = strAppend(dest, CHAR_SWITCH, sizeof(CHAR_SWITCH) - 1);

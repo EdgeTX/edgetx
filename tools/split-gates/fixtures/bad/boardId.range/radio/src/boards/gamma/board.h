@@ -1,0 +1,1 @@
+#define RTIF_BOARD_ID 0x10000

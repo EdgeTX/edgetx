@@ -100,6 +100,16 @@ Valid values: `CN` `CZ` `DA` `DE` `EN` `ES` `FI` `FR` `HE` `HU` `IT` `JP` `KO` `
 
 ---
 
+## Split Radio Options
+
+A split radio runs the mixer and the user interface as two programs, see [Maintaining the RT/UI Split](../development/rt-ui-split-maintenance.md).
+
+### `SPLIT_PROFILE`
+
+Gives a build the data layout of a split radio, for unit tests. Not for a firmware. Default: `OFF`
+
+---
+
 ## Feature Options
 
 These options enable or disable firmware features. Defaults are typically set by the target, so you only need to override them if you want to add or remove a feature for a specific build.

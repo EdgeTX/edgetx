@@ -28,6 +28,8 @@
 #include "translations/translations.h"
 #include "hal_adc_inputs.inc"
 
+static_assert(DIM(_flex_inputs) <= MAX_POTS, "Too many pots and sliders");
+
 void enableVBatBridge(){}
 void disableVBatBridge(){}
 bool isVBatBridgeEnabled(){ return false; }

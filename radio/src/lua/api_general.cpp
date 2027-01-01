@@ -397,7 +397,7 @@ struct LuaSingleField {
 };
 
 const LuaSingleField luaSingleFields[] = {
-#if defined(IMU)
+#if defined(DATA_IMU)
     {MIXSRC_TILT_X, "tiltx", "Tilt X"},
     {MIXSRC_TILT_Y, "tilty", "Tilt Y"},
     {MIXSRC_G_FORCE, "accl", "Acceleration"},
@@ -412,7 +412,7 @@ const LuaSingleField luaSingleFields[] = {
     {MIXSRC_VFL, "vfl", "Voice control flaps"},
 #endif
 
-#if defined(PCBHORUS)
+#if defined(DATA_SPACEMOUSE)
     {MIXSRC_SPACEMOUSE_A, "sma", "SpaceMouse A"},
     {MIXSRC_SPACEMOUSE_B, "smb", "SpaceMouse B"},
     {MIXSRC_SPACEMOUSE_C, "smc", "SpaceMouse C"},

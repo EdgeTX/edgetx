@@ -501,7 +501,7 @@ void processHottPacket(const uint8_t * packet)
         
         telemetryData.rssi.set(value);
         if (value > 0)
-          telemetryStreaming = TELEMETRY_TIMEOUT10ms;
+          RTIF_SET_TELEM_STREAMING(TELEMETRY_TIMEOUT10ms);
 
         sensor = getHottSensor(HOTT_ID_RX_LQI_UL);
         setTelemetryValue(PROTOCOL_TELEMETRY_HOTT, HOTT_ID_RX_LQI_UL, 0, HOTT_TELEM_RX, value, sensor->unit, sensor->precision);

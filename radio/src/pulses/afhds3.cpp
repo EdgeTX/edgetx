@@ -33,6 +33,7 @@
 #include "mixer_scheduler.h"
 #include "hal/module_driver.h"
 #include "hal/module_port.h"
+#include "rtif/rtif_macros.h"
 
 #define SET_DIRTY() storageDirty(EE_MODEL)
 
@@ -693,11 +694,20 @@ void ProtoState::parseData(uint8_t* rxBuffer, uint8_t rxBufferCount)
 //         TRACE("AFHDS3 [MODULE_GET_CONFIG]");
         size_t len = min<size_t>(sizeof(cfg.buffer), rxBufferCount);
         std::memcpy((void*) cfg.buffer, &responseFrame->value, len);
+        // The module also repeats an unchanged config: patch only a change
+        const uint8_t oldEmi = moduleData->afhds3.emi;
+        const uint8_t oldTelemetry = moduleData->afhds3.telemetry;
+        const uint8_t oldPhyMode = moduleData->afhds3.phyMode;
         moduleData->afhds3.emi = cfg.v0.EMIStandard;
         moduleData->afhds3.telemetry = cfg.v0.IsTwoWay;
         moduleData->afhds3.phyMode = cfg.v0.PhyMode;
         cfg.others.ExternalBusType = cfg.v0.ExternalBusType;
 //         TRACE("PhyMode %d, emi %d", moduleData->afhds3.phyMode, moduleData->afhds3.emi);
+        if (moduleData->afhds3.emi != oldEmi ||
+            moduleData->afhds3.telemetry != oldTelemetry ||
+            moduleData->afhds3.phyMode != oldPhyMode) {
+          RTIF_PATCH(RTIF_TARGET_MODEL, moduleData, sizeof(ModuleData));
+        }
         SET_DIRTY();
         cfg.others.lastUpdated = get_tmr10ms();
       } break;

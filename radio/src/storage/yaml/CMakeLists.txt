@@ -14,7 +14,10 @@ endif()
 # Warning: this file must be kept in sync with 'yaml_datastructs.cpp'
 #          in the same directory.
 
-if((PCB STREQUAL X10) OR (PCB STREQUAL X12S) OR (PCB STREQUAL STM32H7S78_DK))
+if(SPLIT_PROFILE)
+  # one file for all boards
+  set(YAML_GEN_OUTPUT storage/yaml/yaml_datastructs_split_v1.cpp)
+elseif((PCB STREQUAL X10) OR (PCB STREQUAL X12S) OR (PCB STREQUAL STM32H7S78_DK))
   if(PCBREV STREQUAL T15)
     set(YAML_GEN_OUTPUT storage/yaml/yaml_datastructs_t15.cpp)
   elseif(PCBREV STREQUAL F16)
@@ -116,6 +119,7 @@ add_custom_target(yaml_data
     COMMAND ${PYTHON_EXECUTABLE} ${YAML_GEN} ${YAML_GEN_ARGS} > ${YAML_GEN_OUTPUT}
     DEPENDS ${RADIO_DIRECTORY}/src/datastructs.h
             ${RADIO_DIRECTORY}/src/dataconstants.h
+            ${RADIO_DIRECTORY}/src/data_layout.h
             ${RADIO_DIRECTORY}/src/myeeprom.h
             ${RADIO_DIRECTORY}/util/generate_yaml.py
 )

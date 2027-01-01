@@ -76,12 +76,14 @@ PageGroupHeaderBase::PageGroupHeaderBase(Window* parent, coord_t height, EdgeTxI
   lv_obj_set_size(titleLabel, LCD_W - PageHeader::PAGE_TITLE_LEFT - PageGroup::PAGE_GROUP_BACK_BTN_W * 2 - PAD_LARGE * 2, EdgeTxStyles::STD_FONT_HEIGHT);
 
   setTitle("");
+}
 
-  onClosing([=]() {
-    for (uint8_t i = 0; i < pages.size(); i += 1)
-      delete pages[i];
-    pages.clear();
-  });
+PageGroupHeaderBase::~PageGroupHeaderBase()
+{
+  // Not in onClosing(): the body can close after the header, and the focus
+  // handlers of its buttons still use the page objects.
+  for (uint8_t i = 0; i < pages.size(); i += 1)
+    delete pages[i];
 }
 
 void PageGroupHeaderBase::setTitle(const char* title)

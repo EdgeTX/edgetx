@@ -56,7 +56,7 @@ void testFunc()
 }
 #endif
 
-PLAY_FUNCTION(playValue, mixsrc_t idx)
+PLAY_FUNCTION(playValue, mixsrc_t idx, getvalue_t val)
 {
   if (IS_FAI_FORBIDDEN(idx))
     return;
@@ -64,7 +64,6 @@ PLAY_FUNCTION(playValue, mixsrc_t idx)
   if (idx == MIXSRC_NONE)
     return;
 
-  getvalue_t val = getValue(idx);
   idx = abs(idx); // Don't need negative form any longer
 
   if (idx >= MIXSRC_FIRST_TELEM) {
@@ -378,7 +377,7 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
                 }
 #if defined(HAPTIC)
                 else if (CFN_FUNC(cfn) == FUNC_HAPTIC) {
-                  haptic.event(AU_SPECIAL_SOUND_LAST + CFN_PARAM(cfn));
+                  RTIF_HAPTIC(AU_SPECIAL_SOUND_LAST + CFN_PARAM(cfn));
                 }
 #endif
                 else {
@@ -752,7 +751,7 @@ const char* funcGetLabel(uint8_t func)
   case FUNC_VARIO:
     return STR_SF_VARIO;
 #endif
-#if defined(HAPTIC)
+#if defined(DATA_HAPTIC)
   case FUNC_HAPTIC:
     return STR_SF_HAPTIC;
 #endif
@@ -788,7 +787,7 @@ const char* funcGetLabel(uint8_t func)
   case FUNC_LCD_TO_VIDEO:
     return STR_SF_LCD_TO_VIDEO;
 #endif
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
   case FUNC_PUSH_CUST_SWITCH:
     return STR_SF_PUSH_CUST_SWITCH;
 #endif

@@ -324,7 +324,7 @@ if(g_model.rssiSource) {
 #endif
 }
 
-void storageFlushCurrentModel()
+void storageSavePersistentValues()
 {
   saveTimers();
 
@@ -335,6 +335,11 @@ void storageFlushCurrentModel()
       storageDirty(EE_MODEL);
     }
   }
+}
+
+void storageFlushCurrentModel()
+{
+  storageSavePersistentValues();
 
   if (g_model.potsWarnMode == POTS_WARN_AUTO) {
     for (int i=0; i<MAX_POTS; i++) {

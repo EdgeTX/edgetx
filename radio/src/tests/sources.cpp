@@ -85,13 +85,13 @@ TEST(Sources, getSourceString)
 {
   loadRadioYamlStr(_radio_config);
 
-#if defined(IMU)
+#if defined(DATA_IMU)
   EXPECT_STREQ(getSourceString(MIXSRC_TILT_X), "TltX");
   EXPECT_STREQ(getSourceString(MIXSRC_TILT_Y), "TltY");
   EXPECT_STREQ(getSourceString(MIXSRC_G_FORCE), "Accl");
 #endif
 
-#if defined(PCBHORUS)
+#if defined(DATA_SPACEMOUSE)
   EXPECT_STREQ(getSourceString(MIXSRC_SPACEMOUSE_A), "smA");
   EXPECT_STREQ(getSourceString(MIXSRC_SPACEMOUSE_B), "smB");
   EXPECT_STREQ(getSourceString(MIXSRC_SPACEMOUSE_C), "smC");

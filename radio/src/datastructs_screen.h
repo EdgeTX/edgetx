@@ -24,7 +24,8 @@
 #include <vector>
 #include <string>
 
-#include "etx_lv_theme.h"
+#include "board.h"
+#include "storage/yaml/yaml_defs.h"
 
 struct WidgetOption;
 
@@ -180,17 +181,27 @@ struct CustomScreenData {
 
 //-----------------------------------------------------------------------------
 
-static LAYOUT_VAL_SCALED(MENU_HEADER_BUTTONS_LEFT, 47)
-
-#if WIDE_LAYOUT
-static LAYOUT_VAL_SCALED(TOPBAR_ZONE_WIDTH, 74)
+// Number of zones that fit into the top bar, checked in topbar.cpp
+#if LCD_W >= 800
+  #define MAX_TOPBAR_ZONES 7
+#elif LCD_W >= 480
+  #define MAX_TOPBAR_ZONES 6
+#elif LCD_W > LCD_H
+  #define MAX_TOPBAR_ZONES 5
 #else
-static LAYOUT_VAL_SCALED(TOPBAR_ZONE_WIDTH, 70)
+  #define MAX_TOPBAR_ZONES 4
 #endif
-static constexpr int MAX_TOPBAR_ZONES = (LCD_W - MENU_HEADER_BUTTONS_LEFT - 1 + TOPBAR_ZONE_WIDTH / 2) / TOPBAR_ZONE_WIDTH;
+
+// Number of zones in the model. A split layout must not depend on the screen:
+// it has room for the widest one, and zones that do not fit stay empty.
+#if defined(DATA_SPLIT)
+  #define DATA_TOPBAR_ZONES 8
+#else
+  #define DATA_TOPBAR_ZONES MAX_TOPBAR_ZONES
+#endif
 
 struct TopBarPersistentData {
-  ZonePersistentData zones[MAX_TOPBAR_ZONES] FUNC(widget_is_active);
+  ZonePersistentData zones[DATA_TOPBAR_ZONES] FUNC(widget_is_active);
 #if !defined(YAML_GENERATOR)
   void clearZone(int idx);
   void clear();

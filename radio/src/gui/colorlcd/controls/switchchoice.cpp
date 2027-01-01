@@ -40,8 +40,10 @@ class SwitchChoiceMenuToolbar : public MenuToolbar
               STR_FLIGHT_MODE);
     addButton(CHAR_TELEMETRY, SWSRC_FIRST_SENSOR, SWSRC_LAST_SENSOR,
               nullptr, STR_MENU_TELEMETRY);
-#if defined(DEBUG_LATENCY)
+#if defined(DATA_LATENCY_SWITCH)
     auto lastSource = SWSRC_LATENCY_TOGGLE;
+#elif defined(DATA_SPLIT)
+    auto lastSource = SWSRC_UI_LINK;
 #else
     auto lastSource = SWSRC_TRAINER_CONNECTED;
 #endif

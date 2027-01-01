@@ -61,7 +61,13 @@ typedef const char* (*STR_TYP)();
 
 #if !defined(__ALIGNED)
 #if defined(SIMU)
-  #define __ALIGNED(x)
+  #if defined(__GNUC__)
+    // keep alignment in the simulator too: LVGL's TLSF heap needs an
+    // aligned pool, and large arrays are not aligned by default on arm64
+    #define __ALIGNED(x)      __attribute__((aligned(x)))
+  #else
+    #define __ALIGNED(x)
+  #endif
   #define __SECTION_USED(s)
 #else
   #define __ALIGNED(x)        __attribute__((aligned(x)))

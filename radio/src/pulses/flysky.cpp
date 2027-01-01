@@ -395,6 +395,10 @@ inline void parseResponse(uint8_t* buffer, uint8_t dataLen)
       if (DEBUG_RF_FRAME_PRINT & RF_FRAME_ONLY)
         TRACE("New Rx ID: %02X %02X %02X %02X", gRomData.rx_id[0],
               gRomData.rx_id[1], gRomData.rx_id[2], gRomData.rx_id[3]);
+      RTIF_PATCH(RTIF_TARGET_MODEL, &g_model.header.modelId[INTERNAL_MODULE],
+                 sizeof(g_model.header.modelId[INTERNAL_MODULE]));
+      RTIF_PATCH(RTIF_TARGET_MODEL, &g_model.moduleData[INTERNAL_MODULE],
+                 sizeof(ModuleData));
       SET_DIRTY();
       resetPulsesAFHDS2();
       setFlyskyState(STATE_INIT);

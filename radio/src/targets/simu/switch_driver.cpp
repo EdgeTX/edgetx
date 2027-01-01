@@ -42,6 +42,9 @@ struct hw_switch_def {
 
 #include "simu_switches.inc"
 
+static_assert(n_switches + MAX_FLEX_SWITCHES <= MAX_SWITCHES,
+              "Too many switches");
+
 int8_t switchesStates[MAX_SWITCHES];
 
 #if defined(RADIO_GX12)

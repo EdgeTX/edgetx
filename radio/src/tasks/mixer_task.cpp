@@ -220,6 +220,7 @@ void mixerTask()
 
 bool doMixerCalculations()
 {
+  RTIF_RT_ONLY();
   static tmr10ms_t lastTMR = 0;
 
   tmr10ms_t tmr10ms = timersGet10msTick();

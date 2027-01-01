@@ -334,7 +334,13 @@ char switchGetLetter(uint8_t idx)
 
 const char* fsSwitchGroupGetCanonicalName(uint8_t idx)
 {
-  static const char fsgroupname[3][4] = {"GR1", "GR2", "GR3"};
+#if defined(DATA_SPLIT)
+  static const char fsgroupname[][4] = {"GR1", "GR2", "GR3", "GR4"};
+#else
+  static const char fsgroupname[][4] = {"GR1", "GR2", "GR3"};
+#endif
+  static_assert(DIM(fsgroupname) >= NUM_FS_GROUP_NAMES,
+                "Function switch group without a name");
 
   return &fsgroupname[idx][0];
 }
@@ -707,7 +713,7 @@ bool getSwitch(swsrc_t swtch, uint8_t flags)
   else if (cs_idx == SWSRC_ON) {
     result = true;
   }
-#if defined(DEBUG_LATENCY)
+#if defined(DATA_LATENCY_SWITCH)
   else if (cs_idx == SWSRC_LATENCY_TOGGLE) {
     result = latencyToggleSwitch;
   }
@@ -755,6 +761,11 @@ bool getSwitch(swsrc_t swtch, uint8_t flags)
   else if (cs_idx == SWSRC_TRAINER_CONNECTED) {
     result = isTrainerConnected();
   }
+#if defined(DATA_SPLIT)
+  else if (cs_idx == SWSRC_UI_LINK) {
+    result = RTIF_UI_LINK();
+  }
+#endif
   else if (cs_idx >= SWSRC_FIRST_SENSOR) {
     // Out of range switches behave like a switch that doesn't exist
     result = cs_idx <= SWSRC_LAST_SENSOR &&
@@ -1060,6 +1071,26 @@ void checkSwitches()
 }
 #endif // GUI
 
+void setStickySwitch(uint8_t i, bool s)
+{
+  LogicalSwitchData * ls = lswAddress(i);
+  if (ls->func == LS_FUNC_STICKY) {
+    for (uint8_t fm=0; fm<MAX_FLIGHT_MODES; fm++) {
+      ls_sticky_struct & lastValue = (ls_sticky_struct &)LS_LAST_VALUE(fm, i);
+      lastValue.state = s;
+      bool now;
+      if (s)
+        now = getSwitch(ls->v2);
+      else
+        now = getSwitch(ls->v1);
+      if (now)
+        lastValue.last |= 1;
+      else
+        lastValue.last &= ~1;
+    }
+  }
+}
+
 void logicalSwitchesTimerTick()
 {
 #if (MAX_LOGICAL_SWITCHES != 64)
@@ -1068,24 +1099,7 @@ void logicalSwitchesTimerTick()
   // Read messages from Lua in the buffer and flick switches
   uint8_t msg = luaSetStickySwitchBuffer.read();
   while(msg) {
-    uint8_t i = msg & 0x3F;
-    uint8_t s = msg >> 7;
-    LogicalSwitchData * ls = lswAddress(i);
-    if (ls->func == LS_FUNC_STICKY) {
-      for (uint8_t fm=0; fm<MAX_FLIGHT_MODES; fm++) {
-        ls_sticky_struct & lastValue = (ls_sticky_struct &)LS_LAST_VALUE(fm, i);
-        lastValue.state = s;
-        bool now;
-        if (s)
-          now = getSwitch(ls->v2);
-        else
-          now = getSwitch(ls->v1);
-        if (now)
-          lastValue.last |= 1;
-        else
-          lastValue.last &= ~1;
-      }
-    }
+    setStickySwitch(msg & 0x3F, msg >> 7);
     msg = luaSetStickySwitchBuffer.read();
   }
 

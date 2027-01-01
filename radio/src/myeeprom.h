@@ -41,7 +41,7 @@
   #define IS_ADJUST_GV_FUNC(func)      (0)
 #endif
 
-#if defined(HAPTIC)
+#if defined(DATA_HAPTIC)
   #define IS_HAPTIC_FUNC(func)         ((func) == FUNC_HAPTIC)
 #else
   #define IS_HAPTIC_FUNC(func)         (0)

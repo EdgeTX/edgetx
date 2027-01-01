@@ -217,7 +217,12 @@ static void setupPulsesLemonDSMP(uint8_t module, uint8_t*& p_buf)
         if (module_mode == MODULE_MODE_BIND) {
             flags = DSMP_FLAGS_BIND | DSMP_FLAGS_AUTO;
             channels = min<uint8_t>(channels, MAX_REG_CHANNELS);
+            // Runs in every bind frame: patch only a change
+            const uint8_t oldFlags = md.dsmp.flags;
             md.dsmp.flags = DSMP_FLAGS_DSMX | DSMP_FLAGS_11mS | DSMP_FLAGS_2048;
+            if (md.dsmp.flags != oldFlags) {
+                RTIF_PATCH(RTIF_TARGET_MODEL, &md, sizeof(ModuleData));
+            }
             storageDirty(EE_MODEL);
         }
         sendByte(p_buf, flags);
@@ -334,10 +339,13 @@ static void processDSMPBindPacket(uint8_t module, uint8_t* packet)
     g_model.moduleData[module].channelsCount = channels - 8;
     if (dsmpStatus.version[0] == 1) { // V1.0 always use modelId=0
         g_model.header.modelId[module] = 0;
+        RTIF_PATCH(RTIF_TARGET_MODEL, &g_model.header.modelId[module],
+                   sizeof(g_model.header.modelId[module]));
     }
 
     TRACE("[DSMP] DSMP bind packet: flags:0x%X / Ch: %i / TxMode =0x%X", flags & 0x3F, channels, txMode);
 
+    RTIF_PATCH(RTIF_TARGET_MODEL, &g_model.moduleData[module], sizeof(ModuleData));
     storageDirty(EE_MODEL);
 
     /* Finally stop binding as the rx just told us that it is bound */

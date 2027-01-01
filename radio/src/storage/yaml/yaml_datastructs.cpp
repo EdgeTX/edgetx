@@ -28,7 +28,9 @@
 #include "yaml_inputs.inc"
 #include "yaml_datastructs_funcs.cpp"
 
-#if defined(PCBX10) || defined(PCBX12S)
+#if defined(DATA_SPLIT)
+ #include "yaml_datastructs_split_v1.cpp"
+#elif defined(PCBX10) || defined(PCBX12S)
  #if defined(RADIO_T15)
   #include "yaml_datastructs_t15.cpp"
  #elif defined(RADIO_F16)

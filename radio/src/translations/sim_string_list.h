@@ -289,7 +289,7 @@
 #define STR_PRESS_RTN_TO_POWER_OFF currentLangStrings->STR_PRESS_RTN_TO_POWER_OFF
 #endif
 
-#if defined(FUNCTION_SWITCHES)
+#if defined(DATA_FUNCTION_SWITCHES)
 #define STR_FUNCTION_SWITCHES currentLangStrings->STR_FUNCTION_SWITCHES
 #define STR_GROUP_ALWAYS_ON currentLangStrings->STR_GROUP_ALWAYS_ON
 #define STR_GROUP currentLangStrings->STR_GROUP

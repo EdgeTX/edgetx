@@ -55,6 +55,9 @@ constexpr uint8_t n_inputs = DIM(_ADC_inputs);
 
 static_assert(n_inputs <= MAX_ADC_INPUTS, "Too many ADC inputs");
 static_assert(n_inputs <= MAX_ANALOG_INPUTS, "Too many analog inputs");
+#if !defined(BOOT)
+static_assert(DIM(_flex_inputs) <= MAX_POTS, "Too many pots and sliders");
+#endif
 
 static bool adc_init()
 {

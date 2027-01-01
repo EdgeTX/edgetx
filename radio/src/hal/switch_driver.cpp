@@ -52,6 +52,11 @@ SwitchConfig boardSwitchGetDefaultConfig(uint8_t n);
 
 constexpr uint8_t _INVALID_ADC_CH = 0xFF;
 
+#if defined(DATA_SPLIT)
+static_assert(MAX_FLEX_SWITCHES <= DATA_FLEX_SWITCHES,
+              "Too many flex switches for the layout");
+#endif
+
 static uint8_t _flex_switches[MAX_FLEX_SWITCHES];
 
 void switchInit()
@@ -82,6 +87,11 @@ uint8_t switchGetSwitchFromCustomIdx(uint8_t idx)
 }
 #else
 bool switchIsCustomSwitch(int sw) { return false; }
+#if defined(DATA_FUNCTION_SWITCHES)
+// The layout has function switches, the board has none
+uint8_t switchGetCustomSwitchIdx(uint8_t sw) { return 0xFF; }
+uint8_t switchGetSwitchFromCustomIdx(uint8_t idx) { return switchGetMaxSwitches(); }
+#endif
 #endif
 
 uint8_t switchGetMaxSwitches()

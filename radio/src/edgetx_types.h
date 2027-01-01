@@ -23,6 +23,8 @@
 
 #include <cinttypes>
 
+#include "data_layout.h"
+
 typedef int coord_t;
 
 #if defined(COLORLCD)
@@ -95,7 +97,7 @@ typedef uint16_t source_t;
 typedef uint64_t swconfig_t;
 typedef uint64_t swarnstate_t;
 
-#if defined(COLORLCD)
+#if defined(DATA_COLORLCD)
   // pot config: 4 bits per pot
   typedef uint64_t potconfig_t;
 

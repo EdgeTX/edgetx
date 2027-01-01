@@ -386,6 +386,7 @@ static void processMultiDSMBindPacket(uint8_t module, const uint8_t *packet)
     // clear the 11ms servo refresh rate flag
     g_model.moduleData[module].multi.optionValue &= 0xFD;
 
+    RTIF_PATCH(RTIF_TARGET_MODEL, &g_model.moduleData[module], sizeof(ModuleData));
     storageDirty(EE_MODEL);
   }
 
@@ -724,7 +725,7 @@ void checkFailsafeMulti()
       getMultiModuleStatus(i).requiresFailsafeCheck = false;
       if (getMultiModuleStatus(i).supportsFailsafe() &&
           g_model.moduleData[i].failsafeMode == FAILSAFE_NOT_SET) {
-        ALERT(STR_FAILSAFEWARN, STR_NO_FAILSAFE, AU_ERROR);
+        RTIF_POPUP(RTIF_POPUP_MULTI_NO_FAILSAFE, ALERT(STR_FAILSAFEWARN, STR_NO_FAILSAFE, AU_ERROR));
       }
     }
   }

@@ -1,5 +1,8 @@
 ---
 name: Split roles
+# The unit tests run with the layout of the split roles, so all sources of the
+# radio count except the GUI of the B&W radios. The static rules are in
+# split_gates.yml.
 on:
   push:
     branches:
@@ -7,19 +10,48 @@ on:
       - '[0-9]+.[0-9]+'
     paths: &trigger-paths
       - '.github/workflows/split.yml'
-      - 'cmake/FetchGtest.cmake'
-      - 'radio/src/crc.*'
-      - 'radio/src/rtif/**'
-      - 'radio/src/tests/rtif/**'
+      - 'CMakeLists.txt'
+      - 'cmake/**'
+      - 'tools/build-common.sh'
+      - 'tools/commit-tests.sh'
+      - 'radio/**'
+      - '!radio/src/gui/128x64/**'
+      - '!radio/src/gui/212x64/**'
+      - '!radio/src/gui/common/stdlcd/**'
   pull_request:
     paths: *trigger-paths
 
+# profile-tests: the unit tests in a build without a split that has the data
+# layout of the split roles.
 # protocol: the tests of the RT/UI link with the sanitizers, and the coverage of
 # its core, see radio/src/tests/rtif/run.sh.
 permissions:
   contents: read
 
 jobs:
+  profile-tests:
+    name: Unit tests with the split layout
+    if: |
+      github.event_name != 'pull_request' ||
+      !contains(github.event.pull_request.labels.*.name, 'ci: skip-fw')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/edgetx/edgetx-dev:latest
+    steps:
+      - name: Check out the PR
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Fetch build dependencies
+        uses: ./.github/actions/fetch_deps
+
+      - name: Build and run the unit tests
+        run: |
+          git config --global --add safe.directory '*'
+          FLAVOR=split_v1 tools/commit-tests.sh
+
   protocol:
     name: Protocol tests
     runs-on: ubuntu-latest

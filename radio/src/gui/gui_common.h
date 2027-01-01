@@ -22,6 +22,7 @@
 #pragma once
 
 #include <functional>
+#include "value_flags.h"
 #include "lcd.h"
 #include "keys.h"
 #include "telemetry/telemetry_sensors.h"
@@ -74,21 +75,13 @@ bool isSwitchAvailableInCustomFunctions(int swtch);
 bool isSwitchAvailableForArming(int swtch);
 bool isSwitchAvailableInMixes(int swtch);
 bool isPxx2IsrmChannelsCountAllowed(int channels);
-bool isModuleUsingSport(uint8_t moduleBay, uint8_t moduleType);
-bool isTrainerUsingModuleBay();
-bool isExternalModuleAvailable(int moduleType);
-bool isInternalModuleAvailable(int moduleType);
-bool isInternalModuleSupported(int moduleType);
 bool isRfProtocolAvailable(int protocol);
 bool isTrainerModeAvailable(int mode);
 bool isAssignableFunctionAvailable(int function, bool modelFunctions);
 bool isPotTypeAvailable(uint8_t type);
 bool isFlexSwitchSourceValid(int source);
-bool getPotInversion(int index);
-bool getStickInversion(int index);
 void setStickInversion(int index, bool value);
 void setPotInversion(int index, bool value);
-uint8_t getPotType(int index);
 void setPotType(int index, int value);
 
 bool isSensorUnit(int sensor, uint8_t unit);
@@ -97,7 +90,6 @@ bool isGPSSensor(int sensor);
 bool isAltSensor(int sensor);
 bool isVoltsSensor(int sensor);
 bool isCurrentSensor(int sensor);
-bool isTelemetryFieldAvailable(int index);
 uint8_t getTelemetrySensorsCount();
 bool isTelemetryFieldComparisonAvailable(int index);
 bool isSensorAvailable(int sensor);
