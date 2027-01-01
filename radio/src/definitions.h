@@ -26,6 +26,7 @@
 #include <stddef.h>
 
 #include "memory_sections.h"
+#include "rtif/rtif_config.h"
 
 #if !defined(ALL_LANGS) || defined(BOOT)
 typedef const char* STR_TYP;

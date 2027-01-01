@@ -23,7 +23,9 @@
 
 #include <functional>
 #include "value_flags.h"
+#if !defined(RTIF_ROLE_RT) || defined(COLORLCD)
 #include "lcd.h"
+#endif
 #include "keys.h"
 #include "telemetry/telemetry_sensors.h"
 

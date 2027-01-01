@@ -490,7 +490,7 @@ if(RGB_LEDS)
   add_definitions(-DRGB_LEDS)
 endif()
 
-if(ENABLE_SERIAL_PASSTHROUGH)
+if(ENABLE_SERIAL_PASSTHROUGH AND NOT SPLIT_ROLE STREQUAL RT)
   set(CLI ON "Enable CLI")
 endif()
 

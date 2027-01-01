@@ -1,6 +1,6 @@
 ---
 name: Split roles
-# The unit tests run with the layout of the split roles, so all sources of the
+# Shared code has parts that only a split role compiles, so all sources of the
 # radio count except the GUI of the B&W radios. The static rules are in
 # split_gates.yml.
 on:
@@ -12,6 +12,7 @@ on:
       - '.github/workflows/split.yml'
       - 'CMakeLists.txt'
       - 'cmake/**'
+      - 'tools/split-gates.sh'
       - 'tools/build-common.sh'
       - 'tools/commit-tests.sh'
       - 'radio/**'
@@ -21,14 +22,63 @@ on:
   pull_request:
     paths: *trigger-paths
 
+# rt-link: the RT role compiles without warnings and links, and the sources
+# it removes add nothing to the firmware. The build identifier does not depend
+# on the folder of the sources.
 # profile-tests: the unit tests in a build without a split that has the data
 # layout of the split roles.
 # protocol: the tests of the RT/UI link with the sanitizers, and the coverage of
 # its core, see radio/src/tests/rtif/run.sh.
+# rt-host: the RT firmware as a program, tested through its link and its inputs.
 permissions:
   contents: read
 
 jobs:
+  rt-link:
+    name: RT link
+    if: |
+      github.event_name != 'pull_request' ||
+      !contains(github.event.pull_request.labels.*.name, 'ci: skip-fw')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/edgetx/edgetx-dev:latest
+    steps:
+      - name: Check out the PR
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      # RT and UI must agree on it, wherever the sources are
+      - name: Compare the build identifiers
+        run: |
+          git config --global --add safe.directory '*'
+          for role in RT; do
+            cmake -S . -B "id-$role" -DCMAKE_BUILD_TYPE=Release \
+              -DPCB=X10 -DPCBREV=TX16S -DSPLIT_ROLE=$role
+            cmake --build "id-$role" --target arm-none-eabi-configure
+            cmake --build "id-$role/arm-none-eabi" --target rtif_build_id
+          done
+          git clone -q . "$RUNNER_TEMP/second"
+          "$RUNNER_TEMP/second/radio/util/rtif_build_id.py" \
+            "$RUNNER_TEMP/second" "$RUNNER_TEMP/rtif_build_id.h"
+          cat "$RUNNER_TEMP/rtif_build_id.h"
+          for role in RT; do
+            cmp "$RUNNER_TEMP/rtif_build_id.h" \
+              "id-$role/arm-none-eabi/radio/src/rtif_build_id.h"
+          done
+
+      - name: Build the RT role
+        run: |
+          arm-none-eabi-gcc --version
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DPCB=X10 -DPCBREV=TX16S -DSPLIT_ROLE=RT -DWARNINGS_AS_ERRORS=YES
+          cmake --build build --target arm-none-eabi-configure
+          cmake --build build/arm-none-eabi --target firmware --parallel "$(nproc)"
+
+      - name: Check the linker map
+        run: tools/split-gates.sh --map build/arm-none-eabi/radio/src/firmware.map
+
   profile-tests:
     name: Unit tests with the split layout
     if: |
@@ -74,3 +124,27 @@ jobs:
 
       - name: Check the coverage
         run: radio/src/tests/rtif/run.sh cov
+
+  rt-host:
+    name: RT host tests
+    if: |
+      github.event_name != 'pull_request' ||
+      !contains(github.event.pull_request.labels.*.name, 'ci: skip-fw')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/edgetx/edgetx-dev:latest
+    steps:
+      - name: Check out the PR
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Fetch build dependencies
+        uses: ./.github/actions/fetch_deps
+
+      - name: Run the tests
+        run: |
+          git config --global --add safe.directory '*'
+          radio/src/tests/rtif/run.sh rt
+

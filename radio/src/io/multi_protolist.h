@@ -46,6 +46,10 @@ class MultiRfProtocols
 
   MultiRfProtocols(unsigned int moduleIdx);
   void fillBuiltinProtos();
+#if defined(RTIF_ROLE_RT)
+  bool keepReply(const uint8_t* packet, uint8_t len);
+  void abortScan();
+#endif
 
   static void timerCb(timer_handle_t* h);
   
@@ -90,6 +94,20 @@ class MultiRfProtocols
 
   bool scanReply(const uint8_t * packet = nullptr, uint8_t len = 0);
   void fillList(std::function<void(const RfProto&)> addProto) const;
+
+#if defined(RTIF_ROLE_RT)
+  // The RT keeps the answers of a scan for the UI, which evaluates them.
+  // Ends a running scan without a list, for housekeeping with the mixer locked
+  static void endScan(unsigned int moduleIdx);
+  // The same, and the next start of the module scans again, except in a run
+  // that began on the fast path. The pulses are off.
+  static void forgetScan(unsigned int moduleIdx);
+  // For the link task: writes the next part of a list whose scan has ended, at
+  // most rtif::PROTO_MULTI_LIST bytes, and returns their number, 0 = none
+  static uint8_t nextListPart(unsigned int moduleIdx, uint8_t* data);
+  // All lists begin again
+  static void resendLists();
+#endif
 
  private:
   std::vector<RfProto> protoList;

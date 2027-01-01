@@ -189,10 +189,12 @@ void boardInit()
   board_set_bor_level();
 #endif
 
+#if !defined(RTIF_ROLE_RT)
   usbInit();
+#endif
 
 #if defined(MANUFACTURER_JUMPER) && defined(FUNCTION_SWITCHES) && \
-    !defined(DEBUG)
+    !defined(DEBUG) && !defined(RTIF_ROLE_RT)
   // This is needed to prevent radio from starting when usb is plugged to charge
   if (usbPlugged()) {
 #if defined(AUDIO_MUTE_GPIO)
@@ -219,7 +221,9 @@ void boardInit()
   boardInitModulePorts();
   board_trainer_init();
 
+#if !defined(RTIF_ROLE_RT)
   audioInit();
+#endif
   keysInit();
   switchInit();
   rotaryEncoderInit();

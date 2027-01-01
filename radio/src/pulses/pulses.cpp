@@ -117,7 +117,15 @@ void restartModule(uint8_t module)
 
   // wait for the power output to be drained
   pulsesStopModule(module);
+#if defined(RTIF_ROLE_RT)
+  // On the RT only housekeeping may call this function: while the mixer is
+  // stopped, housekeeping feeds the watchdog, here before and after the wait
+  rtHousekeepingAlive();
+#endif
   sleep_ms(200);
+#if defined(RTIF_ROLE_RT)
+  rtHousekeepingAlive();
+#endif
 
   mixerTaskStart();
 }
@@ -514,6 +522,9 @@ static bool _handle_async_restart(uint8_t module)
 void pulsesSendNextFrame(uint8_t module)
 {
   if (module >= MAX_MODULES) return;
+#if defined(RTIF_ROLE_RT)
+  if ((rtRestartPending | rtTakenModules) & (1 << module)) return;
+#endif
 
   uint8_t protocol = getRequiredProtocol(module);
 

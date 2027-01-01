@@ -234,8 +234,13 @@ enum DisplayTrims
 };
 
 #if !defined(BOOT)
+#if defined(RTIF_ROLE_RT)
+extern RadioCoreData g_eeGeneral;
+extern ModelCoreData g_model;
+#else
 extern RadioData g_eeGeneral;
 extern ModelData g_model;
+#endif
 #endif
 
 constexpr uint8_t EE_GENERAL = 0x01;

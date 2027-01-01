@@ -72,5 +72,13 @@ void usbJoystickRestart();
 #endif
 void usbJoystickUpdate();
 
+// USB joystick of an RT, there from the start to the end, only with
+// RT_USB_JOYSTICK. The settings of the model must not change during
+// usbJoystickSetup() and usbJoystickUpdate(); after the start, the caller holds
+// the lock of the mixer task for both.
+void usbJoystickStart();  // when the model is loaded
+void usbJoystickSetup();  // after a change of the settings
+void usbJoystickPoll();   // from housekeeping: connects some time after a change
+
 // USB DFU
 int usbRegisterDFUMedia(const void* dfu_media);

@@ -54,6 +54,49 @@ target_link_options(rtif-tests PRIVATE ${INSTRUMENT})
 target_link_libraries(rtif-tests gtest_main)
 add_test(NAME rtif-tests COMMAND rtif-tests)
 
+# Tests of the RT firmware, which runs as a program of its own. "run.sh rt"
+# builds both and passes the build directory of the program in RT_HOST_DIR. The
+# scheduler of that program is tested here directly.
+add_executable(rtif-rt-tests EXCLUDE_FROM_ALL
+  ${CORE_SRC}
+  ../rt_host/os_stepped.cpp
+  test_rt_afhds3.cpp
+  test_rt_cmd.cpp
+  test_rt_commit.cpp
+  test_rt_confirm.cpp
+  test_rt_events.cpp
+  test_rt_functions.cpp
+  test_rt_joystick.cpp
+  test_rt_link.cpp
+  test_rt_load.cpp
+  test_rt_lua.cpp
+  test_rt_modules.cpp
+  test_rt_multi.cpp
+  test_rt_owned.cpp
+  test_rt_patch.cpp
+  test_rt_port.cpp
+  test_rt_random.cpp
+  test_rt_restart.cpp
+  test_rt_start.cpp
+  test_rt_startup.cpp
+  test_rt_state.cpp
+  test_rt_states.cpp
+  test_rt_stepped.cpp
+  test_rt_switch.cpp
+  test_rt_telem.cpp
+  test_rt_tunnel.cpp
+)
+
+foreach(TARGET rtif-rt-tests)
+  target_include_directories(${TARGET} PRIVATE ${RADIO_SRC_DIR}
+    ${RT_HOST_DIR}/radio/src) # rtif_build_id.h
+  target_compile_definitions(${TARGET} PRIVATE
+    RTIF_ROLE_RT SIMU NATIVE_THREADS)
+  target_compile_options(${TARGET} PRIVATE -Wall -Wextra -Werror ${INSTRUMENT})
+  target_link_options(${TARGET} PRIVATE ${INSTRUMENT})
+  target_link_libraries(${TARGET} gtest_main)
+endforeach()
+
 if(RTIF_FUZZERS)
   foreach(TARGET fuzz_stream fuzz_frames)
     add_executable(${TARGET} ${CORE_SRC} ${TARGET}.cpp)

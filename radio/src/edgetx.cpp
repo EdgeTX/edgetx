@@ -29,7 +29,9 @@
 #endif
 
 #include "edgetx.h"
+#if !defined(RTIF_ROLE_RT)
 #include "io/frsky_firmware_update.h"
+#endif
 #include "hal/adc_driver.h"
 #include "hal/switch_driver.h"
 #include "hal/storage.h"
@@ -89,8 +91,8 @@
 #include "luminosity_sensor.h"
 #endif
 
-RadioData  g_eeGeneral;
-ModelData  g_model;
+decltype(g_eeGeneral) g_eeGeneral;
+decltype(g_model) g_model;
 
 Clipboard clipboard;
 
@@ -307,6 +309,8 @@ void setDefaultOwnerId()
 }
 #endif
 
+// The RT gets its settings from the UI
+#if !defined(RTIF_ROLE_RT)
 void generalDefaultSwitches()
 {
   for (uint8_t sw = 0; sw < switchGetMaxSwitches(); sw += 1) {
@@ -464,6 +468,7 @@ void generalDefault()
 
   g_eeGeneral.chkSum = 0xFFFF;
 }
+#endif
 
 uint16_t evalChkSum()
 {
@@ -629,6 +634,7 @@ ls_telemetry_value_t maxTelemValue(source_t channel)
   return MIXSRC_MAX_VALUE;
 }
 
+#if !defined(RTIF_ROLE_RT)
 void calcBacklightValue(int16_t source)
 {
   getvalue_t raw = getValue(source);
@@ -641,6 +647,7 @@ void calcBacklightValue(int16_t source)
   requiredBacklightBright = (1024 - raw) * 100 / 2048;
 #endif
 }
+#endif
 
 #define VOLUME_SOURCE_DEADZONE 10       // how much must a input value change to actually be considered for new volume setting
 
@@ -753,6 +760,7 @@ void statusLedSetPhase(uint8_t phase)
 }
 #endif
 
+#if !defined(RTIF_ROLE_RT)
 void checkBacklight()
 {
   static uint8_t tmr10ms ;
@@ -796,7 +804,7 @@ void resetBacklightTimeout()
 #endif
   lightOffCounter = (autoOff*250) << 1;
 }
-
+#endif
 
 #if defined(MULTIMODULE)
 void checkMultiLowPower()
@@ -815,6 +823,7 @@ void checkMultiLowPower()
 }
 #endif
 
+#if defined(GUI)
 static void checkRTCBattery()
 {
   if (!mixerTaskRunning()) getADC();
@@ -846,7 +855,6 @@ static void checkFailsafe()
   }
 }
 
-#if defined(GUI)
 void checkAll(bool isBootCheck)
 {
   checkSDfreeStorage();
@@ -925,6 +933,7 @@ void checkAll(bool isBootCheck)
 }
 #endif // GUI
 
+#if !defined(RTIF_ROLE_RT)
 bool isThrottleWarningAlertNeeded()
 {
   if (g_model.disableThrottleWarning) {
@@ -1048,8 +1057,9 @@ void checkAlarm() // added by Gohst
     ALERT(STR_ALARMSWARN, STR_ALARMSDISABLED, AU_ERROR);
   }
 }
+#endif
 
-#if !defined(COLORLCD)
+#if !defined(COLORLCD) && !defined(RTIF_ROLE_RT)
 void alert(const char * title, const char * msg , uint8_t sound)
 {
   LED_ERROR_BEGIN();
@@ -1272,11 +1282,14 @@ void flightReset(uint8_t check)
 
   logicalSwitchesReset();
 
+#if !defined(RTIF_ROLE_RT)  // the UI has the warnings
   if (check) {
     checkAll();
   }
+#endif
 }
 
+#if !defined(RTIF_ROLE_RT)
 void edgeTxClose(uint8_t shutdown)
 {
   TRACE("edgeTxClose");
@@ -1369,6 +1382,7 @@ void edgeTxResume()
 
   suspendUISpecialFunctions(false);
 }
+#endif // !RTIF_ROLE_RT
 
 #define INSTANT_TRIM_MARGIN 10 /* around 1% */
 
@@ -1606,8 +1620,10 @@ void edgeTxInit()
 {
   TRACE("edgeTxInit");
 
+#if !defined(RTIF_ROLE_RT)
   // the simulator can be restarted after edgeTxClose()
   suspendUISpecialFunctions(false);
+#endif
 
 #if defined(COLORLCD)
   // SD_CARD_PRESENT() does not work properly on most
@@ -1618,11 +1634,13 @@ void edgeTxInit()
   }
 #endif
 
+#if !defined(RTIF_ROLE_RT)
   // Show splash screen (color LCD)
   if (!(startOptions & OPENTX_START_NO_SPLASH))
     startSplash();
+#endif
 
-#if !defined(COLORLCD)
+#if !defined(COLORLCD) && !defined(RTIF_ROLE_RT)
   // TODO add a function for this (duplicated)
   menuHandlers[0] = menuMainView;
   menuHandlers[1] = menuModelSelect;
@@ -1633,6 +1651,14 @@ void edgeTxInit()
   lcdRefreshWait();
 #endif
 
+#if defined(RTIF_ROLE_RT)
+  WDG_RESET();
+  rtStorageLoad();
+  WDG_RESET();
+#if defined(RT_USB_JOYSTICK)
+  usbJoystickStart();
+#endif
+#else
   // Load radio.yml so radio settings can be used
 #if defined(RTC_BACKUP_RAM)
   // Skip loading if EM startup and radio has RTC backup data
@@ -1642,6 +1668,7 @@ void edgeTxInit()
   // No RTC backup - try and load even for EM startup
   storageReadRadioSettings(false);
 #endif
+#endif // RTIF_ROLE_RT
 
 #if defined(GUI) && !defined(COLORLCD)
 #if LCD_W == 128
@@ -1650,8 +1677,10 @@ void edgeTxInit()
   lcdSetContrast();
 #endif
 
+#if !defined(RTIF_ROLE_RT)
   currentBacklightBright = requiredBacklightBright = g_eeGeneral.getBrightness();
   BACKLIGHT_ENABLE(); // we start the backlight during the startup animation
+#endif
 
 #if defined(STARTUP_ANIMATION)
   if (WAS_RESET_BY_WATCHDOG_OR_SOFTWARE()) {
@@ -1669,6 +1698,7 @@ void edgeTxInit()
 #endif
 #endif
 
+#if !defined(RTIF_ROLE_RT)
   // SDCARD related stuff, only enable if normal boot
   if (!UNEXPECTED_SHUTDOWN()) {
 
@@ -1699,8 +1729,11 @@ void edgeTxInit()
 
     logsInit();
   }
+#endif // !RTIF_ROLE_RT
 
+#if defined(LUA)
   luaInitMainState();
+#endif
 #if defined(COLORLCD) && defined(LUA)
   if (!UNEXPECTED_SHUTDOWN()) {
     // lua widget state must be prepared before the call to storageReadAll()
@@ -1708,6 +1741,7 @@ void edgeTxInit()
   }
 #endif
 
+#if !defined(RTIF_ROLE_RT)
   // handling of storage for radios
 #if defined(RTC_BACKUP_RAM) && !defined(SIMU)
   if (UNEXPECTED_SHUTDOWN()) {
@@ -1722,6 +1756,7 @@ void edgeTxInit()
 #else
   storageReadAll();
 #endif
+#endif // !RTIF_ROLE_RT
 
 #if defined(GUI) && !defined(COLORLCD) && defined(STARTUP_ANIMATION)
   // Re-apply in case the early radio settings read failed
@@ -1730,6 +1765,7 @@ void edgeTxInit()
 
   initSerialPorts();
 
+#if !defined(RTIF_ROLE_RT)
 #if defined(AUDIO)
   currentSpeakerVolume = requiredSpeakerVolume =
       limit<int>(0, g_eeGeneral.speakerVolume + VOLUME_LEVEL_DEF, VOLUME_LEVEL_MAX);
@@ -1820,10 +1856,15 @@ void edgeTxInit()
 #endif
 
   resetBacklightTimeout();
+#endif // !RTIF_ROLE_RT
 
   LED_ERROR_END();
 
+#if defined(RTIF_ROLE_RT)
+  if (rtContinues()) pulsesStart();  // else the UI starts them
+#else
   pulsesStart();
+#endif
   WDG_ENABLE(WDG_DURATION);
 }
 
@@ -1837,6 +1878,10 @@ void simuMain()
 int main()
 #endif
 {
+#if defined(RTIF_ROLE_RT)
+  WDG_ENABLE(WDG_DURATION);
+#endif
+
 #if defined(SEMIHOSTING)
   initialise_monitor_handles();
 #endif
@@ -1856,10 +1901,15 @@ int main()
   // we could put a bunch more WDG_RESET()s in. But I don't like that approach
   // during boot up.)
 
+#if !defined(RTIF_ROLE_RT)
   // after an unexpected reset the radio settings are not read
   generalDefaultDisplay();
+#endif
 
   boardInit();
+#if defined(RTIF_ROLE_RT)
+  WDG_RESET();
+#endif
 
   modulePortInit();
   pulsesInit();
@@ -1880,6 +1930,9 @@ int main()
   }
 #endif
 
+#if defined(RTIF_ROLE_RT)
+  WDG_RESET();
+#endif
   tasksStart();
 }
 
@@ -1898,7 +1951,10 @@ int pwrDelayToYaml(int delay)
 #endif
 
 #if !defined(SIMU)
-#if defined(PWR_BUTTON_PRESS)
+#if defined(RTIF_ROLE_RT)
+// The RT does not switch the radio off
+uint32_t pwrCheck() { return e_power_on; }
+#elif defined(PWR_BUTTON_PRESS)
 
 inline uint32_t PWR_PRESS_SHUTDOWN_DELAY()
 {
@@ -2198,14 +2254,17 @@ bool radioThemesEnabled() {
 bool radioGFEnabled() {
   return FEATURE_ENABLED(radioGFDisabled);
 }
+#if !defined(RTIF_ROLE_RT)
 bool radioTrainerEnabled() {
   return FEATURE_ENABLED(radioTrainerDisabled);
 }
+#endif
 
 // Model menu tab state
 bool modelHeliEnabled() {
   return FEATURE_ENABLED(modelHeliDisabled);
 }
+#if !defined(RTIF_ROLE_RT)
 bool modelFMEnabled() {
   return FEATURE_ENABLED(modelFMDisabled);
 }
@@ -2218,15 +2277,19 @@ bool modelGVEnabled() {
 bool modelLSEnabled() {
   return FEATURE_ENABLED(modelLSDisabled);
 }
+#endif
+
 bool modelSFEnabled() {
   return FEATURE_ENABLED(modelSFDisabled);
 }
+#if !defined(RTIF_ROLE_RT)
 bool modelCustomScriptsEnabled() {
   return FEATURE_ENABLED(modelCustomScriptsDisabled);
 }
 bool modelTelemetryEnabled() {
   return FEATURE_ENABLED(modelTelemetryDisabled);
 }
+#endif
 
 void getMixSrcRange(const int source, int16_t & valMin, int16_t & valMax, LcdFlags * flags)
 {

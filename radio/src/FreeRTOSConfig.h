@@ -83,7 +83,11 @@ uint32_t timersGetRunTimeCounter(void);
 #define configMAX_CO_ROUTINE_PRIORITIES ( 2 )
 
 /* Software timer definitions. */
+#if defined(RTIF_ROLE_RT)
+#define configTIMER_TASK_PRIORITY       ( 3 ) // above the housekeeping task
+#else
 #define configTIMER_TASK_PRIORITY       ( 2 )
+#endif
 #define configTIMER_QUEUE_LENGTH        20
 #define configTIMER_TASK_STACK_DEPTH    ( 1024 )
 

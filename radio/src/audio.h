@@ -30,6 +30,9 @@
 
 #include "hal/audio_driver.h"
 
+#if defined(RTIF_ROLE_RT)
+#include "rtif/rt/rtif_rt_audio.h"
+#else
 /*
   Implements a bit field, number of bits is set by the template,
   each bit can be modified and read by the provided methods.
@@ -102,6 +105,7 @@ static_assert((AUDIO_QUEUE_LENGTH & (AUDIO_QUEUE_LENGTH - 1)) == 0,
               "AUDIO_QUEUE_LENGTH must be a power of 2");
 static_assert(2 * AUDIO_BUFFER_COUNT <= 255,
               "AUDIO_BUFFER_COUNT free-running counter must fit in uint8_t");
+#endif // !RTIF_ROLE_RT
 
 #define BEEP_MIN_FREQ                  (150)
 #define BEEP_MAX_FREQ                  (15000)
@@ -109,6 +113,7 @@ static_assert(2 * AUDIO_BUFFER_COUNT <= 255,
 
 #define USE_SETTINGS_VOLUME            (127)
 
+#if !defined(RTIF_ROLE_RT)
 #if AUDIO_SAMPLE_FMT == AUDIO_SAMPLE_FMT_S16
   typedef int16_t audio_data_t;
   #define AUDIO_DATA_SILENCE 0
@@ -497,6 +502,7 @@ class AudioQueue {
 
 extern uint8_t currentSpeakerVolume;
 extern AudioQueue audioQueue;
+#endif // !RTIF_ROLE_RT
 
 enum {
   // IDs for special functions [0:64]
@@ -505,6 +511,7 @@ enum {
   ID_PLAY_FROM_SD_MANAGER = 255,
 };
 
+#if !defined(RTIF_ROLE_RT)
 void codecsInit();
 void audioEvent(unsigned int index);
 void audioPlay(unsigned int index, uint8_t id=0);
@@ -515,11 +522,16 @@ void audioKeyPress();
 void audioKeyError();
 void audioTrimPress(int value);
 void audioTimerCountdown(uint8_t timer, int value);
+#endif // !RTIF_ROLE_RT
 
 #if defined(AUDIO)
 
 #define AUDIO_ERROR_MESSAGE(e)   audioEvent(e)
+#if defined(RTIF_ROLE_RT)
+#define AUDIO_TIMER_MINUTE(t)    rtifPlayDuration(t, 0, 0)
+#else
 #define AUDIO_TIMER_MINUTE(t)    playDuration(t, 0, 0)
+#endif
 
 #define AUDIO_KEY_PRESS()        audioKeyPress()
 #define AUDIO_KEY_ERROR()        audioKeyError()
@@ -540,7 +552,11 @@ void audioTimerCountdown(uint8_t timer, int value);
 #define AUDIO_TRIM_MAX()         audioEvent(AU_TRIM_MAX)
 #define AUDIO_TRIM_PRESS(val)    audioTrimPress(val)
 #define AUDIO_PLAY(p)            audioEvent(p)
+#if defined(RTIF_ROLE_RT)
+#define AUDIO_VARIO(fq, t, p, f) ((void)(fq), (void)(t), (void)(p), (void)(f))
+#else
 #define AUDIO_VARIO(fq, t, p, f) audioQueue.playTone(fq, t, p, f)
+#endif
 #define AUDIO_RSSI_ORANGE()      audioEvent(AU_RSSI_ORANGE)
 #define AUDIO_RSSI_RED()         audioEvent(AU_RSSI_RED)
 #define AUDIO_RAS_RED()          audioEvent(AU_RAS_RED)
@@ -590,6 +606,7 @@ enum AutomaticPromptsEvents {
   AUDIO_EVENT_MID,
 };
 
+#if !defined(RTIF_ROLE_RT)
 void pushPrompt(uint16_t prompt, uint8_t id=0, uint8_t fragmentVolume = USE_SETTINGS_VOLUME);
 void pushUnit(uint8_t unit, uint8_t idx, uint8_t id, uint8_t fragmentVolume = USE_SETTINGS_VOLUME);
 void playModelName();
@@ -598,12 +615,18 @@ void playModelName();
 #define PUSH_UNIT_PROMPT(p, i)   pushUnit((p), (i), id, fragmentVolume)
 #define PLAY_NUMBER(n, u, a)     playNumber((n), (u), (a), id, fragmentVolume)
 #define PLAY_DURATION(d, att)    playDuration((d), (att), id, fragmentVolume)
+#endif // !RTIF_ROLE_RT
 #define PLAY_DURATION_ATT        , uint8_t flags
 #define PLAY_TIME                1
 #define PLAY_LONG_TIMER          2
 #define LONG_TIMER_DURATION      (10 * 60)  // 10 minutes
 #define IS_PLAY_TIME()           (flags & PLAY_TIME)
 #define IS_PLAY_LONG_TIMER()     (flags & PLAY_LONG_TIMER)
+#if defined(RTIF_ROLE_RT)
+#define IS_PLAYING(id)           false
+#define PLAY_VALUE(v, id)        rtifPlayValue((v), (id))
+#define PLAY_FILE(f, flags, id)  rtifPlayFile((f), (flags), (id))
+#else
 #define IS_PLAYING(id)           audioQueue.isPlaying((id))
 #define PLAY_VALUE(v, id)        playValue((v), getValue(v), (id), USE_SETTINGS_VOLUME)
 #define PLAY_FILE(f, flags, id)  audioQueue.playFile((f), (flags), (id), USE_SETTINGS_VOLUME)
@@ -613,10 +636,13 @@ void playModelName();
 #define AUDIO_RESET()            audioQueue.stopAll()
 #define AUDIO_FLUSH()            audioQueue.flush()
 #endif
+#endif // !RTIF_ROLE_RT
 
 #if defined(AUDIO)
+#if !defined(RTIF_ROLE_RT)
   extern tmr10ms_t timeAutomaticPromptsSilence;
   void playModelEvent(uint8_t category, uint8_t index, event_t event=0);
+#endif
   #define PLAY_PHASE_OFF(phase)         playModelEvent(PHASE_AUDIO_CATEGORY, phase, AUDIO_EVENT_OFF)
   #define PLAY_PHASE_ON(phase)          playModelEvent(PHASE_AUDIO_CATEGORY, phase, AUDIO_EVENT_ON)
   #define PLAY_SWITCH_MOVED(sw)         playModelEvent(SWITCH_AUDIO_CATEGORY, sw)
@@ -636,9 +662,11 @@ void playModelName();
   #define IS_SILENCE_PERIOD_ELAPSED()   true
 #endif
 
+#if !defined(RTIF_ROLE_RT)
 char * getAudioPath(char * path);
 
 void referenceSystemAudioFiles();
 void referenceModelAudioFiles();
 
 bool isAudioFileReferenced(uint32_t i, char * filename/*at least AUDIO_FILENAME_MAXLEN+1 long*/);
+#endif // !RTIF_ROLE_RT

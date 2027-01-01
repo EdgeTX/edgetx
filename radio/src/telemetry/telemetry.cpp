@@ -336,7 +336,7 @@ void telemetryWakeup()
     }
   }
 
-#if defined(VARIO)
+#if defined(VARIO) && !defined(RTIF_ROLE_RT)
   if (TELEMETRY_STREAMING() && !IS_FAI_ENABLED()) {
     varioWakeup();
   }
@@ -434,7 +434,7 @@ void telemetryInterrupt10ms()
     telemetryStreaming--;
   }
   else {
-#if !defined(SIMU)
+#if !defined(SIMU_HARDWARE)
     telemetryData.rssi.reset();
 #endif
     for (int i=0; i<MAX_TELEMETRY_SENSORS; i++) {

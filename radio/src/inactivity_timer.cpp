@@ -25,6 +25,7 @@
 
 void inactivityTimerReset(ActivitySource src)
 {
+#if !defined(RTIF_ROLE_RT)
   bool reset_backlight_timer = false;
 
   switch(src) {
@@ -45,6 +46,7 @@ void inactivityTimerReset(ActivitySource src)
   if (reset_backlight_timer) {
     resetBacklightTimeout();
   }
+#endif
   
   inactivity.counter = 0;
 }

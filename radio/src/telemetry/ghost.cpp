@@ -85,8 +85,13 @@ const GhostSensor ghostSensors[] = {
   GS(GHOST_ID_PACK_AMPS,       STR_SENSOR_CURR,             UNIT_AMPS,              2),
   GS(GHOST_ID_PACK_MAH,        STR_SENSOR_CAPACITY,         UNIT_MAH,               0),
 
+#if defined(RTIF_ROLE_RT)
+  GS(GHOST_ID_GPS_LAT,         STR_SENSOR_GPS,              UNIT_GPS_LATITUDE,      0),
+  GS(GHOST_ID_GPS_LONG,        STR_SENSOR_GPS,              UNIT_GPS_LONGITUDE,     0),
+#else
   GS(GHOST_ID_GPS_LAT,         STR_GPS,                     UNIT_GPS_LATITUDE,      0),
   GS(GHOST_ID_GPS_LONG,        STR_GPS,                     UNIT_GPS_LONGITUDE,     0),
+#endif
   GS(GHOST_ID_GPS_GSPD,        STR_SENSOR_GSPD,             UNIT_KMH,               1),
   GS(GHOST_ID_GPS_HDG,         STR_SENSOR_HDG,              UNIT_DEGREE,            1),
   GS(GHOST_ID_GPS_ALT,         STR_SENSOR_GPSALT,           UNIT_METERS,            0),

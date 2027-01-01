@@ -14,7 +14,7 @@ endif()
 # Warning: this file must be kept in sync with 'yaml_datastructs.cpp'
 #          in the same directory.
 
-if(SPLIT_PROFILE)
+if(SPLIT_PROFILE OR NOT SPLIT_ROLE STREQUAL NONE)
   # one file for all boards
   set(YAML_GEN_OUTPUT storage/yaml/yaml_datastructs_split_v1.cpp)
 elseif((PCB STREQUAL X10) OR (PCB STREQUAL X12S) OR (PCB STREQUAL STM32H7S78_DK))

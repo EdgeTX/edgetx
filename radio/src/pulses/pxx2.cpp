@@ -22,8 +22,10 @@
 #include <stdio.h>
 #include <atomic>
 #include "edgetx.h"
+#if !defined(RTIF_ROLE_RT)
 #include "io/frsky_firmware_update.h"
 #include "lib_file.h"
+#endif
 #include "mixer_scheduler.h"
 #include "heartbeat_driver.h"
 #include "timers_driver.h"
@@ -217,7 +219,7 @@ void Pxx2Pulses::setupRegisterFrame(uint8_t module)
     Pxx2Transport::addByte(0);
   }
 
-#if defined(SIMU)
+#if defined(SIMU_HARDWARE)
   if (modSetup.registerStep == REGISTER_INIT) {
     memcpy(modSetup.registerRxName, "SimuRx   ", PXX2_LEN_RX_NAME);
     modSetup.registerStep = REGISTER_RX_NAME_RECEIVED;
@@ -309,7 +311,7 @@ void Pxx2Pulses::setupAccessBindFrame(uint8_t module)
     }
   }
 
-#if defined(SIMU)
+#if defined(SIMU_HARDWARE)
   if (moduleState[module].mode == MODULE_MODE_BIND) {
     destination->candidateReceiversCount = 2;
     strcpy(destination->candidateReceiversNames[0], "SimuRX1");

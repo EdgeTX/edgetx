@@ -8,7 +8,11 @@
 static const etx_hal_adc_input_t _main_inputs[] = {
   {% for input in main_inputs %}
     {% set label = main_labels[input.name] %}
+#if defined(RTIF_ROLE_RT)
+    { "{{ input.name }}", "{{ label.str }}", "{{ label.str }}" },
+#else
     { "{{ input.name }}", "{{ label.str }}", {{ label.local }} },
+#endif
   {% endfor %}
 };
 

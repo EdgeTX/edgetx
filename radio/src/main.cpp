@@ -26,7 +26,6 @@
 #include "hal/audio_driver.h"
 
 #include "edgetx.h"
-#include "lua/lua_states.h"
 
 #if defined(COLORLCD)
 #include "view_main.h"
@@ -42,6 +41,7 @@
 #endif
 
 #if defined(LUA)
+#include "lua/lua_states.h"
 #include "lua/lua_event.h"
 #endif
 
@@ -59,6 +59,7 @@ uint8_t requiredBacklightBright = 0;
 uint8_t requiredStatusLedBright = STATUS_LED_BRIGHT_MAX;
 #endif
 
+#if !defined(RTIF_ROLE_RT)
 static bool _usbDisabled = false;
 
 #if defined(COLORLCD)
@@ -369,6 +370,7 @@ void checkStorageUpdate()
     storageCheck(false);
   }
 }
+#endif // !RTIF_ROLE_RT
 
 #define BAT_AVG_SAMPLES 8
 
@@ -563,6 +565,7 @@ void guiMain(event_t evt)
 }
 #endif
 
+#if !defined(RTIF_ROLE_RT)
 // from logs.cpp
 void initLoggingTimer();
 
@@ -683,3 +686,4 @@ void perMain()
   gpsWakeup();
 #endif
 }
+#endif // !RTIF_ROLE_RT

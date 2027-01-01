@@ -170,7 +170,7 @@ if(CLI)
   set(FIRMWARE_SRC ${FIRMWARE_SRC} cli.cpp)
 endif()
 
-if(CLI OR DEBUG)
+if((CLI OR DEBUG) AND NOT SPLIT_ROLE STREQUAL RT)
   set(SRC ${SRC} dump.cpp)
 endif()
 

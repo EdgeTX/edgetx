@@ -29,6 +29,11 @@
 #include "board.h"
 #include "dataconstants.h"
 
+#if defined(RTIF_ROLE_RT)
+#include "cpu_id.h"
+#include "rtif/rt/rtif_rt.h"
+#endif
+
 #define AUX_SERIAL_TX_BUFFER 512
 #if defined(SDRAM)
   #define AUX_SERIAL_RX_BUFFER 512
@@ -66,7 +71,12 @@ static const stm32_usart_t auxUSART = {
   .rxDMA_Channel = AUX_SERIAL_DMA_RX_CHANNEL,
 };
 
+#if defined(RTIF_ROLE_RT)
+// The link to the UI sends its own buffer with DMA
+DEFINE_STM32_SERIAL_PORT(Aux, auxUSART, AUX_SERIAL_RX_BUFFER, 0);
+#else
 DEFINE_STM32_SERIAL_PORT(Aux, auxUSART, AUX_SERIAL_RX_BUFFER, AUX_SERIAL_TX_BUFFER);
+#endif
 
 #if defined(AUX_SERIAL_PWR_GPIO)
 void set_aux_pwr(uint8_t on)
@@ -78,6 +88,23 @@ void set_aux_pwr(uint8_t on)
 #define AUX_PWR_FCT nullptr
 #endif
 
+#if defined(RTIF_ROLE_RT)
+const etx_serial_port_t rtifLinkPort = {
+  .name = "AUX1",
+  .uart = &STM32SerialDriver,
+  .hw_def = REF_STM32_SERIAL_PORT(Aux),
+  .set_pwr = AUX_PWR_FCT
+};
+// No port of the serial port settings, so that they cannot take it over
+#define AUX_SERIAL_PORT nullptr
+
+uint32_t boardLinkSeed()
+{
+  return cpu_uid[0] ^ cpu_uid[1] ^ cpu_uid[2] ^ SysTick->VAL;
+}
+
+void boardPattern(uint8_t) {}
+#else
 const etx_serial_port_t auxSerialPort = {
   .name = "AUX1",
   .uart = &STM32SerialDriver,
@@ -85,6 +112,7 @@ const etx_serial_port_t auxSerialPort = {
   .set_pwr = AUX_PWR_FCT
 };
 #define AUX_SERIAL_PORT &auxSerialPort
+#endif
 #else
 #define AUX_SERIAL_PORT nullptr
 #endif

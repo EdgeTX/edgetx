@@ -90,7 +90,7 @@ bool boardIsCustomSwitch(uint8_t idx) { return (idx < n_switches) ? _switch_defs
 uint8_t boardGetCustomSwitchIdx(uint8_t idx) { return _switch_defs[idx].customSwitchIdx; }
 #endif
 
-#if !defined(COLORLCD)
+#if !defined(COLORLCD) && !defined(RTIF_ROLE_RT)
 switch_display_pos_t switchGetDisplayPosition(uint8_t idx)
 {
   if (idx >= DIM(_switch_display)) return {0, 0};

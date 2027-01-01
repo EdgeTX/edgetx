@@ -99,7 +99,7 @@ uint16_t getMixerSchedulerPeriod()
     return mixerSchedules[EXTERNAL_MODULE].period;
   }
 #endif
-#if defined(STM32) && !defined(SIMU)
+#if defined(STM32) && !defined(SIMU) && !defined(RTIF_ROLE_RT)
   if (getSelectedUsbMode() == USB_JOYSTICK_MODE) {
     return MIXER_SCHEDULER_JOYSTICK_PERIOD_US;
   }

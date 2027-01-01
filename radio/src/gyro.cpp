@@ -160,8 +160,11 @@ void gyroWakeup()
   static tmr10ms_t gyroWakeupTime = 0;
 
   tmr10ms_t now = get_tmr10ms();
-  if (!readFn || errors >= 100 || now < gyroWakeupTime ||
-      usbPluggedInStorageMode())
+  if (!readFn || errors >= 100 || now < gyroWakeupTime
+#if !defined(RTIF_ROLE_RT)
+      || usbPluggedInStorageMode()
+#endif
+  )
     return;
 
   gyroWakeupTime = now + 1; /* 10ms default */

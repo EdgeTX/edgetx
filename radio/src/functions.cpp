@@ -56,6 +56,7 @@ void testFunc()
 }
 #endif
 
+#if !defined(RTIF_ROLE_RT)
 PLAY_FUNCTION(playValue, mixsrc_t idx, getvalue_t val)
 {
   if (IS_FAI_FORBIDDEN(idx))
@@ -126,16 +127,22 @@ PLAY_FUNCTION(playValue, mixsrc_t idx, getvalue_t val)
     PLAY_NUMBER(val, 0, 0);
   }
 }
+#endif // !RTIF_ROLE_RT
 
 void playCustomFunctionFile(const CustomFunctionData * sd, uint8_t id)
 {
   if (sd->play.name[0] != '\0') {
+#if defined(RTIF_ROLE_RT)
+    // the UI builds the path
+    PLAY_FILE(sd->play.name, sd->func == FUNC_BACKGND_MUSIC ? PLAY_BACKGROUND : 0, id);
+#else
     char filename[sizeof(SOUNDS_PATH) + LEN_FUNCTION_NAME + sizeof(SOUNDS_EXT)] = SOUNDS_PATH "/";
     strncpy(filename + SOUNDS_PATH_LNG_OFS, currentLanguagePack->id, 2);
     strncpy(filename + sizeof(SOUNDS_PATH), sd->play.name, LEN_FUNCTION_NAME);
     filename[sizeof(SOUNDS_PATH) + LEN_FUNCTION_NAME] = '\0';
     strcat(filename + sizeof(SOUNDS_PATH), SOUNDS_EXT);
     PLAY_FILE(filename, sd->func == FUNC_BACKGND_MUSIC ? PLAY_BACKGROUND : 0, id);
+#endif
   }
 }
 
@@ -149,6 +156,11 @@ bool isRepeatDelayElapsed(const CustomFunctionData * functions, CustomFunctionsC
   bool startupBusy = !IS_SILENCE_PERIOD_ELAPSED();
 #if defined(LUA)
   if (luaState >= INTERPRETER_RELOAD_PERMANENT_SCRIPTS && luaState < INTERPRETER_RUNNING)
+    startupBusy = true;
+#endif
+#if defined(RTIF_ROLE_RT)
+  // functions that control the model never wait for the UI
+  if ((IS_PLAY_FUNC(CFN_FUNC(cfn)) || IS_HAPTIC_FUNC(CFN_FUNC(cfn))) && rtifUiStarting())
     startupBusy = true;
 #endif
 
@@ -168,13 +180,26 @@ bool isRepeatDelayElapsed(const CustomFunctionData * functions, CustomFunctionsC
   }
 }
 
+#if defined(RTIF_ROLE_RT)
+// The RT does not know when the file ends, so it repeats the request while the
+// function is active
+static bool isMusicRequestDue(CustomFunctionsContext & functionsContext, uint8_t index)
+{
+  tmr10ms_t tmr10ms = get_tmr10ms();
+  tmr10ms_t & last = functionsContext.lastFunctionTime[index];
+  if (last && (tmr10ms_t)(tmr10ms - last) < 10 /*100ms*/) return false;
+  last = tmr10ms;
+  return true;
+}
+#endif
+
 static bool isUIStateFunction(uint16_t f, int16_t p)
 {
   return f == FUNC_LOGS
 #if defined(AUDIO)
           || f == FUNC_VOLUME
 #endif
-#if defined(HARDWARE_TOUCH)
+#if defined(HARDWARE_TOUCH) && !defined(RTIF_ROLE_RT)
           || f == FUNC_DISABLE_TOUCH
 #endif
 #if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
@@ -185,7 +210,11 @@ static bool isUIStateFunction(uint16_t f, int16_t p)
 
 static bool isUIActionFunction(uint16_t f, int16_t p)
 {
-  return f == FUNC_SET_SCREEN || f == FUNC_SCREENSHOT || (f == FUNC_RESET && p == FUNC_RESET_FLIGHT);
+  return f == FUNC_SET_SCREEN || f == FUNC_SCREENSHOT
+#if !defined(RTIF_SPLIT) // the RT runs it in a split radio
+          || (f == FUNC_RESET && p == FUNC_RESET_FLIGHT)
+#endif
+          ;
 }
 
 static bool isUITaskFunction(uint16_t f, int16_t p)
@@ -271,7 +300,14 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
                 timerReset(CFN_PARAM(cfn));
                 break;
               case FUNC_RESET_FLIGHT:
+#if defined(RTIF_ROLE_RT)
+                // Not in the mixer task: only request it
+                if (isRepeatDelayElapsed(functions, functionsContext, i)) {
+                  rtFlightResetPending = true;
+                }
+#else
                 // Handled in evalUIActionFunctions()
+#endif
                 break;
               case FUNC_RESET_TELEMETRY:
                 telemetryReset();
@@ -358,7 +394,7 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
           case FUNC_PLAY_SOUND:
           case FUNC_PLAY_TRACK:
           case FUNC_PLAY_VALUE:
-#if defined(HAPTIC)
+#if defined(HAPTIC) || defined(RTIF_ROLE_RT)
           case FUNC_HAPTIC:
 #endif
           {
@@ -375,7 +411,7 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
                 } else if (CFN_FUNC(cfn) == FUNC_PLAY_VALUE) {
                   PLAY_VALUE(CFN_PARAM(cfn), PLAY_INDEX);
                 }
-#if defined(HAPTIC)
+#if defined(HAPTIC) || defined(RTIF_ROLE_RT)
                 else if (CFN_FUNC(cfn) == FUNC_HAPTIC) {
                   RTIF_HAPTIC(AU_SPECIAL_SOUND_LAST + CFN_PARAM(cfn));
                 }
@@ -391,6 +427,9 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
           case FUNC_BACKGND_MUSIC:
             if (!(newActiveFunctions & (1 << FUNCTION_BACKGND_MUSIC))) {
               newActiveFunctions |= (1 << FUNCTION_BACKGND_MUSIC);
+#if defined(RTIF_ROLE_RT)
+              if (!isMusicRequestDue(functionsContext, i)) break;
+#endif
 #if defined(VOICE_CONTROL_SENSOR) && !defined(SIMU)
               bool risingEdge = !(functionsContext.activeSwitches & ((MASK_CFN_TYPE)1 << i));
               if (!CI1302_voiceSwitchShouldSuppressFunctionAudio(swtch, risingEdge) &&
@@ -499,6 +538,7 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
   functionsContext.activeFunctions  = newActiveFunctions;
 }
 
+#if !defined(RTIF_ROLE_RT)
 // Flag to call flightReset() after all other SF/GF processing
 static bool doFlightReset = false;
 
@@ -705,6 +745,7 @@ void evalUISpecialFunctions(bool runActions)
   if (doFlightReset)
     flightReset();
 }
+#endif // !RTIF_ROLE_RT
 
 const char* funcGetLabel(uint8_t func)
 {

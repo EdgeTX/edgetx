@@ -33,6 +33,13 @@
   #define SIXPOS_LED_BLUE               0
 #endif
 
+// Link to the UI, on the AUX1 port
+#if defined(RTIF_ROLE_RT)
+  #define RTIF_BOARD_ID                 0x7F01
+  #define RTIF_LINK_BAUDRATE            921600
+  #define RTIF_CONFIRM_KEYS             ((1 << KEY_PAGEUP) | (1 << KEY_PAGEDN))
+#endif
+
 // ADC
 #if defined(PCBX12S)
   #define USE_ADS79XX

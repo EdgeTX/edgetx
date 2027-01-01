@@ -41,17 +41,26 @@
 #include "startup_shutdown.h"
 #endif
 
+#if defined(RTIF_ROLE_RT) && defined(FREE_RTOS)
+static_assert(TIMER_TASK_PRIO == configTIMER_TASK_PRIORITY,
+              "tasks.h and FreeRTOSConfig.h have to agree");
+#endif
+
 task_handle_t menusTaskId;
 TASK_DEFINE_STACK(menusStack, MENUS_STACK_SIZE);
 
-#if defined(AUDIO)
+#if defined(AUDIO) && !defined(RTIF_ROLE_RT)
 task_handle_t audioTaskId;
 TASK_DEFINE_STACK(audioStack, AUDIO_STACK_SIZE);
 #endif
 
 mutex_handle_t audioMutex;
 
+#if defined(RTIF_ROLE_RT)
+#define MENU_TASK_PERIOD (10)  // 10ms
+#else
 #define MENU_TASK_PERIOD (50)  // 50ms
+#endif
 
 #if defined(COLORLCD) && defined(CLI)
 bool perMainEnabled = true;
@@ -64,6 +73,9 @@ static void menusTask()
   edgeTxInit();
 
   mixerTaskInit();
+#if defined(RTIF_ROLE_RT)
+  rtifLinkStart();
+#endif
 
 #if defined(SIMU)
   simuInitDone = true;
@@ -105,10 +117,12 @@ static void menusTask()
   toplcdOff();
 #endif
 
+#if !defined(RTIF_ROLE_RT)
 #if !defined(PWR_BUTTON_MANAGED)
   drawSleepBitmap();
 #endif
   edgeTxClose();
+#endif // !RTIF_ROLE_RT
 
   // Radio specific shutdown actions
   customShutdownActions();
@@ -116,6 +130,7 @@ static void menusTask()
   boardOff();
 }
 
+#if !defined(RTIF_ROLE_RT)
 static void audioTask()
 {
   while (!audioQueue.started()) {
@@ -142,12 +157,16 @@ static void audioTask()
     sleep_until(&next_tick, 4);
   }
 }
+#endif // !RTIF_ROLE_RT
 
 static timer_handle_t _timer10ms = TIMER_INITIALIZER;
 
 static void _timer_10ms_cb(timer_handle_t* h)
 {
   per10ms();
+#if defined(RTIF_ROLE_RT)
+  rtTimerTaskMs = time_get_ms();
+#endif
 }
 
 static void timer10msStart()
@@ -199,7 +218,7 @@ void tasksStart()
   task_create(&menusTaskId, menusTask, "menus", menusStack, MENUS_STACK_SIZE,
               MENUS_TASK_PRIO);
 
-#if defined(AUDIO)
+#if defined(AUDIO) && !defined(RTIF_ROLE_RT)
   task_create(&audioTaskId, audioTask, "audio", audioStack, AUDIO_STACK_SIZE,
               AUDIO_TASK_PRIO);
 #endif

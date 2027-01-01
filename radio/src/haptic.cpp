@@ -22,7 +22,7 @@
 #include "edgetx.h"
 #include "haptic.h"
 
-#if defined(SIMU)
+#if defined(SIMU_HARDWARE)
 #include <stdint.h>
 extern uint32_t simuHapticValue;
 #endif
@@ -42,7 +42,7 @@ hapticQueue::hapticQueue()
 
 void hapticQueue::heartbeat()
 {
-#if defined(SIMU)
+#if defined(SIMU_HARDWARE)
   return;
 #else
   if (buzzTimeLeft > 0) {
@@ -77,7 +77,7 @@ void hapticQueue::heartbeat()
       }
     }
   }
-#endif // defined(SIMU)
+#endif // defined(SIMU_HARDWARE)
 }
 
 void hapticQueue::play(uint8_t tLen, uint8_t tPause, uint8_t tFlags, uint8_t tIntensity)
@@ -112,7 +112,7 @@ void hapticQueue::play(uint8_t tLen, uint8_t tPause, uint8_t tFlags, uint8_t tIn
 void hapticQueue::event(uint8_t e)
 {
   if (g_eeGeneral.hapticMode >= e_mode_nokeys || (g_eeGeneral.hapticMode >= e_mode_alarms && e <= AU_ERROR)) {
-#if defined(SIMU)
+#if defined(SIMU_HARDWARE)
     simuHapticValue++;
     return;
 #endif

@@ -166,6 +166,9 @@ bool FrameTransport::processTelemetryData(uint8_t byte, uint8_t* rxBuffer,
   //reset esc index
   this->esc_state = 0;
 
+#if defined(RTIF_ROLE_RT)
+  maxSize--;  // the last place is for END
+#endif
   if (rxBufferCount >= maxSize) {
     TRACE("AFHDS3 [BUFFER OVERFLOW]");
     rxBufferCount = 0;
@@ -264,7 +267,7 @@ void Transport::enqueue(COMMAND command, FRAME_TYPE frameType, bool useData,
 
 void Transport::sendBuffer()
 {
-#if !defined(SIMU)
+#if !defined(SIMU_HARDWARE)
   auto drv = modulePortGetSerialDrv(mod_st->tx);
   auto ctx = modulePortGetCtx(mod_st->tx);
   drv->sendBuffer(ctx, (uint8_t*)trsp.trsp_buffer, trsp.getFrameSize());
