@@ -81,6 +81,10 @@ function compress_font() {
   if [[ -n "${no_kern}" ]]; then
     gcc_cmd="${gcc_cmd} ${no_kern}"
   fi
+  # must match gui/colorlcd/lv_conf.h: it changes the packed glyph structure
+  if [[ "${name}" == xlg/* ]]; then
+    gcc_cmd="${gcc_cmd} -DLV_FONT_FMT_TXT_LARGE=1"
+  fi
   gcc_cmd="${gcc_cmd} \"${SCRIPT_DIR}/lz4_font.cpp\" \"${RADIO_SRC_DIR}/thirdparty/lz4/lz4hc.c\" \"${RADIO_SRC_DIR}/thirdparty/lz4/lz4.c\" -o \"${SCRIPT_DIR}/lz4_font\""
   eval "${gcc_cmd}"
   
@@ -265,6 +269,14 @@ function make_en_font_set() {
   make_en_bold_font_lz4 "${name}_bold" "${LATIN_FONT_BOLD}" 22 "STD" "lrg"
   make_en_font_w_extra_sym "${name}" "${LATIN_FONT}" 33 "L" "lrg"
   make_en_font_no_sym "${name}_bold" "${LATIN_FONT_BOLD}" 44 "XL" "lrg"
+
+  # Extra large LCD fonts (1280x720)
+  make_en_font_lz4 "${name}" "${LATIN_FONT}" 18 "XXS" "xlg"
+  make_en_font_lz4 "${name}" "${LATIN_FONT}" 27 "XS" "xlg"
+  make_en_font "${name}" "${LATIN_FONT}" 33 "STD" "xlg"
+  make_en_bold_font_lz4 "${name}_bold" "${LATIN_FONT_BOLD}" 33 "STD" "xlg"
+  make_en_font_w_extra_sym "${name}" "${LATIN_FONT}" 50 "L" "xlg"
+  make_en_font_no_sym "${name}_bold" "${LATIN_FONT_BOLD}" 66 "XL" "xlg"
 }
 
 function make_font_set() {
@@ -304,6 +316,14 @@ function make_font_set() {
   make_font_lz4 "${name}_bold" "${ttf_bold}" 22 "STD" "lrg" "${chars}" "${no_kern}"
   make_font_lz4 "${name}" "${ttf_normal}" 33 "L" "lrg" "${chars}" "${no_kern}"
   make_font_lz4 "${name}_bold" "${ttf_bold}" 44 "XL" "lrg" "${chars}" "${no_kern}"
+
+  # Extra large LCD fonts (1280x720)
+  make_font_lz4 "${name}" "${ttf_normal}" 18 "XXS" "xlg" "${chars}" "${no_kern}"
+  make_font_lz4 "${name}" "${ttf_normal}" 27 "XS" "xlg" "${chars}" "${no_kern}"
+  make_font "${name}" "${ttf_normal}" 33 "STD" "xlg" "${chars}"
+  make_font_lz4 "${name}_bold" "${ttf_bold}" 33 "STD" "xlg" "${chars}" "${no_kern}"
+  make_font_lz4 "${name}" "${ttf_normal}" 50 "L" "xlg" "${chars}" "${no_kern}"
+  make_font_lz4 "${name}_bold" "${ttf_bold}" 66 "XL" "xlg" "${chars}" "${no_kern}"
 }
 
 # Main execution starts here
@@ -328,12 +348,14 @@ main() {
     make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 48 "LXL" "std"
     make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 38 "LXL" "sml"
     make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 66 "LXL" "lrg"
+    make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 99 "LXL" "xlg"
 
     # XXL fonts (no translation chars) - twice size of XL, bold
     # echo "Generating XXL fonts..."
     make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 64 "XXL" "std"
     make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 50 "XXL" "sml"
     make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 88 "XXL" "lrg"
+    make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 132 "XXL" "xlg"
 
     # Language fonts
     echo "Generating language font sets..."

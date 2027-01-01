@@ -10,11 +10,13 @@ on:
       - '[0-9]+.[0-9]+'
     paths: &trigger-paths
       - '.github/workflows/split.yml'
+      - '.gitmodules'
       - 'CMakeLists.txt'
       - 'cmake/**'
       - 'tools/split-gates.sh'
       - 'tools/build-common.sh'
       - 'tools/commit-tests.sh'
+      - 'android/**'
       - 'radio/**'
       - '!radio/src/gui/128x64/**'
       - '!radio/src/gui/212x64/**'
@@ -32,6 +34,10 @@ on:
 # rt-host: the RT firmware as a program, tested through its link and its inputs.
 # ui: the UI role as a program without a window, and as a simulator.
 # other-build: an RT and a UI of different builds with each other.
+# ax12: the RT firmware of this radio, checks of the image, the tests of its
+# drivers, and the unit tests with its hardware, see
+# radio/src/targets/ax12/README.md.
+# android: the app with this RT firmware, see android/README.md.
 permissions:
   contents: read
 
@@ -199,3 +205,95 @@ jobs:
           git config --global --add safe.directory '*'
           CMAKE_ARGS=-DWARNINGS_AS_ERRORS=YES radio/src/tests/rtif/run.sh other
 
+  ax12:
+    name: AX12
+    if: |
+      github.event_name != 'pull_request' ||
+      !contains(github.event.pull_request.labels.*.name, 'ci: skip-fw')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/edgetx/edgetx-dev:latest
+    steps:
+      - name: Check out the PR
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Fetch build dependencies
+        uses: ./.github/actions/fetch_deps
+
+      - name: Build the RT firmware
+        run: |
+          git config --global --add safe.directory '*'
+          git submodule update --init --checkout \
+            radio/src/thirdparty/AT32F403A_407_Firmware_Library
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DPCB=AX12 -DSPLIT_ROLE=RT -DWARNINGS_AS_ERRORS=YES
+          cmake --build build --target arm-none-eabi-configure
+          cmake --build build/arm-none-eabi --target firmware --parallel "$(nproc)"
+
+      - name: Upload the RT firmware
+        uses: actions/upload-artifact@v7
+        with:
+          name: ax12-rt
+          path: build/arm-none-eabi/firmware.bin
+
+      - name: Check the image
+        run: |
+          radio/src/targets/ax12/tests/check_image.py build/arm-none-eabi
+          radio/src/targets/ax12/tests/test_rt_image_header.py
+
+      - name: Run the tests
+        run: |
+          radio/src/targets/ax12/tests/run.sh
+          radio/src/targets/ax12/tests/test_rt_iap.py
+          FLAVOR=ax12 tools/commit-tests.sh
+
+  android:
+    name: Android app
+    needs: ax12
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out the PR
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Check out SDL
+        uses: actions/checkout@v7
+        with:
+          repository: libsdl-org/SDL
+          ref: 8236e01a9f758d15927624925c6043f84d8a261f  # release-2.30.12
+          path: build/SDL
+
+      - name: Install Python dependencies
+        uses: ./.github/actions/python_dependencies
+
+      # For the generators of the build
+      - name: Install libclang
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libclang-dev
+
+      - name: Download the RT firmware
+        uses: actions/download-artifact@v8
+        with:
+          name: ax12-rt
+          path: build/ax12-rt
+
+      # The runner has the Android SDK with an NDK, build tools and a JDK
+      - name: Build the app
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34"
+          SDL_DIR=$PWD/build/SDL OUT=build/app android/build.sh \
+            -DRT_IMAGE="$PWD/build/ax12-rt/firmware.bin"
+
+      # For testers: the app with the RT firmware inside
+      - name: Upload the app
+        uses: actions/upload-artifact@v7
+        with:
+          name: edgetx-ax12-app
+          path: build/app/edgetx-AX12.apk
+          if-no-files-found: error

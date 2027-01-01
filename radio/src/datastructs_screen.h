@@ -182,7 +182,9 @@ struct CustomScreenData {
 //-----------------------------------------------------------------------------
 
 // Number of zones that fit into the top bar, checked in topbar.cpp
-#if LCD_W >= 800
+#if LCD_W >= 1280
+  #define MAX_TOPBAR_ZONES 8
+#elif LCD_W >= 800
   #define MAX_TOPBAR_ZONES 7
 #elif LCD_W >= 480
   #define MAX_TOPBAR_ZONES 6

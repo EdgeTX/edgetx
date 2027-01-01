@@ -21,7 +21,9 @@
 
 #if !defined(SIMU)
 #include "stm32_exti_driver.h"
+#if !defined(AT32)
 #include "stm32_hal_ll.h"
+#endif
 #endif
 
 #include "edgetx.h"

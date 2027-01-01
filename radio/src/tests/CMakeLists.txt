@@ -36,6 +36,14 @@ endif()
 file(GLOB TEST_SRC_FILES ${RADIO_SRC_DIR}/tests/*.cpp
   CONFIGURE_DEPENDS "${RADIO_SRC_DIR}/tests/*.cpp")
 
+# Needs only the headers of SDL
+if(TARGET SDL2::SDL2)
+  set_source_files_properties(simu_display.cpp PROPERTIES INCLUDE_DIRECTORIES
+    "$<TARGET_PROPERTY:SDL2::SDL2,INTERFACE_INCLUDE_DIRECTORIES>")
+else()
+  list(FILTER TEST_SRC_FILES EXCLUDE REGEX "/simu_display\\.cpp$")
+endif()
+
 # The firmware's printf and strtof, under their own names (the simulator
 # and the rest of the tests use the host C library)
 set(FIRMWARE_FLOAT_SRC

@@ -53,6 +53,7 @@ TEST(BoardSerialPorts, MatchFirmware)
     {Board::BOARD_HORUS_X12S, true, false, true, false},
     // no AUX ports at all
     {Board::BOARD_JUMPER_T15PRO, false, false, false, false},
+    {Board::BOARD_RADIOMASTER_AX12, false, false, false, false},
     {Board::BOARD_X10_EXPRESS, false, false, false, false},
     {Board::BOARD_TARANIS_X7, false, false, false, false},
     // AUX1 the old rules missed

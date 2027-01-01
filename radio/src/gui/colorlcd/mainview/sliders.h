@@ -55,6 +55,8 @@ class MainViewSlider : public Window
 #endif
 #if LCD_W == 320
   static constexpr coord_t SLIDER_TICK_SPACING = 3;
+#elif LCD_W == 1280
+  static constexpr coord_t SLIDER_TICK_SPACING = 11;
 #elif LCD_W == 800
   static constexpr coord_t SLIDER_TICK_SPACING = 5;
 #else

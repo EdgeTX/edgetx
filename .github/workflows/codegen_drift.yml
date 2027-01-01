@@ -56,6 +56,7 @@ on:
       - 'radio/src/bitmaps/320x240/**'
       - 'radio/src/bitmaps/480x272/**'
       - 'radio/src/bitmaps/800x480/**'
+      - 'radio/src/bitmaps/1280x720/**'
   pull_request:
     paths: *trigger-paths
   workflow_dispatch:
@@ -188,6 +189,7 @@ jobs:
               - 'radio/src/bitmaps/320x240/**'
               - 'radio/src/bitmaps/480x272/**'
               - 'radio/src/bitmaps/800x480/**'
+              - 'radio/src/bitmaps/1280x720/**'
 
   cfn-sort:
     name: Custom function sort order
@@ -368,6 +370,7 @@ jobs:
             radio/src/bitmaps/320x240
             radio/src/bitmaps/480x272
             radio/src/bitmaps/800x480
+            radio/src/bitmaps/1280x720
             tools/convert-gfx-list.csv
           label: Colorlcd icons
 

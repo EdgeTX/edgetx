@@ -76,6 +76,18 @@ foreach(TARGET ui-tests ui-other-build)
     -Wl,--wrap=_Z8readKeysv)
 endforeach()
 
+# For targets/ax12/tests/test_rt_update.py
+if(RT_IMAGE)
+  add_executable(ui-console EXCLUDE_FROM_ALL
+    ui_console.cpp
+    $<TARGET_OBJECTS:radiolib_native>
+    $<TARGET_OBJECTS:simu_drivers>
+  )
+  add_dependencies(ui-console radiolib_native simu_drivers)
+  target_compile_definitions(ui-console PRIVATE SIMU NATIVE_THREADS)
+  target_link_options(ui-console PRIVATE -Wl,--wrap=fsync)
+endif()
+
 # The program can only start once, so each test has its own process
 enable_testing()
 gtest_discover_tests(ui-tests DISCOVERY_MODE PRE_TEST)

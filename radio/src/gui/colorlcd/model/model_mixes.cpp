@@ -120,7 +120,7 @@ class MixGroup : public InputMixGroupBase
     if (idx >= MIXSRC_FIRST_CH && idx <= MIXSRC_LAST_CH &&
         nameIsSet(NAME_OUTPUT, idx - MIXSRC_FIRST_CH)) {
       chText = etx_label_create(lvobj, FONT_XS_INDEX);
-      char chanStr[10];
+      char chanStr[16];  // STR_CH has 9 bytes in Hebrew
       char* s = strAppend(chanStr, STR_CH);
       strAppendUnsigned(s, idx - MIXSRC_FIRST_CH + 1);
       lv_label_set_text(chText, chanStr);

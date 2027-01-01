@@ -98,9 +98,27 @@ static void _blit_simu_screen_4bit(void* screen_buffer, Uint32 format, int w, in
   }
 }
 
+static bool in_background = false;
+static bool not_drawn = false;  // the texture is older than the picture
+
+void setDisplayInBackground(bool background) { in_background = background; }
+
+bool isDisplayInBackground() { return in_background; }
+
 void refreshDisplay(SDL_Texture* screen)
 {
-  if (simuLcdRefresh) {
+  if (in_background) {
+    // LVGL waits until its buffer is taken
+    if (simuLcdRefresh) {
+      simuLcdRefresh = false;
+      not_drawn = true;
+      lcdFlushed();
+    }
+    return;
+  }
+
+  bool refresh = simuLcdRefresh;
+  if (refresh || not_drawn) {
 
     // fetch texture format
     Uint32 format = 0;
@@ -131,8 +149,11 @@ void refreshDisplay(SDL_Texture* screen)
     }
 
     SDL_UnlockTexture(screen);
-    simuLcdRefresh = false;
-    lcdFlushed();
+    not_drawn = false;
+    if (refresh) {
+      simuLcdRefresh = false;
+      lcdFlushed();
+    }
   }
 }
 

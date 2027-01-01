@@ -27,6 +27,10 @@
 #include "lua/lua_api.h"
 #include "lua/lua_widget.h"
 
+#if defined(LUA_KEY_BAR)
+class LuaKeyBar;
+#endif
+
 extern void luaExecStandalone(const char * filename);
 
 class StandaloneLuaWindow : public Window, public LuaScriptManager
@@ -76,6 +80,10 @@ protected:
   int initFunction = LUA_REFNIL;
   int runFunction = LUA_REFNIL;
   uint8_t prevLuaState;
+
+#if defined(LUA_KEY_BAR)
+  LuaKeyBar* keyBar = nullptr;
+#endif
 
   // GFX
   BitmapBuffer *lcdBuffer = nullptr;

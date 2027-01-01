@@ -31,6 +31,12 @@
 #include "tasks.h"
 #include "tasks/mixer_task.h"
 
+#if defined(TOUCH_ONLY)
+#define STR_RESET_LABEL STR_RESET_BTN
+#else
+#define STR_RESET_LABEL STR_MENUTORESET
+#endif
+
 static const lv_coord_t col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1),
                                      LV_GRID_FR(1), LV_GRID_FR(1),
                                      LV_GRID_TEMPLATE_LAST};
@@ -194,7 +200,7 @@ void StatisticsViewPage::build(Window* window)
   line->padAll(PAD_SMALL);
 
   // Reset
-  auto btn = new TextButton(line, rect_t{0, 0, 0, RST_BTN_H}, STR_MENUTORESET,
+  auto btn = new TextButton(line, rect_t{0, 0, 0, RST_BTN_H}, STR_RESET_LABEL,
                             [=]() -> uint8_t {
 #if defined(RTIF_ROLE_UI)
                               rtifUiResetGlobalTimer(rtif::GLOBAL_TIMER_ALL);
@@ -230,7 +236,10 @@ void DebugViewPage::build(Window* window)
   FlexGridLayout grid2(dbg_3col_dsc, PAD_ZERO);
 #endif
 
-  auto line = window->newLine(grid);
+  FormLine* line;
+
+#if !defined(NO_TASK_STATISTICS)
+  line = window->newLine(grid);
   line->padAll(PAD_TINY);
 
   // Mixer data
@@ -254,6 +263,7 @@ void DebugViewPage::build(Window* window)
   new DynamicNumber(DN_UNSIGNED, 
       line, rect_t{}, [] { return availableMemory(); }, COLOR_THEME_PRIMARY1_INDEX, 0,
       nullptr, pad_STR_BYTES.c_str());
+#endif
 
 #if defined(LUA)
   line = window->newLine(grid);
@@ -300,6 +310,7 @@ void DebugViewPage::build(Window* window)
       [] { return luaExtraMemoryUsage; }, STR_MEM_USED_EXTRA);
 #endif
 
+#if !defined(NO_TASK_STATISTICS)
   line = window->newLine(grid);
   line->padAll(PAD_TINY);
 
@@ -321,6 +332,7 @@ void DebugViewPage::build(Window* window)
       line, rect_t{0, 0, DBG_B_WIDTH, DBG_B_HEIGHT},
       [] { return task_get_stack_usage(&audioTaskId); }, STR_STACK_AUDIO);
 #endif
+#endif  // !defined(NO_TASK_STATISTICS)
 
 #if defined(DEBUG_LATENCY)
   line = window->newLine(grid2);
@@ -364,7 +376,7 @@ void DebugViewPage::build(Window* window)
   line->padAll(PAD_SMALL);
 
   // Reset
-  auto btn = new TextButton(line, rect_t{0, 0, 0, RST_BTN_H}, STR_MENUTORESET,
+  auto btn = new TextButton(line, rect_t{0, 0, 0, RST_BTN_H}, STR_RESET_LABEL,
                             [=]() -> uint8_t {
                               maxMixerDuration = 0;
 #if defined(LUA)

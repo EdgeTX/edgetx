@@ -111,6 +111,9 @@ bool ModuleData::isAvailable(PulsesProtocol proto, int port)
       }
 
     case 1:
+      if (IS_RADIOMASTER_AX12(board))
+        return proto == PULSES_OFF || proto == PULSES_CROSSFIRE || proto == PULSES_MULTIMODULE;
+
       switch (proto) {
         case PULSES_OFF:
         case PULSES_PPM:
@@ -505,6 +508,9 @@ bool ModuleData::isProtocolAvailable(int moduleidx, unsigned int protocol, Gener
 
       if (IS_IFLIGHT_C14(getCurrentBoard()))
         return moduleType == MODULE_TYPE_CROSSFIRE || moduleType == MODULE_TYPE_GHOST;
+
+      if (IS_RADIOMASTER_AX12(getCurrentBoard()))
+        return moduleType == MODULE_TYPE_CROSSFIRE || moduleType == MODULE_TYPE_MULTIMODULE;
 
       switch(moduleSize) {
         case Board::EXTMODSIZE_NONE:

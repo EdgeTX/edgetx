@@ -65,6 +65,13 @@ RESOLUTIONS = {
     "320x240": 0.8,
     "480x272": 1.0,
     "800x480": 1.375,
+    "1280x720": 2.0625,
+}
+
+# Menu and page icons and the close button, where they are not drawn at the
+# scale of the resolution
+ICON_SCALES = {
+    "1280x720": 2.4,
 }
 
 # The committed PNGs are rendered with this exact rsvg-convert version (the
@@ -169,6 +176,13 @@ def scale_dimension(value: int, scale: float, even_size: bool) -> int:
     if even_size:
         n += n % 2
     return n
+
+
+def get_file_scale(resolution: str, file_name: str) -> float:
+    """Return the scale of one file at a supported resolution."""
+    if file_name.startswith("mask_icon_") or file_name == "mask_ui_btn_close":
+        return ICON_SCALES.get(resolution, RESOLUTIONS[resolution])
+    return RESOLUTIONS[resolution]
 
 
 def format_duration(seconds: float) -> str:
@@ -890,8 +904,9 @@ def process_resolution(
 
             svg_path = SRC_DIR / f"{file_name}.svg"
             png_path = out_dir / f"{file_name}.png"
-            scaled_width = scale_dimension(width, scale, even_size)
-            scaled_height = scale_dimension(height, scale, even_size)
+            file_scale = get_file_scale(resolution, file_name)
+            scaled_width = scale_dimension(width, file_scale, even_size)
+            scaled_height = scale_dimension(height, file_scale, even_size)
 
             should_process = True
             status_msg = ""

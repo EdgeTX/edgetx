@@ -26,6 +26,10 @@
 #include "lua/lua_event.h"
 #include "view_main.h"
 
+#if defined(LUA_KEY_BAR)
+#include "lua_key_bar.h"
+#endif
+
 #if defined(_WIN32) || defined(_WIN64)
 #define strcasecmp _stricmp
 #define strncasecmp _strnicmp
@@ -161,6 +165,10 @@ StandaloneLuaWindow::StandaloneLuaWindow(bool useLvgl, int initFn, int runFn) :
 
     lv_group_add_obj(lv_group_get_default(), lvobj);
     lv_group_set_editing(lv_group_get_default(), true);
+
+#if defined(LUA_KEY_BAR)
+    keyBar = new LuaKeyBar(this);
+#endif
   }
 
   // setup LUA event handler
@@ -350,6 +358,9 @@ void StandaloneLuaWindow::clear()
 {
   clearRefs(lsStandalone);
   Window::clear();
+#if defined(LUA_KEY_BAR)
+  keyBar = nullptr;
+#endif
 }
 
 void StandaloneLuaWindow::luaShowError()
@@ -386,6 +397,9 @@ void StandaloneLuaWindow::showError(bool firstCall, const char* title, const cha
     etx_txt_color(errorMsg, COLOR_THEME_PRIMARY1_INDEX);
     etx_solid_bg(errorMsg, COLOR_THEME_SECONDARY3_INDEX);
     etx_obj_add_style(errorMsg, styles->text_align_center, LV_PART_MAIN);
+#if defined(LUA_KEY_BAR)
+    if (keyBar) lv_obj_move_foreground(keyBar->getLvObj());
+#endif
   }
 
   lv_label_set_text(errorTitle, title);

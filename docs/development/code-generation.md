@@ -7,7 +7,7 @@ commit the regenerated output alongside your change.
 
 | Generator | Produces | Re-run when you change |
 |---|---|---|
-| `radio/src/fonts/lvgl/make_fonts.sh` | `radio/src/fonts/lvgl/{std,sml,lrg}/lv_font_*.c` | a font source, or add a character to the `cn`/`tw`/`jp`/`he`/`ko`/`ru`/`ua` translations |
+| `radio/src/fonts/lvgl/make_fonts.sh` | `radio/src/fonts/lvgl/{std,sml,lrg,xlg}/lv_font_*.c` | a font source, or add a character to the `cn`/`tw`/`jp`/`he`/`ko`/`ru`/`ua` translations |
 | `tools/cfn_sorter.sh` | `radio/src/cfn_sort.cpp` | a special function name (`TR_SF_*`) in any translation, or `radio/src/dataconstants.h` |
 | `tools/generate-yaml.sh` | `radio/src/storage/yaml/yaml_datastructs_*.cpp` | `ModelData`/`RadioData` structures |
 | `tools/generate-rt-image.sh` | `radio/src/rtif/rt_image_gen.inc` | `ModelCoreData`/`RadioCoreData` structures, a constant they use, or `radio/src/rtif/rt_image_rules.txt` |
@@ -42,7 +42,7 @@ picked up automatically from `.devcontainer/devcontainer.json`.
 ## LVGL fonts
 
 `radio/src/fonts/lvgl/make_fonts.sh` regenerates the LVGL font tables for the colour
-LCD radios, in three sizes (`std`, `sml` and `lrg` — selected at build time by the
+LCD radios, in four sizes (`std`, `sml`, `lrg` and `xlg` — selected at build time by the
 radio's screen resolution).
 
 ```shell
@@ -61,7 +61,7 @@ Requirements:
 - `python3` and `gcc` (the script compiles a small LZ4 compression helper on the fly)
 - the LVGL submodule — `git submodule update --init --recursive`
 
-A full run takes a few minutes and rewrites around 150 files.
+A full run takes a few minutes and rewrites around 200 files.
 
 !!! warning
     If a translation header cannot be read, the script prints

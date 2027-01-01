@@ -18,7 +18,7 @@ default:
     @just --list
 
 # Needs: lv_font_conv (npm), python3, gcc, and the lvgl submodule checked out.
-[doc('Regenerate the LVGL fonts (radio/src/fonts/lvgl/{std,sml,lrg}/lv_font_*.c)')]
+[doc('Regenerate the LVGL fonts (radio/src/fonts/lvgl/{std,sml,lrg,xlg}/lv_font_*.c)')]
 [group('codegen')]
 gen-fonts:
     radio/src/fonts/lvgl/make_fonts.sh
@@ -61,7 +61,7 @@ gen-simstr:
 # Needs: rsvg-convert 2.52.5 exactly (librsvg2-bin in the jammy based dev
 # container; convert-gfx.py refuses other versions) and the pillow and rich
 # Python packages.
-[doc('Regenerate the colorlcd icon PNGs (radio/src/bitmaps/{320x240,480x272,800x480})')]
+[doc('Regenerate the colorlcd icon PNGs (radio/src/bitmaps/{320x240,480x272,800x480,1280x720})')]
 [group('codegen')]
 gen-icons:
     python3 tools/convert-gfx.py make all

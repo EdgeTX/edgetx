@@ -278,6 +278,10 @@ bool isExternalModuleAvailable(int moduleType)
     case MODULE_TYPE_CROSSFIRE:
     case MODULE_TYPE_GHOST:
       break;
+#if defined(EXTMODULE_MULTI_USART)
+    case MODULE_TYPE_MULTIMODULE:  // has its own line to the module
+      break;
+#endif
     default:
       return false;
   }

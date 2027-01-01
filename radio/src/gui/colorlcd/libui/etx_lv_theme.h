@@ -68,6 +68,10 @@ class Window;
   #if LCD_W == 320
     #define LAYOUT_SCALE(x) (((x) * 8 + 5) / 10)
     #define LUA_LCD_SCALE 0.8
+  #elif LCD_W == 1280
+    // same scale in tools/convert-gfx.py; font sizes: fonts/lvgl/make_fonts.sh (xlg)
+    #define LAYOUT_SCALE(x) (((x) * 33 + 8) / 16)
+    #define LUA_LCD_SCALE 2.0625
   #elif LCD_W == 800
     #define LAYOUT_SCALE(x) (((x) * 11 + 4) / 8)
     #define LUA_LCD_SCALE 1.375
@@ -137,7 +141,20 @@ enum PaddingSize {
     constexpr int name = portrait;
 #endif
 
+// Values for which 1280 pixels need something else than the scaled value
+#if LCD_W == 1280
+constexpr coord_t MENU_ICON_SIZE = 72;  // ICON_SCALES in tools/convert-gfx.py
+constexpr LcdFlags MENU_ICON_FONT = FONT(STD);
+constexpr coord_t FM_DIGIT_WIDTH = 16;
+constexpr coord_t HEADER_DATE_HEIGHT = LAYOUT_SCALE(13);
+constexpr coord_t TOPBAR_ZONE_WIDTH = LAYOUT_SCALE(70);  // 8 slots
+#else
+constexpr coord_t MENU_ICON_SIZE = LAYOUT_SCALE(30);
+constexpr LcdFlags MENU_ICON_FONT = FONT(XS);
+constexpr coord_t FM_DIGIT_WIDTH = LAYOUT_SCALE(8);
+constexpr coord_t HEADER_DATE_HEIGHT = LAYOUT_SCALE(12);
 constexpr coord_t TOPBAR_ZONE_WIDTH = LAYOUT_SCALE(WIDE_LAYOUT ? 74 : 70);
+#endif
 
 /**********************
  * GLOBAL PROTOTYPES

@@ -487,7 +487,15 @@
 /*Enable handling large font and/or fonts with a lot of characters.
  *The limit depends on the font size, font face and bpp.
  *Compiler error will be triggered if a font needs it.*/
+#ifndef LV_FONT_FMT_TXT_LARGE
+#if LCD_W == 1280
+/*The CJK XL font of fonts/lvgl/xlg is larger than 1 MB.
+ *Same value in fonts/lvgl/make_fonts.sh: it changes the packed glyph structure.*/
+#define LV_FONT_FMT_TXT_LARGE 1
+#else
 #define LV_FONT_FMT_TXT_LARGE 0
+#endif
+#endif
 
 /*Enables/disables support for compressed fonts.*/
 #define LV_USE_FONT_COMPRESSED 0

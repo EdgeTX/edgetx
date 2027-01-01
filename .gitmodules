@@ -16,3 +16,8 @@
 	path = radio/src/thirdparty/uf2
 	url = https://github.com/microsoft/uf2.git
 	shallow = true
+[submodule "radio/src/thirdparty/AT32F403A_407_Firmware_Library"]
+	path = radio/src/thirdparty/AT32F403A_407_Firmware_Library
+	url = https://github.com/ArteryTek/AT32F403A_407_Firmware_Library.git
+	shallow = true
+	update = none

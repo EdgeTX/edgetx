@@ -31,6 +31,10 @@
 #include "os/time.h"
 #include "sdcard.h"
 
+#if defined(RT_UPDATE)
+#include "rt_update.h"
+#endif
+
 MainWindow* MainWindow::_instance = nullptr;
 
 MainWindow* MainWindow::instance()
@@ -73,6 +77,9 @@ void MainWindow::run(bool trash)
 {
 #if defined(RTIF_ROLE_UI)
   rtifUiPoll();
+#endif
+#if defined(RT_UPDATE)
+  rtUpdatePoll();
 #endif
   LvglWrapper::instance()->run();
 
@@ -134,7 +141,7 @@ bool MainWindow::setBackgroundImage(std::string& fileName)
   }
 
   // Try to load bitmap.
-  backgroundBitmap = BitmapBuffer::loadBitmap(fileName.c_str(), BMP_RGB565);
+  backgroundBitmap = BitmapBuffer::loadBackground(fileName.c_str());
 
   if (backgroundBitmap) {
     lv_obj_move_background(backgroundBitmap->addCanvas(this));

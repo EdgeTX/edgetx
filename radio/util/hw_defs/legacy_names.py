@@ -90,7 +90,7 @@ LEGACY_NAMES = [
         }
     },
     {
-        "targets": {"tx16smk3"},
+        "targets": {"tx16smk3", "ax12"},
         "inputs": {
             "LH": {
                 "yaml": "Rud",

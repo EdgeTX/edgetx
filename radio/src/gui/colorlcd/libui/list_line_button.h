@@ -90,7 +90,7 @@ class InputMixButtonBase : public ListLineButton
   static constexpr coord_t OPT_H = WGT_H;
   static LAYOUT_SIZE(FM_X, BTN_W - PAD_BORDER * 2 - PAD_TINY - FM_CANVAS_WIDTH, PAD_LARGE + PAD_SMALL)
   static LAYOUT_SIZE(FM_Y, (WGT_Y + PAD_TINY), (WGT_Y + WGT_H + PAD_TINY))
-  static LAYOUT_VAL_SCALED(FM_W, 8)
+  static constexpr coord_t FM_W = FM_DIGIT_WIDTH;
 
  protected:
 

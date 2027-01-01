@@ -258,6 +258,7 @@ struct CenterBeepsMatrix : public ButtonMatrix {
 };
 
 const static SetupLineDef otherPageSetupLines[] = {
+#if !defined(NO_ADC_SETTINGS)
   {
     STR_DEF(STR_JITTER_FILTER),
     [](Window* parent, coord_t x, coord_t y) {
@@ -265,6 +266,7 @@ const static SetupLineDef otherPageSetupLines[] = {
                 GET_SET_DEFAULT(g_model.jitterFilter));
     }
   },
+#endif
   {
     STR_DEF(STR_USBMODE),
     [](Window* parent, coord_t x, coord_t y) {

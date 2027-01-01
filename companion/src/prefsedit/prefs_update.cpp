@@ -332,6 +332,7 @@ void PrefsUpdatePanel::sectionPostUpdate()
   chkPrmptFlash->setBindSave([this] {
     profile.burnFirmware(this->chkPrmptFlash->isChecked());
   });
+  chkPrmptFlash->setBindVisible([this] { return Boards::getCapability(board, Board::HasFirmwareFile); });
   layPostUpdate->addWidget(chkPrmptFlash, row, col++);
 
   row++; col = 0;

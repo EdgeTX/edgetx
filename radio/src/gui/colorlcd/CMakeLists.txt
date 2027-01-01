@@ -120,6 +120,9 @@ if(LUA)
     lua/widgets.cpp
     lua/lua_lvgl_widget.cpp
     )
+  if(LUA_KEY_BAR)
+    add_gui_src(lua_key_bar.cpp)
+  endif()
 endif()
 
 if(LUA_MIXER)

@@ -1,0 +1,142 @@
+semver: 3.1.0
+header: 
+   name: "NONE"
+   modelId: 
+      0:
+         val: 0
+      1:
+         val: 0
+noGlobalFunctions: 1
+disableThrottleWarning: 0
+disableTelemetryWarning: 0
+potsWarnMode: WARN_OFF
+thrTraceSrc: Thr
+mixData: 
+ -
+   destCh: 0
+   srcRaw: "MAX"
+   carryTrim: 1
+   mltpx: ADD
+   weight: 0
+   offset: 0
+   swtch: "NONE"
+ -
+   destCh: 1
+   srcRaw: "MAX"
+   carryTrim: 1
+   mltpx: ADD
+   weight: 0
+   offset: 0
+   swtch: "NONE"
+ -
+   destCh: 2
+   srcRaw: "Thr"
+   carryTrim: 1
+   mltpx: ADD
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+ -
+   destCh: 3
+   srcRaw: "MAX"
+   carryTrim: 1
+   mltpx: ADD
+   weight: 0
+   offset: 0
+   swtch: "NONE"
+ -
+   destCh: 4
+   srcRaw: "MIN"
+   carryTrim: 1
+   mltpx: ADD
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+ -
+   destCh: 5
+   srcRaw: "MIN"
+   carryTrim: 1
+   mltpx: ADD
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+ -
+   destCh: 6
+   srcRaw: "MIN"
+   carryTrim: 1
+   mltpx: ADD
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+ -
+   destCh: 7
+   srcRaw: "MIN"
+   carryTrim: 1
+   mltpx: ADD
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+ -
+   destCh: 8
+   srcRaw: "MIN"
+   carryTrim: 1
+   mltpx: ADD
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+ -
+   destCh: 9
+   srcRaw: "MIN"
+   carryTrim: 1
+   mltpx: ADD
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+ -
+   destCh: 10
+   srcRaw: "MIN"
+   carryTrim: 1
+   mltpx: ADD
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+ -
+   destCh: 11
+   srcRaw: "MIN"
+   carryTrim: 1
+   mltpx: ADD
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+ -
+   destCh: 12
+   srcRaw: "MIN"
+   carryTrim: 1
+   mltpx: ADD
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+ -
+   destCh: 13
+   srcRaw: "MIN"
+   carryTrim: 1
+   mltpx: ADD
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+ -
+   destCh: 14
+   srcRaw: "MIN"
+   carryTrim: 1
+   mltpx: ADD
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+ -
+   destCh: 15
+   srcRaw: "MIN"
+   carryTrim: 1
+   mltpx: ADD
+   weight: 100
+   offset: 0
+   swtch: "NONE"

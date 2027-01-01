@@ -288,6 +288,7 @@ void PrefsProfilePanel::sectionFirmwareOpts()
   // other options
   ++row; col = 0;
   AutoLabel *lblFirmwareOptions = new AutoLabel(this, tr("Build"));
+  lblFirmwareOptions->setBindVisible([this] { return !chkFirmwareBuildOpts.isEmpty(); });
   layFirmwareOpts->addWidget(lblFirmwareOptions, row, col++, Qt::AlignTop);
 
   layFirmwareBuildOpts = new QGridLayout();
@@ -296,6 +297,7 @@ void PrefsProfilePanel::sectionFirmwareOpts()
   // flashing
   ++row; col = 0;
   AutoLabel *lblBackupBeforeFlash = new AutoLabel(this, tr("Flashing"));
+  lblBackupBeforeFlash->setBindVisible([this] { return Boards::getCapability(board, Board::HasFirmwareFile); });
   layFirmwareOpts->addWidget(lblBackupBeforeFlash, row, col++, Qt::AlignTop);
 
   chkBackupBeforeFlash = new AutoCheckBox(this, tr("prompt to backup current firmware before flashing"));
@@ -303,6 +305,7 @@ void PrefsProfilePanel::sectionFirmwareOpts()
   chkBackupBeforeFlash->setBindSave([this] {
     this->profile.penableBackup(this->chkBackupBeforeFlash->isChecked());
   });
+  chkBackupBeforeFlash->setBindVisible([this] { return Boards::getCapability(board, Board::HasFirmwareFile); });
   layFirmwareOpts->addWidget(chkBackupBeforeFlash, row, col++);
 
   ui->csectFirmwareOpts->finish(row, col, [this] { this->shrink(); }, g.expPrefsSects());
@@ -540,6 +543,8 @@ void PrefsProfilePanel::onRadioChanged(Firmware * firmware, bool deferUpdate)
   }
 
   update();
+  // update() may have shown or hidden rows
+  ui->csectFirmwareOpts->contentChanged();
 }
 
 void PrefsProfilePanel::update()

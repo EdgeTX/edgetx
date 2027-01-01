@@ -172,3 +172,15 @@ This page lists which EdgeTX-supported radios use each STM32 processor family, a
 | Radio | Flash | SRAM | Screen | Resolution | Built-in storage | SD card |
 |-------|-------|------|--------|------------|------------------|---------|
 | H17 | 16MB | 1MB + 8MB | Colour | 480×272 | No | Yes |
+
+---
+
+## Split radios
+
+These radios have no STM32 processor. The RT, which reads the sticks and controls RF, runs on a processor of its own, and the screen program is an Android app. See [Radios with a separate RT](../split-radio/differences.md).
+
+### RadioMaster
+
+| Radio | Processor of the RT | Flash | SRAM | Screen | Resolution | Storage |
+|-------|---------------------|-------|------|--------|------------|---------|
+| AX12 | Artery AT32F403ARCT7 | 256KB | 96KB | Colour (Android) | 1280×720 | Folder in the Android storage |

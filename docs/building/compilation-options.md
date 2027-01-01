@@ -25,6 +25,7 @@ Selects the radio target.
 | `PL18` | Flysky PL18 and variants (see `PCBREV`) |
 | `TX15` | RadioMaster TX15 |
 | `TX16SMK3` | RadioMaster TX16S Mark III |
+| `AX12` | RadioMaster AX12 (`SPLIT_ROLE=RT`, its UI is an [Android app](https://github.com/EdgeTX/edgetx/blob/main/android/README.md)) |
 | `T15PRO` | Jumper T15 Pro |
 | `T15H7` | Jumper T15 H7 |
 | `T18H7` | Jumper T18 H7 |
@@ -116,7 +117,7 @@ Selects the program. Each value needs a build directory of its own. Default: `NO
 
 ### `SPLIT_PROFILE`
 
-Gives a build with `SPLIT_ROLE=NONE` the data layout of a split radio, for unit tests. Not for a firmware. Default: `OFF`
+Gives a build with `SPLIT_ROLE=NONE` the data layout of a split radio, for unit tests. Not for a firmware. Default: `OFF`, but always on for a radio that exists only as a split radio (AX12)
 
 ---
 

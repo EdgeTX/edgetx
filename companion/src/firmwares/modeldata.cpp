@@ -1912,7 +1912,8 @@ bool ModelData::isTrainerModeAvailable(const GeneralSettings & generalSettings, 
     return false;
 
   if ((value == TRAINER_MODE_MASTER_JACK || value == TRAINER_MODE_SLAVE_JACK) &&
-      ((IS_TARANIS_XLITE(board) && !IS_TARANIS_X9LITES(board)) || IS_IFLIGHT_COMMANDO8(board)))
+      ((IS_TARANIS_XLITE(board) && !IS_TARANIS_X9LITES(board)) || IS_IFLIGHT_COMMANDO8(board) ||
+       IS_RADIOMASTER_AX12(board)))
     return false;
 
   if (value == TRAINER_MODE_MASTER_CPPM_EXTERNAL_MODULE &&

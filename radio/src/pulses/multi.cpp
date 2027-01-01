@@ -119,7 +119,11 @@ static void setupPulsesMulti(uint8_t*& p_buf, uint8_t module)
   static int counter[2] = {0,0}; //TODO
   static uint8_t invert[2] = {
     0x00,       //internal
+#if defined(EXTMODULE_MULTI_USART)
+    0x00        //external, on a UART that cannot invert
+#else
     0x08        //external
+#endif
   };
   uint8_t type=MULTI_NORMAL;
 

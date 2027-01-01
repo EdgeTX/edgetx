@@ -21,7 +21,9 @@
 
 #include "os/sleep.h"
 #include "os/time.h"
-#if !defined(SIMU)
+#if defined(AT32)
+#include "at32_cmsis.h"
+#elif !defined(SIMU)
 #include "stm32_rgbleds.h"
 #include "boards/generic_stm32/rgb_leds.h"
 #include "stm32_hal.h"
@@ -137,7 +139,7 @@ void toggleLatencySwitch()
 
 void checkValidMCU(void)
 {
-#if !defined(SIMU) && !defined(BOOT)
+#if !defined(SIMU) && !defined(BOOT) && !defined(AT32)
   // Checks the radio MCU type matches intended firmware type
   uint32_t idcode = DBGMCU->IDCODE & 0xFFF;
 
@@ -1942,7 +1944,11 @@ int main()
 
 #if !defined(SIMU)
   /* Ensure all priority bits are assigned as preemption priority bits. */
+#if defined(AT32)
+  NVIC_SetPriorityGrouping( NVIC_PRIORITY_GROUP_4 );
+#else
   NVIC_SetPriorityGrouping( NVIC_PRIORITYGROUP_4 );
+#endif
 #endif
 
   // G: The WDT remains active after a WDT reset -- at maximum clock speed. So it's

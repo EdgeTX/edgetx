@@ -24,6 +24,12 @@
 #include "debug.h"
 #endif
 
+// Themes have no background image for 1280x720: scale the one they have.
+// Other screens show it as it is.
+#if LCD_W == 1280
+#define SCALE_BACKGROUND
+#endif
+
 struct MaskBitmap;
 class TelemetryItem;
 class Window;
@@ -115,6 +121,15 @@ class BitmapBuffer
 
   static BitmapBuffer* loadBitmap(const char* filename,
                                   BitmapFormats fmt = BMP_INVALID);
+#if defined(SCALE_BACKGROUND)
+  // scaled to fill the screen, centred, overhang cut off
+  static BitmapBuffer* loadBackground(const char* filename);
+#else
+  static BitmapBuffer* loadBackground(const char* filename)
+  {
+    return loadBitmap(filename, BMP_RGB565);
+  }
+#endif
 
   void resizeToLVGL(coord_t w, coord_t h);
 
@@ -247,6 +262,9 @@ class BitmapBuffer
   pixel_t* data_end;
 
  private:
+  static BitmapBuffer* load(const char* filename, BitmapFormats fmt,
+                            bool fillScreen);
+
   bool dataAllocated = false;
 #if defined(DEBUG)
   bool leakReported;

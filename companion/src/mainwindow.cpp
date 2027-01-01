@@ -676,6 +676,9 @@ void MainWindow::updateMenus()
   readSettingsSDPathAct->setEnabled(isSDPathValid());
   writeBUToRadioAct->setEnabled(false);
   readBUToFileAct->setEnabled(false);
+  const bool hasFirmwareFile = Boards::getCapability(getCurrentBoard(), Board::HasFirmwareFile);
+  writeFlashAct->setEnabled(hasFirmwareFile);
+  readFlashAct->setEnabled(hasFirmwareFile);
   editSplashAct->setDisabled(Boards::getBoardCapability(getCurrentBoard(), Board::HasColorLcd));
 
   foreach (QAction * act, fileWindowActions) {

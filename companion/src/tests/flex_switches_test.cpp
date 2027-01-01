@@ -65,7 +65,8 @@ TEST_P(FlexSwitchesBoard, FlexSwitchesFollowPhysicalSwitches)
 INSTANTIATE_TEST_SUITE_P(
     FlexBoards, FlexSwitchesBoard,
     ::testing::Values(FlexCase{"tx16s", 10}, FlexCase{"tx16smk3", 16},
-                      FlexCase{"f16", 8}, FlexCase{"v16", 10}, FlexCase{"mt12", 4}),
+                      FlexCase{"f16", 8}, FlexCase{"v16", 10}, FlexCase{"mt12", 4},
+                      FlexCase{"ax12", 12}),
     [](const ::testing::TestParamInfo<FlexCase>& i) { return std::string(i.param.flavour); });
 
 // Radios whose firmware has MAX_FLEX_SWITCHES == 0 (no FLEXSW) must not gain
