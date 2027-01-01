@@ -464,8 +464,11 @@ class SensorEditWindow : public SubPage
 
     headerValue = header->setTitle2(title2);
 
-    etx_txt_color(headerValue->getLvObj(), COLOR_THEME_WARNING_INDEX,
-                  ETX_STATE_VALUE_STALE_WARN);
+    headerValue->setWidth(LV_SIZE_CONTENT);
+    etx_bg_color(headerValue->getLvObj(), COLOR_THEME_WARNING_INDEX,
+                 ETX_STATE_VALUE_STALE_WARN);
+    etx_obj_add_style(headerValue->getLvObj(), styles->bg_opacity_cover,
+                 ETX_STATE_VALUE_STALE_WARN);
   }
 
   void checkEvents() override
