@@ -60,6 +60,8 @@ class AutoSelectWidget : public AutoWidget
     void onPickerValueChanged(int value);
 
   protected:
+    AutoLineEdit * lineEdit() const { return m_lineEdit; }
+
     void setFieldInit(T & field, const QString title,
                       AbstractItemModel * baseItemModel, const int baseFilter,
                       const AutoSelectFilterToggle posNegFilter,

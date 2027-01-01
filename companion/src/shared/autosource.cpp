@@ -21,10 +21,40 @@
 
 #include "autosource.h"
 
+#include <QHBoxLayout>
+
+constexpr int MINIMUM_WIDTH { 120 };
+
 AutoSource::AutoSource(QWidget * parent) :
   QWidget(parent),
   AutoSelectWidget<RawSource>(this)   // must use this as the placholder for the child layout
 {
+  // Remove layout margins so geometry matches the inner QLineEdit
+  auto *layout = new QHBoxLayout(this);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(0);
+  layout->addWidget(lineEdit());
+
+  // Match standard QLineEdit size policy (Expanding horizontally, Fixed vertically)
+  setSizePolicy(lineEdit()->sizePolicy());
+
+  // Forward focus to the inner line edit
+  setFocusProxy(lineEdit());
+}
+
+// Forward size hints so layouts treat the wrapper identically to QLineEdit
+QSize AutoSource::sizeHint() const
+{
+  QSize hint = lineEdit()->sizeHint();
+  hint.setWidth(qMax(hint.width(), MINIMUM_WIDTH));
+  return hint;
+}
+
+QSize AutoSource::minimumSizeHint() const
+{
+  QSize minHint = lineEdit()->minimumSizeHint();
+  minHint.setWidth(qMax(minHint.width(), MINIMUM_WIDTH));
+  return minHint;
 }
 
 AutoSource::~AutoSource()

@@ -37,6 +37,9 @@ class AutoSource : public QWidget, public AutoSelectWidget<RawSource>
                   const RawSource::FilterGroups filter,
                   AbstractPanel * panel = nullptr);
 
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
+
   signals:
     void currentDataChanged(int value);
 

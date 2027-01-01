@@ -29,7 +29,6 @@ AutoSelectWidget<T>::AutoSelectWidget(QWidget * parent) :
   m_baseModel(nullptr)
 {
   m_lineEdit = new AutoLineEdit(parent);
-  m_lineEdit->setFixedWidth(120); // should be set to content but no native support
   m_lineEdit->setReadOnly(true);
   m_lineEdit->setBindAction([this] { this->onButtonClicked(); });
 }

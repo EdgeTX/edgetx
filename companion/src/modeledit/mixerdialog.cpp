@@ -55,17 +55,9 @@ MixerDialog::MixerDialog(QWidget *parent, ModelData & model, MixData * mixdata, 
                                                          (RawSource::AllSourceGroups & ~RawSource::NoneGroup)),
                                                          "RawSource");
 
-  //  TESTING ONLY
-  ui->newAutoSource->setField(md->srcRaw,
-                              sharedItemModels->getItemModel(AbstractItemModel::IMID_RawSource),
-                              RawSource::AllSrcGrpsExclNone);
-  //  ============
-
-  ui->sourceCB->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-  ui->sourceCB->setModel(dialogFilteredItemModels->getItemModel(imId));
-  ui->sourceCB->setCurrentIndex(ui->sourceCB->findData(md->srcRaw.toValue()));
-  if (ui->sourceCB->currentIndex() < 0 && md->srcRaw.toValue() == 0)
-    ui->sourceCB->setCurrentIndex(Helpers::getFirstPosValueIndex(ui->sourceCB));
+  ui->wgtSource->setField(md->srcRaw,
+                          sharedItemModels->getItemModel(AbstractItemModel::IMID_RawSource),
+                          RawSource::AllSrcGrpsExclNone);
 
   int limit = firmware->getCapability(OffsetWeight);
 
@@ -178,7 +170,7 @@ MixerDialog::MixerDialog(QWidget *parent, ModelData & model, MixData * mixdata, 
   valuesChanged();
 
   connect(ui->mixerName, SIGNAL(editingFinished()), this, SLOT(valuesChanged()));
-  connect(ui->sourceCB, SIGNAL(currentIndexChanged(int)), this, SLOT(valuesChanged()));
+  connect(ui->wgtSource, SIGNAL(currentDataChanged(int)), this, SLOT(valuesChanged()));
   connect(ui->trimCB, SIGNAL(currentIndexChanged(int)), this, SLOT(valuesChanged()));
   connect(ui->switchesCB, SIGNAL(currentIndexChanged(int)), this, SLOT(valuesChanged()));
   connect(ui->warningCB, SIGNAL(currentIndexChanged(int)), this, SLOT(valuesChanged()));
@@ -194,7 +186,7 @@ MixerDialog::MixerDialog(QWidget *parent, ModelData & model, MixData * mixdata, 
     connect(cb_fp[i], SIGNAL(toggled(bool)), this, SLOT(valuesChanged()));
   }
 
-  shrink();
+  QTimer::singleShot(100, this, &MixerDialog::adjustSize);
 }
 
 MixerDialog::~MixerDialog()
@@ -223,7 +215,6 @@ void MixerDialog::valuesChanged()
 {
   if (!lock) {
     lock = true;
-    md->srcRaw  = RawSource(ui->sourceCB->itemData(ui->sourceCB->currentIndex()).toInt());
     md->carryTrim = -(ui->trimCB->currentIndex() - 1);
     md->swtch     = RawSwitch(ui->switchesCB->itemData(ui->switchesCB->currentIndex()).toInt());
     md->mixWarn   = ui->warningCB->currentIndex();

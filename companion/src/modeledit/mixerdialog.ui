@@ -360,9 +360,6 @@
        </property>
       </widget>
      </item>
-     <item row="1" column="1">
-      <widget class="QComboBox" name="sourceCB"/>
-     </item>
      <item row="7" column="1">
       <widget class="QComboBox" name="switchesCB"/>
      </item>
@@ -466,8 +463,8 @@
        </property>
       </widget>
      </item>
-     <item row="1" column="2">
-      <widget class="AutoSource" name="newAutoSource" native="true"/>
+     <item row="1" column="1">
+      <widget class="AutoSource" name="wgtSource" native="true"/>
      </item>
     </layout>
    </item>
