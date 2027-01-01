@@ -42,4 +42,24 @@ TEST(Storage, BackupAndRestore)
   if (memcmp(&ramBackupUncompressed, &ramBackupRestored, sizeof(ramBackupUncompressed)) != 0)
     TRACE("ERROR restore");
 }
+
+TEST(Storage, CurvesAfterRestore)
+{
+  memclear(&g_model, sizeof(g_model));
+  g_model.curves[0].points = 4;
+  loadCurves();
+  int8_t* points = curveAddress(1);
+  for (int i = 0; i < 5; i += 1) points[i] = 10 * (i + 1);
+  EXPECT_EQ(calc100toRESX(30), applyCustomCurve(0, 1));
+  rambackupWrite();
+
+  // The addresses of the curves after a reset
+  memclear(&g_model, sizeof(g_model));
+  loadCurves();
+  ASSERT_NE(points, curveAddress(1));
+
+  ASSERT_TRUE(rambackupRestore());
+  EXPECT_EQ(points, curveAddress(1));
+  EXPECT_EQ(calc100toRESX(30), applyCustomCurve(0, 1));
+}
 #endif
