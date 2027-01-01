@@ -1,0 +1,31 @@
+---
+name: Validate the RT/UI link extension
+on:
+  push:
+    branches:
+      - 'main'
+      - '[0-9]+.[0-9]+'
+    paths: &trigger-paths
+      - '.github/workflows/validate_saleae_rtif.yml'
+      - 'docs/development/rt-ui-interface-spec.md'
+      - 'radio/src/tests/rtif/golden.txt'
+      - 'tools/saleae-rtif/**'
+  pull_request:
+    paths: *trigger-paths
+  workflow_dispatch:
+
+# Fails if the message tables of the specification and the layouts of the logic
+# analyzer extension differ. Pure stdlib, runs in about a second.
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Logic analyzer extension
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Test the extension against the specification
+        run: python3 tools/saleae-rtif/test_rtif.py
