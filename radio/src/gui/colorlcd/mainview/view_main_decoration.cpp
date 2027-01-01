@@ -325,7 +325,7 @@ void ViewMainDecoration::createTrims(Window* ml, Window* mr, Window* bl, Window*
 void ViewMainDecoration::createFlightMode(Window* bc)
 {
   std::function<std::string()> getFM = []() -> std::string {
-      return stringFromNtString(g_model.flightModeData[mixerCurrentFlightMode].name);
+      return nameGet(NAME_FLIGHT_MODE, mixerCurrentFlightMode);
   };
 
   flightMode = new DynamicText(bc, rect_t{}, getFM, COLOR_THEME_SECONDARY1_INDEX);

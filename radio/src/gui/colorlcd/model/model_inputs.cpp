@@ -59,6 +59,9 @@ void copyExpo(uint8_t source, uint8_t dest, uint8_t input)
   size_t trailingExpos = MAX_EXPOS - (dest + 1);
   memmove(expo + 1, expo, trailingExpos * sizeof(ExpoData));
   memcpy(expo, &sourceExpo, sizeof(ExpoData));
+  const char* name = nameGet(NAME_EXPO, source);
+  namesInsert(NAME_EXPO, dest);
+  nameSet(NAME_EXPO, dest, name);
   expo->chn = input;
   mixerTaskStart();
   storageDirty(EE_MODEL);
@@ -71,8 +74,9 @@ void deleteExpo(uint8_t idx)
   int input = expo->chn;
   memmove(expo, expo + 1, (MAX_EXPOS - (idx + 1)) * sizeof(ExpoData));
   memclear(&g_model.expoData[MAX_EXPOS - 1], sizeof(ExpoData));
+  namesRemove(NAME_EXPO, idx);
   if (!isInputAvailable(input)) {
-    memclear(&g_model.inputNames[input], LEN_INPUT_NAME);
+    nameClear(NAME_INPUT, input);
   }
   mixerTaskStart();
   storageDirty(EE_MODEL);
@@ -87,6 +91,7 @@ void insertExpo(uint8_t idx, uint8_t input)
   ExpoData* expo = expoAddress(idx);
   memmove(expo + 1, expo, (MAX_EXPOS - (idx + 1)) * sizeof(ExpoData));
   memclear(expo, sizeof(ExpoData));
+  namesInsert(NAME_EXPO, idx);
   if (input >= adcGetMaxInputs(ADC_INPUT_MAIN)) {
     expo->srcRaw = MIXSRC_FIRST_STICK + input;
   } else {
@@ -123,9 +128,9 @@ class InputLineButton : public InputMixButtonBase
     char* s = tmp_str;
     *s = '\0';
 
-    if (line.name[0]) {
-      int cnt =
-          lv_snprintf(s, maxlen, "%.*s ", (int)sizeof(line.name), line.name);
+    const char* name = nameGet(NAME_EXPO, index);
+    if (name[0]) {
+      int cnt = lv_snprintf(s, maxlen, "%s ", name);
       if ((size_t)cnt >= maxlen)
         maxlen = 0;
       else {
@@ -338,11 +343,10 @@ void ModelInputsPage::deleteInput(uint8_t index)
   auto line = getLineByIndex(index);
   if (!line) return;
 
-  auto expo = expoAddress(index);
   std::string s(getSourceString(group->getMixSrc()));
   s += " - ";
-  if (expo->name[0]) {
-    s += expo->name;
+  if (nameIsSet(NAME_EXPO, index)) {
+    s += nameGet(NAME_EXPO, index);
   } else {
     s += "#";
     s += std::to_string(group->getLineNumber(index));

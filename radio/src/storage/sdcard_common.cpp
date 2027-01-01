@@ -94,12 +94,10 @@ static void storageEraseAll()
   TRACE("storageEraseAll");
 
   // g_eeGeneral was zeroed, so restore display defaults
+  generalDefaultDisplay();
 #if defined(COLORLCD)
   // the theme has not been loaded before
   ThemePersistance::instance()->loadDefaultTheme();
-  g_eeGeneral.blOffBright = 20;
-#elif defined(LCD_CONTRAST_DEFAULT)
-  g_eeGeneral.contrast = LCD_CONTRAST_DEFAULT;
 #endif
 
   // Init backlight mode before entering alert screens

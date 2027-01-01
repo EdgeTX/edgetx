@@ -37,7 +37,6 @@
 // Characters not (currently) allowed in labels
 constexpr const char* labelExcludedChars = "\\\":'-";
 
-struct ModelHeader;
 struct ModuleData;
 
 typedef enum {
@@ -101,7 +100,7 @@ class ModelCell
   void setModelName(const char *name);
   void setDefaultName();
   void setUniqueName();
-  void setRfData(ModelHeader *header, ModuleData* moduleData);
+  void setRfData(const uint8_t* rxNums, ModuleData* moduleData);
 
   void addLabel(uint8_t idx);
   void removeLabel(uint8_t idx);

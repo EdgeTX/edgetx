@@ -52,12 +52,12 @@ TEST(Lua, testSetModelInfo)
   luaExecStr("info.name = 'modelA'");
   luaExecStr("model.setInfo(info)");
   // luaExecStr("print('model name: '..info.name..' id: '..info.id)");
-  EXPECT_STRNEQ("modelA", g_model.header.name);
+  EXPECT_STRNEQ("modelA", g_model.name);
 
   luaExecStr("info.name = 'Model 1'");
   luaExecStr("model.setInfo(info)");
   // luaExecStr("print('model name: '..info.name..' id: '..info.id)");
-  EXPECT_STRNEQ("Model 1", g_model.header.name);
+  EXPECT_STRNEQ("Model 1", g_model.name);
 }
 
 TEST(Lua, testPanicProtection)
@@ -121,7 +121,7 @@ TEST(Lua, testModelInputs)
   luaExecStr("model.insertInput(3, 0, {name='test1', source=MIXSRC_Thr, weight=56, offset=3, switch=2})");
 #endif
   EXPECT_EQ(3u, g_model.expoData[0].chn);
-  EXPECT_STRNEQ("test1", g_model.expoData[0].name);
+  EXPECT_STRNEQ("test1", g_model.expoNames[0]);
   EXPECT_EQ(MIXSRC_THR, g_model.expoData[0].srcRaw);
   EXPECT_EQ(56u, g_model.expoData[0].weight);
   EXPECT_EQ(3u, g_model.expoData[0].offset);
@@ -134,7 +134,7 @@ TEST(Lua, testModelInputs)
   luaExecStr("model.insertInput(3, 0, {name='test2', source=MIXSRC_Rud, weight=-56})");
 #endif
   EXPECT_EQ(3u, g_model.expoData[0].chn);
-  EXPECT_STRNEQ("test2", g_model.expoData[0].name);
+  EXPECT_STRNEQ("test2", g_model.expoNames[0]);
   EXPECT_EQ((short int)MIXSRC_FIRST_STICK, g_model.expoData[0].srcRaw);
   SourceNumVal v;
   v.rawValue = g_model.expoData[0].weight;
@@ -143,7 +143,7 @@ TEST(Lua, testModelInputs)
   EXPECT_EQ(0, g_model.expoData[0].swtch);
 
   EXPECT_EQ(3u, g_model.expoData[1].chn);
-  EXPECT_STRNEQ("test1", g_model.expoData[1].name);
+  EXPECT_STRNEQ("test1", g_model.expoNames[1]);
   EXPECT_EQ(MIXSRC_THR, g_model.expoData[1].srcRaw);
   EXPECT_EQ(56u, g_model.expoData[1].weight);
   EXPECT_EQ(3u, g_model.expoData[1].offset);
@@ -157,7 +157,7 @@ TEST(Lua, testModelInputs)
   luaExecStr("model.insertInput(3, model.getInputsCount(3), {name='test3', source=MIXSRC_Ail, weight=100})");
 #endif
   EXPECT_EQ(3u, g_model.expoData[0].chn);
-  EXPECT_STRNEQ("test2", g_model.expoData[0].name);
+  EXPECT_STRNEQ("test2", g_model.expoNames[0]);
   EXPECT_EQ(MIXSRC_FIRST_STICK, g_model.expoData[0].srcRaw);
   v.rawValue = g_model.expoData[0].weight;
   EXPECT_EQ(-56, v.value);
@@ -165,14 +165,14 @@ TEST(Lua, testModelInputs)
   EXPECT_EQ(0, g_model.expoData[0].swtch);
 
   EXPECT_EQ(3u, g_model.expoData[1].chn);
-  EXPECT_STRNEQ("test1", g_model.expoData[1].name);
+  EXPECT_STRNEQ("test1", g_model.expoNames[1]);
   EXPECT_EQ(MIXSRC_THR, g_model.expoData[1].srcRaw);
   EXPECT_EQ(56u, g_model.expoData[1].weight);
   EXPECT_EQ(3u, g_model.expoData[1].offset);
   EXPECT_EQ(2, g_model.expoData[1].swtch);
 
   EXPECT_EQ(3u, g_model.expoData[2].chn);
-  EXPECT_STRNEQ("test3", g_model.expoData[2].name);
+  EXPECT_STRNEQ("test3", g_model.expoNames[2]);
 #if defined(SURFACE_RADIO)
   EXPECT_EQ(MIXSRC_THR, g_model.expoData[2].srcRaw);
 #else

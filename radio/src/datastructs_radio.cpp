@@ -32,19 +32,19 @@
 
 char* RadioData::getSwitchCustomName(uint8_t n)
 {
-  return switchConfig[n].name;
+  return switchNames[n];
 }
 
 bool RadioData::switchHasCustomName(uint8_t n)
 {
-  return switchConfig[n].name[0] != 0;
+  return switchNames[n][0] != 0;
 }
 
-SwitchConfig RadioData::switchType(uint8_t n) {
+SwitchConfig RadioCoreData::switchType(uint8_t n) {
   return (SwitchConfig)switchConfig[n].type;
 }
 
-void RadioData::switchSetType(uint8_t n, SwitchConfig v) {
+void RadioCoreData::switchSetType(uint8_t n, SwitchConfig v) {
   if (switchConfig[n].type != v) {
     switchConfig[n].type = v;
     storageDirty(EE_GENERAL);
@@ -52,15 +52,15 @@ void RadioData::switchSetType(uint8_t n, SwitchConfig v) {
 }
 
 char* RadioData::switchName(uint8_t n) {
-  return switchConfig[n].name;
+  return switchNames[n];
 }
 
 #if defined(FUNCTION_SWITCHES)
-fsStartPositionType RadioData::switchStart(uint8_t n) {
+fsStartPositionType RadioCoreData::switchStart(uint8_t n) {
   return (fsStartPositionType)switchConfig[n].start;
 }
 
-void RadioData::switchSetStart(uint8_t n, fsStartPositionType v) {
+void RadioCoreData::switchSetStart(uint8_t n, fsStartPositionType v) {
   if (switchConfig[n].start != v) {
     switchConfig[n].start = v;
     storageDirty(EE_GENERAL);
@@ -68,30 +68,30 @@ void RadioData::switchSetStart(uint8_t n, fsStartPositionType v) {
 }
 
 #if defined(FUNCTION_SWITCHES_RGB_LEDS)
-RGBLedColor& RadioData::switchOnColor(uint8_t n) {
+RGBLedColor& RadioCoreData::switchOnColor(uint8_t n) {
   return switchConfig[n].onColor;
 }
 
-RGBLedColor& RadioData::switchOffColor(uint8_t n) {
+RGBLedColor& RadioCoreData::switchOffColor(uint8_t n) {
   return switchConfig[n].offColor;
 }
 
-bool RadioData::cfsOnColorLuaOverride(uint8_t n) {
+bool RadioCoreData::cfsOnColorLuaOverride(uint8_t n) {
   return switchConfig[n].onColorLuaOverride;
 }
 
-bool RadioData::cfsOffColorLuaOverride(uint8_t n) {
+bool RadioCoreData::cfsOffColorLuaOverride(uint8_t n) {
   return switchConfig[n].offColorLuaOverride;
 }
 
-void RadioData::cfsSetOnColorLuaOverride(uint8_t n, bool v) {
+void RadioCoreData::cfsSetOnColorLuaOverride(uint8_t n, bool v) {
   if (switchConfig[n].onColorLuaOverride != v) {
     switchConfig[n].onColorLuaOverride = v;
     storageDirty(EE_GENERAL);
   }
 }
 
-void RadioData::cfsSetOffColorLuaOverride(uint8_t n, bool v) {
+void RadioCoreData::cfsSetOffColorLuaOverride(uint8_t n, bool v) {
   if (switchConfig[n].offColorLuaOverride != v) {
     switchConfig[n].offColorLuaOverride = v;
     storageDirty(EE_GENERAL);

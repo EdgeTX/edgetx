@@ -68,8 +68,8 @@ class MixLineButton : public InputMixButtonBase
     char *s = tmp_str;
     *s = '\0';
 
-    if (line.name[0]) {
-      s = strAppend(s, line.name, LEN_EXPOMIX_NAME);
+    if (nameIsSet(NAME_MIX, index)) {
+      s = nameCopy(s, NAME_MIX, index);
     }
 
     if (line.swtch) {
@@ -118,7 +118,7 @@ class MixGroup : public InputMixGroupBase
 
     lv_obj_t* chText = nullptr;
     if (idx >= MIXSRC_FIRST_CH && idx <= MIXSRC_LAST_CH &&
-        g_model.limitData[idx - MIXSRC_FIRST_CH].name[0] != '\0') {
+        nameIsSet(NAME_OUTPUT, idx - MIXSRC_FIRST_CH)) {
       chText = etx_label_create(lvobj, FONT_XS_INDEX);
       char chanStr[10];
       char* s = strAppend(chanStr, STR_CH);
@@ -176,7 +176,7 @@ bool ModelMixesPage::reachMixesLimit()
 InputMixGroupBase* ModelMixesPage::getGroupByIndex(uint8_t index)
 {
   MixData* mix = mixAddress(index);
-  if (is_memclear(mix, sizeof(MixData))) return nullptr;
+  if (isMixEmpty(index)) return nullptr;
 
   int ch = mix->destCh;
   return getGroupBySrc(MIXSRC_FIRST_CH + ch);
@@ -244,7 +244,7 @@ InputMixButtonBase* ModelMixesPage::createLineButton(InputMixGroupBase *group, u
 void ModelMixesPage::addLineButton(uint8_t index)
 {
   MixData* mix = mixAddress(index);
-  if (is_memclear(mix, sizeof(MixData))) return;
+  if (isMixEmpty(index)) return;
   int channel = mix->destCh;
 
   InputMixPageBase::addLineButton(MIXSRC_FIRST_CH + channel, index);
@@ -261,12 +261,12 @@ void ModelMixesPage::newMix()
   // search for unused channels
   for (uint8_t ch = 0; ch < MAX_OUTPUT_CHANNELS; ch++) {
     if (index >= MAX_MIXERS) break;
-    bool skip_mix = (ch == 0 && is_memclear(line, sizeof(MixData)));
+    bool skip_mix = (ch == 0 && isMixEmpty(index));
     if (line->destCh == ch && !skip_mix) {
       while (index < MAX_MIXERS && (line->destCh == ch) && !skip_mix) {
         ++index;
         ++line;
-        skip_mix = (ch == 0 && is_memclear(line, sizeof(MixData)));
+        skip_mix = (ch == 0 && isMixEmpty(index));
       }
     } else {
       std::string ch_name(getSourceString(MIXSRC_FIRST_CH + ch));
@@ -285,8 +285,7 @@ void ModelMixesPage::editMix(uint8_t channel, uint8_t index)
 
   auto edit = new MixEditWindow(channel, index);
   edit->onClosing([=]() {
-    MixData* mix = mixAddress(index);
-    if (is_memclear(mix, sizeof(MixData))) {
+    if (isMixEmpty(index)) {
       deleteMix(index);
     } else {
       line->refresh();
@@ -312,11 +311,10 @@ void ModelMixesPage::deleteMix(uint8_t index)
   auto line = getLineByIndex(index);
   if (!line) return;
 
-  auto mix = mixAddress(index);
   std::string s(getSourceString(group->getMixSrc()));
   s += " - ";
-  if (mix->name[0]) {
-    s += mix->name;
+  if (nameIsSet(NAME_MIX, index)) {
+    s += nameGet(NAME_MIX, index);
   } else {
     s += "#";
     s += std::to_string(group->getLineNumber(index));
@@ -357,7 +355,7 @@ void ModelMixesPage::pasteMix(uint8_t dst_idx, uint8_t channel)
 static int _mixChnFromIndex(uint8_t index)
 {
   MixData* mix = mixAddress(index);
-  if (is_memclear(mix, sizeof(MixData))) return -1;
+  if (isMixEmpty(index)) return -1;
   return mix->destCh;
 }
 
@@ -409,7 +407,7 @@ void ModelMixesPage::build(Window * window)
   MixData* line = g_model.mixData;
   for (uint8_t ch = 0; (ch < MAX_OUTPUT_CHANNELS) && (index < MAX_MIXERS); ch++) {
 
-    bool skip_mix = (ch == 0 && is_memclear(line, sizeof(MixData)));
+    bool skip_mix = (ch == 0 && isMixEmpty(index));
     if (line->destCh == ch && !skip_mix) {
 
       // one group for the complete mixer channel
@@ -424,7 +422,7 @@ void ModelMixesPage::build(Window * window)
         }
         ++index;
         ++line;
-        skip_mix = (ch == 0 && is_memclear(line, sizeof(MixData)));
+        skip_mix = (ch == 0 && isMixEmpty(index));
       }
     }
   }

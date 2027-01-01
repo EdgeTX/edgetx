@@ -284,7 +284,7 @@ class ViewChecklistWindow : public Page, public TextViewer
                       EdgeTxIcon icon) :
       Page(icon, PAD_ZERO), TextViewer(path, name)
   {
-    header->setTitle(g_model.header.name);
+    header->setTitle(stringFromNtString(g_model.name));
     header->setTitle2(STR_PREFLIGHT);
 
     fullPath = path + std::string(PATH_SEPARATOR) + name;
@@ -462,7 +462,7 @@ static bool checkNotesFile(std::string modelNotesName)
 
 static std::string getModelNotesFile()
 {
-  std::string modelNotesName(g_model.header.name);
+  std::string modelNotesName(stringFromNtString(g_model.name));
   modelNotesName.append(TEXT_EXT);
 
   if (checkNotesFile(modelNotesName))

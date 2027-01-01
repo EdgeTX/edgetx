@@ -477,7 +477,7 @@ void CI1302_voiceSwitchSetDefaults()
 
     g_eeGeneral.switchConfig[idx].type =
         isTwoPosVoiceSwitch((VoiceSwitchId)i) ? SWITCH_2POS : SWITCH_3POS;
-    g_eeGeneral.switchConfig[idx].name[0] = 0;
+    g_eeGeneral.switchNames[idx][0] = 0;
   }
 }
 

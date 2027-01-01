@@ -413,13 +413,13 @@ void putsChnLetter(coord_t x, coord_t y, uint8_t idx, LcdFlags att)
 
 void drawModelName(coord_t x, coord_t y, char *name, uint8_t id, LcdFlags att)
 {
-  uint8_t len = sizeof(g_model.header.name);
+  uint8_t len = LEN_MODEL_NAME;
   while (len>0 && !name[len-1]) --len;
   if (len==0) {
     drawStringWithIndex(x, y, STR_MODEL, id+1, att|LEADING0);
   }
   else {
-    lcdDrawSizedText(x, y, name, sizeof(g_model.header.name), att);
+    lcdDrawSizedText(x, y, name, LEN_MODEL_NAME, att);
   }
 }
 

@@ -257,10 +257,10 @@ void ModelCell::setModelName(const char *name)
   }
 }
 
-void ModelCell::setRfData(ModelHeader *header, ModuleData* modData)
+void ModelCell::setRfData(const uint8_t* rxNums, ModuleData* modData)
 {
   for (uint8_t i = 0; i < NUM_MODULES; i++) {
-    modelId[i] = header->modelId[i];
+    modelId[i] = rxNums[i];
     moduleData[i].type = modData[i].type;
     if (modData[i].type != MODULE_TYPE_MULTIMODULE) {
       moduleData[i].subType = (uint8_t)modData[i].subType;
@@ -335,7 +335,7 @@ void ModelCell::updateModelFile()
   // Update labels and write model file
   std::string csv = toCSV(getLabels());
   if (this == modelCellManager.getCurrentModel()) {
-    strAppend(g_model.header.labels, csv.c_str(), LABELS_LENGTH);
+    strAppend(g_model.labels, csv.c_str(), LABELS_LENGTH);
     storageDirty(EE_MODEL);
   } else {
     if (writeModelLabels(csv.c_str())) {
@@ -364,7 +364,7 @@ void ModelCell::updateModelCell()
   modelCellManager.addLabelsToModel(partial.header.labels, this);
 
   // Save Module Data
-  setRfData(&partial.header, partial.moduleData);
+  setRfData(partial.header.modelId, partial.moduleData);
 
   _isDirty = false;
 }
@@ -835,11 +835,11 @@ void ModelsList::updateCurrentModelCell()
 #if LEN_BITMAP_NAME > 0
     char oldBitmap[LEN_BITMAP_NAME + 1];
     strcpy(oldBitmap, currentModel->modelBitmap);
-    strAppend(currentModel->modelBitmap, g_model.header.bitmap, LEN_BITMAP_NAME);
+    strAppend(currentModel->modelBitmap, g_model.bitmap, LEN_BITMAP_NAME);
 #endif
     strAppend(currentModel->modelFilename, g_eeGeneral.currModelFilename, LEN_MODEL_FILENAME);
-    currentModel->setModelName(g_model.header.name);
-    currentModel->setRfData(&g_model.header, g_model.moduleData);
+    currentModel->setModelName(g_model.name);
+    currentModel->setRfData(g_model.header.modelId, g_model.moduleData);
 
     bool changed = strcmp(oldName, currentModel->modelName) ||
                    strcmp(oldFilename, currentModel->modelFilename) ||

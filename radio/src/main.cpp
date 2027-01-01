@@ -359,10 +359,10 @@ void checkStorageUpdate()
 {
 #if defined(RTC_BACKUP_RAM) && !defined(SIMU)
   if (TIME_TO_BACKUP_RAM()) {
+    rambackupDirtyMsk = 0;  // first: a change during the write starts another one
     if (!UNEXPECTED_SHUTDOWN()) {
       rambackupWrite();
     }
-    rambackupDirtyMsk = 0;
   }
 #endif
   if (TIME_TO_WRITE()) {
@@ -458,7 +458,7 @@ void guiMain(event_t evt)
     char s[30], *p;
     p = strAppendStringWithIndex(s, STR_GV, gvarLastChanged + 1);
     p = strAppend(p, " ", 1);
-    p = strAppend(p, g_model.gvars[gvarLastChanged].name, LEN_GVAR_NAME);
+    p = nameCopy(p, NAME_GVAR, gvarLastChanged);
     p = strAppend(p, " = ", 3);
     p = strAppendSigned(p, GVAR_VALUE(gvarLastChanged, getGVarFlightMode(mixerCurrentFlightMode, gvarLastChanged)));
     POPUP_BUBBLE(s, gvarDisplayTimer * 10, GV_POPUP_WIDTH);

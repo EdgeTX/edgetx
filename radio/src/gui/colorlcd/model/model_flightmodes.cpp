@@ -154,7 +154,7 @@ class FlightModeEdit : public Page
     // Flight mode name
     auto line = body->newLine(grid);
     new StaticText(line, rect_t{}, STR_NAME);
-    new ModelTextEdit(line, rect_t{}, p_fm->name, LEN_FLIGHT_MODE_NAME);
+    new NameEdit(line, rect_t{}, NAME_FLIGHT_MODE, index, LEN_FLIGHT_MODE_NAME);
 
     if (index > 0) {
       // Switch
@@ -283,11 +283,7 @@ class FlightModeBtn : public ListLineButton
 
     const auto& fm = g_model.flightModeData[index];
 
-    if (fm.name[0] != '\0') {
-      lv_label_set_text(fmName, fm.name);
-    } else {
-      lv_label_set_text(fmName, "");
-    }
+    lv_label_set_text(fmName, nameGet(NAME_FLIGHT_MODE, index));
 
     if ((index > 0) && (fm.swtch != SWSRC_NONE)) {
       char label[16];

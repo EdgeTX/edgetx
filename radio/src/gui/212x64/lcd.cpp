@@ -147,7 +147,7 @@ void lcdDrawHexNumber(coord_t x, coord_t y, uint32_t val, LcdFlags flags)
 #if !defined(BOOT)
 void drawTelemetryTopBar()
 {
-  drawModelName(0, 0, g_model.header.name, g_eeGeneral.currModel, 0);
+  drawModelName(0, 0, g_model.name, g_eeGeneral.currModel, 0);
   uint8_t att = (IS_TXBATT_WARNING() ? BLINK : 0);
   putsVBat(12*FW, 0, att);
   if (g_model.timers[0].mode) {

@@ -233,7 +233,7 @@ TEST_F(RadioSettingsResetTest, MissingRadioSettingsKeepCurrentModel)
   storageReadAll();
 
   EXPECT_TRUE(fs::exists(scratchDir / "RADIO" / "radio.yml"));
-  EXPECT_STREQ(g_model.header.name, "Keep me");
+  EXPECT_STREQ(g_model.name, "Keep me");
   EXPECT_EQ(readFile(CURRENT_MODEL_FILE), model) << "model file overwritten";
 }
 

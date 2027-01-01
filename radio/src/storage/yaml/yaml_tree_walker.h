@@ -115,6 +115,9 @@ public:
 
     void reset(const YamlNode* node, uint8_t* data);
 
+    // The structure of the root node
+    uint8_t* getData() { return data; }
+
     int getLevel() {
         return NODE_STACK_DEPTH - stack_level
             + virt_level - anon_union;
@@ -167,6 +170,8 @@ public:
 // utils
 uint32_t yaml_parse_enum(const struct YamlIdStr* choices, const char* val, uint8_t val_len);
 const char* yaml_output_enum(int32_t i, const struct YamlIdStr* choices);
+// terminated only if shorter than dst_len
+void yaml_copy_string(char* dst, uint16_t dst_len, const char* src, uint8_t src_len);
 // exact=false (default) stops at the first NUL, matching the semantics
 // needed for a fixed-capacity char[] field whose content is shorter than
 // its declared max_len - the field is not necessarily NUL-padded so

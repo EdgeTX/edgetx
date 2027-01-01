@@ -32,6 +32,7 @@
 void clearInputs()
 {
   memset(g_model.expoData, 0, sizeof(g_model.expoData));
+  namesClearKind(NAME_EXPO);
 }
 
 void setDefaultInputs()
@@ -45,7 +46,7 @@ void setDefaultInputs()
     expo->chn = i;
     expo->weight = 100;
     expo->mode = 3; // TODO constant
-    strncpy(g_model.inputNames[i], getMainControlLabel(stick_index), LEN_INPUT_NAME);
+    nameSet(NAME_INPUT, i, getMainControlLabel(stick_index), LEN_INPUT_NAME);
   }
 
   storageDirty(EE_MODEL);
@@ -54,6 +55,7 @@ void setDefaultInputs()
 void clearMixes()
 {
   memset(g_model.mixData, 0, sizeof(g_model.mixData));
+  namesClearKind(NAME_MIX);
 }
 
 void setDefaultMixes()
@@ -124,7 +126,7 @@ void initCustomSwitches()
         g_model.customSwitches[idx].start = FS_START_PREVIOUS;
       }
       g_model.customSwitches[idx].state = 0;
-      g_model.customSwitches[idx].name[0] = 0;
+      nameClear(NAME_FUNC_SWITCH, idx);
 #if defined(FUNCTION_SWITCHES_RGB_LEDS)
       g_model.customSwitches[idx].offColor.setColor(0);
       g_model.customSwitches[idx].onColor.setColor(0xFFFFFF);
@@ -190,7 +192,7 @@ void setModelDefaults(uint8_t id)
   // EEPROM model indexes starting with 0
   id++;
 #endif
-  strAppendUnsigned(strAppend(g_model.header.name, STR_MODEL), id, 2);
+  strAppendUnsigned(strAppend(g_model.name, STR_MODEL), id, 2);
 
 #if defined(LUA) && defined(PCBTARANIS)
   if (isFileAvailable(WIZARD_PATH "/" WIZARD_NAME)) {

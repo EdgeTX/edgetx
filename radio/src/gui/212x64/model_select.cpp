@@ -64,7 +64,7 @@ void onModelSelectMenu(const char * result)
     char * nametmp =  reusableBuffer.modelsel.mainname;
     strcat_modelname (nametmp, sub, 0);
     POPUP_CONFIRMATION(STR_DELETEMODEL, nullptr);
-    SET_WARNING_INFO(nametmp, sizeof(g_model.header.name), 0);
+    SET_WARNING_INFO(nametmp, LEN_MODEL_NAME, 0);
   }
   else if (result != STR_EXIT) {
     // The user choosed a file on SD to restore
@@ -138,7 +138,7 @@ void menuModelSelect(event_t event)
           char * nametmp =  reusableBuffer.modelsel.mainname;
           strcat_modelname (nametmp, sub, 0);
           POPUP_CONFIRMATION(STR_DELETEMODEL, nullptr);
-          SET_WARNING_INFO(nametmp, sizeof(g_model.header.name), 0);
+          SET_WARNING_INFO(nametmp, LEN_MODEL_NAME, 0);
           break;
         }
         // no break

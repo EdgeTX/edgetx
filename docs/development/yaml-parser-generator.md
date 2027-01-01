@@ -60,20 +60,20 @@ are added when using bit fields.
 
 For example:
 ```c++
-  NOBACKUP(uint8_t  countryCode:2);
-  NOBACKUP(int8_t   pwrOnSpeed:3);
-  NOBACKUP(int8_t   pwrOffSpeed:3);
+  uint8_t  countryCode:2;
+  int8_t   pwrOnSpeed:3;
+  int8_t   pwrOffSpeed:3;
 ```
 
 These fields define a bit field which fills the supporting `8-bit` type completely. If however
 another field would be introduced, it could add padding bits *implicitely*.
 
 ```c++
-  NOBACKUP(uint8_t  countryCode:2);
-  NOBACKUP(int8_t   pwrOnSpeed:3);
-  NOBACKUP(int8_t   pwrOffSpeed:3);
+  uint8_t  countryCode:2;
+  int8_t   pwrOnSpeed:3;
+  int8_t   pwrOffSpeed:3;
   // New field
-  NOBACKUP(int8_t   myField:2);
+  int8_t   myField:2;
 ```
 
 The new field `myField` here will introduce a new bit field spread on `8 bits` with only `2`
@@ -86,29 +86,37 @@ If however a normal attribute is defined next, the padding bits will be added di
 address will be introduced and the complete structure will be broken.
 
 ```c++
-  NOBACKUP(uint8_t  countryCode:2);
-  NOBACKUP(int8_t   pwrOnSpeed:3);
-  NOBACKUP(int8_t   pwrOffSpeed:3);
+  uint8_t  countryCode:2;
+  int8_t   pwrOnSpeed:3;
+  int8_t   pwrOffSpeed:3;
   // New field
-  NOBACKUP(int8_t   myField:2);
+  int8_t   myField:2;
   // Normal type
-  NOBACKUP(int8_t   fullField);
+  int8_t   fullField;
 ```
 
 In this case, silent padding bits shall be explicitly defined to avoid the issue:
 ```c++
-  NOBACKUP(uint8_t  countryCode:2);
-  NOBACKUP(int8_t   pwrOnSpeed:3);
-  NOBACKUP(int8_t   pwrOffSpeed:3);
+  uint8_t  countryCode:2;
+  int8_t   pwrOnSpeed:3;
+  int8_t   pwrOffSpeed:3;
   // New field
-  NOBACKUP(int8_t   myField:2);
-  NOBACKUP(int8_t   paddingBits:6 SKIP);
+  int8_t   myField:2;
+  int8_t   paddingBits:6 SKIP;
   // Normal type
-  NOBACKUP(int8_t   fullField);
+  int8_t   fullField;
 ```
 
 Here we use a special attribute `SKIP` to instruct the parser generator to ignore this field
 but still account for it in the bit count.
+
+`RadioData` and `ModelData` have a base structure each, `RadioCoreData` and `ModelCoreData`. The
+generated table has the fields of the base structure first, as in memory. The compiler pads the
+end of a base structure to a full byte, so bit fields there need explicit padding as well.
+Otherwise all fields of the derived structure are shifted.
+
+The names of mixes, outputs, timers and so on are in arrays of the derived structures, which have
+`SKIP`. The elements have a custom attribute `name` that reads and writes the name in the array.
 
 ## Custom fields
 
@@ -128,7 +136,7 @@ This macro takes 2 parameters as follows:
 
 Example:
 ```
-NOBACKUP(int8_t   beepVolume:4 CUST(r_5pos,w_5pos));
+int8_t   beepVolume:4 CUST(r_5pos,w_5pos);
 ```
 
 Here the parser generator will assume that `r_5pos` and `w_5pos` are 2 existing functions,
@@ -149,7 +157,7 @@ Here is an example of such backward compatibility attributes:
 ```
   CUST_ATTR(auxSerialMode, r_serialMode, nullptr);
   CUST_ATTR(aux2SerialMode, r_serialMode, nullptr);
-  NOBACKUP(uint16_t serialPort ARRAY(STORAGE_SERIAL_PORTS,struct_serialConfig,nullptr));
+  uint16_t serialPort ARRAY(STORAGE_SERIAL_PORTS,struct_serialConfig,nullptr);
 ```
 
 Both `auxSerialMode` and `aux2SerialMode` are defined here right in front of the new
@@ -185,27 +193,27 @@ structure:
 
 ```c++
   union {
-    NOBACKUP(PACK(struct {
+    PACK(struct {
       uint16_t ratio;
       int16_t  offset;
-    }) custom);
-    NOBACKUP(PACK(struct {
+    }) custom;
+    PACK(struct {
       uint8_t source;
       uint8_t index;
       uint16_t spare SKIP;
-    }) cell);
-    NOBACKUP(PACK(struct {
+    }) cell;
+    PACK(struct {
       int8_t sources[4];
-    }) calc);
-    NOBACKUP(PACK(struct {
+    }) calc;
+    PACK(struct {
       uint8_t source;
       uint8_t spare[3] SKIP;
-    }) consumption);
-    NOBACKUP(PACK(struct {
+    }) consumption;
+    PACK(struct {
       uint8_t gps;
       uint8_t alt;
       uint16_t spare SKIP;
-    }) dist);
+    }) dist;
     uint32_t param;
   } NAME(cfg) FUNC(select_sensor_cfg);
 ```

@@ -229,6 +229,19 @@ ModelTextEdit::ModelTextEdit(Window* parent, const rect_t& rect, char* value,
 {
 }
 
+NameEdit::NameEdit(Window* parent, const rect_t& rect, NameKind kind,
+                   uint8_t index, uint8_t length,
+                   std::function<void(void)> updateHandler) :
+    TextEdit(parent, rect, buf, length, [=]() {
+      nameSet(kind, index, buf, length);
+      if (updateHandler) updateHandler();
+      storageDirty(EE_MODEL);
+    })
+{
+  nameCopy(buf, kind, index);
+  update();
+}
+
 ModelStringEdit::ModelStringEdit(Window* parent, const rect_t& rect, std::string value,
                                  std::function<void(const char* s)> updateHandler) :
     TextEdit(parent, rect, txt, MAX_STR_EDIT_LEN,

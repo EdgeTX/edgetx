@@ -23,9 +23,7 @@
 
 #if defined(COLORLCD)
 
-#include "storage/yaml/yaml_tree_walker.h"
-#include "storage/yaml/yaml_parser.h"
-#include "storage/yaml/yaml_datastructs.h"
+#include "yaml_helpers.h"
 #include "hal/adc_driver.h"
 #include "analogs.h"
 
@@ -55,31 +53,6 @@ static const YamlStringCase analogCases[] = {
   {"a\"b", "\"a\\x22b\""},
   {"\\", "\"\\x5C\""},
 };
-
-static bool yaml_string_writer(void* opaque, const char* str, size_t len)
-{
-  static_cast<std::string*>(opaque)->append(str, len);
-  return true;
-}
-
-static std::string writeYaml(const YamlNode* root, void* data)
-{
-  std::string yaml;
-  YamlTreeWalker tree;
-  tree.reset(root, (uint8_t*)data);
-  EXPECT_TRUE(tree.generate(yaml_string_writer, &yaml));
-  return yaml;
-}
-
-static void readYaml(const YamlNode* root, void* data, const std::string& yaml)
-{
-  YamlTreeWalker tree;
-  tree.reset(root, (uint8_t*)data);
-  YamlParser yp;
-  yp.init(YamlTreeWalker::get_parser_calls(), &tree);
-  yp.set_eof();
-  yp.parse(yaml.c_str(), yaml.size());
-}
 
 // Value written for 'key' on the first line matching it after 'section'.
 static std::string yamlValue(const std::string& yaml, const std::string& section,

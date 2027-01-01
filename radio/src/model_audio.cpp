@@ -45,7 +45,9 @@ char* getModelAudioPath(char* path, bool trailingSlash)
 void getFlightmodeAudioFile(char* path, int index, unsigned int event)
 {
   char* str = getModelAudioPath(path);
-  char* tmp = strcatFlightmodeName(str, index);
+  char* tmp = nameIsSet(NAME_FLIGHT_MODE, index)
+                  ? nameCopy(str, NAME_FLIGHT_MODE, index)
+                  : strAppendUnsigned(strAppend(str, STR_FM), index + 1, 2);
   tmp = strAppend(tmp, _suffixes[event]);
   strAppend(tmp, SOUNDS_EXT);
 }
@@ -96,8 +98,8 @@ bool matchModeAudioFile(const char* filename, int& index, int& event)
 {
   for (int i = 0; i < MAX_FLIGHT_MODES; i++) {
     auto* c = filename;
-    auto* fm_name = g_model.flightModeData[i].name;
-    auto fm_name_len = strnlen(fm_name, LEN_FLIGHT_MODE_NAME);
+    auto* fm_name = nameGet(NAME_FLIGHT_MODE, i);
+    auto fm_name_len = strlen(fm_name);
     if (strncasecmp(c, fm_name, fm_name_len) != 0) continue;
     c += fm_name_len;
     for (size_t e = 0; e < DIM(_suffixes); e++) {

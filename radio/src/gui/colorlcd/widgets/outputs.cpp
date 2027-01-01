@@ -68,7 +68,7 @@ class ChannelValue : public Window
     etx_txt_color_from_flags(chanLabel, txtColor);
     lv_label_set_text(chanLabel, "");
 
-    chanHasName = g_model.limitData[channel].name[0] != 0;
+    chanHasName = nameIsSet(NAME_OUTPUT, channel);
     setChannel();
 
     divPoints[0] = {(lv_coord_t)(width() / 2 - 1), 0};
@@ -86,7 +86,7 @@ class ChannelValue : public Window
     char s[16];
     if (chanHasName) {
       formatNumberAsString(s, 16, channel + 1, LEADING0, 2, "", " ");
-      strAppend(s + 3, g_model.limitData[channel].name, LEN_CHANNEL_NAME);
+      nameCopy(s + 3, NAME_OUTPUT, channel);
     } else {
       getSourceString(s, MIXSRC_FIRST_CH + channel);
     }
@@ -131,7 +131,7 @@ class ChannelValue : public Window
       }
     }
 
-    bool hasName = g_model.limitData[channel].name[0] != 0;
+    bool hasName = nameIsSet(NAME_OUTPUT, channel);
     if (hasName != chanHasName) {
       chanHasName = hasName;
       setChannel();

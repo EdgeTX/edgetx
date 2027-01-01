@@ -123,8 +123,9 @@ void menuModelFlightModeOne(event_t event)
 
     switch (i) {
       case ITEM_MODEL_FLIGHT_MODE_NAME:
-        editSingleName(MIXES_2ND_COLUMN, y, STR_PHASENAME, fm->name,
-                       sizeof(fm->name), event, attr, old_editMode);
+        editSingleStoredName(MIXES_2ND_COLUMN, y, STR_PHASENAME,
+                             NAME_FLIGHT_MODE, s_currIdx, LEN_FLIGHT_MODE_NAME,
+                             event, attr, old_editMode);
         break;
 
       case ITEM_MODEL_FLIGHT_MODE_SWITCH:
@@ -162,7 +163,7 @@ void menuModelFlightModeOne(event_t event)
         if (attr && posHorz > 0 && s_currIdx==0) posHorz++;
 
         drawStringWithIndex(INDENT_WIDTH, y, STR_GV, idx+1, posHorz==0 ? attr : 0);
-        lcdDrawSizedText(4*FW, y,g_model.gvars[idx].name, LEN_GVAR_NAME, 0);
+        lcdDrawText(4*FW, y, nameGet(NAME_GVAR, idx));
         if (attr && editMode>0 && posHorz==0) {
           s_currIdxSubMenu = sub - ITEM_MODEL_FLIGHT_MODE_GV1;
           editMode = 0;
@@ -226,7 +227,7 @@ void menuModelFlightModesAll(event_t event)
     FlightModeData* p = flightModeAddress(i);
     lcdDrawChar(0, y, ' ', att);
     lcdDrawChar(3, y, '0' + i, att | (getFlightMode() == i ? BOLD : 0));
-    lcdDrawSizedText(NAME_POS, y, p->name, sizeof(p->name), 0);
+    lcdDrawText(NAME_POS, y, nameGet(NAME_FLIGHT_MODE, i));
     auto trims = min(keysGetMaxTrims(), (uint8_t)MAX_STICKS);
     if (i > 0) drawSwitch(SWITCH_POS, y, p->swtch, 0);
     for (uint8_t t = 0; t < trims; t++) {

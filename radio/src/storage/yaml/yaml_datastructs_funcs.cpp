@@ -583,7 +583,7 @@ static void r_rssiDisabled(void* user, uint8_t* data, uint32_t bitoffs,
                            const char* val, uint8_t val_len)
 {
   data += bitoffs >> 3UL;
-  data -= offsetof(ModelData, rfAlarms);
+  data -= offsetof(ModelCoreData, rfAlarms);
   auto md = reinterpret_cast<ModelData*>(data);
   md->disableTelemetryWarning = yaml_str2int(val, val_len);
 }
@@ -1607,10 +1607,135 @@ static bool gvar_is_active(void* user, uint8_t* data, uint32_t bitoffs)
   return *gvar != GVAR_MAX+1;
 }
 
+// The names are not in the elements, but in arrays of the root structure
+struct NameArray {
+  const char* tag;  // of the elements
+  uint16_t offset;
+  uint8_t len;
+};
+
+#define NAME_ARRAY(tag, root, names) \
+  {tag, offsetof(root, names), sizeof(root::names[0])}
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Winvalid-offsetof"
+static const NameArray nameArrays[] = {
+    {"header", offsetof(ModelData, name), LEN_MODEL_NAME},
+    NAME_ARRAY("timers", ModelData, timerNames),
+    NAME_ARRAY("mixData", ModelData, mixNames),
+    NAME_ARRAY("limitData", ModelData, limitNames),
+    NAME_ARRAY("expoData", ModelData, expoNames),
+    NAME_ARRAY("curves", ModelData, curveNames),
+    NAME_ARRAY("flightModeData", ModelData, flightModeNames),
+    NAME_ARRAY("gvars", ModelData, gvarNames),
+#if defined(FUNCTION_SWITCHES)
+    NAME_ARRAY("customSwitches", ModelData, customSwitchNames),
+    NAME_ARRAY("switchNames", ModelData, customSwitchNames),  // old key
+#endif
+    NAME_ARRAY("switchConfig", RadioData, switchNames),
+};
+#pragma GCC diagnostic pop
+
+static char* get_name(void* user, uint8_t& len)
+{
+  auto tw = reinterpret_cast<YamlTreeWalker*>(user);
+  for (const auto& names : nameArrays) {
+    if (strcmp(names.tag, tw->getNode()->tag)) continue;
+
+    len = names.len;
+    // the index is one level up when the attributes of the element are walked
+    // and the array has indexes in the file, the other level is 0
+    return (char*)tw->getData() + names.offset +
+           (tw->getElmts() + tw->getElmts(1)) * len;
+  }
+
+  // elements without names: always empty, nothing is written to it
+  len = 0;
+  return (char*)"";
+}
+
+static void r_name(void* user, uint8_t* data, uint32_t bitoffs,
+                   const char* val, uint8_t val_len)
+{
+  uint8_t len;
+  char* name = get_name(user, len);
+  yaml_copy_string(name, len, val, val_len);
+}
+
+static bool w_name(void* user, uint8_t* data, uint32_t bitoffs,
+                   yaml_writer_func wf, void* opaque)
+{
+  uint8_t len;
+  const char* name = get_name(user, len);
+  return yaml_output_string(name, len, wf, opaque);
+}
+
+static bool named_is_active(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  uint8_t len;
+  return *get_name(user, len) ||
+         !yaml_is_zero(data, bitoffs,
+                       reinterpret_cast<YamlTreeWalker*>(user)->getNode()->size);
+}
+
+static ModelData* get_model(void* user)
+{
+  return reinterpret_cast<ModelData*>(
+      reinterpret_cast<YamlTreeWalker*>(user)->getData());
+}
+
+#if LEN_BITMAP_NAME > 0
+static void r_modelBitmap(void* user, uint8_t* data, uint32_t bitoffs,
+                          const char* val, uint8_t val_len)
+{
+  auto model = get_model(user);
+  yaml_copy_string(model->bitmap, sizeof(model->bitmap), val, val_len);
+}
+
+static bool w_modelBitmap(void* user, uint8_t* data, uint32_t bitoffs,
+                          yaml_writer_func wf, void* opaque)
+{
+  auto model = get_model(user);
+  return yaml_output_string(model->bitmap, sizeof(model->bitmap), wf, opaque);
+}
+#endif
+
+#if defined(STORAGE_MODELSLIST)
+static void r_modelLabels(void* user, uint8_t* data, uint32_t bitoffs,
+                          const char* val, uint8_t val_len)
+{
+  auto model = get_model(user);
+  yaml_copy_string(model->labels, sizeof(model->labels), val, val_len);
+}
+
+static bool w_modelLabels(void* user, uint8_t* data, uint32_t bitoffs,
+                          yaml_writer_func wf, void* opaque)
+{
+  auto model = get_model(user);
+  return yaml_output_string(model->labels, sizeof(model->labels), wf, opaque);
+}
+#endif
+
+static bool header_is_active(void* user, uint8_t* data, uint32_t bitoffs)
+{
+  auto model = get_model(user);
+#if LEN_BITMAP_NAME > 0
+  if (model->bitmap[0]) return true;
+#endif
+#if defined(STORAGE_MODELSLIST)
+  if (model->labels[0]) return true;
+#endif
+  return model->name[0] ||
+         !yaml_is_zero(data, bitoffs, sizeof(ModelCoreHeader) << 3UL);
+}
+
 static bool fmd_is_active(void* user, uint8_t* data, uint32_t bitoffs)
 {
   auto tw = reinterpret_cast<YamlTreeWalker*>(user);
   uint16_t idx = tw->getElmts();
+
+  uint8_t len;
+  if (*get_name(user, len)) return true;
 
   // FM0 defaults to all 0
   if (idx == 0) {
@@ -2800,16 +2925,9 @@ static uint16_t getIdx(void *user)
   return tw->getElmts(1);
 }
 
-static void r_cfs_name(void* user, uint8_t* data, uint32_t bitoffs,
-                         const char* val, uint8_t val_len)
-{
-  uint16_t idx = getIdx(user);
-  copyToUnTerminated(g_model.customSwitches[idx].name, val);
-}
-
 static const struct YamlNode struct_cfsNameConfig[] = {
   YAML_IDX,
-  YAML_CUSTOM( "val", r_cfs_name, nullptr),
+  YAML_CUSTOM( "val", r_name, nullptr),
   YAML_END
 };
 

@@ -32,7 +32,7 @@
 #define MODEL_BITMAP_WIDTH             64
 #define MODEL_BITMAP_HEIGHT            32
 #define MODEL_BITMAP_SIZE              BITMAP_BUFFER_SIZE(MODEL_BITMAP_WIDTH, MODEL_BITMAP_HEIGHT)
-#define LOAD_MODEL_BITMAP()            loadModelBitmap(g_model.header.bitmap, modelBitmap)
+#define LOAD_MODEL_BITMAP()            loadModelBitmap(g_model.bitmap, modelBitmap)
 
 #define MIXES_2ND_COLUMN               (18*FW)
 

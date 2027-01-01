@@ -148,11 +148,12 @@ TEST(outdezNAtt, testBigNumbers)
 TEST(Lcd, ElapsedTimerSignAfterExpiry)
 {
   const TimerData savedTimer = g_model.timers[0];
+  const std::string savedName(g_model.timerNames[0], LEN_TIMER_NAME);
   const TimerState savedState = timersStates[0];
   TimerData &timer = g_model.timers[0];
   timer = {};
   timer.mode = TMRMODE_ON;
-  memcpy(timer.name, "T1", 2);
+  strncpy(g_model.timerNames[0], "T1", LEN_TIMER_NAME);
 
   for (int start : {60, 3600}) {
     timer.start = start;
@@ -176,6 +177,7 @@ TEST(Lcd, ElapsedTimerSignAfterExpiry)
   }
 
   g_model.timers[0] = savedTimer;
+  memcpy(g_model.timerNames[0], savedName.data(), LEN_TIMER_NAME);
   timersStates[0] = savedState;
 }
 #endif

@@ -60,16 +60,16 @@ Get current Model information
 static int luaModelGetInfo(lua_State *L)
 {
   lua_newtable(L);
-  lua_pushtablenstring(L, "name", g_model.header.name);
+  lua_pushtablenstring(L, "name", g_model.name);
   lua_pushtableboolean(L, "extendedLimits", g_model.extendedLimits);
   lua_pushtableinteger(L, "jitterFilter", g_model.jitterFilter);
   lua_pushtableinteger(L, "usbMode", g_model.usbMode);
 #if LCD_DEPTH > 1
-  lua_pushtablenstring(L, "bitmap", g_model.header.bitmap);
+  lua_pushtablenstring(L, "bitmap", g_model.bitmap);
 #endif
 
 #if defined(STORAGE_MODELSLIST)
-  lua_pushtablenstring(L, "labels", g_model.header.labels);
+  lua_pushtablenstring(L, "labels", g_model.labels);
   lua_pushtablenstring(L, "filename", g_eeGeneral.currModelFilename);
 #else
   lua_pushtablenstring(L, "labels", "");
@@ -102,7 +102,7 @@ static int luaModelSetInfo(lua_State *L)
     const char * key = luaL_checkstring(L, -2);
     if (!strcmp(key, "name")) {
       const char * name = luaL_checkstring(L, -1);
-      strncpy(g_model.header.name, name, sizeof(g_model.header.name));
+      strncpy(g_model.name, name, sizeof(g_model.name));
     }
     else if (!strcmp(key, "extendedLimits")) {
       g_model.extendedLimits = lua_toboolean(L, -1);
@@ -120,7 +120,7 @@ static int luaModelSetInfo(lua_State *L)
 #if LCD_DEPTH > 1
     else if (!strcmp(key, "bitmap")) {
       const char * name = luaL_checkstring(L, -1);
-      strncpy(g_model.header.bitmap, name, LEN_BITMAP_NAME);
+      strncpy(g_model.bitmap, name, LEN_BITMAP_NAME);
     }
 #endif
   }
@@ -323,7 +323,7 @@ static int luaModelGetTimer(lua_State *L)
     lua_pushtableinteger(L, "countdownBeep", timer.countdownBeep);
     lua_pushtableboolean(L, "minuteBeep", timer.minuteBeep);
     lua_pushtableinteger(L, "persistent", timer.persistent);
-    lua_pushtablenstring(L, "name", timer.name);
+    lua_pushtablestring(L, "name", nameGet(NAME_TIMER, idx));
     lua_pushtableboolean(L, "showElapsed", timer.showElapsed);
     lua_pushtableinteger(L, "switch", timer.swtch);
     lua_pushtableinteger(L, "countdownStart", timer.countdownStart);
@@ -379,7 +379,7 @@ static int luaModelSetTimer(lua_State *L)
       }
       else if (!strcmp(key, "name")) {
         const char * name = luaL_checkstring(L, -1);
-        strncpy(timer.name, name, sizeof(timer.name));
+        nameSet(NAME_TIMER, idx, name, LEN_TIMER_NAME);
       }
       else if (!strcmp(key, "showElapsed")) {
         timer.showElapsed = lua_toboolean(L, -1);
@@ -505,6 +505,7 @@ Clear all flightModes
 static int luaModelDeleteFlightModes(lua_State *L)
 {
   memset(g_model.flightModeData, 0, sizeof(g_model.flightModeData));
+  namesClearKind(NAME_FLIGHT_MODE);
   return 0;
 }
 
@@ -537,7 +538,7 @@ static int luaModelGetFlightMode(lua_State * L)
   if (idx < MAX_FLIGHT_MODES) {
     FlightModeData * fm = flightModeAddress(idx);
     lua_newtable(L);
-    lua_pushtablenstring(L, "name", fm->name);
+    lua_pushtablestring(L, "name", nameGet(NAME_FLIGHT_MODE, idx));
     lua_pushtableinteger(L, "switch", fm->swtch);
     lua_pushtableinteger(L, "fadeIn", fm->fadeIn);
     lua_pushtableinteger(L, "fadeOut", fm->fadeOut);
@@ -591,7 +592,7 @@ static int luaModelSetFlightMode(lua_State * L)
     const char * key = luaL_checkstring(L, -2);
     if (!strcmp(key, "name")) {
       const char * name = luaL_checkstring(L, -1);
-      strncpy(fm->name, name, sizeof(fm->name));
+      nameSet(NAME_FLIGHT_MODE, flightMode, name, LEN_FLIGHT_MODE_NAME);
     }
     else if (!strcmp(key, "switch")) {
       fm->swtch = luaL_checkinteger(L, -1);
@@ -669,8 +670,8 @@ static int luaModelGetInput(lua_State *L)
   if (idx < count) {
     ExpoData * expo = expoAddress(first+idx);
     lua_newtable(L);
-    lua_pushtablenstring(L, "name", expo->name);
-    lua_pushtablenstring(L, "inputName", g_model.inputNames[chn]);
+    lua_pushtablestring(L, "name", nameGet(NAME_EXPO, first + idx));
+    lua_pushtablestring(L, "inputName", nameGet(NAME_INPUT, chn));
     lua_pushtableinteger(L, "source", expo->srcRaw);
     lua_pushtableinteger(L, "scale", expo->scale);
     lua_pushtableinteger(L, "weight", sourceNumValToLuaInt(expo->weight));
@@ -724,11 +725,11 @@ static int luaModelInsertInput(lua_State *L)
       const char * key = luaL_checkstring(L, -2);
       if (!strcmp(key, "name")) {
         const char * name = luaL_checkstring(L, -1);
-        strncpy(expo->name, name, sizeof(expo->name));
+        nameSet(NAME_EXPO, idx, name, LEN_EXPOMIX_NAME);
       }
       else if (!strcmp(key, "inputName")) {
         const char * name = luaL_checkstring(L, -1);
-        strncpy(g_model.inputNames[chn], name, LEN_INPUT_NAME);
+        nameSet(NAME_INPUT, chn, name, LEN_INPUT_NAME);
       }
       else if (!strcmp(key, "source")) {
         expo->srcRaw = luaL_checkinteger(L, -1);
@@ -907,7 +908,7 @@ static int luaModelGetMix(lua_State *L)
   if (idx < count) {
     MixData * mix = mixAddress(first+idx);
     lua_newtable(L);
-    lua_pushtablenstring(L, "name", mix->name);
+    lua_pushtablestring(L, "name", nameGet(NAME_MIX, first + idx));
     lua_pushtableinteger(L, "source", mix->srcRaw);
     lua_pushtableinteger(L, "weight", sourceNumValToLuaInt(mix->weight));
     lua_pushtableinteger(L, "offset", sourceNumValToLuaInt(mix->offset));
@@ -962,7 +963,7 @@ static int luaModelInsertMix(lua_State *L)
       const char * key = luaL_checkstring(L, -2);
       if (!strcmp(key, "name")) {
         const char * name = luaL_checkstring(L, -1);
-        strncpy(mix->name, name, sizeof(mix->name));
+        nameSet(NAME_MIX, idx, name, LEN_EXPOMIX_NAME);
       }
       else if (!strcmp(key, "source")) {
         mix->srcRaw = luaL_checkinteger(L, -1);
@@ -1056,7 +1057,7 @@ Remove all mixers
 */
 static int luaModelDeleteMixes(lua_State *L)
 {
-  memset(g_model.mixData, 0, sizeof(g_model.mixData));
+  clearMixes();
   return 0;
 }
 
@@ -1288,7 +1289,7 @@ static int luaModelGetCurve(lua_State *L)
   if (idx < MAX_CURVES) {
     CurveHeader & CurveHeader = g_model.curves[idx];
     lua_newtable(L);
-    lua_pushtablenstring(L, "name", CurveHeader.name);
+    lua_pushtablestring(L, "name", nameGet(NAME_CURVE, idx));
     lua_pushtableinteger(L, "type", CurveHeader.type);
     lua_pushtableboolean(L, "smooth", CurveHeader.smooth);
     lua_pushtableinteger(L, "points", CurveHeader.points + 5);
@@ -1382,6 +1383,7 @@ static int luaModelSetCurve(lua_State *L)
   CurveHeader &destCurveHeader = g_model.curves[curveIdx];
   CurveHeader newCurveHeader;
   memclear(&newCurveHeader, sizeof(CurveHeader));
+  char newName[LEN_CURVE_NAME] = {0};
 
   luaL_checktype(L, -1, LUA_TTABLE);
   for (lua_pushnil(L); lua_next(L, -2); lua_pop(L, 1)) {
@@ -1389,7 +1391,7 @@ static int luaModelSetCurve(lua_State *L)
     const char *key = luaL_checkstring(L, -2);
     if (!strcmp(key, "name")) {
       const char *name = luaL_checkstring(L, -1);
-      strncpy(newCurveHeader.name, name, sizeof(newCurveHeader.name));
+      strncpy(newName, name, sizeof(newName));
     }
     else if (!strcmp(key, "type")) {
       newCurveHeader.type = luaL_checkinteger(L, -1);
@@ -1501,6 +1503,7 @@ static int luaModelSetCurve(lua_State *L)
 
   // Curve fits into mem, fill new curve
   destCurveHeader = newCurveHeader;
+  nameSet(NAME_CURVE, curveIdx, newName, LEN_CURVE_NAME);
 
   int8_t *point = curveAddress(curveIdx);
   for (int i = 0; i < destCurveHeader.points + 5; i++) {
@@ -1649,7 +1652,7 @@ static int luaModelGetOutput(lua_State *L)
   if (idx < MAX_OUTPUT_CHANNELS) {
     LimitData * limit = limitAddress(idx);
     lua_newtable(L);
-    lua_pushtablenstring(L, "name", limit->name);
+    lua_pushtablestring(L, "name", nameGet(NAME_OUTPUT, idx));
     lua_pushtableinteger(L, "min", limitNumValToLuaInt(limit->min, -1000));
     lua_pushtableinteger(L, "max", limitNumValToLuaInt(limit->max, 1000));
     lua_pushtableinteger(L, "offset", limitNumValToLuaInt(limit->offset, 0));
@@ -1685,13 +1688,14 @@ static int luaModelSetOutput(lua_State *L)
   if (idx < MAX_OUTPUT_CHANNELS) {
     LimitData * limit = limitAddress(idx);
     memclear(limit, sizeof(LimitData));
+    nameClear(NAME_OUTPUT, idx);
     luaL_checktype(L, -1, LUA_TTABLE);
     for (lua_pushnil(L); lua_next(L, -2); lua_pop(L, 1)) {
       luaL_checktype(L, -2, LUA_TSTRING); // key is string
       const char * key = luaL_checkstring(L, -2);
       if (!strcmp(key, "name")) {
         const char * name = luaL_checkstring(L, -1);
-        strncpy(limit->name, name, sizeof(limit->name));
+        nameSet(NAME_OUTPUT, idx, name, LEN_CHANNEL_NAME);
       }
       else if (!strcmp(key, "min")) {
         limit->min = luaIntToLimitNumVal(luaL_checkinteger(L, -1), -1000);
@@ -1805,7 +1809,7 @@ static int luaModelGetGlobalVariableDetails(lua_State *L)
   unsigned int idx = luaL_checkunsigned(L, 1);
   if (idx < MAX_GVARS) {
     lua_newtable(L);
-    lua_pushtablenstring(L, "name", g_model.gvars[idx].name);
+    lua_pushtablestring(L, "name", nameGet(NAME_GVAR, idx));
     lua_pushtableinteger(L, "min", GVAR_MIN + g_model.gvars[idx].min);
     lua_pushtableinteger(L, "max", GVAR_MAX - g_model.gvars[idx].max);
     lua_pushtableinteger(L, "prec", g_model.gvars[idx].prec);
@@ -1840,7 +1844,7 @@ static int luaModelSetGlobalVariableDetails(lua_State *L)
       const char * key = luaL_checkstring(L, -2);
       if (!strcmp(key, "name")) {
         const char * name = luaL_checkstring(L, -1);
-        strncpy(g_model.gvars[idx].name, name, sizeof(g_model.gvars[idx].name));
+        nameSet(NAME_GVAR, idx, name, LEN_GVAR_NAME);
       }
       if (!strcmp(key, "min")) {
         g_model.gvars[idx].min = luaL_checkinteger(L, -1) - GVAR_MIN;

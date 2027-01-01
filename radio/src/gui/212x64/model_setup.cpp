@@ -245,8 +245,8 @@ void onModelSetupBitmapMenu(const char * result)
   }
   else if (result != STR_EXIT) {
     // The user choosed a bmp file in the list
-    copySelection(g_model.header.bitmap, result, LEN_BITMAP_NAME);
-    memcpy(modelHeaders[g_eeGeneral.currModel].bitmap, g_model.header.bitmap, LEN_BITMAP_NAME);
+    copySelection(g_model.bitmap, result, LEN_BITMAP_NAME);
+    memcpy(modelHeaders[g_eeGeneral.currModel].bitmap, g_model.bitmap, LEN_BITMAP_NAME);
     storageDirty(EE_MODEL);
   }
 }
@@ -649,21 +649,21 @@ void menuModelSetup(event_t event)
     switch (k) {
       case ITEM_MODEL_SETUP_NAME:
         editSingleName(MODEL_SETUP_2ND_COLUMN, y, STR_MODELNAME,
-                       g_model.header.name, sizeof(g_model.header.name), event,
+                       g_model.name, sizeof(g_model.name), event,
                        attr, old_editMode);
-        memcpy(modelHeaders[g_eeGeneral.currModel].name, g_model.header.name,
-               sizeof(g_model.header.name));
+        memcpy(modelHeaders[g_eeGeneral.currModel].name, g_model.name,
+               sizeof(g_model.name));
         break;
 
       case ITEM_MODEL_SETUP_BITMAP:
         lcdDrawTextAlignedLeft(y, STR_BITMAP);
-        if (ZEXIST(g_model.header.bitmap))
-          lcdDrawSizedText(MODEL_SETUP_2ND_COLUMN, y, g_model.header.bitmap, LEN_BITMAP_NAME, attr);
+        if (ZEXIST(g_model.bitmap))
+          lcdDrawSizedText(MODEL_SETUP_2ND_COLUMN, y, g_model.bitmap, LEN_BITMAP_NAME, attr);
         else
           lcdDrawTextAtIndex(MODEL_SETUP_2ND_COLUMN, y, STR_VCSWFUNC, 0, attr);
         if (attr && event==EVT_KEY_BREAK(KEY_ENTER)) {
           s_editMode = 0;
-          if (sdListFiles(BITMAPS_PATH, BITMAPS_EXT, LEN_BITMAP_NAME, g_model.header.bitmap, LIST_NONE_SD_FILE)) {
+          if (sdListFiles(BITMAPS_PATH, BITMAPS_EXT, LEN_BITMAP_NAME, g_model.bitmap, LIST_NONE_SD_FILE)) {
             POPUP_MENU_START(onModelSetupBitmapMenu);
           }
           else {
@@ -677,9 +677,9 @@ void menuModelSetup(event_t event)
         break;
 
       case ITEM_MODEL_SETUP_TIMER1_NAME:
-        editSingleName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME,
-                       g_model.timers[0].name, LEN_TIMER_NAME, event, attr,
-                       old_editMode, INDENT_WIDTH);
+        editSingleStoredName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME, NAME_TIMER,
+                             0, LEN_TIMER_NAME, event, attr, old_editMode,
+                             INDENT_WIDTH);
         break;
 
       case ITEM_MODEL_SETUP_TIMER1_START:
@@ -709,9 +709,9 @@ void menuModelSetup(event_t event)
         break;
 
       case ITEM_MODEL_SETUP_TIMER2_NAME:
-        editSingleName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME,
-                       g_model.timers[1].name, LEN_TIMER_NAME, event, attr,
-                       old_editMode, INDENT_WIDTH);
+        editSingleStoredName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME, NAME_TIMER,
+                             1, LEN_TIMER_NAME, event, attr, old_editMode,
+                             INDENT_WIDTH);
         break;
 
       case ITEM_MODEL_SETUP_TIMER2_START:
@@ -737,9 +737,9 @@ void menuModelSetup(event_t event)
         break;
 
       case ITEM_MODEL_SETUP_TIMER3_NAME:
-        editSingleName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME,
-                       g_model.timers[2].name, LEN_TIMER_NAME, event, attr,
-                       old_editMode, INDENT_WIDTH);
+        editSingleStoredName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME, NAME_TIMER,
+                             2, LEN_TIMER_NAME, event, attr, old_editMode,
+                             INDENT_WIDTH);
         break;
 
       case ITEM_MODEL_SETUP_TIMER3_START:

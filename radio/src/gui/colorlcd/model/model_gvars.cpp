@@ -40,12 +40,9 @@ void getFMExtName(char* dest, int8_t idx)
 {
   getFlightModeString(dest, idx);
 
-  FlightModeData* fmData = &g_model.flightModeData[idx - 1];
-  int userNameLen = zlen(fmData->name, LEN_FLIGHT_MODE_NAME);
-
-  if (userNameLen > 0) {
+  if (nameIsSet(NAME_FLIGHT_MODE, idx - 1)) {
     char* s = strAppend(dest + strlen(dest), ":", 1);
-    strAppend(s, fmData->name, LEN_FLIGHT_MODE_NAME);
+    nameCopy(s, NAME_FLIGHT_MODE, idx - 1);
   }
 }
 
@@ -408,7 +405,8 @@ class GVarEditWindow : public Page
 
     new StaticText(line, rect_t{}, STR_NAME);
     grid.nextCell();
-    new ModelTextEdit(line, rect_t{}, gvar->name, LEN_GVAR_NAME, [=]() { refreshTitle = true; });
+    new NameEdit(line, rect_t{}, NAME_GVAR, index, LEN_GVAR_NAME,
+                 [=]() { refreshTitle = true; });
 
     line = window->newLine(grid);
 

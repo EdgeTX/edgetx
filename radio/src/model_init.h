@@ -22,6 +22,7 @@
 #pragma once
 
 void clearInputs();
+void clearMixes();
 void setDefaultInputs();
 
 #if defined(STORAGE_MODELSLIST)

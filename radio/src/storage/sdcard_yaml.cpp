@@ -484,10 +484,7 @@ bool copyModel(uint8_t dst, uint8_t src)
 
 static void swapModelHeaders(uint8_t id1, uint8_t id2)
 {
-  char tmp[sizeof(g_model.header)];
-  memcpy(tmp, &modelHeaders[id1], sizeof(ModelHeader));
-  memcpy(&modelHeaders[id1], &modelHeaders[id2], sizeof(ModelHeader));
-  memcpy(&modelHeaders[id2], tmp, sizeof(ModelHeader));
+  memswap(&modelHeaders[id1], &modelHeaders[id2], sizeof(ModelHeader));
 }
 
 void swapModels(uint8_t id1, uint8_t id2)
@@ -560,10 +557,10 @@ const char * backupModel(uint8_t idx)
     return error;
   }
 
-  strncpy(buf, modelHeaders[idx].name, sizeof(g_model.header.name));
-  buf[sizeof(g_model.header.name)] = '\0';
+  strncpy(buf, modelHeaders[idx].name, LEN_MODEL_NAME);
+  buf[LEN_MODEL_NAME] = '\0';
 
-  int8_t i = sizeof(g_model.header.name)-1;
+  int8_t i = LEN_MODEL_NAME-1;
   uint8_t len = 0;
   while (i > 0) {
     if (!len && buf[i])

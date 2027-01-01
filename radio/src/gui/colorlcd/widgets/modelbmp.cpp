@@ -62,7 +62,7 @@ class ModelBitmapWidget : public Widget
     }
 
     char s[LEN_MODEL_NAME + 1];
-    strAppend(s, g_model.header.name, LEN_MODEL_NAME);
+    strAppend(s, g_model.name, LEN_MODEL_NAME);
     label->setText(s);
   }
 
@@ -109,9 +109,9 @@ class ModelBitmapWidget : public Widget
       image->setRect({0, isLarge ? LARGE_IMG_H : 0, w, h});
 
     if (!image->hasImage() || deps_hash != getHash() || sizeChg) {
-      if (g_model.header.bitmap[0]) {
+      if (g_model.bitmap[0]) {
         char filename[LEN_BITMAP_NAME + 1];
-        strAppend(filename, g_model.header.bitmap, LEN_BITMAP_NAME);
+        strAppend(filename, g_model.bitmap, LEN_BITMAP_NAME);
         std::string fullpath =
             std::string(BITMAPS_PATH PATH_SEPARATOR) + filename;
 
@@ -135,7 +135,7 @@ class ModelBitmapWidget : public Widget
   StaticText* label = nullptr;
   StaticBitmap* image = nullptr;
 
-  uint32_t getHash() { return hash(g_model.header.bitmap, LEN_BITMAP_NAME); }
+  uint32_t getHash() { return hash(g_model.bitmap, LEN_BITMAP_NAME); }
 
   static LAYOUT_VAL_SCALED(LARGE_W, 120)
   static LAYOUT_VAL_SCALED(LARGE_H, 96)

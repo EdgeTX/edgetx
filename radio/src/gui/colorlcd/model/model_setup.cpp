@@ -397,7 +397,7 @@ const static SetupLineDef setupLines[] = {
     STR_DEF(STR_MODELNAME),
     [](Window* parent, coord_t x, coord_t y) {
       new ModelTextEdit(parent, {x, y, ModelSetupPage::NAM_W, 0},
-                        g_model.header.name, sizeof(g_model.header.name),
+                        g_model.name, sizeof(g_model.name),
                         [=]() {
                           modelCellManager.updateCurrentModelCell();
                           SET_DIRTY();
@@ -437,10 +437,10 @@ const static SetupLineDef setupLines[] = {
     [](Window* parent, coord_t x, coord_t y) {
       new FileChoice(parent, {x, y, 0, 0}, BITMAPS_PATH, BITMAPS_EXT, LEN_BITMAP_NAME,
                      [=]() {
-                       return std::string(g_model.header.bitmap, LEN_BITMAP_NAME);
+                       return std::string(g_model.bitmap, LEN_BITMAP_NAME);
                      },
                      [=](std::string newValue) {
-                       strncpy(g_model.header.bitmap, newValue.c_str(), LEN_BITMAP_NAME);
+                       strncpy(g_model.bitmap, newValue.c_str(), LEN_BITMAP_NAME);
                        modelCellManager.updateCurrentModelCell();
                        SET_DIRTY();
                      }, false, STR_BITMAP);

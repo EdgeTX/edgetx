@@ -140,7 +140,7 @@ void drawTelemetryTopBar()
     LcdFlags att = (val < 0 ? BLINK : 0) | TIMEHOUR;
     drawTimer(0, 0, val, att, att);
   } else {
-    drawModelName(0, 0, g_model.header.name, g_eeGeneral.currModel, 0);
+    drawModelName(0, 0, g_model.name, g_eeGeneral.currModel, 0);
   }
   uint8_t att = (IS_TXBATT_WARNING() ? BLINK : 0);
   putsVBat(10*FW-1,0,att);
@@ -230,9 +230,8 @@ void drawTimerWithMode(coord_t x, coord_t y, uint8_t index, LcdFlags att)
       lcdDrawNumber(lcdLastLeftPos, y, val / 3600, att);
     }
     uint8_t xLabel = (val < 0 ? x - 56 : x - 49);
-    uint8_t len = zlen(timer.name, LEN_TIMER_NAME);
-    if (len > 0) {
-      lcdDrawSizedText(xLabel, y + FH, timer.name, len, RIGHT);
+    if (nameIsSet(NAME_TIMER, index)) {
+      lcdDrawText(xLabel, y + FH, nameGet(NAME_TIMER, index), RIGHT);
     }
     else {
       drawTimerMode(xLabel, y + FH, timer.mode, RIGHT);

@@ -242,8 +242,8 @@ char *getCurveString(char *dest, int idx)
     idx = -idx;
   }
 
-  if (idx <= MAX_CURVES && g_model.curves[idx - 1].name[0])
-    strAppend(s, g_model.curves[idx - 1].name, LEN_CURVE_NAME);
+  if (idx <= MAX_CURVES && nameIsSet(NAME_CURVE, idx - 1))
+    nameCopy(s, NAME_CURVE, idx - 1);
   else
     strAppendStringWithIndex(s, STR_CV, idx);
 
@@ -263,8 +263,8 @@ char *getGVarString(char *dest, int idx)
     return s;
   }
 
-  if (g_model.gvars[idx].name[0])
-    strAppend(s, g_model.gvars[idx].name, LEN_GVAR_NAME);
+  if (nameIsSet(NAME_GVAR, idx))
+    nameCopy(s, NAME_GVAR, idx);
   else
     strAppendStringWithIndex(s, STR_GV, idx + 1);
 
@@ -344,7 +344,7 @@ char* getCustomSwitchesGroupName(char *dest, uint8_t idx)
 char* getSwitchName(char *dest, uint8_t idx, bool defaultOnly)
 {
   if (!defaultOnly && g_model.switchHasCustomName(idx)) {
-    dest = strAppend(dest, g_model.getSwitchCustomName(idx), LEN_SWITCH_NAME);
+    dest = g_model.copySwitchCustomName(dest, idx);
   } else {
     dest = strAppend(dest, switchGetDefaultName(idx), LEN_SWITCH_NAME);
   }
@@ -572,13 +572,9 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
     static_assert(L > sizeof(CHAR_INPUT) - 1, "dest string too small");
     dest_len -= sizeof(CHAR_INPUT) - 1;
     char *pos = strAppend(dest, CHAR_INPUT, sizeof(CHAR_INPUT) - 1);
-    if (!defaultOnly && g_model.inputNames[idx][0] != '\0' &&
-        (dest_len > sizeof(g_model.inputNames[idx]))) {
-      memset(pos, 0, sizeof(g_model.inputNames[idx]) + 1);
-      size_t input_len =
-          std::min(dest_len - 1, sizeof(g_model.inputNames[idx]));
-      strncpy(pos, g_model.inputNames[idx], input_len);
-      pos[input_len] = '\0';
+    if (!defaultOnly && nameIsSet(NAME_INPUT, idx) &&
+        (dest_len > LEN_INPUT_NAME)) {
+      nameCopy(pos, NAME_INPUT, idx);
     } else {
       strAppendUnsigned(pos, idx + 1, 2);
     }
@@ -593,9 +589,9 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
       dest_len -= sizeof(CHAR_LUA) - 1;
       char *pos = strAppend(dest, CHAR_LUA, sizeof(CHAR_LUA) - 1);
 
-      if (g_model.scriptsData[qr.quot].name[0] != '\0') {
+      if (nameIsSet(NAME_SCRIPT, qr.quot)) {
         // instance Name is not empty : dest = InstanceName/OutputName
-        pos = strAppend(pos, g_model.scriptsData[qr.quot].name, LEN_SCRIPT_NAME);
+        pos = nameCopy(pos, NAME_SCRIPT, qr.quot);
       } else {
         // instance Name is empty : dest = n-ScriptFileName/OutputName
         pos = strAppendUnsigned(pos, qr.quot + 1);
@@ -688,8 +684,8 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
     strAppendStringWithIndex(dest, STR_PPM_TRAINER, idx + 1);
   } else if (idx <= MIXSRC_LAST_CH) {
     auto ch = idx - MIXSRC_FIRST_CH;
-    if (!defaultOnly && g_model.limitData[ch].name[0] != '\0') {
-      strAppend(dest, g_model.limitData[ch].name, LEN_CHANNEL_NAME);
+    if (!defaultOnly && nameIsSet(NAME_OUTPUT, ch)) {
+      nameCopy(dest, NAME_OUTPUT, ch);
     } else {
       strAppendStringWithIndex(dest, STR_CH, ch + 1);
     }
@@ -697,7 +693,7 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
     idx -= MIXSRC_FIRST_GVAR;
 #if defined(COLORLCD)
     char *s = strAppendStringWithIndex(dest, STR_GV, idx + 1);
-    if (!defaultOnly && g_model.gvars[idx].name[0]) {
+    if (!defaultOnly && nameIsSet(NAME_GVAR, idx)) {
       s = strAppend(s, ":");
       getGVarString(s, idx);
     }
@@ -732,8 +728,8 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
     strncpy(dest, src_str, dest_len - 1);
   } else if (idx <= MIXSRC_LAST_TIMER) {
     idx -= MIXSRC_FIRST_TIMER;
-    if (!defaultOnly && g_model.timers[idx].name[0] != '\0') {
-      strAppend(dest, g_model.timers[idx].name, LEN_TIMER_NAME);
+    if (!defaultOnly && nameIsSet(NAME_TIMER, idx)) {
+      nameCopy(dest, NAME_TIMER, idx);
     } else {
       strAppendStringWithIndex(dest, STR_SRC_TIMER, idx + 1);
     }

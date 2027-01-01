@@ -234,10 +234,9 @@ ComboChannelBar::ComboChannelBar(Window* parent, const rect_t& rect,
                  txtColIdx, FONT(XS) | LEFT);
 
   // Channel name
-  if (g_model.limitData[channel].name[0]) {
-    char nm[LEN_CHANNEL_NAME + 1];
-    strAppend(nm, g_model.limitData[channel].name, LEN_CHANNEL_NAME);
-    new StaticText(this, {PAD_TINY + ChannelBar::VAL_W, 0, LV_SIZE_CONTENT, ChannelBar::VAL_H}, nm,
+  if (nameIsSet(NAME_OUTPUT, channel)) {
+    new StaticText(this, {PAD_TINY + ChannelBar::VAL_W, 0, LV_SIZE_CONTENT, ChannelBar::VAL_H},
+                   nameGet(NAME_OUTPUT, channel),
                    txtColIdx, FONT(XS) | LEFT);
   }
 

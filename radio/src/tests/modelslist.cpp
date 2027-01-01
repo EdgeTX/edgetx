@@ -71,16 +71,6 @@ TEST(PartialModel, HeaderNodeMatchesStructLayout)
   EXPECT_EQ(header->size, sizeof(ModelHeader) * 8);
 }
 
-// PartialModel must be layout-compatible with the start of ModelData, per
-// the comment added at datastructs_private.h ModelData::header ("Must match
-// start of PartialModel") -- readModelCell()/updateModelCell() rely on this
-// so that data read into a PartialModel (a stack buffer) reflects the same
-// bytes that would land in the corresponding fields of a full ModelData.
-TEST(PartialModel, HeaderOffsetMatchesModelData)
-{
-  EXPECT_EQ(offsetof(PartialModel, header), offsetof(ModelData, header));
-}
-
 // End-to-end: parse the same YAML "header:" block once into a PartialModel
 // and once into a full ModelData, and check they agree field-for-field.
 // This is the strongest guard against the two generated tables silently
@@ -120,14 +110,14 @@ TEST(PartialModel, HeaderParsesIdenticallyToModelData)
     yp.parse(yaml, sizeof(yaml) - 1);
   }
 
-  EXPECT_STREQ(partial.header.name, model.header.name);
+  EXPECT_STREQ(partial.header.name, model.name);
   EXPECT_EQ(0, memcmp(partial.header.modelId, model.header.modelId,
                        sizeof(model.header.modelId)));
 #if LEN_BITMAP_NAME > 0
-  EXPECT_STREQ(partial.header.bitmap, model.header.bitmap);
+  EXPECT_STREQ(partial.header.bitmap, model.bitmap);
 #endif
 #if defined(STORAGE_MODELSLIST)
-  EXPECT_STREQ(partial.header.labels, model.header.labels);
+  EXPECT_STREQ(partial.header.labels, model.labels);
 #endif
 
   // Sanity: the fixture actually populated something non-zero, otherwise a
@@ -244,3 +234,38 @@ TEST(ModelsList, WriteModelLabelsFailsCleanlyWithoutHeader)
 }
 
 #endif  // #if defined(SIMU) && defined(STORAGE_MODELSLIST)
+
+#if !defined(STORAGE_MODELSLIST)
+#include <filesystem>
+#include <fstream>
+
+#include "location.h"
+#include "storage/sdcard_common.h"
+
+TEST(ModelHeaders, SwapModels)
+{
+  namespace fs = std::filesystem;
+  auto dir = fs::temp_directory_path() / "edgetx-gtest-swap-models";
+  fs::remove_all(dir);
+  fs::create_directories(dir / "MODELS");
+  simuFatfsSetPaths(dir.string().c_str(), nullptr);
+
+  ModelHeader header[2];
+  memset(&header[0], 'a', sizeof(ModelHeader));
+  memset(&header[1], 'b', sizeof(ModelHeader));
+  for (int i = 0; i < 2; i += 1) {
+    char name[] = "model00.yml";
+    name[6] += i;
+    std::ofstream(dir / "MODELS" / name) << i;
+    modelHeaders[i] = header[i];
+  }
+
+  swapModels(0, 1);
+  EXPECT_EQ(0, memcmp(&modelHeaders[0], &header[1], sizeof(ModelHeader)));
+  EXPECT_EQ(0, memcmp(&modelHeaders[1], &header[0], sizeof(ModelHeader)));
+
+  memclear(modelHeaders, 2 * sizeof(ModelHeader));
+  simuFatfsSetPaths(TESTS_PATH, nullptr);
+  fs::remove_all(dir);
+}
+#endif

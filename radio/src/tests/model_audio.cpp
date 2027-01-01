@@ -25,11 +25,11 @@
 
 TEST(ModelAudio, flightModes)
 {
-  strncpy(g_model.flightModeData[0].name, "One", LEN_FLIGHT_MODE_NAME);
-  strncpy(g_model.flightModeData[1].name, "Two", LEN_FLIGHT_MODE_NAME);
-  strncpy(g_model.flightModeData[2].name, "Three", LEN_FLIGHT_MODE_NAME);
-  strncpy(g_model.flightModeData[3].name, "Four", LEN_FLIGHT_MODE_NAME);
-  strncpy(g_model.flightModeData[4].name, "Five", LEN_FLIGHT_MODE_NAME);
+  strncpy(g_model.flightModeNames[0], "One", LEN_FLIGHT_MODE_NAME);
+  strncpy(g_model.flightModeNames[1], "Two", LEN_FLIGHT_MODE_NAME);
+  strncpy(g_model.flightModeNames[2], "Three", LEN_FLIGHT_MODE_NAME);
+  strncpy(g_model.flightModeNames[3], "Four", LEN_FLIGHT_MODE_NAME);
+  strncpy(g_model.flightModeNames[4], "Five", LEN_FLIGHT_MODE_NAME);
 
   int idx, event;
   EXPECT_TRUE(matchModeAudioFile("one-on.wav", idx, event));

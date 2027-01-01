@@ -61,7 +61,7 @@ static void loadModelYamlStr(const char* str)
 static char* modelName()
 {
   static char name[LEN_MODEL_NAME + 1];
-  strncpy(name, g_model.header.name, LEN_MODEL_NAME);
+  strncpy(name, g_model.name, LEN_MODEL_NAME);
   name[LEN_MODEL_NAME] = 0;
   return name;
 }
@@ -461,7 +461,7 @@ TEST(Model, mixExpoAllFieldsRoundTrip)
   mix.delayDown = 202;
   mix.speedUp = 203;
   mix.speedDown = 204;
-  strncpy(mix.name, "MixNm", LEN_EXPOMIX_NAME);
+  strncpy(src.mixNames[0], "MixNm", LEN_EXPOMIX_NAME);
 
   ExpoData& expo = src.expoData[0];
   expo.mode = 3;
@@ -475,7 +475,7 @@ TEST(Model, mixExpoAllFieldsRoundTrip)
   expo.curve.type = 3;
   expo.curve.value = makeSourceNumVal(-1023);
   expo.chn = 31;
-  strncpy(expo.name, "ExpNm", LEN_EXPOMIX_NAME);
+  strncpy(src.expoNames[0], "ExpNm", LEN_EXPOMIX_NAME);
 
   std::string yaml;
   YamlTreeWalker tree;
@@ -487,4 +487,6 @@ TEST(Model, mixExpoAllFieldsRoundTrip)
 
   EXPECT_EQ(memcmp(&g_model.mixData[0], &mix, sizeof(MixData)), 0) << yaml;
   EXPECT_EQ(memcmp(&g_model.expoData[0], &expo, sizeof(ExpoData)), 0) << yaml;
+  EXPECT_STREQ("MixNm", g_model.mixNames[0]);
+  EXPECT_STREQ("ExpNm", g_model.expoNames[0]);
 }

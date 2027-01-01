@@ -40,6 +40,7 @@ void insertMix(uint8_t idx, uint8_t channel)
   MixData * mix = mixAddress(idx);
   memmove(mix + 1, mix, (MAX_MIXERS - (idx + 1)) * sizeof(MixData));
   memclear(mix, sizeof(MixData));
+  namesInsert(NAME_MIX, idx);
   mix->destCh = channel;
   mix->srcRaw = channel + 1;
   if (!isSourceAvailable(mix->srcRaw)) {
@@ -69,6 +70,7 @@ void deleteMix(uint8_t idx)
   MixData * mix = mixAddress(idx);
   memmove(mix, mix + 1, (MAX_MIXERS - (idx + 1)) * sizeof(MixData));
   memclear(&g_model.mixData[MAX_MIXERS - 1], sizeof(MixData));
+  namesRemove(NAME_MIX, idx);
   mixerTaskStart();
 
   // Update slow up/down array
@@ -88,11 +90,20 @@ void copyMix(uint8_t src, uint8_t dst, uint8_t channel)
   size_t trailingMixes = MAX_MIXERS - (dst + 1);
   memmove(mix + 1, mix, trailingMixes * sizeof(MixData));
   memcpy(mix, &sourceMix, sizeof(MixData));
+  const char* name = nameGet(NAME_MIX, src);
+  namesInsert(NAME_MIX, dst);
+  nameSet(NAME_MIX, dst, name);
   mix->destCh = channel;
   mixerTaskStart();
 
   _nb_mix_lines += 1;
   storageDirty(EE_MODEL);
+}
+
+void swapMixes(uint8_t a, uint8_t b)
+{
+  memswap(mixAddress(a), mixAddress(b), sizeof(MixData));
+  namesSwap(NAME_MIX, a, b);
 }
 
 // Move the mixer line at 'idx' up or down
@@ -146,11 +157,17 @@ uint8_t moveMix(uint8_t idx, bool up)
   }
 
   mixerTaskStop();
-  memswap(x, y, sizeof(MixData));
+  swapMixes(idx, tgt_idx);
   mixerTaskStart();
 
   storageDirty(EE_MODEL);
   return tgt_idx;
+}
+
+bool isMixEmpty(uint8_t idx)
+{
+  return is_memclear(mixAddress(idx), sizeof(MixData)) &&
+         !nameIsSet(NAME_MIX, idx);
 }
 
 static uint8_t _countMixLines()
@@ -158,7 +175,7 @@ static uint8_t _countMixLines()
   // search for first blank
   uint8_t i = 0;
   do {
-    if (is_memclear(mixAddress(i), sizeof(MixData))) break;
+    if (isMixEmpty(i)) break;
   } while (++i < MAX_MIXERS);
 
   return i;

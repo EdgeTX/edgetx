@@ -196,8 +196,8 @@ class ModelCellManagerFsTest : public ::testing::Test
   {
     ModelData model;
     memclear(&model, sizeof(model));
-    strAppend(model.header.name, name, LEN_MODEL_NAME);
-    strAppend(model.header.labels, labels, LABELS_LENGTH);
+    strAppend(model.name, name, LEN_MODEL_NAME);
+    strAppend(model.labels, labels, LABELS_LENGTH);
 
     char path[256];
     getModelPath(path, file);
@@ -487,7 +487,7 @@ TEST_F(ModelCellManagerFsTest, RenameLabelOnCurrentModelUpdatesRamNotFile)
 
   modelCellManager.renameLabel("Foo", "Bar");
 
-  EXPECT_STREQ(g_model.header.labels, "Bar");
+  EXPECT_STREQ(g_model.labels, "Bar");
   EXPECT_TRUE(storageDirtyMsk & EE_MODEL);
   // The file is only rewritten by the normal storage flush
   EXPECT_STREQ(readHeader("model0001.yml").header.labels, "Foo");
@@ -764,7 +764,7 @@ TEST_F(ModelCellManagerFsTest, RemoveLabelUsedByCurrentModelDirtiesModel)
   modelCellManager.removeLabel("Foo");
 
   EXPECT_EQ(labelsOf("model0001.yml"), (LabelsVector{"Keep"}));
-  EXPECT_STREQ(g_model.header.labels, "Keep");
+  EXPECT_STREQ(g_model.labels, "Keep");
   EXPECT_TRUE(storageDirtyMsk & EE_MODEL);
   EXPECT_TRUE(storageDirtyMsk & EE_LABELS);
 }
@@ -1076,7 +1076,7 @@ class CurrentModelCellTest : public ModelCellManagerFsTest
     modelCellManager.load();
     ASSERT_EQ(modelCellManager.getCurrentModel(),
               modelCellManager.getModel("model0001.yml"));
-    strAppend(g_model.header.name, "One", LEN_MODEL_NAME);
+    strAppend(g_model.name, "One", LEN_MODEL_NAME);
     storageDirtyMsk = 0;
   }
 };
@@ -1089,7 +1089,7 @@ TEST_F(CurrentModelCellTest, UnchangedCellDoesNotFlagLabels)
 
 TEST_F(CurrentModelCellTest, NameChangeFlagsLabels)
 {
-  strAppend(g_model.header.name, "Two", LEN_MODEL_NAME);
+  strAppend(g_model.name, "Two", LEN_MODEL_NAME);
   modelCellManager.updateCurrentModelCell();
   EXPECT_STREQ(modelCellManager.getCurrentModel()->modelName, "Two");
   EXPECT_TRUE(storageDirtyMsk & EE_LABELS);
@@ -1097,7 +1097,7 @@ TEST_F(CurrentModelCellTest, NameChangeFlagsLabels)
 
 TEST_F(CurrentModelCellTest, BitmapChangeFlagsLabels)
 {
-  strncpy(g_model.header.bitmap, "plane.png", LEN_BITMAP_NAME);
+  strncpy(g_model.bitmap, "plane.png", LEN_BITMAP_NAME);
   modelCellManager.updateCurrentModelCell();
   EXPECT_STREQ(modelCellManager.getCurrentModel()->modelBitmap, "plane.png");
   EXPECT_TRUE(storageDirtyMsk & EE_LABELS);
@@ -1122,7 +1122,7 @@ TEST_F(CurrentModelCellTest, RfDataChangeFlagsLabels)
 // must still reach labels.yml once the model is saved
 TEST_F(CurrentModelCellTest, ModelSaveRefreshesLabelsYml)
 {
-  strAppend(g_model.header.name, "Two", LEN_MODEL_NAME);
+  strAppend(g_model.name, "Two", LEN_MODEL_NAME);
   storageDirty(EE_MODEL);
   storageCheck(true);  // writes the model, refreshes the cell
   storageCheck(true);  // writes labels.yml
@@ -1217,7 +1217,7 @@ TEST_F(CurrentModelCellTest, NewModelFromTemplateUpdatesUsbJoystickDescriptor)
   ASSERT_FALSE(ec);
   ModelData tmpl;
   memclear(&tmpl, sizeof(tmpl));
-  strAppend(tmpl.header.name, "AdvTmpl", LEN_MODEL_NAME);
+  strAppend(tmpl.name, "AdvTmpl", LEN_MODEL_NAME);
   configureAdvancedUsbJoystick(tmpl);
   std::string tmplPath = std::string(TEMPLATES_PATH) + "/Test/adv" + YAML_EXT;
   ASSERT_EQ(

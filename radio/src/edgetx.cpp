@@ -311,7 +311,7 @@ void generalDefaultSwitches()
 {
   for (uint8_t sw = 0; sw < switchGetMaxSwitches(); sw += 1) {
     g_eeGeneral.switchConfig[sw].type = switchGetDefaultConfig(sw);
-    g_eeGeneral.switchConfig[sw].name[0] = 0;
+    g_eeGeneral.switchNames[sw][0] = 0;
 #if defined(FUNCTION_SWITCHES)
     if (switchIsCustomSwitch(sw))
       g_eeGeneral.switchConfig[sw].start = FS_START_PREVIOUS;
@@ -334,10 +334,8 @@ void generalDefaultUILanguage()
   g_eeGeneral.uiLanguage[1] = tolower(g_eeGeneral.uiLanguage[1]);
 }
 
-void generalDefault()
+void generalDefaultDisplay()
 {
-  memclear(&g_eeGeneral, sizeof(g_eeGeneral));
-
 #if defined(COLORLCD)
   g_eeGeneral.blOffBright = 20;
 #endif
@@ -346,9 +344,21 @@ void generalDefault()
   g_eeGeneral.contrast = LCD_CONTRAST_DEFAULT;
 #endif
 
-#if defined(LCD_BRIGHTNESS_DEFAULT)
+#if defined(RADIO_TX15) || defined(RADIO_GX15)
+  g_eeGeneral.backlightBright = 50; // Screen looks off if not set high enough
+#elif defined(LCD_BRIGHTNESS_DEFAULT)
   g_eeGeneral.backlightBright = LCD_BRIGHTNESS_DEFAULT;
 #endif
+
+  g_eeGeneral.backlightMode = e_backlight_mode_all;
+  g_eeGeneral.lightAutoOff = 2;
+}
+
+void generalDefault()
+{
+  memclear(&g_eeGeneral, sizeof(g_eeGeneral));
+
+  generalDefaultDisplay();
 
 #if defined(DEFAULT_INTERNAL_MODULE)
     g_eeGeneral.internalModule = DEFAULT_INTERNAL_MODULE;
@@ -385,9 +395,6 @@ void generalDefault()
   g_eeGeneral.templateSetup = DEFAULT_TEMPLATE_SETUP;
 #endif
 
-
-  g_eeGeneral.backlightMode = e_backlight_mode_all;
-  g_eeGeneral.lightAutoOff = 2;
   g_eeGeneral.inactivityTimer = 10;
 
   generalDefaultUILanguage();
@@ -436,9 +443,6 @@ void generalDefault()
 
 #if defined(MANUFACTURER_RADIOMASTER)
   g_eeGeneral.audioMuteEnable = 1;
-#if defined(RADIO_TX15) || defined(RADIO_GX15)
-  g_eeGeneral.backlightBright = 50; // Screen looks off if not set high enough
-#endif
 #endif
 
   // disable Custom Script
@@ -1846,9 +1850,9 @@ int main()
   // important to disable it before commencing with system initialisation (or
   // we could put a bunch more WDG_RESET()s in. But I don't like that approach
   // during boot up.)
-#if defined(LCD_CONTRAST_DEFAULT)
-  g_eeGeneral.contrast = LCD_CONTRAST_DEFAULT;
-#endif
+
+  // after an unexpected reset the radio settings are not read
+  generalDefaultDisplay();
 
   boardInit();
 
