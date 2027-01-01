@@ -391,3 +391,37 @@ TEST_F(ModelYamlRoundTrip, LimitGVarReferencesFollowGVarChanges)
   EXPECT_EQ(m.limitData[4].max, -RawSource(SOURCE_TYPE_GVAR, 4).toValue());
   EXPECT_EQ(m.limitData[4].offset, RawSource(SOURCE_TYPE_GVAR, 1).toValue());
 }
+
+// Widget switch options are stored by name. Files from earlier versions have a
+// plain number, which Companion passes on unchanged.
+TEST_F(ModelYamlRoundTrip, WidgetSwitchOption)
+{
+  ModelData model;
+  model.clear();
+  model.used = true;
+  auto& screen = model.customScreens.customScreenData[0];
+  screen.layoutId = "Layout1x1";
+  auto& zone = screen.layoutPersistentData.zones[0];
+  zone.widgetName = "Test";
+  zone.widgetData.options[0].type = ZOV_Switch;
+  zone.widgetData.options[0].value.switchValue = RawSwitch(SWITCH_TYPE_VIRTUAL, -12);
+  zone.widgetData.options[1].type = ZOV_Switch;
+  zone.widgetData.options[2].type = ZOV_Unsigned;
+  zone.widgetData.options[2].value.unsignedValue = 4294967175u;
+
+  QByteArray yaml, again;
+  ModelData out = roundTrip(model, yaml);
+  EXPECT_TRUE(yaml.contains("!L12")) << yaml.toStdString();
+
+  const auto& options =
+      out.customScreens.customScreenData[0].layoutPersistentData.zones[0].widgetData.options;
+  EXPECT_EQ(ZOV_Switch, options[0].type);
+  EXPECT_EQ(RawSwitch(SWITCH_TYPE_VIRTUAL, -12), options[0].value.switchValue);
+  EXPECT_EQ(ZOV_Switch, options[1].type);
+  EXPECT_FALSE(options[1].value.switchValue.isSet());
+  EXPECT_EQ(ZOV_Unsigned, options[2].type);
+  EXPECT_EQ(4294967175u, options[2].value.unsignedValue);
+
+  roundTrip(out, again);
+  EXPECT_EQ(yaml, again);
+}
