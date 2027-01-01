@@ -48,7 +48,8 @@ enum WidgetOptionValueEnum {
   WOV_Bool,
   WOV_String,
   WOV_Source,
-  WOV_Color
+  WOV_Color,
+  WOV_Switch
 };
 
 #define WIDGET_OPTION_VALUE_SIGNED(x)   WidgetOptionValue{ .signedValue = (x) }
@@ -63,6 +64,7 @@ union WidgetOptionValue
   CUST_ATTR(stringValue, r_wov_string, w_wov_string);
   CUST_ATTR(source, r_wov_source, w_wov_source);
   CUST_ATTR(color, r_wov_color, w_wov_color);
+  CUST_ATTR(swtch, r_wov_switch, w_wov_switch);
 #else
 struct WidgetOptionValue
 {

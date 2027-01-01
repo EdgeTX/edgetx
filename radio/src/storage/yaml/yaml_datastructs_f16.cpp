@@ -879,6 +879,7 @@ static const struct YamlNode union_WidgetOptionValue_elmts[] = {
   YAML_CUSTOM("stringValue",r_wov_string,w_wov_string),
   YAML_CUSTOM("source",r_wov_source,w_wov_source),
   YAML_CUSTOM("color",r_wov_color,w_wov_color),
+  YAML_CUSTOM("swtch",r_wov_switch,w_wov_switch),
   YAML_END
 };
 static const struct YamlNode struct_WidgetOptionValueTyped[] = {

@@ -795,6 +795,7 @@ const struct YamlIdStr enum_WidgetOptionValueEnum[] = {
   {  WOV_String, "String"  },
   {  WOV_Source, "Source"  },
   {  WOV_Color, "Color"  },
+  {  WOV_Switch, "Switch"  },
   {  0, NULL  }
 };
 
@@ -833,6 +834,29 @@ bool w_wov_source(void* user, uint8_t* data, uint32_t bitoffs,
   auto widgetData = get_widgetData(user, option);
 
   return w_mixSrcRaw(nullptr, widgetData->getUnsignedValue(option), wf, opaque);
+}
+
+static uint32_t r_swtchSrc(const YamlNode* node, const char* val, uint8_t val_len);
+bool w_swtchSrc(const YamlNode* node, uint32_t val, yaml_writer_func wf, void* opaque);
+
+static const struct YamlNode _wov_switch_node = YAML_PADDING(32);
+
+void r_wov_switch(void* user, uint8_t* data, uint32_t bitoffs,
+                  const char* val, uint8_t val_len)
+{
+  uint16_t option;
+  auto widgetData = get_widgetData(user, option);
+
+  widgetData->setSignedValue(option, (int32_t)r_swtchSrc(nullptr, val, val_len));
+}
+
+bool w_wov_switch(void* user, uint8_t* data, uint32_t bitoffs,
+                  yaml_writer_func wf, void* opaque)
+{
+  uint16_t option;
+  auto widgetData = get_widgetData(user, option);
+
+  return w_swtchSrc(&_wov_switch_node, widgetData->getSignedValue(option), wf, opaque);
 }
 
 void r_wov_color(void* user, uint8_t* data, uint32_t bitoffs,

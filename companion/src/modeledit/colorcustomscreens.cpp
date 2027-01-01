@@ -523,6 +523,9 @@ QGridLayout * addOptionsLayout(T & persistentData, int optioncnt, QString title)
       case ZOV_String:
         val = QString("%1").arg(zovt.value.stringValue);
         break;
+      case ZOV_Switch:
+        val = zovt.value.switchValue.toString();
+        break;
       default:
         val = QString("%1").arg(zovt.value.unsignedValue);
     }

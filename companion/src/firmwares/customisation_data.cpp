@@ -68,13 +68,15 @@ void ZoneOptionValue::copy(const ZoneOptionValue & src)
   boolValue = src.boolValue;
   stringValue = src.stringValue;
   sourceValue = src.sourceValue;
+  switchValue = src.switchValue;
   colorValue = src.colorValue;
 }
 
 bool ZoneOptionValue::isEmpty() const
 {
   return unsignedValue == 0 && signedValue == 0 && boolValue == 0 && colorValue == 0 &&
-         stringValue.empty() && sourceValue.toValue() == 0;
+         stringValue.empty() && sourceValue.toValue() == 0 &&
+         !switchValue.isSet();
 }
 
 void ZoneOptionValue::clear()
@@ -84,6 +86,7 @@ void ZoneOptionValue::clear()
   boolValue = 0;
   stringValue.clear();
   sourceValue.clear();
+  switchValue.clear();
   colorValue = 0;
 }
 
@@ -126,6 +129,9 @@ inline ZoneOptionValueEnum zoneValueEnumFromType(ZoneOption::Type type)
   case ZoneOption::Source:
     return ZOV_Source;
 
+  case ZoneOption::Switch:
+    return ZOV_Switch;
+
   default:
     return ZOV_Unsigned;
   }
@@ -141,6 +147,8 @@ inline const char * zoneOptionValueEnumToString(ZoneOptionValueEnum zovenum) {
       return "bool";
     case ZOV_String:
       return "string";
+    case ZOV_Switch:
+      return "switch";
     default:
       return "unknown";
   }
