@@ -18,14 +18,22 @@ are checked when they are loaded, not while they run).
 
 ## Why
 
-- **Lua mixer scripts do not run in the mixer.** They run in the UI task. Their outputs
-  are as old as the last UI loop, and a busy UI delays them. We do not want to run Lua in
-  the mixer, because its run time and memory use are not predictable.
-- **Features in the core cost space and complexity for everybody.** Heli swash mixing and
-  every logical switch type are part of the mixer code, even if a model does not use them.
+- **Common functions are hard to set up.** A wing with two ailerons, two flaps and butterfly needs many
+  mixes, inputs and curves that must fit together. Gear doors that move in a sequence need logical switches and
+  delays as well. With a program, the user chooses "wing with butterfly" or "gear with doors" on a page, connects
+  the inputs, and sets a few values.
+- **Such a page is also easier to build.** It has one object in the model, instead of many mixes and logical
+  switches that it has to find again and keep consistent. See
+  [Features with their own page](#features-with-their-own-page).
+- **New functions need no new mixer code.** Every feature in the core costs space and complexity for
+  everybody, even if only a few models use it. A program only needs memory and time in the models that have it.
+  This also allows to move rarely used features out of the core, such as the heli swash mixing.
 - **On a split radio** ([#8377](https://github.com/EdgeTX/edgetx/pull/8377)), the realtime
   part (RT) should be small and change rarely. With programs, the UI can add features
   without a new RT firmware.
+- **Users can add their own functions**, and they run in the mixer. Lua mixer scripts run in the UI task, so
+  their outputs are as old as the last UI loop, and a busy UI delays them. We do not want to run Lua in the mixer,
+  because its run time and memory use are not predictable.
 
 Goals:
 
@@ -45,9 +53,9 @@ Not goals:
 
 | | Built-in programs | User programs |
 |---|---|---|
-| Purpose | features of the UI, e.g. heli swash mixing, a sequencer, predefined mixes | own functions, or imported ones |
+| Purpose | features of the UI, e.g. predefined mixes, a sequencer, heli swash mixing | own functions, or imported ones |
 | Source | constant tables in the UI firmware, or put together by the UI | file on the SD card |
-| Visible as | the feature, e.g. the heli page | a program with inputs and parameters |
+| Visible as | the feature, e.g. a page for butterfly | a program with inputs and parameters |
 
 Both are the same bytecode, with the same checks and limits. **There is no assembler on the radio.**
 User programs are assembled on a computer, as PIO programs are.
@@ -538,6 +546,34 @@ Points that this needs in addition:
   constants per step and output, 8 steps fit into one program (tested), and 10 are the limit.
 - **Visibility:** the mixer page must show where a value comes from, and Companion needs the same pages.
 
+### Pages as Lua scripts
+
+Not every page must be part of the firmware. A Lua script in the UI can be the page of a program: it asks for the
+inputs, sets the parameters, and can draw the wing or the sequence. The program does the work in the mixer.
+
+| | Runs in | Needed |
+|---|---|---|
+| Program | mixer | always, it is part of the model |
+| Lua page | UI | only while the user changes settings |
+
+This separates the two sides well. An error in the script cannot stop the mixer, and the model flies without the
+script. While a Lua tool is open, Lua mixer scripts do not run, but programs do. The user can therefore change a
+parameter and see the servo move at once.
+
+It needs:
+
+- **Functions to read and write an instance**, like the existing ones for mixes and curves, e.g.
+  `model.getProgram(index)` and `model.setProgram(index, {...})` with image, inputs and parameters. The radio checks
+  the image as always, and returns the error to the script. If only parameters change, the state is kept.
+- **No assembler.** The script contains the image. For a free number of steps, it can put the image together from
+  parts with `string.pack`, as a page in the firmware would do.
+- **A place for the data of the page**, e.g. the list of steps. Scripts can already store their own values in the
+  model with `model.setUserData()`.
+- **A link from the instance to its script**, so that the page of the program can open it. If the script is missing,
+  the UI shows the inputs and parameters as a simple list, with the names and ranges from the model.
+
+Companion cannot run such a script as a page, so it would only have the simple list.
+
 ## Limits and checks
 
 | Limit | Version 1 |
@@ -725,11 +761,15 @@ same bytecode.
    and the new sources, needs 4.3 KB of flash and 3.5 KB of RAM on an X9D+ 2019.
 2. **Measure** the time per instruction on an STM32F4 and an STM32H7, and [compare it with Lua](#comparison).
 3. **Decide on the limits** with these values, or stop here if the cost is too high.
-4. **Heli swash mixing (in the prototype):** all four types as built-in programs. This needs no change in the
-   UI or in the model file.
-5. **Logical switches:** the function "program" and hysteresis as the first new type.
-6. **User programs:** files, model data, a page in the UI, and Companion.
-7. **Sequencer** as the first feature with its own page.
+4. **Program data in the model:** image, names, inputs and parameters, and the import from a file. This needs
+   [#7199](https://github.com/EdgeTX/edgetx/pull/7199), and replaces the `.prg` file of the prototype. Companion must
+   at least keep this data.
+5. **Lua functions** to read and write a program, and a simple list of its inputs and parameters in the UI.
+6. **Predefined mixes and the sequencer** as the first [pages in Lua](#pages-as-lua-scripts).
+7. **Logical switches:** the function "program" and hysteresis as the first new type.
+8. **Pages in the firmware and in Companion**, only for features where they are worth it.
+
+The heli swash mixing is already part of the prototype. It needs no change in the UI or in the model file.
 
 ## Open questions
 
