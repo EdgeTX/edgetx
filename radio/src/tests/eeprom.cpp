@@ -23,15 +23,25 @@
 
 #if defined(RTC_BACKUP_RAM)
 #include "crc.h"
+#include "mixes.h"
 #include "storage/rtc_backup.h"
 
 class StorageTest : public EdgeTxTest
 {
  protected:
+  void SetUp() override
+  {
+    EdgeTxTest::SetUp();
+    clear();
+  }
+
+  void TearDown() override { clear(); }
+
   static void clear()
   {
     memclear(&g_model, sizeof(g_model));
     memclear(&g_eeGeneral, sizeof(g_eeGeneral));
+    updateMixCount();
   }
 
   template <class T>
@@ -74,6 +84,7 @@ class StorageTest : public EdgeTxTest
     g_eeGeneral.vBatWarn = 2;
     EXPECT_FALSE(rambackupRestore());
     EXPECT_TRUE(is_memclear(&g_model, sizeof(g_model)));
+    EXPECT_EQ(0, getMixCount());
     expectDisplayDefaults();
 
     auto radio = bytes<RadioData>(g_eeGeneral);
@@ -85,6 +96,7 @@ class StorageTest : public EdgeTxTest
 
 TEST_F(StorageTest, BackupAndRestore)
 {
+  g_model.mixData[0].weight = 41;
   g_model.mixData[1].weight = 42;
   g_model.telemetrySensors[MAX_TELEMETRY_SENSORS - 1].init("Last");
   g_model.switchWarning = 5;
@@ -109,6 +121,7 @@ TEST_F(StorageTest, BackupAndRestore)
   EXPECT_EQ(model, bytes<ModelCoreData>(g_model));
   EXPECT_EQ(radio, bytes<RadioCoreData>(g_eeGeneral));
   EXPECT_EQ(e_mode_alarms, g_eeGeneral.beepMode);
+  EXPECT_EQ(2, getMixCount());
   EXPECT_EQ(0, g_model.view);
   EXPECT_EQ(0u, g_model.switchWarning);
   EXPECT_EQ(0u, g_eeGeneral.globalTimer);

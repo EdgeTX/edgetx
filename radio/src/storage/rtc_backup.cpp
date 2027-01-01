@@ -21,6 +21,7 @@
 
 #include "edgetx.h"
 #include "crc.h"
+#include "mixes.h"
 #include "rtc_backup.h"
 
 #if defined(SIMU)
@@ -130,6 +131,7 @@ bool rambackupRestore()
   clearSettings();
   bool restored = readBackup();
   if (!restored) clearSettings();
+  updateMixCount();
 
   // not in the backup, and the screen must not stay dark
   generalDefaultDisplay();
