@@ -59,6 +59,72 @@ static ValueOrSource luaIntToValueOrSource(int32_t val)
   return vs;
 }
 
+// Logical switch parameters are sources, switches or numbers, depending on the
+// function. Sources and switches have the same number as everywhere else in Lua.
+enum LuaLswParam : uint8_t { LUA_LSW_NUMBER, LUA_LSW_SOURCE, LUA_LSW_SWITCH };
+
+static LuaLswParam luaLswV1Type(uint8_t func)
+{
+  switch (lswFamily(func)) {
+    case LS_FAMILY_BOOL:
+    case LS_FAMILY_STICKY:
+    case LS_FAMILY_EDGE:
+      return LUA_LSW_SWITCH;
+    case LS_FAMILY_TIMER:
+      return LUA_LSW_NUMBER;
+    default:
+      return LUA_LSW_SOURCE;
+  }
+}
+
+static LuaLswParam luaLswV2Type(uint8_t func)
+{
+  switch (lswFamily(func)) {
+    case LS_FAMILY_BOOL:
+    case LS_FAMILY_STICKY:
+      return LUA_LSW_SWITCH;
+    case LS_FAMILY_COMP:
+      return LUA_LSW_SOURCE;
+    default:
+      return LUA_LSW_NUMBER;
+  }
+}
+
+static int32_t lswParamToLuaInt(const LSValue& v, LuaLswParam type)
+{
+  if (type == LUA_LSW_SOURCE) return (int32_t)v.source.toUint32();
+  if (type == LUA_LSW_SWITCH) return (int32_t)v.swtch.toUint32();
+  return v.value;
+}
+
+static LSValue luaIntToLswParam(int32_t val, LuaLswParam type)
+{
+  LSValue v = {};
+  if (type == LUA_LSW_SOURCE)
+    v.source = SourceRef::fromUint32((uint32_t)val);
+  else if (type == LUA_LSW_SWITCH)
+    v.swtch = SwitchRef::fromUint32((uint32_t)val);
+  else
+    v.value = val;
+  return v;
+}
+
+// True if the value of a special function is a source
+static bool luaCfnValueIsSource(const CustomFunctionData* cfn)
+{
+  switch (CFN_FUNC(cfn)) {
+    case FUNC_PLAY_VALUE:
+    case FUNC_VOLUME:
+    case FUNC_BACKLIGHT:
+      return true;
+    case FUNC_ADJUST_GVAR:
+      return CFN_GVAR_MODE(cfn) == FUNC_ADJUST_GVAR_SOURCE ||
+             CFN_GVAR_MODE(cfn) == FUNC_ADJUST_GVAR_SOURCERAW;
+    default:
+      return false;
+  }
+}
+
 // Output limits: numbers are relative to -/+100% in storage, absolute in Lua
 static int32_t limitToLuaInt(const ValueOrSource& vs, int numOffset)
 {
@@ -1218,8 +1284,8 @@ static int luaModelGetLogicalSwitch(lua_State *L)
     LogicalSwitchData * sw = lswAddress(idx);
     lua_newtable(L);
     lua_pushtableinteger(L, "func", sw->func);
-    lua_pushtableinteger(L, "v1", sw->v1.value);
-    lua_pushtableinteger(L, "v2", sw->v2.value);
+    lua_pushtableinteger(L, "v1", lswParamToLuaInt(sw->v1, luaLswV1Type(sw->func)));
+    lua_pushtableinteger(L, "v2", lswParamToLuaInt(sw->v2, luaLswV2Type(sw->func)));
     lua_pushtableinteger(L, "v3", sw->v3);
     lua_pushtableinteger(L, "and", sw->andsw.toUint32());
     lua_pushtableinteger(L, "delay", sw->delay);
@@ -1256,6 +1322,7 @@ static int luaModelSetLogicalSwitch(lua_State *L)
   if (idx < MAX_LOGICAL_SWITCHES) {
     LogicalSwitchData ls = {};
     LogicalSwitchData * sw = &ls;
+    int32_t v1 = 0, v2 = 0;  // their type depends on func, which may come later
     luaL_checktype(L, -1, LUA_TTABLE);
     for (lua_pushnil(L); lua_next(L, -2); lua_pop(L, 1)) {
       luaL_checktype(L, -2, LUA_TSTRING); // key is string
@@ -1264,10 +1331,10 @@ static int luaModelSetLogicalSwitch(lua_State *L)
         sw->func = luaL_checkinteger(L, -1);
       }
       else if (!strcmp(key, "v1")) {
-        sw->v1.value = luaL_checkinteger(L, -1);
+        v1 = luaL_checkinteger(L, -1);
       }
       else if (!strcmp(key, "v2")) {
-        sw->v2.value = luaL_checkinteger(L, -1);
+        v2 = luaL_checkinteger(L, -1);
       }
       else if (!strcmp(key, "v3")) {
         sw->v3 = luaL_checkinteger(L, -1);
@@ -1288,6 +1355,8 @@ static int luaModelSetLogicalSwitch(lua_State *L)
         sw->lsPersist = lua_toboolean(L, -1);
       }
     }
+    sw->v1 = luaIntToLswParam(v1, luaLswV1Type(sw->func));
+    sw->v2 = luaIntToLswParam(v2, luaLswV2Type(sw->func));
     lswStore(idx, ls);  // ignored when model memory is full
     storageDirty(EE_MODEL);
   }
@@ -1590,7 +1659,9 @@ static int luaModelGetCustomFunction(lua_State *L)
       lua_pushtablenstring(L, "name", cfn->play.name);
     }
     else {
-      lua_pushtableinteger(L, "value", cfn->all.val.value);
+      lua_pushtableinteger(L, "value", luaCfnValueIsSource(cfn)
+                                           ? (int32_t)CFN_PARAM_SRC(cfn).toUint32()
+                                           : CFN_PARAM(cfn));
       lua_pushtableinteger(L, "mode", cfn->all.mode);
       lua_pushtableinteger(L, "param", cfn->all.param);
     }
@@ -1623,6 +1694,8 @@ static int luaModelSetCustomFunction(lua_State *L)
   if (idx < MAX_SPECIAL_FUNCTIONS) {
     CustomFunctionData fn = {};
     CustomFunctionData * cfn = &fn;
+    int32_t value = 0;  // its type depends on func and mode, which may come later
+    bool hasValue = false;
     luaL_checktype(L, -1, LUA_TTABLE);
     for (lua_pushnil(L); lua_next(L, -2); lua_pop(L, 1)) {
       luaL_checktype(L, -2, LUA_TSTRING); // key is string
@@ -1638,7 +1711,8 @@ static int luaModelSetCustomFunction(lua_State *L)
         strncpy(cfn->play.name, name, sizeof(cfn->play.name));
       }
       else if (!strcmp(key, "value")) {
-        cfn->all.val.value = luaL_checkinteger(L, -1);
+        value = luaL_checkinteger(L, -1);
+        hasValue = true;
       }
       else if (!strcmp(key, "mode")) {
         cfn->all.mode = luaL_checkinteger(L, -1);
@@ -1652,6 +1726,12 @@ static int luaModelSetCustomFunction(lua_State *L)
       else if (!strcmp(key, "repetition")) {
         cfn->repeat = luaL_checkinteger(L, -1);
       }
+    }
+    if (hasValue) {
+      if (luaCfnValueIsSource(cfn))
+        CFN_PARAM_SRC(cfn) = SourceRef::fromUint32((uint32_t)value);
+      else
+        CFN_PARAM(cfn) = value;
     }
     customFnStore(idx, fn);  // ignored when model memory is full
     storageDirty(EE_MODEL);

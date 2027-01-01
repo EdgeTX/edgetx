@@ -553,6 +553,72 @@ TEST(Lua, getSwitchInfoOutOfRange)
   }
 }
 
+// Sources and switches in logical switches and special functions use the same
+// numbers as getFieldInfo(), getSourceIndex() and getSwitchIndex()
+TEST(Lua, logicalSwitchSourcesAndSwitches)
+{
+  MODEL_RESET();
+
+  // a>x: V1 is a source, V2 a number. func comes last on purpose
+  char lua[256];
+  snprintf(lua, sizeof(lua),
+           "model.setLogicalSwitch(0, {v1=getFieldInfo('ch3').id, v2=-50, func=%d})",
+           LS_FUNC_VPOS);
+  luaExecStr(lua);
+  EXPECT_EQ(lswAddress(0)->v1.source, SourceRef_(SOURCE_TYPE_CHANNEL, 2));
+  EXPECT_EQ(lswAddress(0)->v2.value, -50);
+  luaExecStr("local l = model.getLogicalSwitch(0) "
+             "assert(l.v1 == getFieldInfo('ch3').id) assert(l.v2 == -50)");
+
+  // a>b: both are sources
+  snprintf(lua, sizeof(lua),
+           "model.setLogicalSwitch(1, {func=%d, v1=getFieldInfo('ch1').id, v2=getFieldInfo('ch2').id})",
+           LS_FUNC_GREATER);
+  luaExecStr(lua);
+  EXPECT_EQ(lswAddress(1)->v1.source, SourceRef_(SOURCE_TYPE_CHANNEL, 0));
+  EXPECT_EQ(lswAddress(1)->v2.source, SourceRef_(SOURCE_TYPE_CHANNEL, 1));
+  luaExecStr("assert(model.getLogicalSwitch(1).v2 == getFieldInfo('ch2').id)");
+
+  // AND: both are switches
+  snprintf(lua, sizeof(lua),
+           "model.setLogicalSwitch(2, {func=%d, v1=getSwitchIndex('L01'), v2=getSwitchIndex('!L02')})",
+           LS_FUNC_AND);
+  luaExecStr(lua);
+  EXPECT_EQ(lswAddress(2)->v1.swtch, SwitchRef_(SWITCH_TYPE_LOGICAL, 0));
+  EXPECT_EQ(lswAddress(2)->v2.swtch,
+            SwitchRef_(SWITCH_TYPE_LOGICAL, 1, SWITCH_FLAG_INVERTED));
+  luaExecStr("assert(model.getLogicalSwitch(2).v2 == getSwitchIndex('!L02'))");
+
+  // Timer: both are numbers
+  snprintf(lua, sizeof(lua),
+           "model.setLogicalSwitch(3, {func=%d, v1=-119, v2=-100})", LS_FUNC_TIMER);
+  luaExecStr(lua);
+  EXPECT_EQ(lswAddress(3)->v1.value, -119);
+  EXPECT_EQ(lswAddress(3)->v2.value, -100);
+  luaExecStr("assert(model.getLogicalSwitch(3).v1 == -119)");
+}
+
+TEST(Lua, customFunctionSources)
+{
+  MODEL_RESET();
+
+  char lua[256];
+  snprintf(lua, sizeof(lua),
+           "model.setCustomFunction(0, {switch=getSwitchIndex('L01'), value=getFieldInfo('ch3').id, func=%d})",
+           FUNC_PLAY_VALUE);
+  luaExecStr(lua);
+  EXPECT_EQ(CFN_PARAM_SRC(customFnAddress(0)), SourceRef_(SOURCE_TYPE_CHANNEL, 2));
+  luaExecStr("assert(model.getCustomFunction(0).value == getFieldInfo('ch3').id)");
+
+  // a number stays a number
+  snprintf(lua, sizeof(lua),
+           "model.setCustomFunction(1, {switch=getSwitchIndex('L01'), func=%d, value=-75})",
+           FUNC_OVERRIDE_CHANNEL);
+  luaExecStr(lua);
+  EXPECT_EQ(CFN_PARAM(customFnAddress(1)), -75);
+  luaExecStr("assert(model.getCustomFunction(1).value == -75)");
+}
+
 TEST(Lua, testFloatIntegerEquality)
 {
   // 0.5 is not an integer, so it must not equal 0 (regression #7587)
