@@ -521,8 +521,8 @@ bool adcIsSliderInput(uint8_t idx)
 
 uint8_t adcGetMaxCalibratedInputs()
 {
-  // ADC_INPUT_MAIN + ADC_INPUT_FLEX + ADC_INPUT_AXIS
-  return adcGetInputOffset(ADC_INPUT_VBAT);
+  // ADC_INPUT_MAIN + ADC_INPUT_FLEX (exclude uncalibrated RAW inputs before VBAT)
+  return adcGetInputOffset(ADC_INPUT_FLEX) + adcGetMaxInputs(ADC_INPUT_FLEX);
 }
 
 uint16_t adcGetInputValue(uint8_t type, uint8_t idx)
