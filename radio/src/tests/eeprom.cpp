@@ -22,6 +22,7 @@
 #include "gtests.h"
 
 #if defined(RTC_BACKUP_RAM)
+#include "crc.h"
 #include "storage/rtc_backup.h"
 
 class StorageTest : public EdgeTxTest
@@ -37,6 +38,14 @@ class StorageTest : public EdgeTxTest
   static std::string bytes(const T& data)
   {
     return std::string((const char*)&data, sizeof(data));
+  }
+
+  static void updateCrc()
+  {
+    uint16_t sizes[] = {ramBackup->modelSize, ramBackup->radioSize};
+    ramBackup->crc =
+        crc16(CRC_1021, ramBackup->data, sizes[0] + sizes[1],
+              crc16(CRC_1021, (const uint8_t*)sizes, sizeof(sizes)));
   }
 
   // The defaults of the settings for the display, which are not in the backup
@@ -124,13 +133,36 @@ TEST_F(StorageTest, BackupRefused)
   ramBackup->radioSize = sizeof(ramBackup->data) - backup.modelSize + 1;
   expectRefused();
 
+  // Another layout with the same sizes
+  *ramBackup = backup;
+  ramBackup->layoutId ^= 1;
+  expectRefused();
+
+  // One bit changed in the first and the last byte and in the CRC
+  for (uint8_t* byte :
+       {ramBackup->data,
+        ramBackup->data + backup.modelSize + backup.radioSize - 1,
+        (uint8_t*)&ramBackup->crc}) {
+    *ramBackup = backup;
+    *byte ^= 1;
+    expectRefused();
+  }
+
+  // Other sizes with the same sum
+  *ramBackup = backup;
+  ramBackup->modelSize -= 1;
+  ramBackup->radioSize += 1;
+  expectRefused();
+
   // Invalid data in the model and in the radio settings
   *ramBackup = backup;
   ramBackup->data[0] = 0;
+  updateCrc();
   expectRefused();
 
   *ramBackup = backup;
   ramBackup->data[backup.modelSize] = 0;
+  updateCrc();
   expectRefused();
 
   // Valid data of structures with other sizes
@@ -138,6 +170,9 @@ TEST_F(StorageTest, BackupRefused)
   *ramBackup = backup;
   ramBackup->modelSize = compress(ramBackup->data, sizeof(ramBackup->data),
                                   other, sizeof(other));
+  ramBackup->radioSize = compress(ramBackup->data + ramBackup->modelSize, 100,
+                                  other, sizeof(other));
+  updateCrc();
   expectRefused();
 
   *ramBackup = backup;
