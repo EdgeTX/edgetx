@@ -203,6 +203,123 @@ TEST(getSwitch, inputWithTrim)
   EXPECT_FALSE(getSwitch(SWSRC_SW1));
 }
 
+// An inverted source is stored as a negative number. Its value changes sign,
+// the threshold keeps the unit of the source.
+TEST(getSwitch, invertedTelemetrySource)
+{
+  MODEL_RESET();
+  MIXER_RESET();
+  TELEMETRY_RESET();
+  const uint8_t savedStreaming = telemetryStreaming;
+  telemetryStreaming = TELEMETRY_TIMEOUT10ms;
+  g_model.telemetrySensors[0].unit = UNIT_VOLTS;  // allowed in FAI mode
+
+  setLogicalSwitch(0, LS_FUNC_VNEG, -MIXSRC_FIRST_TELEM, -50);
+
+  telemetryItems[0].value = 49;
+  evalLogicalSwitches();
+  EXPECT_FALSE(getSwitch(SWSRC_SW1));
+
+  telemetryItems[0].value = 51;
+  evalLogicalSwitches();
+  EXPECT_TRUE(getSwitch(SWSRC_SW1));
+
+  // off without telemetry, like a source that is not inverted
+  telemetryStreaming = 0;
+  evalLogicalSwitches();
+  EXPECT_FALSE(getSwitch(SWSRC_SW1));
+
+  telemetryStreaming = savedStreaming;
+  TELEMETRY_RESET();
+}
+
+// FAI mode must check the sensor itself, not the one before it
+TEST(getSwitch, telemetrySourceAfterForbiddenSensor)
+{
+  MODEL_RESET();
+  MIXER_RESET();
+  TELEMETRY_RESET();
+  const uint8_t savedStreaming = telemetryStreaming;
+  telemetryStreaming = TELEMETRY_TIMEOUT10ms;
+  g_model.telemetrySensors[0].unit = UNIT_METERS;
+  g_model.telemetrySensors[1].unit = UNIT_VOLTS;
+
+  const mixsrc_t source = MIXSRC_FIRST_TELEM + 3;
+  setLogicalSwitch(0, LS_FUNC_VPOS, source, 50);
+  setLogicalSwitch(1, LS_FUNC_VNEG, -source, -50);
+
+  telemetryItems[1].value = 51;
+  evalLogicalSwitches();
+  EXPECT_TRUE(getSwitch(SWSRC_SW1));
+  EXPECT_TRUE(getSwitch(SWSRC_SW2));
+
+  telemetryStreaming = savedStreaming;
+  TELEMETRY_RESET();
+}
+
+#if defined(GVARS)
+TEST(getSwitch, invertedGVarSource)
+{
+  MODEL_RESET();
+  MIXER_RESET();
+
+  setLogicalSwitch(0, LS_FUNC_VPOS, -MIXSRC_FIRST_GVAR, 20);
+  setLogicalSwitch(1, LS_FUNC_VALMOSTEQUAL, -MIXSRC_FIRST_GVAR, 20);
+
+  GVAR_VALUE(0, 0) = -19;
+  evalLogicalSwitches();
+  EXPECT_FALSE(getSwitch(SWSRC_SW1));
+  EXPECT_FALSE(getSwitch(SWSRC_SW2));
+
+  // a~x compares GVars exactly
+  GVAR_VALUE(0, 0) = -20;
+  evalLogicalSwitches();
+  EXPECT_FALSE(getSwitch(SWSRC_SW1));
+  EXPECT_TRUE(getSwitch(SWSRC_SW2));
+
+  GVAR_VALUE(0, 0) = -21;
+  evalLogicalSwitches();
+  EXPECT_TRUE(getSwitch(SWSRC_SW1));
+  EXPECT_FALSE(getSwitch(SWSRC_SW2));
+}
+#endif
+
+TEST(getSwitch, invertedTimerSource)
+{
+  MODEL_RESET();
+  MIXER_RESET();
+  const TimerState savedState = timersStates[0];
+
+  setLogicalSwitch(0, LS_FUNC_VNEG, -MIXSRC_FIRST_TIMER, -60);
+
+  timersStates[0].val = 59;
+  evalLogicalSwitches();
+  EXPECT_FALSE(getSwitch(SWSRC_SW1));
+
+  timersStates[0].val = 61;
+  evalLogicalSwitches();
+  EXPECT_TRUE(getSwitch(SWSRC_SW1));
+
+  timersStates[0] = savedState;
+}
+
+// The threshold of a channel is in percent, inverted or not
+TEST(getSwitch, invertedChannelSource)
+{
+  MODEL_RESET();
+  MIXER_RESET();
+
+  setLogicalSwitch(0, LS_FUNC_VNEG, -MIXSRC_FIRST_CH, -50);
+
+  ex_chans[0] = calc100toRESX(49);
+  evalLogicalSwitches();
+  EXPECT_FALSE(getSwitch(SWSRC_SW1));
+
+  ex_chans[0] = calc100toRESX(51);
+  evalLogicalSwitches();
+  EXPECT_TRUE(getSwitch(SWSRC_SW1));
+}
+
 TEST(evalLogicalSwitches, playFile)
 {
   SYSTEM_RESET();
