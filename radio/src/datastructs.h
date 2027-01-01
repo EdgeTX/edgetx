@@ -103,19 +103,19 @@ static inline void check_struct()
 #endif
 
 #if defined(RADIO_TPRO) || defined(RADIO_TPROV2) || defined(RADIO_BUMBLEBEE)
-  CHKSIZE(ModelData, 6548);
+  CHKSIZE(ModelData, 6547);
 #elif defined(RADIO_FAMILY_T20)
-  CHKSIZE(ModelData, 6584);
+  CHKSIZE(ModelData, 6583);
 #elif defined(RADIO_GX12)
-  CHKSIZE(ModelData, 6612);
+  CHKSIZE(ModelData, 6611);
 #elif defined(PCBX9E)
-  CHKSIZE(ModelData, 6964);
-#elif defined(PCBX9D) || defined(PCBX9DP)
   CHKSIZE(ModelData, 6963);
+#elif defined(PCBX9D) || defined(PCBX9DP)
+  CHKSIZE(ModelData, 6962);
 #elif defined(RADIO_N14)
-  CHKSIZE(ModelData, 6672);
+  CHKSIZE(ModelData, 6671);
 #elif defined(PCBX7) || defined(PCBXLITE) || defined(PCBX9LITE) || defined(RADIO_T14) || defined(RADIO_T12MAX)
-  CHKSIZE(ModelData, 6522);
+  CHKSIZE(ModelData, 6521);
 #elif defined(PCBPL18)
   #if defined(RADIO_NB4P) || defined(RADIO_NV14_FAMILY)
     CHKSIZE(ModelData, 7068);

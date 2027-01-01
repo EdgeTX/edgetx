@@ -74,7 +74,7 @@ void rambackupWrite()
   if (!writeBackup(sizeof(ModelCoreData))) writeBackup(MODEL_SIZE_NO_SENSORS);
 }
 
-bool rambackupRestore()
+static bool readBackup()
 {
   unsigned int modelSize = ramBackup->modelSize;
   unsigned int radioSize = ramBackup->radioSize;
@@ -86,19 +86,27 @@ bool rambackupRestore()
   ModelCoreData& model = g_model;
   RadioCoreData& radio = g_eeGeneral;
 
-  memclear(&g_model, sizeof(g_model));
-  memclear(&g_eeGeneral, sizeof(g_eeGeneral));
-
   unsigned int size =
       uncompress((uint8_t*)&model, sizeof(model), ramBackup->data, modelSize);
 
-  if ((size != sizeof(model) && size != MODEL_SIZE_NO_SENSORS) ||
-      uncompress((uint8_t*)&radio, sizeof(radio), ramBackup->data + modelSize,
-                 radioSize) != sizeof(radio)) {
-    memclear(&g_model, sizeof(g_model));
-    memclear(&g_eeGeneral, sizeof(g_eeGeneral));
-    return false;
-  }
+  return (size == sizeof(model) || size == MODEL_SIZE_NO_SENSORS) &&
+         uncompress((uint8_t*)&radio, sizeof(radio),
+                    ramBackup->data + modelSize, radioSize) == sizeof(radio);
+}
 
-  return true;
+static void clearSettings()
+{
+  memclear(&g_model, sizeof(g_model));
+  memclear(&g_eeGeneral, sizeof(g_eeGeneral));
+}
+
+bool rambackupRestore()
+{
+  clearSettings();
+  bool restored = readBackup();
+  if (!restored) clearSettings();
+
+  // not in the backup, and the screen must not stay dark
+  generalDefaultDisplay();
+  return restored;
 }

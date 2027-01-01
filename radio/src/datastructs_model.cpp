@@ -57,7 +57,7 @@ bool ModelData::switchHasCustomName(uint8_t n)
   return g_eeGeneral.switchHasCustomName(n);
 }
 
-uint8_t ModelCoreData::getSwitchStateForWarning(uint8_t n)
+uint8_t ModelData::getSwitchStateForWarning(uint8_t n)
 {
 #if defined(FUNCTION_SWITCHES)
   if (switchIsCustomSwitch(n)) {

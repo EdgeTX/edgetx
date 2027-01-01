@@ -865,20 +865,16 @@ PACK(struct ModelCoreData {
   uint8_t   extendedTrims:1;
   int8_t    trimInc:3;            // Trim Increments
   uint8_t   thrTrimSw:3;
-  uint8_t   potsWarnMode:2 ENUM(PotsWarnMode);
-  uint8_t   usbMode:3 ENUM(ModelUsbMode);
   uint8_t   jitterFilter:2 ENUM(ModelOverridableEnable);
-  uint8_t   disableThrottleWarning:1;       // for the check at the start
+  uint8_t   usbMode:3 ENUM(ModelUsbMode);
   uint8_t   throttleReversed:1;
-  uint8_t   enableCustomThrottleWarning:1;  // same
   uint8_t   disableTelemetryWarning:1;
 #if defined(USE_HATS_AS_KEYS)
   uint8_t   hatsMode:2 ENUM(HatsMode);
 #else
   uint8_t   spare1:2 SKIP;
 #endif
-  uint8_t   spare2:5 SKIP;  // padding to 8-bit aligment
-  int8_t    customThrottleWarningPosition;  // for the check at the start
+  uint8_t   spare2:1 SKIP;  // padding to 8-bit aligment
   BeepANACenter beepANACenter;
   MixData   mixData[MAX_MIXERS] FUNC(named_is_active) NO_IDX;
   LimitData limitData[MAX_OUTPUT_CHANNELS] FUNC(named_is_active);
@@ -893,12 +889,9 @@ PACK(struct ModelCoreData {
   FlightModeData flightModeData[MAX_FLIGHT_MODES] FUNC(fmd_is_active);
 
   uint8_t thrTraceSrc CUST(r_thrSrc,w_thrSrc);
-  CUST_ATTR(switchWarningState, r_swtchWarn, nullptr);
-  swarnstate_t switchWarning ARRAY(2, struct_swtchWarn, nullptr);
 
   GVarData gvars[MAX_GVARS] FUNC(named_is_active);
 
-  VarioData varioData;
   uint8_t rssiSource CUST(r_tele_sensor,w_tele_sensor);
 
 #if defined(YAML_GENERATOR)
@@ -909,9 +902,6 @@ PACK(struct ModelCoreData {
   ModuleData moduleData[NUM_MODULES];
   int16_t failsafeChannels[MAX_OUTPUT_CHANNELS];
   TrainerModuleData trainerData;
-
-  potwarnen_t potsWarnEnabled;
-  int8_t potsWarnPosition[MAX_POTS];
 
   char modelRegistrationID[PXX2_LEN_REGISTRATION_ID];  // used by the PXX2 protocol
 
@@ -959,10 +949,6 @@ PACK(struct ModelCoreData {
 
   SwitchConfig getSwitchType(uint8_t n);
   void setSwitchType(uint8_t n, SwitchConfig v);
-
-  uint8_t getSwitchStateForWarning(uint8_t n);
-  uint8_t getSwitchWarning(uint8_t n) { return bfGet<swarnstate_t>(switchWarning, n * 2, 2); }
-  void setSwitchWarning(uint8_t n, uint8_t v) { switchWarning = bfSet<swarnstate_t>(switchWarning, v, n * 2, 2); }
 
 #if defined(FUNCTION_SWITCHES)
   uint8_t getSwitchGroup(uint8_t n);
@@ -1018,12 +1004,23 @@ PACK(struct ModelData : ModelCoreData {
   uint8_t showInstanceIds:1;
   uint8_t displayChecklist:1;
   uint8_t checklistInteractive:1;
+  uint8_t disableThrottleWarning:1;
+  uint8_t enableCustomThrottleWarning:1;
+  uint8_t potsWarnMode:2 ENUM(PotsWarnMode);
 #if defined(COLORLCD)
   uint8_t radioThemesDisabled:2 ENUM(ModelOverridableEnable);
-  uint8_t flagsSpare:3 SKIP;  // padding to 8-bit aligment
+  uint8_t flagsSpare:7 SKIP;  // padding to 8-bit aligment
 #else
-  uint8_t flagsSpare:5 SKIP;  // padding to 8-bit aligment
+  uint8_t flagsSpare:1 SKIP;  // padding to 8-bit aligment
 #endif
+
+  int8_t customThrottleWarningPosition;
+  CUST_ATTR(switchWarningState, r_swtchWarn, nullptr);
+  swarnstate_t switchWarning ARRAY(2, struct_swtchWarn, nullptr);
+  potwarnen_t potsWarnEnabled;
+  int8_t potsWarnPosition[MAX_POTS];
+
+  VarioData varioData;
 
   TOPBAR_DATA
 
@@ -1072,8 +1069,10 @@ PACK(struct ModelData : ModelCoreData {
 #endif
   char* copySwitchCustomName(char* dest, uint8_t n);
   bool switchHasCustomName(uint8_t n);
-#if defined(FUNCTION_SWITCHES)
-#endif
+
+  uint8_t getSwitchStateForWarning(uint8_t n);
+  uint8_t getSwitchWarning(uint8_t n) { return bfGet<swarnstate_t>(switchWarning, n * 2, 2); }
+  void setSwitchWarning(uint8_t n, uint8_t v) { switchWarning = bfSet<swarnstate_t>(switchWarning, v, n * 2, 2); }
 
   bool hasUserData(int n);
   UserData* getUserData(int n);
@@ -1120,16 +1119,6 @@ PACK(struct TrainerData {
   int16_t        calib[4];
   TrainerMix mix[4];
 });
-
-#if defined(COLORLCD)
-  #define EXTRA_GENERAL_FIELDS \
-    uint8_t blOffBright; \
-    char bluetoothName[LEN_BLUETOOTH_NAME];
-#else
-  #define EXTRA_GENERAL_FIELDS \
-    uint8_t  backlightColor; \
-    char bluetoothName[LEN_BLUETOOTH_NAME];
-#endif
 
 PACK(struct switchDef {
   CUST_IDX(sw, sw_idx_read, sw_idx_write);
@@ -1181,10 +1170,12 @@ PACK(struct RadioCoreData {
   CalibData calib[MAX_CALIB_ANALOG_INPUTS] NO_IDX;
   uint16_t chkSum SKIP;  // of the calibration
   N_HORUS_FIELD(int8_t currModel);  // shown after an unexpected reset
-  N_HORUS_FIELD(uint8_t contrast);
   uint8_t vBatWarn;
   int8_t txVoltageCalibration;
-  uint8_t backlightMode:3 ENUM(BacklightMode);
+  // Used by the mixer and the functions, see RadioData for the others
+  uint8_t radioGFDisabled:1;
+  uint8_t modelHeliDisabled:1;
+  uint8_t modelSFDisabled:1;
   int8_t antennaMode:2 ENUM(AntennaModes);
   uint8_t keysBacklight:1;  // used by the driver of the keys
   uint8_t fai:1;
@@ -1213,14 +1204,12 @@ PACK(struct RadioCoreData {
   uint8_t usbChargeSpare:1 SKIP;
 #endif
   int8_t switchesDelay;
-  uint8_t lightAutoOff;
   uint8_t templateSetup;   // RETA order for receiver channels
   int8_t PPM_Multiplier;
   int8_t hapticLength CUST(r_5pos,w_5pos);
   int8_t vBatMin CUST(r_vbat_min,w_vbat_min);
   int8_t vBatMax CUST(r_vbat_max,w_vbat_max);
 
-  uint8_t  backlightBright;
   uint8_t  bluetoothBaudrate:4;
   uint8_t  bluetoothMode:4 ENUM(BluetoothModes);
 
@@ -1236,9 +1225,6 @@ PACK(struct RadioCoreData {
   uint8_t  jackMode:2;
   uint8_t  sportUpdatePower:1 SKIP;
 
-  int8_t   varioPitch CUST(r_vPitch,w_vPitch);
-  int8_t   varioRange CUST(r_vPitch,w_vPitch);
-  int8_t   varioRepeat;
   CustomFunctionData customFn[MAX_SPECIAL_FUNCTIONS] FUNC(cfn_is_active);
 
   CUST_ATTR(auxSerialMode, r_serialMode, nullptr);
@@ -1252,7 +1238,7 @@ PACK(struct RadioCoreData {
   switchDef switchConfig[MAX_SWITCHES] FUNC(switchIsActive) NO_IDX;
   CUST_ARRAY(flexSwitches, struct_flexSwitch, MAX_FLEX_SWITCHES, flex_sw_valid);
 
-  EXTRA_GENERAL_FIELDS  // bluetoothName is used by the driver
+  char bluetoothName[LEN_BLUETOOTH_NAME];  // used by the driver
 
   char ownerRegistrationID[PXX2_LEN_REGISTRATION_ID];  // used by the PXX2 protocol
 
@@ -1277,21 +1263,11 @@ PACK(struct RadioCoreData {
   uint8_t imuInvert;  // user inversion, default off; XORed with hal.h IMU_INVERT_X/Y at apply time (bit0=X, bit1=Y)
 #endif
 
-  int16_t backlightSrc:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx);
-
-  // Used by the mixer and the functions, see RadioData for the others
-  uint16_t radioGFDisabled:1;
-  uint16_t modelHeliDisabled:1;
-  uint16_t modelSFDisabled:1;
-  uint16_t spare1:3 SKIP;
-
-  int16_t volumeSrc:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx);
-
-  uint16_t disableTrainerPoweroffAlarm:1;
-  uint16_t disablePwrOnOffHaptic:1;
+  uint8_t disableTrainerPoweroffAlarm:1;
+  uint8_t disablePwrOnOffHaptic:1;
   // Also for the alarms
   int8_t beepMode:2 ENUM(BeeperMode) CUST(r_beeperMode,w_beeperMode);
-  uint16_t spare2:2 SKIP;
+  uint8_t spare1:4 SKIP;
 
   uint8_t pwrOffIfInactive;
 
@@ -1308,15 +1284,6 @@ PACK(struct RadioCoreData {
   int16_t statusLedSrc:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx);
   int16_t statusLedPwmSpare:6 SKIP;
 #endif
-
-  uint8_t getBrightness() const
-  {
-#if OLED_SCREEN
-    return contrast;
-#else
-    return backlightBright;
-#endif
-  }
 
   SwitchConfig switchType(uint8_t n);
   void switchSetType(uint8_t n, SwitchConfig v);
@@ -1345,8 +1312,6 @@ PACK(struct RadioData : RadioCoreData {
   uint8_t alarmsFlash:1;
   uint8_t disableMemoryWarning:1;
   uint8_t disableAlarmWarning:1;
-  int8_t splashMode:3; /* 3bits */
-  int8_t beepLength:3 CUST(r_5pos,w_5pos);
   uint8_t gpsFormat:1;
   uint8_t radioTrainerDisabled:1;
   uint8_t modelFMDisabled:1;
@@ -1364,13 +1329,32 @@ PACK(struct RadioData : RadioCoreData {
   // Radio level tabs control (global settings)
   uint8_t modelSelectLayout:2;
   uint8_t radioThemesDisabled:1;
-  uint8_t flagsSpare:2 SKIP;
 #elif LCD_W == 128
   uint8_t invertLCD:1;          // Invert B&W LCD display
-  uint8_t flagsSpare:7 SKIP;
+  uint8_t flagsSpare:5 SKIP;
 #else
-  uint8_t flagsSpare:8 SKIP;
+  uint8_t flagsSpare:6 SKIP;
 #endif
+
+  N_HORUS_FIELD(uint8_t contrast);
+#if defined(COLORLCD)
+  uint8_t blOffBright;
+#else
+  uint8_t backlightColor;
+#endif
+  uint8_t backlightBright;
+  uint8_t lightAutoOff;
+  int16_t backlightSrc:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx);
+  uint16_t backlightMode:3 ENUM(BacklightMode);
+  uint16_t spare1:3 SKIP;
+
+  int16_t volumeSrc:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx);
+  int16_t splashMode:3;
+  int16_t beepLength:3 CUST(r_5pos,w_5pos);
+
+  int8_t varioPitch CUST(r_vPitch,w_vPitch);
+  int8_t varioRange CUST(r_vPitch,w_vPitch);
+  int8_t varioRepeat;
 
   uint8_t view;            // index of view in main screen
   uint8_t speakerPitch CUST(r_spPitch,w_spPitch);
@@ -1388,6 +1372,15 @@ PACK(struct RadioData : RadioCoreData {
   KeyShortcut keyShortcuts[MAX_KEY_SHORTCUTS];
   QMFavorite qmFavorites[MAX_QM_FAVORITES];
 #endif
+
+  uint8_t getBrightness() const
+  {
+#if OLED_SCREEN
+    return contrast;
+#else
+    return backlightBright;
+#endif
+  }
 
   char* getSwitchCustomName(uint8_t n);
   bool switchHasCustomName(uint8_t n);
@@ -1412,4 +1405,3 @@ PACK(struct RadioData : RadioCoreData {
 #undef TELEMETRY_DATA
 #undef SCRIPTS_DATA
 #undef CUSTOM_SCREENS_DATA
-#undef EXTRA_GENERAL_FIELDS

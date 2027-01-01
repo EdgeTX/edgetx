@@ -39,16 +39,38 @@ class StorageTest : public EdgeTxTest
     return std::string((const char*)&data, sizeof(data));
   }
 
-  // The backup is refused before or after the settings are cleared
-  static void expectRefused(bool cleared)
+  // The defaults of the settings for the display, which are not in the backup
+  static void expectDisplayDefaults()
+  {
+    const RadioData radio = g_eeGeneral;
+    generalDefault();
+#if defined(LCD_CONTRAST_DEFAULT)
+    EXPECT_NE(0, radio.contrast);
+    EXPECT_EQ(g_eeGeneral.contrast, radio.contrast);
+#endif
+#if defined(COLORLCD)
+    EXPECT_EQ(g_eeGeneral.blOffBright, radio.blOffBright);
+#endif
+    EXPECT_NE(e_backlight_mode_off, radio.backlightMode);
+    EXPECT_EQ(g_eeGeneral.backlightMode, radio.backlightMode);
+    EXPECT_EQ(g_eeGeneral.backlightBright, radio.backlightBright);
+    EXPECT_EQ(g_eeGeneral.lightAutoOff, radio.lightAutoOff);
+    g_eeGeneral = radio;
+  }
+
+  // All is empty after a refused backup, but for the display
+  static void expectRefused()
   {
     g_model.mixData[0].weight = 1;
     g_eeGeneral.vBatWarn = 2;
     EXPECT_FALSE(rambackupRestore());
-    EXPECT_EQ(cleared ? 0 : 1, g_model.mixData[0].weight);
-    EXPECT_EQ(cleared ? 0 : 2, g_eeGeneral.vBatWarn);
-    EXPECT_EQ(cleared, is_memclear(&g_model, sizeof(g_model)));
-    EXPECT_EQ(cleared, is_memclear(&g_eeGeneral, sizeof(g_eeGeneral)));
+    EXPECT_TRUE(is_memclear(&g_model, sizeof(g_model)));
+    expectDisplayDefaults();
+
+    auto radio = bytes<RadioData>(g_eeGeneral);
+    clear();
+    generalDefaultDisplay();
+    EXPECT_EQ(bytes<RadioData>(g_eeGeneral), radio);
   }
 };
 
@@ -57,9 +79,12 @@ TEST_F(StorageTest, BackupAndRestore)
   g_model.mixData[1].weight = 42;
   g_model.telemetrySensors[MAX_TELEMETRY_SENSORS - 1].init("Last");
   g_model.switchWarning = 5;
+  g_model.thrTraceSrc = 2;
   g_model.trainerData.channelsStart = 3;
   g_model.view = 1;
   g_eeGeneral.internalModule = MODULE_TYPE_CROSSFIRE;
+  g_eeGeneral.backlightMode = e_backlight_mode_off;
+  g_eeGeneral.backlightBright = 100;
   g_eeGeneral.beepMode = e_mode_alarms;
   g_eeGeneral.trainer.mix[3].studWeight = 50;
   g_eeGeneral.serialPort = 6;
@@ -76,7 +101,9 @@ TEST_F(StorageTest, BackupAndRestore)
   EXPECT_EQ(radio, bytes<RadioCoreData>(g_eeGeneral));
   EXPECT_EQ(e_mode_alarms, g_eeGeneral.beepMode);
   EXPECT_EQ(0, g_model.view);
+  EXPECT_EQ(0u, g_model.switchWarning);
   EXPECT_EQ(0u, g_eeGeneral.globalTimer);
+  expectDisplayDefaults();
 }
 
 TEST_F(StorageTest, BackupRefused)
@@ -87,31 +114,31 @@ TEST_F(StorageTest, BackupRefused)
   ASSERT_NE(0, backup.radioSize);
 
   ramBackup->modelSize = 0;
-  expectRefused(false);
+  expectRefused();
 
   *ramBackup = backup;
   ramBackup->radioSize = 0;
-  expectRefused(false);
+  expectRefused();
 
   *ramBackup = backup;
   ramBackup->radioSize = sizeof(ramBackup->data) - backup.modelSize + 1;
-  expectRefused(false);
+  expectRefused();
 
   // Invalid data in the model and in the radio settings
   *ramBackup = backup;
   ramBackup->data[0] = 0;
-  expectRefused(true);
+  expectRefused();
 
   *ramBackup = backup;
   ramBackup->data[backup.modelSize] = 0;
-  expectRefused(true);
+  expectRefused();
 
   // Valid data of structures with other sizes
   static const uint8_t other[100] = {1};
   *ramBackup = backup;
   ramBackup->modelSize = compress(ramBackup->data, sizeof(ramBackup->data),
                                   other, sizeof(other));
-  expectRefused(true);
+  expectRefused();
 
   *ramBackup = backup;
   EXPECT_TRUE(rambackupRestore());
@@ -159,6 +186,6 @@ TEST_F(StorageTest, BackupDoesNotFit)
   EXPECT_EQ(0, ramBackup->radioSize);
 
   clear();
-  expectRefused(false);
+  expectRefused();
 }
 #endif

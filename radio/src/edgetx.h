@@ -362,6 +362,7 @@ bool statusLedColorAvailable(int color);
 
 void setDefaultOwnerId();
 void generalDefault();
+void generalDefaultDisplay();
 void generalDefaultSwitches();
 void generalDefaultUILanguage();
 
