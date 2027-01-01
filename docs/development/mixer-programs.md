@@ -128,12 +128,19 @@ can change this later without a change of the programs.
 
 ### Time
 
-The period of the mixer depends on the module, so a program must not count its runs. It gets
-two values:
+The period of the mixer is between 0.85 and 50 ms. It depends on the protocol, and modules with
+[synchronisation](mixer-synchronisation.md) change it all the time. A program must therefore not count its
+runs. It gets two values:
 
-- `dt`: the time in seconds since the last committed run of the instance, limited to 0.1 s. In the prototype,
-  it advances in steps of 10 ms and is 0 in the passes between them;
+- `dt`: the time in seconds since the last committed run of the instance, limited to 0.1 s;
 - `first`: 1 until the first run has been committed, then 0.
+
+The time is measured in microseconds, and not derived from the configured period. It is taken once for each cycle
+of the mixer, together with the inputs. All programs and all passes of a fade work with this time. So a
+movement takes the same time with every module, and has no steps of its own.
+
+A unit test runs the gear sequence with periods from 0.85 to 50 ms, with the small changes of a synchronised
+module, and with single long cycles. The existing slow and delay of a mix count in steps of 10 ms.
 
 ### Units
 
@@ -578,12 +585,36 @@ radio, the RT makes them, because it must not rely on the data that it receives.
 
 ## Data in the model
 
-An instance consists of the program, the mapping of the inputs and the parameters. The model file
-contains the name of the program, a checksum of its image, and the names of the mapped inputs. The program
-itself stays in its own file.
+For the user, a program should work like a Lua mixer script: put the file on the SD card, choose it on a page
+of the model, set its inputs and values, and use its outputs as sources. The sources show the name of the
+instance and of the output, not a number.
 
-- **File missing or checksum different:** the UI shows it as a failed startup check. It must not
-  replace the program silently, because the model could then fly differently.
+The difference is that **choosing a program copies it into the model**. The file is only needed for the import.
+
+| | Lua mixer script | Mixer program |
+|---|---|---|
+| File | `/SCRIPTS/MIXES/<name>.lua` | `/SCRIPTS/MIXES/`, with its own extension |
+| In the model | name of the file, and the inputs | image, names and ranges, and the inputs |
+| Loaded from | the file, each time | the model |
+| File missing | the script does not run | no effect |
+| File changed | used with the next load of the model | only used after a new import by the user |
+
+This way, a model is complete in one file. It can be copied, shared and opened in Companion, and it does not fly
+differently because a file on the SD card has changed.
+
+**Size:** the examples in this document have images of 32 to 100 bytes, which are 44 to 136 characters as base64
+in the model file. The largest image in version 1 has 396 bytes, or 528 characters. Names, ranges and default
+values need roughly 20 bytes for each input or parameter.
+
+**Memory:** fixed arrays for 4 programs of the largest size would need 1.6 KB in `ModelData`, which has about
+7 KB today, in every model. With the variable lists of
+[#7199](https://github.com/EdgeTX/edgetx/pull/7199), a model only needs memory for the programs that it has. An
+image is always a multiple of 4 bytes, so it fits into a list of 32-bit words.
+
+- **New import:** if the user imports a newer version of a program, inputs and parameters with the same name keep
+  their settings. New ones get their default value.
+- **Program not accepted**, for example because it needs a newer version of the format: the UI shows it as a
+  failed startup check. The program stays in the model and is written back unchanged.
 - **Change while the mixer runs:** a new program is checked completely and then swapped between two
   runs of the mixer. The state of an instance is kept if only its parameters or its mapping
   change, and starts again if its program changes.
@@ -626,6 +657,9 @@ What is missing:
 - The state starts again with each load of the model.
 - Copying, renaming, deleting or saving a model as a template ignores the file.
 - Companion does not know these sources, and a model loses them when Companion saves it.
+- The new sources move the numbers of all sources behind them (TX voltage, timers, telemetry). The inputs of Lua
+  mixer scripts are saved as numbers. A script with one of these inputs therefore gets a different source,
+  until the input is selected again. Every new source in the firmware has this problem.
 
 `radio/src/tests/mixer_models/plane_gear.yml` is a plane with four servos and this landing gear.
 
@@ -648,6 +682,27 @@ A script that only calculates its outputs from its inputs should be easy to rewr
 script that sets GVars, timers or telemetry values, or uses strings, tables or files, cannot be
 replaced.
 
+### Comparison
+
+Lua mixer scripts are the reference for the run time, because programs should replace them. The comparison needs:
+
+- the Lua scripts in `tools/mixprog/examples/lua/`. They do the same as four of the examples, and a unit
+  test compares the results;
+- the model `radio/src/tests/mixer_models/lua_compare.yml`, which runs both at the same time. The channels 1 to 10 are from
+  the programs, and the channels 17 to 26 from the scripts;
+- a firmware with `-DPERF_PROBES=ON`. The command `perf` prints the time of all programs in a pass as
+  `mixer.programs`, and of all scripts in a cycle of the UI as `ui.lua`.
+
+Two things must be compared:
+
+- **Time per run:** the minimum of `ui.lua` is the best value, because the mixer, the audio and interrupts
+  can stop the UI in the middle. The garbage collection is included, as it is part of the cost.
+- **Load:** the time multiplied by how often it runs. A script runs with the UI, a program in each pass of the
+  mixer. The time in the mixer also adds to the latency of all channels.
+
+Lua scripts can only have 6 inputs, so two of the scripts have constants instead of some parameters. This is a
+small advantage for Lua.
+
 ## Alternatives
 
 - **Lua in the mixer:** dynamic types, garbage collection and errors at run time. The run time cannot
@@ -668,7 +723,7 @@ same bytecode.
 1. **Prototype (done):** loader, interpreter, assembler, command line tool, unit tests and fuzzing. The heli
    swash mixing and the programs of a model run in the mixer. All of this together, including the file
    and the new sources, needs 4.3 KB of flash and 3.5 KB of RAM on an X9D+ 2019.
-2. **Measure** the time per instruction on an STM32F4 and an STM32H7.
+2. **Measure** the time per instruction on an STM32F4 and an STM32H7, and [compare it with Lua](#comparison).
 3. **Decide on the limits** with these values, or stop here if the cost is too high.
 4. **Heli swash mixing (in the prototype):** all four types as built-in programs. This needs no change in the
    UI or in the model file.
@@ -683,8 +738,9 @@ same bytecode.
   commands to external modules do not, and would have to stay in the UI.
 - What exactly is in the file, and how does the assembler get the ranges and labels? The ranges matter:
   the gear sequence with a time of 0 for the gear would never extend it, because a division by 0 is 0.
-- Should a program be stored in the model file as well, so that a model can be shared as one file?
 - Which other built-in features would need another hook, for example after the mixes?
 - Does a program need to know that an input is not valid, for example a lost telemetry sensor? It gets 0
   today. An instruction for this can be added in a later version.
 - Are floating point numbers fast enough in the mixer on all supported MCUs?
+- Must every program run in every pass? A sequence could run every 10 or 20 ms, which saves time with short
+  periods of the mixer. A swash mixing could not.

@@ -23,8 +23,11 @@
 
 #include <math.h>
 
+#include <algorithm>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <vector>
 
 #include "mixasm.h"
 #include "location.h"
@@ -36,6 +39,9 @@
 #include "storage/yaml/yaml_parser.h"
 #include "storage/yaml/yaml_tree_walker.h"
 #include "mixer_program/mixer_program.h"
+#if defined(LUA_MODEL_SCRIPTS)
+#include "lua/lua_states.h"
+#endif
 
 static std::string example(const char* name)
 {
@@ -850,7 +856,40 @@ class ModelPrograms : public EdgeTxTest
   {
     return modelProgramsParse(text.c_str(), text.size());
   }
+
+  // A model with its programs from mixer_models/
+  static void load(const std::string& name)
+  {
+    const std::string text = readTestModel((name + ".yml").c_str());
+    memset(&g_model, 0, sizeof(g_model));
+    g_model.clearUserData();
+    YamlTreeWalker tree;
+    tree.reset(get_modeldata_nodes(), (uint8_t*)&g_model);
+    YamlParser parser;
+    parser.init(YamlTreeWalker::get_parser_calls(), &tree);
+    parser.parse(text.c_str(), text.size());
+    ASSERT_EQ(parse(readTestModel((name + ".prg").c_str())), 0);
+    flightReset(false);
+    logicalSwitchesInit(false);
+    while (!evalMixes(1)) {}
+  }
+
+  // One cycle of the mixer that starts us after the one before
+  static void cycle(uint32_t us)
+  {
+    timeUs += us;
+    modelProgramsSetTime(timeUs);
+    static uint32_t rest = 0;
+    rest += us;
+    g_tmr10ms += rest / 10000;
+    evalMixes(rest / 10000);
+    rest %= 10000;
+  }
+
+  static uint32_t timeUs;
 };
+
+uint32_t ModelPrograms::timeUs = 0;
 
 static const char slewProgram[] =
     "program: slew\n"
@@ -976,25 +1015,8 @@ TEST_F(ModelPrograms, PlaneWithGear)
   EXPECT_NE(programs.find("image: " + image + "\n"), std::string::npos)
       << "plane_gear.prg does not have the image of gear_doors.mix";
 
-  auto load = [&]() {
-    const std::string text = readTestModel("plane_gear.yml");
-    memset(&g_model, 0, sizeof(g_model));
-    g_model.clearUserData();
-    YamlTreeWalker tree;
-    tree.reset(get_modeldata_nodes(), (uint8_t*)&g_model);
-    YamlParser parser;
-    parser.init(YamlTreeWalker::get_parser_calls(), &tree);
-    parser.parse(text.c_str(), text.size());
-    ASSERT_EQ(parse(programs), 0);
-    flightReset(false);
-    logicalSwitchesInit(false);
-  };
-  // 10 ms each, as by the mixer task
   auto run = [](int ticks) {
-    for (int i = 0; i < ticks; i++) {
-      g_tmr10ms++;
-      evalMixes(1);
-    }
+    for (int i = 0; i < ticks; i++) cycle(10000);
   };
   auto expectGear = [](int doors, int gear) {
     EXPECT_NEAR(channelOutputs[4], doors, 2);
@@ -1003,9 +1025,8 @@ TEST_F(ModelPrograms, PlaneWithGear)
 
   simuSetSwitch(0, -1);
   simuSetSwitch(1, -1);
-  load();
+  load("plane_gear");
   EXPECT_EQ(g_model.mixData[5].srcRaw, MIXSRC_FIRST_PROGRAM + 1);
-  while (!evalMixes(1)) {}
   expectGear(-1024, -1024);
 
   // the four servos
@@ -1044,8 +1065,7 @@ TEST_F(ModelPrograms, PlaneWithGear)
 
   // no movement when the model is loaded with the gear down
   simuSetSwitch(0, 1);
-  load();
-  while (!evalMixes(1)) {}
+  load("plane_gear");
   expectGear(-1024, 1024);
   run(10);
   expectGear(-1024, 1024);
@@ -1053,4 +1073,120 @@ TEST_F(ModelPrograms, PlaneWithGear)
   simuSetSwitch(0, 0);
   simuSetSwitch(1, 0);
 }
+
+// The period of the mixer depends on the module, and changes with its feedback
+TEST_F(ModelPrograms, MixerPeriod)
+{
+  const std::vector<std::vector<uint32_t>> periods = {
+      {850},  {1250},  {4000}, {7000}, {11000},
+      {20000}, {50000}, {3987, 4012, 4001, 3990}, {4000, 4000, 22000, 850}};
+  for (const auto& list : periods) {
+    simuSetSwitch(0, -1);
+    simuSetSwitch(1, -1);
+    timeUs = 0xffffffff - 700000;  // overflows while the doors move
+    modelProgramsSetTime(timeUs);
+    load("plane_gear");
+    cycle(list[0]);
+    simuSetSwitch(0, 1);
+
+    // all passes move by the time that has passed, with no extra steps
+    uint32_t elapsed = 0;
+    for (size_t i = 0; elapsed < 1500000; i++) {
+      const uint32_t us = list[i % list.size()];
+      cycle(us);
+      elapsed += us;
+      const double t = elapsed * 1e-6;
+      ASSERT_NEAR(channelOutputs[4], min(t * 2048 - 1024, 1024.0), 1.5)
+          << list[0] << " " << t;
+      ASSERT_NEAR(channelOutputs[5], max((t - 1) * 1024 - 1024, -1024.0), 1.5)
+          << list[0] << " " << t;
+    }
+
+    // twice the speed with two evaluated flight modes would be visible here
+    simuSetSwitch(1, 1);
+    for (size_t i = 0; elapsed < 2500000; i++) {
+      const uint32_t us = list[i % list.size()];
+      cycle(us);
+      elapsed += us;
+      ASSERT_NEAR(channelOutputs[5], (elapsed * 1e-6 - 1) * 1024 - 1024, 1.5)
+          << list[0];
+    }
+  }
+  simuSetSwitch(0, 0);
+  simuSetSwitch(1, 0);
+}
+
+#if defined(LUA_MODEL_SCRIPTS)
+// The Lua scripts for the comparison on a radio do the same as the programs:
+// programs are on the channels 1 to 10, scripts on 17 to 26
+TEST_F(ModelPrograms, SameAsLua)
+{
+  namespace fs = std::filesystem;
+  const fs::path dir = fs::temp_directory_path() / "edgetx-gtest-mixer-lua";
+  fs::remove_all(dir);
+  fs::create_directories(dir / "SCRIPTS/MIXES");
+  for (const char* name : {"gear", "slew", "wing4", "swash"}) {
+    const std::string file = std::string(name) + ".lua";
+    fs::copy_file(fs::path(TESTS_PATH "/../../../tools/mixprog/examples/lua") / file,
+                  dir / "SCRIPTS/MIXES" / file);
+  }
+  simuFatfsSetPaths(dir.string().c_str(), nullptr);
+
+  simuSetSwitch(0, -1);
+  for (int i = 0; i < 4; i++) setStick(i, 0);
+  load("lua_compare");
+  EXPECT_EQ(g_model.scriptsData[0].inputs[0].source, MIXSRC_FIRST_SWITCH);
+  EXPECT_EQ(g_model.scriptsData[3].inputs[4].source, MIXSRC_FIRST_INPUT + 2);
+
+  const uint8_t oldState = luaState;
+  if (!lsScripts) {
+    luaInitMainState();
+    luaInit();
+  }
+  LUA_LOAD_MODEL_SCRIPTS();
+  // 10 ms: the scripts run once for each cycle
+  auto run = [](int cycles) {
+    for (int i = 0; i < cycles; i++) {
+      luaTask(false);
+      cycle(10000);
+    }
+  };
+  auto expectSame = [](int tolerance, const char* where) {
+    for (int ch = 0; ch < 10; ch++)
+      EXPECT_NEAR(channelOutputs[ch], channelOutputs[16 + ch], tolerance)
+          << where << ", channel " << ch + 1;
+  };
+  run(20);
+  ASSERT_EQ(luaState, INTERPRETER_RUNNING);
+  ASSERT_EQ(scriptInputsOutputs[3].outputsCount, 3);
+  expectSame(2, "start");
+
+  simuSetSwitch(0, 1);
+  for (int i = 0; i < 9; i++) {
+    run(50);
+    expectSame(45, "sequence");  // Lua is up to 2 cycles late
+  }
+  const int sticks[][4] = {{1024, 0, 0, 0},      {0, 1024, 0, 0},
+                           {0, 0, 1024, 0},      {0, 0, 0, 1024},
+                           {-700, 600, 200, 100}, {900, -900, -1024, -300}};
+  for (const auto& values : sticks) {
+    for (int i = 0; i < 4; i++) setStick(i, values[i]);
+    setTrimValue(0, 1, values[0] / 10);
+    setTrimValue(0, 3, values[1] / 10);
+    run(250);
+    expectSame(2, "sticks");
+    EXPECT_GE(std::count_if(channelOutputs + 16, channelOutputs + 26,
+                            [](int16_t value) { return value != 0; }),
+              5);
+  }
+
+  for (int i = 0; i < 4; i++) setStick(i, 0);
+  simuSetSwitch(0, 0);
+  memset(g_model.scriptsData, 0, sizeof(g_model.scriptsData));
+  luaClose();
+  luaState = oldState;
+  simuFatfsSetPaths(TESTS_PATH, nullptr);
+  fs::remove_all(dir);
+}
+#endif
 #endif

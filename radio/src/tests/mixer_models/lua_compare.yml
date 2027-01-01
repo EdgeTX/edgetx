@@ -1,0 +1,495 @@
+semver: 3.0.0
+header:
+  name: Lua Compare
+  bitmap: ""
+  labels: ""
+noGlobalFunctions: 0
+thrTrim: 0
+disableThrottleWarning: 1
+extendedLimits: 0
+throttleReversed: 0
+flightModeData:
+  0:
+    name: Normal
+    fadeIn: 0
+    fadeOut: 0
+mixData:
+  - destCh: 0
+    srcRaw: "prg(0,0)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: Doors
+  - destCh: 1
+    srcRaw: "prg(0,1)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: Gear
+  - destCh: 2
+    srcRaw: "prg(1,0)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: Slew
+  - destCh: 3
+    srcRaw: "prg(2,0)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: AilL
+  - destCh: 4
+    srcRaw: "prg(2,1)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: AilR
+  - destCh: 5
+    srcRaw: "prg(2,2)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: FlapL
+  - destCh: 6
+    srcRaw: "prg(2,3)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: FlapR
+  - destCh: 7
+    srcRaw: "prg(3,0)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: Cyc1
+  - destCh: 8
+    srcRaw: "prg(3,1)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: Cyc2
+  - destCh: 9
+    srcRaw: "prg(3,2)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: Cyc3
+  - destCh: 16
+    srcRaw: "lua(0,0)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: Doors
+  - destCh: 17
+    srcRaw: "lua(0,1)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: Gear
+  - destCh: 18
+    srcRaw: "lua(1,0)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: Slew
+  - destCh: 19
+    srcRaw: "lua(2,0)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: AilL
+  - destCh: 20
+    srcRaw: "lua(2,1)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: AilR
+  - destCh: 21
+    srcRaw: "lua(2,2)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: FlapL
+  - destCh: 22
+    srcRaw: "lua(2,3)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: FlapR
+  - destCh: 23
+    srcRaw: "lua(3,0)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: Cyc1
+  - destCh: 24
+    srcRaw: "lua(3,1)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: Cyc2
+  - destCh: 25
+    srcRaw: "lua(3,2)"
+    weight: 100
+    swtch: NONE
+    mltpx: ADD
+    mixWarn: 0
+    flightModes: 000000000
+    offset: 0
+    name: Cyc3
+expoData:
+  - srcRaw: Ail
+    scale: 0
+    mode: 3
+    chn: 0
+    swtch: NONE
+    flightModes: 000000000
+    weight: 100
+    offset: 0
+    trimSource: 0
+    name: ""
+  - srcRaw: Ele
+    scale: 0
+    mode: 3
+    chn: 1
+    swtch: NONE
+    flightModes: 000000000
+    weight: 100
+    offset: 0
+    trimSource: 0
+    name: ""
+  - srcRaw: Thr
+    scale: 0
+    mode: 3
+    chn: 2
+    swtch: NONE
+    flightModes: 000000000
+    weight: 100
+    offset: 0
+    trimSource: 0
+    name: ""
+  - srcRaw: Rud
+    scale: 0
+    mode: 3
+    chn: 3
+    swtch: NONE
+    flightModes: 000000000
+    weight: 100
+    offset: 0
+    trimSource: 0
+    name: ""
+limitData:
+  0:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: PDoors
+    curve: 0
+  1:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: PGear
+    curve: 0
+  2:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: PSlew
+    curve: 0
+  3:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: PAilL
+    curve: 0
+  4:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: PAilR
+    curve: 0
+  5:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: PFlapL
+    curve: 0
+  6:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: PFlapR
+    curve: 0
+  7:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: PCyc1
+    curve: 0
+  8:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: PCyc2
+    curve: 0
+  9:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: PCyc3
+    curve: 0
+  16:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: LDoors
+    curve: 0
+  17:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: LGear
+    curve: 0
+  18:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: LSlew
+    curve: 0
+  19:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: LAilL
+    curve: 0
+  20:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: LAilR
+    curve: 0
+  21:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: LFlapL
+    curve: 0
+  22:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: LFlapR
+    curve: 0
+  23:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: LCyc1
+    curve: 0
+  24:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: LCyc2
+    curve: 0
+  25:
+    min: 0
+    max: 0
+    revert: 0
+    offset: 0
+    ppmCenter: 0
+    symetrical: 0
+    name: LCyc3
+    curve: 0
+scriptsData:
+  0:
+    file: gear
+    name: ""
+    inputs:
+      0:
+        u:
+          source: SA
+      1:
+        u:
+          value: 0
+      2:
+        u:
+          value: 0
+  1:
+    file: slew
+    name: ""
+    inputs:
+      0:
+        u:
+          source: I0
+      1:
+        u:
+          value: 0
+  2:
+    file: wing4
+    name: ""
+    inputs:
+      0:
+        u:
+          source: I0
+      1:
+        u:
+          source: I3
+      2:
+        u:
+          source: I2
+      3:
+        u:
+          value: 0
+      4:
+        u:
+          value: 0
+      5:
+        u:
+          value: 0
+  3:
+    file: swash
+    name: ""
+    inputs:
+      0:
+        u:
+          source: I1
+      1:
+        u:
+          source: TrimEle
+      2:
+        u:
+          source: I0
+      3:
+        u:
+          source: TrimAil
+      4:
+        u:
+          source: I2
+      5:
+        u:
+          value: -20
+inputNames:
+  0:
+    val: Ail
+  1:
+    val: Ele
+  2:
+    val: Thr
+  3:
+    val: Rud

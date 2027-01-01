@@ -49,7 +49,8 @@ static_assert(MAX_PROGRAM_OUTPUTS == MIXPROG_MAX_OUTPUTS,
 
 static ModelProgram programs[MAX_MODEL_PROGRAMS];
 static uint8_t programCount = 0;
-static uint16_t ticks = 0;  // 10 ms, since the last pass with commit
+static uint32_t cycleTime = 0;   // us, of this cycle of the mixer
+static uint32_t commitTime = 0;  // us, of the last pass with commit
 
 // ---- Mixer
 
@@ -83,15 +84,13 @@ static float evalCurve(void* ctx, uint8_t curve, float x)
          (float)RESX;
 }
 
-void modelProgramsAddTime(uint8_t tick10ms)
-{
-  ticks = min<uint16_t>(ticks + tick10ms, 1000);
-}
+void modelProgramsSetTime(uint32_t us) { cycleTime = us; }
 
 void modelProgramsRun(bool commit)
 {
-  const float dt = ticks * 0.01f;
-  if (commit) ticks = 0;
+  // signed: correct when the counter overflows, and never a huge step
+  const float dt = (int32_t)(cycleTime - commitTime) * 1e-6f;
+  if (commit) commitTime = cycleTime;
   for (uint8_t i = 0; i < programCount; i++) {
     ModelProgram* p = &programs[i];
     float values[MIXPROG_MAX_INPUTS];

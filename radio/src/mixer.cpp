@@ -1262,8 +1262,6 @@ bool evalMixes(uint8_t tick10ms)
     }
   }
 
-  modelProgramsAddTime(tick10ms);
-
   // timed separately: a fade evaluates the mixes of every fading FM
   const bool fading = flightModesFade != 0;
 

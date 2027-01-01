@@ -507,7 +507,9 @@ void guiMain(event_t evt)
 
   // run Lua scripts that don't use LCD (to use CPU time while LCD DMA is
   // running)
+  PERF_START(UI_LUA);
   luaTask(false);
+  PERF_STOP(UI_LUA);
 
   t0 = get_tmr10ms() - t0;
   if (t0 > maxLuaDuration) {

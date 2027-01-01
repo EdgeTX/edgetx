@@ -22,6 +22,7 @@
 #include "tasks.h"
 #include "mixer_task.h"
 #include "mixer_scheduler.h"
+#include "mixer_program/model_programs.h"
 
 #include "os/task.h"
 
@@ -223,6 +224,8 @@ bool doMixerCalculations()
   static tmr10ms_t lastTMR = 0;
 
   tmr10ms_t tmr10ms = timersGet10msTick();
+  // the inputs are read at this time
+  const uint32_t timeUs = timersGetUsTick();
 
 #if defined(HALL_SYNC) && !defined(SIMU)
   gpio_set(HALL_SYNC);
@@ -248,6 +251,7 @@ bool doMixerCalculations()
   getSwitchesPosition(!s_mixer_first_run_done);
   PERF_STOP(MIXER_SWITCHES);
 
+  modelProgramsSetTime(timeUs);
   bool outputs = evalMixes(tick10ms);
 
 #if defined(HALL_SYNC) && !defined(SIMU)

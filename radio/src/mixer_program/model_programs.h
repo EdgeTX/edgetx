@@ -48,9 +48,13 @@ uint16_t modelProgramsParse(const char* text, uint32_t len);
 
 void modelProgramsClear();
 
-// Only called by the mixer: the time of a cycle, and then every pass. The time
-// has passed for all passes up to the one with commit, see mixProgRun().
-void modelProgramsAddTime(uint8_t tick10ms);
+// Only called by the mixer: the time of a cycle, and then every pass.
+//
+// The period of the mixer depends on the module and its feedback, so the time
+// is measured and not derived from the period. It is taken once for each
+// cycle: all programs, and all passes of a fade, work with the same time. What
+// a program gets is the time since the last pass with commit, see mixProgRun().
+void modelProgramsSetTime(uint32_t us);
 void modelProgramsRun(bool commit);
 
 // Value from the last pass. output: program * MAX_PROGRAM_OUTPUTS + output

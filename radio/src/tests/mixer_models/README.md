@@ -29,3 +29,10 @@ Landing with 1 s fades.
 To use the model in the simulator or on a radio, copy both files to `MODELS/`
 with the same name, which must start with `model`: `model9.yml` and
 `model9.prg`.
+
+## Comparison with Lua
+
+`lua_compare.yml` runs four mixer programs (`lua_compare.prg`, channels 1 to 10)
+and Lua mixer scripts with the same functions (channels 17 to 26). Copy the
+model as above, and the scripts from `tools/mixprog/examples/lua/` to
+`SCRIPTS/MIXES/`.
