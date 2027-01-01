@@ -99,6 +99,9 @@ class USBChannelButtonSel : public ButtonMatrix
   {
     padAll(PAD_OUTLINE);
 
+    lv_obj_set_width(lvobj, USBCH_BTNMX_COL * (USB_BTN_W + PAD_TINY) + PAD_TINY);
+    lv_obj_set_height(lvobj, (USBJ_BUTTON_SIZE / USBCH_BTNMX_COL) * (EdgeTxStyles::UI_ELEMENT_HEIGHT + PAD_TINY) + PAD_TINY);
+
     bg_color[0] = makeLvColor(COLOR_THEME_PRIMARY2);  // Unused
     fg_color[0] = makeLvColor(COLOR_THEME_SECONDARY1);
     bg_color[1] = makeLvColor(COLOR_THEME_DISABLED);  // Used by other channel_bar
@@ -169,6 +172,8 @@ class USBChannelButtonSel : public ButtonMatrix
     dsc->rect_dsc->bg_color = bg_color[state];
     dsc->label_dsc->color = fg_color[state];
   }
+
+  static LAYOUT_ORIENTATION_SCALED(USB_BTN_W, 42, 35)
 
  protected:
   uint8_t m_channel = 0;
@@ -518,7 +523,7 @@ ModelUSBJoystickPage::ModelUSBJoystickPage() : Page(ICON_MODEL_USB, PAD_BORDER)
   _CircCoutoutLabel = new StaticText(
       line, rect_t{}, STR_USBJOYSTICK_CIRC_COUTOUT);
   _CircCoutout =
-      new Choice(line, rect_t{}, STR_VUSBJOYSTICK_CIRC_COUTOUT, 0, USBJOYS_LAST,
+      new Choice(line, rect_t{}, STR_VUSBJOYSTICK_CIRC_COUTOUT, 0, USBJOYS_CC_LAST,
                  GET_DEFAULT(g_model.usbJoystickCircularCut),
                  SET_VALUE_WUPDATE(g_model.usbJoystickCircularCut));
 
@@ -550,6 +555,7 @@ ModelUSBJoystickPage::ModelUSBJoystickPage() : Page(ICON_MODEL_USB, PAD_BORDER)
         menu->addLine(STR_EDIT, [=]() { editChannel(ch); });
         menu->addLine(STR_CLEAR, [=]() {
           memset(cch, 0, sizeof(USBJoystickChData));
+          Messaging::send(Messaging::REFRESH);
           SET_DIRTY();
         });
       }
