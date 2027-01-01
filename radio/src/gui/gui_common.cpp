@@ -704,9 +704,11 @@ bool isAssignableFunctionAvailable(int function, bool modelFunctions)
     case FUNC_PUSH_CUST_SWITCH:
       return modelFunctions;
 #endif
-#if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
     case FUNC_DISABLE_KEYS:
+#if defined(KEYS_LOCK_KEY1) && defined(KEYS_LOCK_KEY2)
       return g_eeGeneral.keyLockEnabled;
+#else
+      return false;
 #endif
 
     default:
