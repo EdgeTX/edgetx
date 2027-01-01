@@ -470,6 +470,9 @@ uint8_t switchGetMaxRow(uint8_t col)
 }
 #endif
 
+static_assert(SWITCH_MODIFIERS_MULTIPOS == XPOTS_MULTIPOS_COUNT,
+              "one modifier per multipos position");
+
 uint16_t switchTypeMaxCount(uint8_t type)
 {
   switch (type) {
@@ -500,7 +503,7 @@ uint16_t switchTypeMaxCount(uint8_t type)
 bool isSwitchRefInRange(const SwitchRef& ref)
 {
   return !(ref.flags & ~SWITCH_FLAG_INVERTED) &&
-         ref.index < switchTypeMaxCount(ref.type);
+         ref.position() < switchTypeMaxCount(ref.type);
 }
 
 getvalue_t getValueForLogicalSwitch(const SourceRef& src)
@@ -603,7 +606,7 @@ static bool getLogicalSwitch(LogicalSwitchData * ls)
       } else {
         // Telemetry
         if (ls->v1.source.type == SOURCE_TYPE_TELEMETRY) {
-          if (!TELEMETRY_STREAMING() || IS_FAI_FORBIDDEN(MIXSRC_FIRST_TELEM + ls->v1.source.index - 1)) {
+          if (!TELEMETRY_STREAMING() || IS_FAI_FORBIDDEN(MIXSRC_FIRST_TELEM + ls->v1.source.position() - 1)) {
             result = false;
             goto DurationAndDelayProcessing;
           }
@@ -731,27 +734,25 @@ bool getSwitch(const SwitchRef& ref, uint8_t flags)
       break;
 
     case SWITCH_TYPE_SWITCH: {
-      uint16_t idx = ref.index;
+      uint16_t idx = ref.position();
 #if defined(FUNCTION_SWITCHES)
-      div_t qr = div(idx, 3);
-      if (switchIsCustomSwitch(qr.quot)) {
-        auto value = g_model.cfsState(qr.quot);
-        result = qr.rem == 0 ? !value : (qr.rem == 2 ? value : false);
+      if (switchIsCustomSwitch(ref.index)) {
+        auto value = g_model.cfsState(ref.index);
+        result = ref.modifier == 0 ? !value : (ref.modifier == 2 ? value : false);
       } else
 #endif
       {
-        div_t qr = div(idx, 3);
-        if (SWITCH_EXISTS(qr.quot)) {
-          auto sw_cfg = g_model.getSwitchType(qr.quot);
+        if (SWITCH_EXISTS(ref.index)) {
+          auto sw_cfg = g_model.getSwitchType(ref.index);
           if (flags & GETSWITCH_MIDPOS_DELAY) {
             result = SWITCH_POSITION(idx);
             // Handle 2POS switch installed in 3POS slot
-            if (!result && qr.rem == SWITCH_HW_DOWN && (sw_cfg == SWITCH_2POS || sw_cfg == SWITCH_TOGGLE))
+            if (!result && ref.modifier == SWITCH_HW_DOWN && (sw_cfg == SWITCH_2POS || sw_cfg == SWITCH_TOGGLE))
               result = SWITCH_POSITION(idx - 1);
           } else {
             result = switchState(idx);
             // Handle 2POS switch installed in 3POS slot
-            if (!result && qr.rem == SWITCH_HW_DOWN && (sw_cfg == SWITCH_2POS || sw_cfg == SWITCH_TOGGLE))
+            if (!result && ref.modifier == SWITCH_HW_DOWN && (sw_cfg == SWITCH_2POS || sw_cfg == SWITCH_TOGGLE))
               result = switchState(idx - 1);
           }
         } else {
@@ -762,12 +763,11 @@ bool getSwitch(const SwitchRef& ref, uint8_t flags)
     }
 
     case SWITCH_TYPE_MULTIPOS:
-      result = POT_POSITION(ref.index);
+      result = POT_POSITION(ref.position());
       break;
 
     case SWITCH_TYPE_TRIM: {
-      uint8_t idx = ref.index;
-      idx = (inputMappingConvertMode(idx/2) << 1) + (idx & 1);
+      uint8_t idx = (inputMappingConvertMode(ref.index) << 1) + ref.modifier;
       result = trimDown(idx);
       break;
     }
@@ -1317,7 +1317,7 @@ void logicalSwitchesReset()
 getvalue_t convertLswTelemValue(LogicalSwitchData * ls)
 {
   getvalue_t val;
-  val = convert16bitsTelemValue(ls->v1.source.index + 1, ls->v2.value);
+  val = convert16bitsTelemValue(ls->v1.source.position() + 1, ls->v2.value);
   return val;
 }
 

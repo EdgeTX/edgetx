@@ -178,7 +178,7 @@ void menuModelLogicalSwitchOne(event_t event)
           int16_t v2_min = 0, v2_max = MIXSRC_LAST_TELEM;
           if (cs->v1.source.type == SOURCE_TYPE_TELEMETRY) {
             drawSourceCustomValue(CSWONE_2ND_COLUMN, y, cs->v1.source, convertLswTelemValue(cs), attr|LEFT);
-            v2_max = maxTelemValue(cs->v1.source.index + 1);
+            v2_max = maxTelemValue(cs->v1.source.position() + 1);
             if ((cs->func == LS_FUNC_APOS) || (cs->func == LS_FUNC_ANEG) || (cs->func == LS_FUNC_ADIFFEGREATER))
               v2_min = 0;
             else

@@ -441,7 +441,7 @@ void drawSourceCustomValue(coord_t x, coord_t y, const SourceRef& source, int32_
 {
   switch (source.type) {
     case SOURCE_TYPE_TELEMETRY:
-      drawSensorCustomValue(x, y, source.index / 3, value, flags);
+      drawSensorCustomValue(x, y, source.index, value, flags);
       break;
     case SOURCE_TYPE_TIMER:
     case SOURCE_TYPE_TX_TIME:

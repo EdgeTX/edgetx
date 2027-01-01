@@ -128,7 +128,7 @@ bool displayNumbersTelemetryScreen(TelemetryScreenData & screen)
           else
             drawSource(pos[j], 1+FH+2*FH*i, fieldRef, 0);
         }
-        else if (fieldRef.type == SOURCE_TYPE_TELEMETRY && isGPSSensor(1+fieldRef.index/3) && telemetryItems[fieldRef.index/3].isAvailable()) {
+        else if (fieldRef.type == SOURCE_TYPE_TELEMETRY && isGPSSensor(1+fieldRef.index) && telemetryItems[fieldRef.index].isAvailable()) {
           att = RIGHT|DBLSIZE|NO_UNIT;
         }
         else {
@@ -136,7 +136,7 @@ bool displayNumbersTelemetryScreen(TelemetryScreenData & screen)
         }
 
         if (fieldRef.type == SOURCE_TYPE_TELEMETRY) {
-          TelemetryItem & telemetryItem = telemetryItems[fieldRef.index/3];
+          TelemetryItem & telemetryItem = telemetryItems[fieldRef.index];
           if (!telemetryItem.isAvailable()) {
             continue;
           }
@@ -145,8 +145,8 @@ bool displayNumbersTelemetryScreen(TelemetryScreenData & screen)
           }
         }
 
-        if (fieldRef.type == SOURCE_TYPE_TELEMETRY && isSensorUnit(1+fieldRef.index/3, UNIT_DATETIME)) {
-          drawTelemScreenDate(pos[j+1]-36, 6+FH+2*FH*i, fieldRef.index/3, SMLSIZE|NO_UNIT);
+        if (fieldRef.type == SOURCE_TYPE_TELEMETRY && isSensorUnit(1+fieldRef.index, UNIT_DATETIME)) {
+          drawTelemScreenDate(pos[j+1]-36, 6+FH+2*FH*i, fieldRef.index, SMLSIZE|NO_UNIT);
         }
         else {
           drawSourceValue(pos[j+1]-2, (i==3 ? 1+FH+2*FH*i:FH+2*FH*i), fieldRef, att);

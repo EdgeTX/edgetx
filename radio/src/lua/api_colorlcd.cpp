@@ -425,7 +425,7 @@ static int luaLcdDrawChannel(lua_State *L)
   flags = colorToRGB(flags);
   getvalue_t value = getValue(ref);
   if (ref.type == SOURCE_TYPE_TELEMETRY)
-    luaLcdBuffer->drawSensorCustomValue(x, y, ref.index / 3, value, flags);
+    luaLcdBuffer->drawSensorCustomValue(x, y, ref.index, value, flags);
 
   return 0;
 }

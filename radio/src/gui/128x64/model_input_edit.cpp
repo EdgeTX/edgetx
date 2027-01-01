@@ -115,8 +115,8 @@ void menuModelExpoOne(event_t event)
 
       case EXPO_FIELD_SCALE: {
         lcdDrawTextAlignedLeft(y, STR_SCALE);
-        uint16_t telemIdx = ed->srcRaw.index;
-        drawSensorCustomValue(EXPO_ONE_2ND_COLUMN, y, telemIdx / 3, convertTelemValue(telemIdx + 1, ed->scale),  attr);
+        uint16_t telemIdx = ed->srcRaw.position();
+        drawSensorCustomValue(EXPO_ONE_2ND_COLUMN, y, ed->srcRaw.index, convertTelemValue(telemIdx + 1, ed->scale),  attr);
         if (attr) ed->scale = checkIncDec(event, ed->scale, 0, maxTelemValue(telemIdx + 1), EE_MODEL);
       } break;
 

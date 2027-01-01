@@ -331,7 +331,7 @@ static int luaLcdDrawChannel(lua_State *L)
   unsigned int att = luaL_optunsigned(L, 4, 0);
   getvalue_t value = getValue(ref);
   if (ref.type == SOURCE_TYPE_TELEMETRY)
-    drawSensorCustomValue(x, y, ref.index / 3, value, att);
+    drawSensorCustomValue(x, y, ref.index, value, att);
   return 0;
 }
 

@@ -54,7 +54,7 @@ TEST_F(SpecialFunctionsTest, FlightReset)
 
   // g_model.customFn[0].swtch = swPos;
   // g_model.customFn[0].func = FUNC_RESET;
-  // g_model.customFn[0].all.val = FUNC_RESET_FLIGHT;
+  // g_model.customFn[0].all.val.value = FUNC_RESET_FLIGHT;
   // g_model.customFn[0].active = true;
 
   // mainRequestFlags = 0;
@@ -97,7 +97,7 @@ TEST_F(SpecialFunctionsTest, GapsEvaluateByNumber)
   cfn->func = FUNC_ADJUST_GVAR;
   cfn->all.mode = FUNC_ADJUST_GVAR_INCDEC;
   cfn->all.param = 0;  // GV1
-  cfn->all.val = -1;
+  cfn->all.val.value = -1;
   cfn->active = true;
   ASSERT_EQ(lswEntryCount(), 1);
   ASSERT_EQ(customFnEntryCount(), 1);
@@ -135,7 +135,7 @@ TEST_F(SpecialFunctionsTest, GvarsInc)
   (*customFnAddress(0)).func = FUNC_ADJUST_GVAR;
   (*customFnAddress(0)).all.mode = FUNC_ADJUST_GVAR_INCDEC;
   (*customFnAddress(0)).all.param = 0; // GV1
-  (*customFnAddress(0)).all.val = -1;   // inc/dec value
+  (*customFnAddress(0)).all.val.value = -1;   // inc/dec value
   (*customFnAddress(0)).active = true;
 
   GVAR_VALUE(0, 0) = 10;  // GV1 = 10;
@@ -163,7 +163,7 @@ TEST_F(SpecialFunctionsTest, GvarsInc)
   evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);
   EXPECT_EQ(GVAR_VALUE(0, 0), 8);
 
-  (*customFnAddress(0)).all.val = 10;   // inc/dec value
+  (*customFnAddress(0)).all.val.value = 10;   // inc/dec value
 
   simuSetSwitch(sw, -1);  // SAdown
   evalFunctions(customFnEntries(), customFnEntryCount(), modelFunctionsContext);

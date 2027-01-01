@@ -38,7 +38,7 @@ int SourceChoice::findEntry(SourceRef ref) const
   lookup.flags &= ~SOURCE_FLAG_INVERTED;
 
   for (int i = 0; i < (int)entries.size(); i++) {
-    if (entries[i].type == lookup.type && entries[i].index == lookup.index)
+    if (entries[i] == lookup)
       return i;
   }
   return -1;
@@ -342,8 +342,7 @@ void SourceChoice::openMenu()
     else {
       SwitchRef swtch = getMovedSwitch();
       if (!swtch.isNone() && swtch.type == SWITCH_TYPE_SWITCH) {
-        // Convert switch to source (switch index = position / 3)
-        SourceRef switchRef = SourceRef_(SOURCE_TYPE_SWITCH, (uint16_t)(swtch.index / 3));
+        SourceRef switchRef = SourceRef_(SOURCE_TYPE_SWITCH, (uint16_t)swtch.index);
         int idx = findEntry(switchRef);
         if (idx >= 0) {
           tb->resetFilter();

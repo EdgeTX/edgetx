@@ -491,11 +491,11 @@ TEST(Model, limitSourceExtremesRoundTrip)
   };
   for (const auto& s : srcs) {
     for (bool inv : {false, true}) {
-      SCOPED_TRACE(testing::Message() << (int)s.type << ":" << s.index << (inv ? "!" : ""));
+      SCOPED_TRACE(testing::Message() << (int)s.type << ":" << s.position() << (inv ? "!" : ""));
       resetModel();
-      g_model.limitData[0].max = vosSource(s.type, s.index, inv);
+      g_model.limitData[0].max = vosSource(s.type, s.position(), inv);
       yamlRoundTrip();
-      expectVos(g_model.limitData[0].max, vosSource(s.type, s.index, inv), "max");
+      expectVos(g_model.limitData[0].max, vosSource(s.type, s.position(), inv), "max");
     }
   }
 }
@@ -533,9 +533,9 @@ TEST(Model, sourceFieldsRoundTripAllSources)
   };
   for (const auto& s : srcs) {
     for (bool inv : {false, true}) {
-      SCOPED_TRACE(testing::Message() << (int)s.type << ":" << s.index << (inv ? "!" : ""));
-      SourceRef ref = SourceRef_(s.type, s.index, inv ? SOURCE_FLAG_INVERTED : 0);
-      SourceRef neg = SourceRef_(s.type, s.index, inv ? 0 : SOURCE_FLAG_INVERTED);
+      SCOPED_TRACE(testing::Message() << (int)s.type << ":" << s.position() << (inv ? "!" : ""));
+      SourceRef ref = SourceRef_(s.type, s.position(), inv ? SOURCE_FLAG_INVERTED : 0);
+      SourceRef neg = SourceRef_(s.type, s.position(), inv ? 0 : SOURCE_FLAG_INVERTED);
       resetModel();
 
       ExpoData* expo = expoAllocAt(0);
@@ -623,7 +623,7 @@ TEST(Model, mixExpoAllFieldsRoundTrip)
   mix.delayPrec = 1;
   mix.speedPrec = 1;
   mix.flightModes = 0x155;
-  mix.weight.setSource(SourceRef_(lastTelem.type, lastTelem.index, SOURCE_FLAG_INVERTED));
+  mix.weight.setSource(SourceRef_(lastTelem.type, lastTelem.position(), SOURCE_FLAG_INVERTED));
   mix.offset.setNumeric(-1023);
   mix.delayUp = 201;
   mix.swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 2, SWITCH_FLAG_INVERTED);
@@ -640,10 +640,10 @@ TEST(Model, mixExpoAllFieldsRoundTrip)
   expo.mode = 3;
   expo.scale = 0x3FFF;
   expo.flightModes = 0x0AA;
-  expo.srcRaw = SourceRef_(lastTelem.type, lastTelem.index, SOURCE_FLAG_INVERTED);
+  expo.srcRaw = SourceRef_(lastTelem.type, lastTelem.position(), SOURCE_FLAG_INVERTED);
   expo.weight.setNumeric(1023);
   expo.trimSource = -32;
-  expo.offset.setSource(SourceRef_(lastTelem.type, lastTelem.index, SOURCE_FLAG_INVERTED));
+  expo.offset.setSource(SourceRef_(lastTelem.type, lastTelem.position(), SOURCE_FLAG_INVERTED));
   expo.swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 2, SWITCH_FLAG_INVERTED);
   expo.curve.type = CURVE_REF_DIFF;
   expo.curve.value.setNumeric(-100);

@@ -439,12 +439,10 @@ static bool yaml_write_source(const SourceRef& ref, yaml_writer_func wf, void* o
         break;
       case SOURCE_TYPE_TELEMETRY:
       {
-        uint8_t sign = ref.index % 3;
-        uint32_t sensor = ref.index / 3;
         if (!wf(opaque, "tele(", 5)) return false;
-        if (sign == 1) { if (!wf(opaque, "-", 1)) return false; }
-        else if (sign == 2) { if (!wf(opaque, "+", 1)) return false; }
-        str = yaml_unsigned2str(sensor);
+        if (ref.modifier == TELEM_MIN) { if (!wf(opaque, "-", 1)) return false; }
+        else if (ref.modifier == TELEM_MAX) { if (!wf(opaque, "+", 1)) return false; }
+        str = yaml_unsigned2str(ref.index);
         if (!wf(opaque, str, strlen(str))) return false;
         str = closing_parenthesis;
         break;
@@ -2510,8 +2508,8 @@ static bool w_logicSw(void* user, uint8_t* data, uint32_t bitoffs,
 static uint32_t r_sourceRef(const YamlNode* node, const char* val, uint8_t val_len)
 {
   SourceRef ref = yaml_parse_source(val, val_len);
-  uint32_t packed;
-  memcpy(&packed, &ref, sizeof(packed));
+  uint32_t packed = 0;
+  memcpy(&packed, &ref, sizeof(ref));
   return packed;
 }
 
@@ -2534,8 +2532,8 @@ static uint32_t r_sourceRefEx(const YamlNode* node, const char* val, uint8_t val
   }
   SourceRef ref = yaml_parse_source(val, val_len);
   if (invert) ref.flags |= SOURCE_FLAG_INVERTED;
-  uint32_t packed;
-  memcpy(&packed, &ref, sizeof(packed));
+  uint32_t packed = 0;
+  memcpy(&packed, &ref, sizeof(ref));
   return packed;
 }
 
@@ -2664,25 +2662,23 @@ static bool yaml_write_switch(const SwitchRef& ref, yaml_writer_func wf, void* o
         return wf(opaque, "NONE", 4);
       case SWITCH_TYPE_SWITCH:
       {
-        uint16_t sw = ref.index / 3;
-        uint8_t pos = ref.index % 3;
-        str = switchGetDefaultName(sw);
+        str = switchGetDefaultName(ref.index);
         if (!str) return true;
         if (!wf(opaque, str, strlen(str))) return false;
-        str = yaml_unsigned2str(pos);
+        str = yaml_unsigned2str(ref.modifier);
         break;
       }
       case SWITCH_TYPE_MULTIPOS:
       {
         if (!wf(opaque, "6P", 2)) return false;
-        str = yaml_unsigned2str(ref.index / XPOTS_MULTIPOS_COUNT);
+        str = yaml_unsigned2str(ref.index);
         if (!wf(opaque, str, strlen(str))) return false;
-        str = yaml_unsigned2str(ref.index % XPOTS_MULTIPOS_COUNT);
+        str = yaml_unsigned2str(ref.modifier);
         break;
       }
       case SWITCH_TYPE_TRIM:
-        if (ref.index < sizeof(trimSwitchNames)/sizeof(const char*)) {
-          str = trimSwitchNames[ref.index];
+        if (ref.position() < sizeof(trimSwitchNames)/sizeof(const char*)) {
+          str = trimSwitchNames[ref.position()];
         }
         break;
       case SWITCH_TYPE_LOGICAL:
@@ -2719,8 +2715,8 @@ static bool yaml_write_switch(const SwitchRef& ref, yaml_writer_func wf, void* o
 static uint32_t r_switchRef(const YamlNode* node, const char* val, uint8_t val_len)
 {
   SwitchRef ref = yaml_parse_switch(val, val_len);
-  uint32_t packed;
-  memcpy(&packed, &ref, sizeof(packed));
+  uint32_t packed = 0;
+  memcpy(&packed, &ref, sizeof(ref));
   return packed;
 }
 
@@ -2745,7 +2741,7 @@ static uint32_t r_valOrSrc(const YamlNode* node, const char* val, uint8_t val_le
 
   if (((val[0] == '-') && (val[1] >= '0' && val[1] <= '9')) ||
       (val[0] >= '0' && val[0] <= '9')) {
-    vos.value = (int16_t)yaml_str2int(val, val_len);
+    vos.setNumeric((int16_t)yaml_str2int(val, val_len));
   } else if (val_len > 3 && val[0] == '-' && val[1] == 'G' && val[2] == 'V') {
     // Legacy negative GVar: -GV1 .. -GV15 (1-based → 0-based index)
     uint16_t idx = (uint16_t)(yaml_str2uint(val + 3, val_len - 3) - 1);
@@ -2763,8 +2759,8 @@ static uint32_t r_valOrSrc(const YamlNode* node, const char* val, uint8_t val_le
     vos.setSource(ref);
   }
 
-  uint32_t packed;
-  memcpy(&packed, &vos, sizeof(packed));
+  uint32_t packed = 0;
+  memcpy(&packed, &vos, sizeof(vos));
   return packed;
 }
 

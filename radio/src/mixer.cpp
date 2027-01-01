@@ -228,7 +228,7 @@ void applyExpos(int16_t * anas, uint8_t mode, const SourceRef& ovwrSrc, int16_t 
       else {
         v = getValue(ed->srcRaw);
         if (ed->srcRaw.type == SOURCE_TYPE_TELEMETRY && ed->scale > 0) {
-          v = (v * 1024) / convertTelemValue(ed->srcRaw.index+1, ed->scale);
+          v = (v * 1024) / convertTelemValue(ed->srcRaw.position()+1, ed->scale);
         }
         v = limit<int32_t>(-1024, v, 1024);
       }
@@ -576,17 +576,20 @@ getvalue_t _getValue(const SourceRef& ref, bool* valid)
 
     case SOURCE_TYPE_TELEMETRY: {
       // TODO: IS_FAI_FORBIDDEN check needs SourceRef-aware version
-      mixsrc_t legacy = MIXSRC_FIRST_TELEM + ref.index;
+      mixsrc_t legacy = MIXSRC_FIRST_TELEM + ref.position();
       if (IS_FAI_FORBIDDEN(legacy)) {
         if (valid != nullptr) *valid = false;
         return 0;
       }
-      div_t qr = div((uint16_t)ref.index, 3);
-      TelemetryItem & telemetryItem = telemetryItems[qr.quot];
-      switch (qr.rem) {
-        case 1:
+      if (ref.index >= MAX_TELEMETRY_SENSORS) {
+        if (valid != nullptr) *valid = false;
+        return 0;
+      }
+      TelemetryItem & telemetryItem = telemetryItems[ref.index];
+      switch (ref.modifier) {
+        case TELEM_MIN:
           return telemetryItem.valueMin;
-        case 2:
+        case TELEM_MAX:
           return telemetryItem.valueMax;
         default:
           return telemetryItem.value;

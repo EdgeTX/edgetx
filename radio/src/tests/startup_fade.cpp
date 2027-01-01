@@ -110,7 +110,7 @@ static void addStartupFunction()
   cfn->swtch = SwitchRef_(SWITCH_TYPE_ONE, 0);
   cfn->func = FUNC_SET_TIMER;
   cfn->all.param = 2;  // Timer3
-  cfn->all.val = 42;
+  cfn->all.val.value = 42;
   cfn->active = true;
   timersStates[2].val = 0;
 }

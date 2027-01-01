@@ -129,7 +129,7 @@ class ValueWidget : public Widget
       // if telemetry value, and telemetry offline or old data
       if (field.type == SOURCE_TYPE_TELEMETRY) {
         TelemetryItem& telemetryItem =
-            telemetryItems[field.index / 3];
+            telemetryItems[field.index];
         bool telemState = !telemetryItem.isAvailable() || telemetryItem.isOld();
         if (lastTelemState != telemState) {
           lastTelemState = telemState;
@@ -155,7 +155,7 @@ class ValueWidget : public Widget
         }
       } else if (field.type == SOURCE_TYPE_TELEMETRY) {
         TelemetryItem& telemetryItem =
-            telemetryItems[field.index / 3];
+            telemetryItems[field.index];
         if (!telemetryItem.isAvailable() || telemetryItem.isOld()) {
           // Set disabled color
           lv_obj_add_state(label, ETX_STATE_TELEM_STALE);
@@ -178,7 +178,7 @@ class ValueWidget : public Widget
       } else if (field.type == SOURCE_TYPE_TELEMETRY) {
         std::string getSensorCustomValue(uint8_t sensor, int32_t value,
                                          LcdFlags flags);
-        valueTxt = getSensorCustomValue(field.index / 3,
+        valueTxt = getSensorCustomValue(field.index,
                                         newValue, valueFlags);
 #if defined(LUA_INPUTS)
       } else if (field.type == SOURCE_TYPE_LUA) {

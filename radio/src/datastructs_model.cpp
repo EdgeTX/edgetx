@@ -24,9 +24,8 @@
 
 SourceRef ModelData::getThrottleStickTrimSourceRef() const
 {
-  SourceRef ref;
+  SourceRef ref = {};
   ref.type = SOURCE_TYPE_TRIM;
-  ref.flags = 0;
   auto thr = inputMappingGetThrottle();
   if (thrTrimSw == 0) {
     ref.index = (uint16_t)thr;

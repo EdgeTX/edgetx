@@ -333,8 +333,8 @@ void luaGetValueAndPush(lua_State* L, SourceRef ref)
   getvalue_t value = getValue(ref); // ignored for GPS, DATETIME, and CELLS
 
   if (ref.type == SOURCE_TYPE_TELEMETRY) {
-    int sensorIdx = ref.index / 3;
-    int subindex = ref.index % 3;
+    int sensorIdx = ref.index;
+    int subindex = ref.modifier;
     // telemetry values
     if (TELEMETRY_STREAMING() && telemetryItems[sensorIdx].isAvailable()) {
       TelemetrySensor & telemetrySensor = g_model.telemetrySensors[sensorIdx];
@@ -642,10 +642,10 @@ bool luaFindFieldById(uint32_t id, LuaField & field, unsigned int flags)
   // search in telemetry for configured sensor
   SourceRef idRef = SourceRef::fromUint32(id);
   if (idRef.type == SOURCE_TYPE_TELEMETRY) {
-    int i = idRef.index / 3;
+    int i = idRef.index;
     if (isTelemetryFieldAvailable(i)) {
       char* s = strAppend(field.name, g_model.telemetrySensors[i].label, TELEM_LABEL_LEN);
-      int subindex = idRef.index % 3;
+      int subindex = idRef.modifier;
       if (subindex == 1)
         strAppend(s, "-");
       else if (subindex == 2)
@@ -721,7 +721,7 @@ static int luaGetFieldInfo(lua_State * L)
     lua_pushtablestring(L, "desc", field.desc);
     SourceRef fieldRef = SourceRef::fromUint32(field.id);
     if (fieldRef.type == SOURCE_TYPE_TELEMETRY) {
-      TelemetrySensor & telemetrySensor = g_model.telemetrySensors[fieldRef.index / 3];
+      TelemetrySensor & telemetrySensor = g_model.telemetrySensors[fieldRef.index];
       lua_pushtableinteger(L, "unit", telemetrySensor.unit);
     }
     return 1;
@@ -875,8 +875,8 @@ static int luaGetSourceValue(lua_State * L)
   }
 
   if (ref.type == SOURCE_TYPE_TELEMETRY) {
-    int sensorIdx = ref.index / 3;
-    int subindex = ref.index % 3;
+    int sensorIdx = ref.index;
+    int subindex = ref.modifier;
     // telemetry values
     if (telemetryItems[sensorIdx].isAvailable()) {
       TelemetrySensor & telemetrySensor = g_model.telemetrySensors[sensorIdx];
@@ -3011,7 +3011,7 @@ static int luaNextSwitch(lua_State * L)
   for (unsigned t = 0; t < DIM(luaSwitchTypes); t++) {
     if (luaSwitchTypes[t].type == cur.type) {
       startType = t;
-      startIdx = cur.index + 1;
+      startIdx = cur.position() + 1;
       found = true;
       break;
     }
@@ -3184,7 +3184,7 @@ static int luaNextSource(lua_State * L)
   for (unsigned t = 0; t < DIM(luaSourceTypes); t++) {
     if (luaSourceTypes[t].type == cur.type) {
       startType = t;
-      startIdx = cur.index + 1;
+      startIdx = cur.position() + 1;
       found = true;
       break;
     }

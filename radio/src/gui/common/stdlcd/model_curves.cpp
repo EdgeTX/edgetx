@@ -194,8 +194,8 @@ void drawCursor(FnFuncP fn, uint8_t offset)
   int x512 = getValue(s_currSrcRaw);
   if (s_currSrcRaw.type == SOURCE_TYPE_TELEMETRY) {
     if (s_currScale > 0)
-      x512 = (x512 * 1024) / convertTelemValue(s_currSrcRaw.index + 1, s_currScale);
-    drawSensorCustomValue(LCD_W - FW - offset, 6 * FH, s_currSrcRaw.index / 3, x512, 0);
+      x512 = (x512 * 1024) / convertTelemValue(s_currSrcRaw.position() + 1, s_currScale);
+    drawSensorCustomValue(LCD_W - FW - offset, 6 * FH, s_currSrcRaw.index, x512, 0);
   }
   else {
     lcdDrawNumber(LCD_W - FW - offset, 6*FH, calcRESXto1000(x512), RIGHT | PREC1);

@@ -62,13 +62,13 @@ PLAY_FUNCTION(playValue, const SourceRef& ref)
     return;
 
   if (ref.type == SOURCE_TYPE_TELEMETRY &&
-      IS_FAI_FORBIDDEN(MIXSRC_FIRST_TELEM + ref.index))
+      IS_FAI_FORBIDDEN(MIXSRC_FIRST_TELEM + ref.position()))
     return;
 
   getvalue_t val = getValue(ref);
 
   if (ref.type == SOURCE_TYPE_TELEMETRY) {
-    TelemetrySensor & telemetrySensor = g_model.telemetrySensors[ref.index / 3];
+    TelemetrySensor & telemetrySensor = g_model.telemetrySensors[ref.index];
     uint8_t attr = 0;
 
     // Preserve the sign

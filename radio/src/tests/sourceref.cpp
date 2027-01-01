@@ -9,9 +9,9 @@
 
 // ---- SourceRef struct tests ----
 
-TEST(SourceRef, SizeIs32Bits)
+TEST(SourceRef, SizeIs16Bits)
 {
-  EXPECT_EQ(sizeof(SourceRef), 4u);
+  EXPECT_EQ(sizeof(SourceRef), 2u);
 }
 
 TEST(SourceRef, DefaultIsNone)
@@ -51,19 +51,59 @@ TEST(SourceRef, InvertedFlag)
   EXPECT_EQ(ref.index, 1);
 }
 
-TEST(SourceRef, HighIndex)
+TEST(SourceRef, TelemetryModifier)
 {
-  // 16-bit index supports values far beyond old 10-bit limit
-  SourceRef ref = SourceRef_(SOURCE_TYPE_TELEMETRY, 65535);
+  SourceRef ref = TelemetryRef_(98, TELEM_MAX);
   EXPECT_EQ(ref.type, SOURCE_TYPE_TELEMETRY);
-  EXPECT_EQ(ref.index, 65535);
+  EXPECT_EQ(ref.index, 98);
+  EXPECT_EQ(ref.modifier, TELEM_MAX);
+  EXPECT_EQ(ref.position(), 98 * 3 + 2);
+
+  // value, min and max of a sensor follow each other
+  EXPECT_EQ(SourceRef_(SOURCE_TYPE_TELEMETRY, 3), TelemetryRef_(1));
+  EXPECT_EQ(SourceRef_(SOURCE_TYPE_TELEMETRY, 4), TelemetryRef_(1, TELEM_MIN));
+  EXPECT_NE(TelemetryRef_(1), TelemetryRef_(1, TELEM_MIN));
+}
+
+// Every type and position either survives, or gives NONE (sources) or a switch
+// that does not exist: a number from a script must never end up as another
+// valid source or switch
+TEST(SourceRef, AllCombinations)
+{
+  for (int type = 0; type < 256; type++) {
+    for (uint32_t pos = 0; pos < 0x10000; pos += (pos < 2048 ? 1 : 251)) {
+      for (uint8_t flags : {0, 1}) {
+        const uint32_t packed = pos | (flags << 16) | ((uint32_t)type << 24);
+
+        SourceRef src = SourceRef::fromUint32(packed);
+        bool fits = type < SOURCE_TYPE_LAST && pos / sourceModifierCount(type) < 256;
+        ASSERT_EQ(src.toUint32(), fits ? packed : 0u) << type << ":" << pos;
+
+        ValueOrSource vos = {};
+        vos.setSource(src);
+        bool fitsVos = type != SOURCE_TYPE_TELEMETRY || src.index < 128;
+        ASSERT_EQ(vos.isSource, 1);
+        ASSERT_EQ(vos.toSourceRef(), fitsVos ? src : SourceRef{}) << type << ":" << pos;
+
+        SwitchRef sw = SwitchRef::fromUint32(packed);
+        fits = type < SWITCH_TYPE_LAST && pos / switchModifierCount(type) < 255;
+        if (fits) {
+          ASSERT_EQ(sw.toUint32(), packed) << type << ":" << pos;
+        } else {
+          // not NONE, which would be always on, unless it was NONE already
+          ASSERT_EQ(sw.isNone(), type == SWITCH_TYPE_NONE) << type << ":" << pos;
+          ASSERT_FALSE(isSwitchRefInRange(sw)) << type << ":" << pos;
+        }
+      }
+    }
+  }
 }
 
 // ---- SwitchRef struct tests ----
 
-TEST(SwitchRef, SizeIs32Bits)
+TEST(SwitchRef, SizeIs16Bits)
 {
-  EXPECT_EQ(sizeof(SwitchRef), 4u);
+  EXPECT_EQ(sizeof(SwitchRef), 2u);
 }
 
 TEST(SwitchRef, DefaultIsNone)
@@ -91,11 +131,36 @@ TEST(SwitchRef, Equality)
   EXPECT_NE(a, c);
 }
 
+TEST(SourceRef, InvalidFlags)
+{
+  // flags other than inverted are not silently dropped
+  const uint32_t src = SourceRef_(SOURCE_TYPE_CHANNEL, 1).toUint32();
+  EXPECT_TRUE(SourceRef::fromUint32(src | 0x020000).isNone());
+  const uint32_t sw = SwitchRef_(SWITCH_TYPE_ON, 0).toUint32();
+  EXPECT_FALSE(isSwitchRefInRange(SwitchRef::fromUint32(sw | 0x020000)));
+  EXPECT_FALSE(getSwitch(SwitchRef::fromUint32(sw | 0x020000)));
+}
+
+TEST(SwitchRef, Modifiers)
+{
+  SwitchRef sw = SwitchRef_(SWITCH_TYPE_SWITCH, 3 * 4 + 2);
+  EXPECT_EQ(sw.index, 4);
+  EXPECT_EQ(sw.modifier, 2);
+
+  SwitchRef trim = SwitchRef_(SWITCH_TYPE_TRIM, 2 * 5 + 1);
+  EXPECT_EQ(trim.index, 5);
+  EXPECT_EQ(trim.modifier, 1);
+
+  SwitchRef pos = SwitchRef_(SWITCH_TYPE_MULTIPOS, 6 * 2 + 5);
+  EXPECT_EQ(pos.index, 2);
+  EXPECT_EQ(pos.modifier, 5);
+}
+
 // ---- ValueOrSource struct tests ----
 
-TEST(ValueOrSource, SizeIs32Bits)
+TEST(ValueOrSource, SizeIs16Bits)
 {
-  EXPECT_EQ(sizeof(ValueOrSource), 4u);
+  EXPECT_EQ(sizeof(ValueOrSource), 2u);
 }
 
 TEST(ValueOrSource, NumericValue)
@@ -122,7 +187,6 @@ TEST(ValueOrSource, SourceReference)
 
   EXPECT_EQ(v.isSource, 1);
   EXPECT_EQ(v.srcType, SOURCE_TYPE_GVAR);
-  EXPECT_EQ(v.value, 3);  // index stored in value
 
   SourceRef back = v.toSourceRef();
   EXPECT_EQ(back.type, SOURCE_TYPE_GVAR);
@@ -131,18 +195,17 @@ TEST(ValueOrSource, SourceReference)
 
 TEST(ValueOrSource, TelemetrySourceReference)
 {
-  // Can hold telemetry sensor indices that overflow old 10-bit field
   SourceRef src = SourceRef_(SOURCE_TYPE_TELEMETRY, 240);  // sensor 80
   ValueOrSource v = {};
   v.setSource(src);
 
   EXPECT_EQ(v.isSource, 1);
   EXPECT_EQ(v.srcType, SOURCE_TYPE_TELEMETRY);
-  EXPECT_EQ(v.value, 240);
 
   SourceRef back = v.toSourceRef();
   EXPECT_EQ(back.type, SOURCE_TYPE_TELEMETRY);
-  EXPECT_EQ(back.index, 240);
+  EXPECT_EQ(back.index, 80);
+  EXPECT_EQ(back.modifier, TELEM_VALUE);
 }
 
 TEST(ValueOrSource, Clear)
@@ -152,7 +215,16 @@ TEST(ValueOrSource, Clear)
   v.clear();
   EXPECT_EQ(v.value, 0);
   EXPECT_EQ(v.isSource, 0);
-  EXPECT_EQ(v.srcType, 0);
+}
+
+TEST(ValueOrSource, NumberIsLimited)
+{
+  ValueOrSource v = {};
+  v.setNumeric(32767);
+  EXPECT_EQ(v.numericValue(), 16383);
+  v.setNumeric(-32768);
+  EXPECT_EQ(v.numericValue(), -16384);
+  EXPECT_EQ(v.isSource, 0);
 }
 
 TEST(ValueOrSource, SwitchBetweenModes)
@@ -173,5 +245,4 @@ TEST(ValueOrSource, SwitchBetweenModes)
   v.setNumeric(-50);
   EXPECT_EQ(v.isSource, 0);
   EXPECT_EQ(v.numericValue(), -50);
-  EXPECT_EQ(v.srcType, 0);
 }

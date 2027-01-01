@@ -39,7 +39,7 @@ static LcdFlags getSensorPrec(const SourceRef& srcRaw)
 {
   LcdFlags prec = 0;
   if (isTelemetrySource(srcRaw)) {
-    uint8_t sensorIndex = srcRaw.index / 3;
+    uint8_t sensorIndex = srcRaw.index;
     const TelemetrySensor& sensor = g_model.telemetrySensors[sensorIndex];
     if (sensor.prec > 0) {
       prec |= (sensor.prec == 1 ? PREC1 : PREC2);
@@ -51,7 +51,7 @@ static LcdFlags getSensorPrec(const SourceRef& srcRaw)
 static int getMaxScale(const SourceRef& srcRaw)
 {
   if (!isTelemetrySource(srcRaw)) return 0;
-  return maxTelemValue(srcRaw.index + 1);
+  return maxTelemValue(srcRaw.position() + 1);
 }
 
 class SensorValue : public StaticText
@@ -69,7 +69,7 @@ class SensorValue : public StaticText
     bool available = false;
     getvalue_t sensorVal = 0;
     if (isTelemetrySource(input->srcRaw)) {
-      uint8_t sensorIndex = input->srcRaw.index / 3;
+      uint8_t sensorIndex = input->srcRaw.index;
       available = telemetryItems[sensorIndex].isAvailable();
       // Signed source: show the (possibly inverted) value fed to the mixer
       if (available) sensorVal = getValue(input->srcRaw);
@@ -147,9 +147,9 @@ InputSource::InputSource(Window *parent, ExpoData *input) :
   // Show the scale with the selected sensor's precision and unit
   scale_edit->setDisplayHandler([=](int value) -> std::string {
     if (!isTelemetrySource(input->srcRaw)) return std::to_string(value);
-    SourceRef src = SourceRef_(SOURCE_TYPE_TELEMETRY, input->srcRaw.index);
+    SourceRef src = SourceRef_(SOURCE_TYPE_TELEMETRY, input->srcRaw.position());
     return getSourceCustomValueString(
-        src, convertTelemValue(src.index + 1, value), 0);
+        src, convertTelemValue(src.position() + 1, value), 0);
   });
 
   update();

@@ -132,7 +132,7 @@ TEST(Lua, testModelInputs)
   EXPECT_EQ(3, (*expoAddress(0)).offset.numericValue());
   // switch=2 is legacy SWSRC value 2 = SWSRC_FIRST_SWITCH + 1 → SWITCH_TYPE_SWITCH index 1
   EXPECT_EQ((*expoAddress(0)).swtch.type, SWITCH_TYPE_SWITCH);
-  EXPECT_EQ((*expoAddress(0)).swtch.index, 1);
+  EXPECT_EQ((*expoAddress(0)).swtch.position(), 1);
 
   // add another one before existing line on Input4
 #if defined(SURFACE_RADIO)
@@ -155,7 +155,7 @@ TEST(Lua, testModelInputs)
   EXPECT_EQ(56, (*expoAddress(1)).weight.numericValue());
   EXPECT_EQ(3, (*expoAddress(1)).offset.numericValue());
   EXPECT_EQ((*expoAddress(1)).swtch.type, SWITCH_TYPE_SWITCH);
-  EXPECT_EQ((*expoAddress(1)).swtch.index, 1);
+  EXPECT_EQ((*expoAddress(1)).swtch.position(), 1);
 
 
   // add another line after existing lines on Input4
@@ -179,7 +179,7 @@ TEST(Lua, testModelInputs)
   EXPECT_EQ(56, (*expoAddress(1)).weight.numericValue());
   EXPECT_EQ(3, (*expoAddress(1)).offset.numericValue());
   EXPECT_EQ((*expoAddress(1)).swtch.type, SWITCH_TYPE_SWITCH);
-  EXPECT_EQ((*expoAddress(1)).swtch.index, 1);
+  EXPECT_EQ((*expoAddress(1)).swtch.position(), 1);
 
   EXPECT_EQ(3u, (*expoAddress(2)).chn);
   EXPECT_STRNEQ("test3", (*expoAddress(2)).name);

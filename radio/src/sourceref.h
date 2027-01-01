@@ -26,14 +26,17 @@
 //
 // Structured source reference (replaces MixSources enum in storage)
 //
-// 32-bit word-aligned: type(8) + flags(8) + index(16)
+// 16 bits: type(5) + inverted(1) + modifier(2) + index(8)
 //
-// The old MixSources enum packed all source types into a single
-// linear numbering space stored in 10-bit signed fields. This
-// overflows on H7 radios with 99 telemetry sensors.
+//  - type:     what it is (telemetry sensor, channel, ...)
+//  - index:    which one (sensor number, channel number, ...)
+//  - flags:    inverted or not, for every type
+//  - modifier: how it is read; the meaning depends on the type. Always 0
+//              for the types without modifiers.
 //
-// SourceRef separates the type from the index, giving each type
-// its own 0-65535 index range.
+// Outside of the stored data (Lua, widget options, loops over all sources),
+// index and modifier are combined into one number, the position. See
+// SourceRef_() and position().
 //
 
 enum SourceType : uint8_t {
@@ -58,7 +61,7 @@ enum SourceType : uint8_t {
   SOURCE_TYPE_TX_TIME,
   SOURCE_TYPE_TX_GPS,
   SOURCE_TYPE_TIMER,          // Timers (0..MAX_TIMERS-1)
-  SOURCE_TYPE_TELEMETRY,      // Telemetry sensors (0..3*MAX_TELEMETRY_SENSORS-1)
+  SOURCE_TYPE_TELEMETRY,      // Telemetry sensors, modifier: TelemetryModifier
   SOURCE_TYPE_LIGHT,          // Luminosity sensor
   SOURCE_TYPE_TX_BATTERY,     // TX battery current/power (TxBatterySource)
   SOURCE_TYPE_VOICE,          // Voice control sensor (VoiceSource)
@@ -120,111 +123,184 @@ enum SourceFlags : uint8_t {
   SOURCE_FLAG_INVERTED = (1 << 0),  // Negate the source value (replaces negative srcRaw)
 };
 
+// Modifiers of SOURCE_TYPE_TELEMETRY
+enum TelemetryModifier : uint8_t {
+  TELEM_VALUE = 0,
+  TELEM_MIN,
+  TELEM_MAX,
+  TELEM_MODIFIER_COUNT
+};
+
+constexpr uint8_t sourceModifierCount(uint8_t type)
+{
+  return type == SOURCE_TYPE_TELEMETRY ? (uint8_t)TELEM_MODIFIER_COUNT : 1;
+}
+
+#define SOURCE_TYPE_BITS        5
+#define SOURCE_MODIFIER_BITS    2
+#define SOURCE_INDEX_BITS       8
+
+static_assert(SOURCE_TYPE_LAST <= (1 << SOURCE_TYPE_BITS), "too many source types");
+static_assert(TELEM_MODIFIER_COUNT <= (1 << SOURCE_MODIFIER_BITS), "too many modifiers");
+
 struct SourceRef {
-  uint8_t  type;   // SourceType
-  uint8_t  flags;  // SourceFlags
-  uint16_t index;  // Index within the type (0-based)
+  uint16_t type : SOURCE_TYPE_BITS;          // SourceType
+  uint16_t flags : 1;                        // SourceFlags
+  uint16_t modifier : SOURCE_MODIFIER_BITS;  // depends on the type
+  uint16_t index : SOURCE_INDEX_BITS;        // Index within the type (0-based)
 
   bool isNone() const { return type == SOURCE_TYPE_NONE; }
   bool isInverted() const { return flags & SOURCE_FLAG_INVERTED; }
 
-  void clear() { type = SOURCE_TYPE_NONE; flags = 0; index = 0; }
+  void clear() { type = SOURCE_TYPE_NONE; flags = 0; modifier = 0; index = 0; }
 
-  // Pack/unpack for widget storage: type in high byte so any non-NONE
-  // source packs to >= 0x01000000, distinguishable from legacy 10-bit
-  // MIXSRC values (0-1023).
+  // Index and modifier as one number, in the order used by the menus and Lua
+  constexpr uint16_t position() const {
+    return index * sourceModifierCount(type) + modifier;
+  }
+
+  // Number used by Lua and widget options: type in the high byte so any
+  // non-NONE source is >= 0x01000000, distinguishable from legacy 10-bit
+  // MIXSRC values (0-1023). Not the stored form.
   constexpr uint32_t toUint32() const {
-    return (uint32_t)index | ((uint32_t)flags << 16) | ((uint32_t)type << 24);
+    return (uint32_t)position() | ((uint32_t)flags << 16) | ((uint32_t)type << 24);
   }
-  static constexpr SourceRef fromUint32(uint32_t v) {
-    SourceRef ref = {(uint8_t)((v >> 24) & 0xFF), (uint8_t)((v >> 16) & 0xFF), (uint16_t)(v & 0xFFFF)};
-    return ref;
-  }
+  static constexpr SourceRef fromUint32(uint32_t v);
 
-  bool operator==(const SourceRef& other) const {
-    return type == other.type && flags == other.flags && index == other.index;
+  constexpr bool operator==(const SourceRef& other) const {
+    return type == other.type && flags == other.flags &&
+           modifier == other.modifier && index == other.index;
   }
-  bool operator!=(const SourceRef& other) const { return !(*this == other); }
+  constexpr bool operator!=(const SourceRef& other) const { return !(*this == other); }
   bool operator<(const SourceRef& other) const {
     if (type != other.type) return type < other.type;
-    return index < other.index;
+    return position() < other.position();
   }
 };
 
-// Factory function — use instead of constructor to keep SourceRef POD
-constexpr SourceRef SourceRef_(uint8_t type, uint16_t index, uint8_t flags = 0) {
-  SourceRef ref = {type, flags, index};
+static_assert(sizeof(SourceRef) == 2, "SourceRef must be 16 bits");
+
+// Factory function, use instead of constructor to keep SourceRef POD.
+// Values that do not fit give a NONE source, never another valid one.
+constexpr SourceRef SourceRef_(uint8_t type, uint16_t position, uint8_t flags = 0) {
+  uint16_t count = sourceModifierCount(type);
+  uint16_t index = position / count;
+  if (type >= SOURCE_TYPE_LAST || index >= (1 << SOURCE_INDEX_BITS) ||
+      (flags & ~SOURCE_FLAG_INVERTED))
+    return SourceRef{};
+  SourceRef ref = {};
+  ref.type = type;
+  ref.flags = flags;
+  ref.modifier = position % count;
+  ref.index = index;
   return ref;
 }
 
-static_assert(sizeof(SourceRef) == 4, "SourceRef must be 32 bits");
+constexpr SourceRef TelemetryRef_(uint8_t sensor, uint8_t modifier = TELEM_VALUE,
+                                  uint8_t flags = 0) {
+  return SourceRef_(SOURCE_TYPE_TELEMETRY, sensor * TELEM_MODIFIER_COUNT + modifier, flags);
+}
+
+constexpr SourceRef SourceRef::fromUint32(uint32_t v) {
+  return SourceRef_((v >> 24) & 0xFF, v & 0xFFFF, (v >> 16) & 0xFF);
+}
 
 //
-// Value-or-source union (replaces SourceNumVal 11-bit packed field)
+// Value-or-source (replaces SourceNumVal 11-bit packed field)
 //
 // Used for MixData.weight, MixData.offset, ExpoData.weight, ExpoData.offset,
-// and CurveRef.value — fields that can hold either a numeric value or a
+// and CurveRef.value: fields that can hold either a numeric value or a
 // source reference.
 //
-// 4 bytes, 32-bit aligned. When isSource=1, `value` is reinterpreted as the
-// source index and `srcType` identifies the source type.
+// 16 bits: isSource(1) + value(15), or
+//          isSource(1) + type(5) + inverted(1) + index and modifier(9)
 //
+// The modifier only takes room for the types that have one, so the largest
+// index depends on the type: 127 for telemetry, 255 for all others.
+//
+#define VOS_VALUE_MIN           (-16384)
+#define VOS_VALUE_MAX           16383
+#define VOS_MODIFIER_BITS(type) (sourceModifierCount(type) > 1 ? SOURCE_MODIFIER_BITS : 0)
+
 struct ValueOrSource {
-  int16_t value;     // numeric value, or source index when isSource=1
-  uint8_t isSource;  // 0 = numeric value, 1 = source reference
-  uint8_t srcType;   // SourceType (only valid when isSource=1)
+#if defined(YAML_GENERATOR)
+  uint16_t raw;  // read and written by custom functions only
+#else
+  union {
+    struct {
+      uint16_t isSource : 1;  // 0 = numeric value, 1 = source reference
+      int16_t value : 15;     // numeric value (only valid when isSource=0)
+    };
+    struct {
+      uint16_t : 1;
+      uint16_t srcType : SOURCE_TYPE_BITS;  // only valid when isSource=1
+      uint16_t srcFlags : 1;
+      uint16_t srcIndex : 9;                // modifier in the low bits, if any
+    };
+    uint16_t raw;
+  };
 
   // Access as numeric value
   int16_t numericValue() const { return value; }
 
-  bool operator==(const ValueOrSource& other) const {
-    return value == other.value && isSource == other.isSource &&
-           (!isSource || srcType == other.srcType);
+  bool operator==(const ValueOrSource& other) const { return raw == other.raw; }
+  bool operator!=(const ValueOrSource& other) const { return raw != other.raw; }
+  // Limited to what fits, so that a number from a script does not wrap around
+  void setNumeric(int16_t v) {
+    isSource = 0;
+    value = v < VOS_VALUE_MIN ? VOS_VALUE_MIN : (v > VOS_VALUE_MAX ? VOS_VALUE_MAX : v);
   }
-  bool operator!=(const ValueOrSource& other) const { return !(*this == other); }
-  void setNumeric(int16_t v) { value = v; isSource = 0; srcType = 0; }
 
   // Access as source reference
-  // A negative value encodes an inverted source:
-  //   value = -(index + 1), so index = -value - 1.
   SourceRef toSourceRef() const {
     SourceRef ref = {};
     if (isSource) {
+      const uint8_t bits = VOS_MODIFIER_BITS(srcType);
+      const uint8_t modifier = srcIndex & ((1 << bits) - 1);
+      if (srcType >= SOURCE_TYPE_LAST || modifier >= sourceModifierCount(srcType))
+        return ref;
       ref.type = srcType;
-      if (value < 0) {
-        ref.index = static_cast<uint16_t>(-value - 1);
-        ref.flags = SOURCE_FLAG_INVERTED;
-      } else {
-        ref.index = static_cast<uint16_t>(value);
-      }
+      ref.flags = srcFlags;
+      ref.modifier = modifier;
+      ref.index = srcIndex >> bits;
     }
     return ref;
   }
 
+  // A source that does not fit gives a NONE source, never another valid one
   void setSource(const SourceRef& ref) {
+    const uint8_t bits = VOS_MODIFIER_BITS(ref.type);
+    const uint16_t packed = (ref.index << bits) | ref.modifier;
+    raw = 0;
     isSource = 1;
-    srcType = ref.type;
-    if (ref.isInverted()) {
-      value = -(static_cast<int16_t>(ref.index) + 1);
-    } else {
-      value = static_cast<int16_t>(ref.index);
+    if (packed < (1 << 9)) {
+      srcType = ref.type;
+      srcFlags = ref.flags;
+      srcIndex = packed;
     }
   }
 
-  void clear() { value = 0; isSource = 0; srcType = 0; }
+  void clear() { raw = 0; }
+#endif
 };
 
-static_assert(sizeof(ValueOrSource) == 4, "ValueOrSource must be 32 bits");
+static_assert(sizeof(ValueOrSource) == 2, "ValueOrSource must be 16 bits");
 
 //
 // Structured switch reference (replaces SwitchSources enum in storage)
 //
+// 16 bits: type(4) + inverted(1) + modifier(3) + index(8)
+//
+// Same idea as SourceRef: the index is the switch, trim or pot, the modifier
+// is the position of the switch, the direction of the trim, or the position
+// of the multipos.
+//
 
 enum SwitchRefType : uint8_t {
   SWITCH_TYPE_NONE = 0,
-  SWITCH_TYPE_SWITCH,         // Physical switches (index = position within switch array)
-  SWITCH_TYPE_MULTIPOS,       // Multipos switch positions
-  SWITCH_TYPE_TRIM,           // Trim switches
+  SWITCH_TYPE_SWITCH,         // Physical switches, modifier: up, middle, down
+  SWITCH_TYPE_MULTIPOS,       // Multipos pots, modifier: position
+  SWITCH_TYPE_TRIM,           // Trims, modifier: direction
   SWITCH_TYPE_LOGICAL,        // Logical switches (0..MAX_LOGICAL_SWITCHES-1)
   SWITCH_TYPE_ON,             // Always ON
   SWITCH_TYPE_ONE,            // ON for one cycle
@@ -241,36 +317,85 @@ enum SwitchRefFlags : uint8_t {
   SWITCH_FLAG_INVERTED = (1 << 0),  // Invert the switch state (replaces negative swtch)
 };
 
+#define SWITCH_MODIFIERS_SWITCH     3  // up, middle, down
+#define SWITCH_MODIFIERS_TRIM       2  // down/left, up/right
+#define SWITCH_MODIFIERS_MULTIPOS   6  // XPOTS_MULTIPOS_COUNT
+
+constexpr uint8_t switchModifierCount(uint8_t type)
+{
+  return type == SWITCH_TYPE_SWITCH     ? SWITCH_MODIFIERS_SWITCH
+         : type == SWITCH_TYPE_TRIM     ? SWITCH_MODIFIERS_TRIM
+         : type == SWITCH_TYPE_MULTIPOS ? SWITCH_MODIFIERS_MULTIPOS
+                                        : 1;
+}
+
+#define SWITCH_TYPE_BITS        4
+#define SWITCH_MODIFIER_BITS    3
+#define SWITCH_INDEX_BITS       8
+
+static_assert(SWITCH_TYPE_LAST <= (1 << SWITCH_TYPE_BITS), "too many switch types");
+static_assert(SWITCH_MODIFIERS_MULTIPOS <= (1 << SWITCH_MODIFIER_BITS), "too many modifiers");
+
 struct SwitchRef {
-  uint8_t  type;   // SwitchRefType
-  uint8_t  flags;  // SwitchRefFlags
-  uint16_t index;  // Index within the type (0-based)
+  uint16_t type : SWITCH_TYPE_BITS;          // SwitchRefType
+  uint16_t flags : 1;                        // SwitchRefFlags
+  uint16_t modifier : SWITCH_MODIFIER_BITS;  // depends on the type
+  uint16_t index : SWITCH_INDEX_BITS;        // Index within the type (0-based)
 
   bool isNone() const { return type == SWITCH_TYPE_NONE; }
   bool isInverted() const { return flags & SWITCH_FLAG_INVERTED; }
 
-  void clear() { type = SWITCH_TYPE_NONE; flags = 0; index = 0; }
+  void clear() { type = SWITCH_TYPE_NONE; flags = 0; modifier = 0; index = 0; }
 
-  // Pack/unpack for widget storage (same layout as SourceRef)
+  // Index and modifier as one number, in the order used by the menus and Lua
+  constexpr uint16_t position() const {
+    return index * switchModifierCount(type) + modifier;
+  }
+
+  // Number used by Lua and widget options (same layout as SourceRef)
   constexpr uint32_t toUint32() const {
-    return (uint32_t)index | ((uint32_t)flags << 16) | ((uint32_t)type << 24);
+    return (uint32_t)position() | ((uint32_t)flags << 16) | ((uint32_t)type << 24);
   }
-  static constexpr SwitchRef fromUint32(uint32_t v) {
-    SwitchRef ref = {(uint8_t)((v >> 24) & 0xFF), (uint8_t)((v >> 16) & 0xFF), (uint16_t)(v & 0xFFFF)};
-    return ref;
-  }
+  static constexpr SwitchRef fromUint32(uint32_t v);
 
-  bool operator==(const SwitchRef& other) const {
-    return type == other.type && flags == other.flags && index == other.index;
+  constexpr bool operator==(const SwitchRef& other) const {
+    return type == other.type && flags == other.flags &&
+           modifier == other.modifier && index == other.index;
   }
-  bool operator!=(const SwitchRef& other) const { return !(*this == other); }
+  constexpr bool operator!=(const SwitchRef& other) const { return !(*this == other); }
 };
 
-// Factory function — use instead of constructor to keep SwitchRef POD
-constexpr SwitchRef SwitchRef_(uint8_t type, uint16_t index, uint8_t flags = 0) {
-  SwitchRef ref = {type, flags, index};
+static_assert(sizeof(SwitchRef) == 2, "SwitchRef must be 16 bits");
+
+// The last index is never used: it stands for a switch that does not exist
+#define SWITCH_INDEX_INVALID    ((1 << SWITCH_INDEX_BITS) - 1)
+#define SWITCH_TYPE_INVALID     ((1 << SWITCH_TYPE_BITS) - 1)
+
+static_assert(SWITCH_TYPE_LAST <= SWITCH_TYPE_INVALID, "no room for the invalid type");
+
+// Factory function, use instead of constructor to keep SwitchRef POD.
+// Values that do not fit give a switch that does not exist, which is never on.
+// It must not be NONE: a mix without a switch is always active.
+constexpr SwitchRef SwitchRef_(uint8_t type, uint16_t position, uint8_t flags = 0) {
+  uint16_t count = switchModifierCount(type);
+  uint16_t index = position / count;
+  SwitchRef ref = {};
+  ref.flags = flags & SWITCH_FLAG_INVERTED;
+  if (type >= SWITCH_TYPE_LAST || (flags & ~SWITCH_FLAG_INVERTED)) {
+    ref.type = SWITCH_TYPE_INVALID;
+    ref.index = SWITCH_INDEX_INVALID;
+    return ref;
+  }
+  ref.type = type;
+  if (index >= SWITCH_INDEX_INVALID) {
+    ref.index = SWITCH_INDEX_INVALID;
+    return ref;
+  }
+  ref.modifier = position % count;
+  ref.index = index;
   return ref;
 }
 
-static_assert(sizeof(SwitchRef) == 4, "SwitchRef must be 32 bits");
-
+constexpr SwitchRef SwitchRef::fromUint32(uint32_t v) {
+  return SwitchRef_((v >> 24) & 0xFF, v & 0xFFFF, (v >> 16) & 0xFF);
+}

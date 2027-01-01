@@ -569,7 +569,7 @@ bool CI1302_voiceSwitchSuppressMovedAudio(uint8_t idx, bool startup)
 bool CI1302_voiceSwitchIsSwitchSource(const SwitchRef& swtch)
 {
   return swtch.type == SWITCH_TYPE_SWITCH &&
-         CI1302_voiceSwitchIsIndex(swtch.index / 3);
+         CI1302_voiceSwitchIsIndex(swtch.index);
 }
 
 bool CI1302_voiceSwitchShouldSuppressFunctionAudio(const SwitchRef& swtch, bool risingEdge)

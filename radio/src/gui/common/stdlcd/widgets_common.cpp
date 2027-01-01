@@ -76,7 +76,7 @@ static SourceRef nextSource(SourceRef cur)
     if (sourceTypeOrder[t] == cur.type) {
       // Try next index in same type
       uint16_t count = sourceTypeCount(cur.type);
-      for (uint16_t i = cur.index + 1; i < count; i++) {
+      for (uint16_t i = cur.position() + 1; i < count; i++) {
         SourceRef next = SourceRef_(cur.type, i);
         if (isSourceAvailable(next)) return next;
       }
@@ -100,7 +100,7 @@ static SourceRef prevSource(SourceRef cur)
   for (unsigned t = 0; t < sourceTypeOrderCount; t++) {
     if (sourceTypeOrder[t] == cur.type) {
       // Try previous index in same type
-      for (int16_t i = cur.index - 1; i >= 0; i--) {
+      for (int16_t i = cur.position() - 1; i >= 0; i--) {
         SourceRef prev = SourceRef_(cur.type, (uint16_t)i);
         if (isSourceAvailable(prev)) return prev;
       }
@@ -123,8 +123,8 @@ static SwitchRef nextSwitch(SwitchRef cur)
 {
   for (unsigned t = 0; t < DIM(switchTypes); t++) {
     if (switchTypes[t].type == cur.type) {
-      if (cur.index + 1 < switchTypes[t].count) {
-        return SwitchRef_(cur.type, (uint16_t)(cur.index + 1), cur.flags);
+      if (cur.position() + 1 < switchTypes[t].count) {
+        return SwitchRef_(cur.type, (uint16_t)(cur.position() + 1), cur.flags);
       }
       for (unsigned nt = t + 1; nt < DIM(switchTypes); nt++) {
         if (switchTypes[nt].count > 0)
@@ -140,8 +140,8 @@ static SwitchRef prevSwitch(SwitchRef cur)
 {
   for (unsigned t = 0; t < DIM(switchTypes); t++) {
     if (switchTypes[t].type == cur.type) {
-      if (cur.index > 0) {
-        return SwitchRef_(cur.type, (uint16_t)(cur.index - 1), cur.flags);
+      if (cur.position() > 0) {
+        return SwitchRef_(cur.type, (uint16_t)(cur.position() - 1), cur.flags);
       }
       for (int nt = t - 1; nt >= 0; nt--) {
         if (switchTypes[nt].count > 0)
@@ -484,7 +484,7 @@ SourceRef checkIncDecSource(event_t event, SourceRef value,
         SwitchRef swtch = getMovedSwitch();
         if (!swtch.isNone() && swtch.type == SWITCH_TYPE_SWITCH &&
             (allowedTypes & SRC_TYPE_BIT(SOURCE_TYPE_SWITCH))) {
-          newValue = SourceRef_(SOURCE_TYPE_SWITCH, (uint16_t)(swtch.index / 3));
+          newValue = SourceRef_(SOURCE_TYPE_SWITCH, (uint16_t)swtch.index);
         }
       }
 #endif

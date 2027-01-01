@@ -74,7 +74,6 @@
 
 PACK(struct CurveRef {
   uint8_t type;              // CurveRefType: DIFF, EXPO, FUNC, CUSTOM
-  uint8_t spare;
   ValueOrSource value;       // curve index, function index, or diff/expo value (possibly from source)
 });
 
@@ -143,7 +142,7 @@ PACK(struct LimitData {
 union LSValue {
   SourceRef  source;   // LS_FAMILY_OC, LS_FAMILY_COMP: v1/v2 are sources
   SwitchRef  swtch;    // LS_FAMILY_BOOL, LS_FAMILY_EDGE, LS_FAMILY_STICKY: v1/v2 are switches
-  int32_t    value;    // LS_FAMILY_TIMER: v1/v2 are numeric values
+  int16_t    value;    // LS_FAMILY_TIMER: v1/v2 are numeric values
 
   bool isZero() const { return value == 0; }
 
@@ -156,7 +155,7 @@ union LSValue {
   }
 };
 
-static_assert(sizeof(LSValue) == 4, "LSValue must be 32 bits");
+static_assert(sizeof(LSValue) == 2, "LSValue must be 16 bits");
 
 // Stored sorted by number, only the logical switches set up: the YAML index
 // is the number (CUST_IDX), kept in 'number'.

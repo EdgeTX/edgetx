@@ -342,14 +342,14 @@ class SensorSourceChoice : public SourceChoice
                      if (ref.type == SOURCE_TYPE_NONE)
                        *source = 0;
                      else
-                       *source = ref.index / 3 + 1;
+                       *source = ref.index + 1;
                      SET_DIRTY();
                    })
   {
     setAvailableHandler([=](SourceRef ref) {
       if (ref.type == SOURCE_TYPE_NONE) return true;
       if (ref.type != SOURCE_TYPE_TELEMETRY) return false;
-      return ref.index % 3 == 0 && isValueAvailable(ref.index / 3 + 1);
+      return ref.modifier == TELEM_VALUE && isValueAvailable(ref.index + 1);
     });
   }
 };
@@ -376,8 +376,7 @@ class CalcSourceChoice : public SourceChoice
       if (ref.type == SOURCE_TYPE_GVAR) return modelGVEnabled();
 #endif
       if (ref.type != SOURCE_TYPE_TELEMETRY) return false;
-      auto qr = div(ref.index, 3);
-      return qr.rem == 0 && isSensorAvailable(qr.quot + 1);
+      return ref.modifier == TELEM_VALUE && isSensorAvailable(ref.index + 1);
     });
 
     setTextHandler([=](int value) -> std::string {
@@ -411,7 +410,7 @@ class CalcSourceChoice : public SourceChoice
     if (ref.type == SOURCE_TYPE_GVAR)
       return calcSourceFromGVar(ref.index, negative);
     if (ref.type == SOURCE_TYPE_TELEMETRY) {
-      int8_t sensor = ref.index / 3 + 1;
+      int8_t sensor = ref.index + 1;
       return negative ? -sensor : sensor;
     }
     return 0;
@@ -1036,13 +1035,13 @@ void ModelTelemetryPage::build(Window* window)
         if (ref.type == SOURCE_TYPE_NONE)
           g_model.varioData.source = 0;
         else
-          g_model.varioData.source = ref.index / 3 + 1;
+          g_model.varioData.source = ref.index + 1;
         SET_DIRTY();
       });
   choice->setAvailableHandler([=](SourceRef ref) {
     if (ref.type == SOURCE_TYPE_NONE) return true;
     if (ref.type != SOURCE_TYPE_TELEMETRY) return false;
-    return ref.index % 3 == 0 && isVarioSensorAvailable(ref.index / 3 + 1);
+    return ref.modifier == TELEM_VALUE && isVarioSensorAvailable(ref.index + 1);
   });
 
   line = window->newLine(grid5);

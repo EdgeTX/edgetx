@@ -525,8 +525,8 @@ class FunctionEditPage : public Page
       }
 
       case FUNC_SET_SCREEN:
-        CFN_PARAM(cfn) = max(CFN_PARAM(cfn), (int32_t)1);
-        CFN_PARAM(cfn) = min(
+        CFN_PARAM(cfn) = max<int32_t>(CFN_PARAM(cfn), (int32_t)1);
+        CFN_PARAM(cfn) = min<int32_t>(
             CFN_PARAM(cfn), (int32_t)ViewMain::instance()->getMainViewsCount());
         addNumberEdit(line, STR_VALUE, cfn, 1,
                       ViewMain::instance()->getMainViewsCount());

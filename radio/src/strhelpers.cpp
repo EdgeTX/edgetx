@@ -384,22 +384,18 @@ char *getSwitchPositionName(char *dest, const SwitchRef& ref)
 
   switch (ref.type) {
     case SWITCH_TYPE_SWITCH: {
-      uint16_t idx = ref.index;
-      div_t swinfo = div(idx, 3);
-      s = getSwitchName(s, swinfo.quot);
-      s = strAppend(s, getSwitchPositionSymbol(swinfo.rem), 2);
+      s = getSwitchName(s, ref.index);
+      s = strAppend(s, getSwitchPositionSymbol(ref.modifier), 2);
       *s = '\0';
       break;
     }
     case SWITCH_TYPE_MULTIPOS: {
-      div_t swinfo = div(int(ref.index), XPOTS_MULTIPOS_COUNT);
-      s = strAppendStringWithIndex(s, getPotLabel(swinfo.quot), swinfo.rem + 1);
+      s = strAppendStringWithIndex(s, getPotLabel(ref.index), ref.modifier + 1);
       break;
     }
     case SWITCH_TYPE_TRIM: {
-      uint16_t idx = ref.index;
-      s = strAppend(s, getTrimLabel(idx / 2));
-      *s++ = idx & 1 ? '+' : '-';
+      s = strAppend(s, getTrimLabel(ref.index));
+      *s++ = ref.modifier ? '+' : '-';
       *s = '\0';
       break;
     }
@@ -804,11 +800,10 @@ char *getSourceString(char (&destRef)[L], const SourceRef& ref, bool defaultOnly
 
     case SOURCE_TYPE_TELEMETRY:
     {
-      div_t qr = div((uint16_t)idx, 3);
       char* pos = strAppend(dest, CHAR_TELEMETRY, 2);
-      pos = strAppend(pos, g_model.telemetrySensors[qr.quot].label,
-                      sizeof(g_model.telemetrySensors[qr.quot].label));
-      if (qr.rem) *pos = (qr.rem == 2 ? '+' : '-');
+      pos = strAppend(pos, g_model.telemetrySensors[idx].label,
+                      sizeof(g_model.telemetrySensors[idx].label));
+      if (ref.modifier) *pos = (ref.modifier == TELEM_MAX ? '+' : '-');
       *++pos = '\0';
       break;
     }
@@ -983,7 +978,7 @@ char *getSourceCustomValueString(char (&dest)[L], const SourceRef& source, int32
   size_t len = L - 1;
   switch (source.type) {
     case SOURCE_TYPE_TELEMETRY:
-      return getSensorCustomValueString(dest, source.index / 3, val, flags);
+      return getSensorCustomValueString(dest, source.index, val, flags);
     case SOURCE_TYPE_TIMER:
     case SOURCE_TYPE_TX_TIME:
     {

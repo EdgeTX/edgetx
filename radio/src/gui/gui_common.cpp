@@ -390,7 +390,7 @@ bool isSourceAvailable(const SourceRef& ref)
     case SOURCE_TYPE_TIMER:
       return isSourceTimerAvailable(ref.index);
     case SOURCE_TYPE_TELEMETRY:
-      return isSourceTelemAvailable(ref.index);
+      return isSourceTelemAvailable(ref.position());
     case SOURCE_TYPE_LIGHT:
       return true;
     default:
@@ -566,26 +566,24 @@ bool isSwitchAvailable(const SwitchRef& ref, SwitchContext context)
       return true;
 
     case SWITCH_TYPE_SWITCH: {
-      // ref.index encodes switch positions: div(index, 3) -> quot=switch, rem=position
-      div_t swinfo = div(ref.index, 3);
-      if (swinfo.quot >= switchGetMaxAllSwitches()) {
+      if (ref.index >= switchGetMaxAllSwitches()) {
         return false;
       }
 #if defined(VOICE_CONTROL_SENSOR)
       bool voiceAvailable;
-      if (CI1302_voiceIntegrationIsSwitchAvailable(SWSRC_FIRST_SWITCH + ref.index,
+      if (CI1302_voiceIntegrationIsSwitchAvailable(SWSRC_FIRST_SWITCH + ref.position(),
                                                    (int)context, &voiceAvailable)) {
         return voiceAvailable;
       }
 #endif
-      if (!SWITCH_EXISTS(swinfo.quot)) {
+      if (!SWITCH_EXISTS(ref.index)) {
         return false;
       }
-      if (switchIsCustomSwitch(swinfo.quot) && context == GeneralCustomFunctionsContext) {
+      if (switchIsCustomSwitch(ref.index) && context == GeneralCustomFunctionsContext) {
         return false;   // FS are defined at model level, and cannot be in global functions
       }
-      if (!IS_CONFIG_3POS(swinfo.quot)) {
-        if (swinfo.rem == 1) {
+      if (!IS_CONFIG_3POS(ref.index)) {
+        if (ref.modifier == 1) {
           // mid position not available for 2POS switches
           return false;
         }
@@ -594,13 +592,12 @@ bool isSwitchAvailable(const SwitchRef& ref, SwitchContext context)
     }
 
     case SWITCH_TYPE_MULTIPOS: {
-      int index = ref.index / XPOTS_MULTIPOS_COUNT;
+      int index = ref.index;
       return (index < adcGetMaxInputs(ADC_INPUT_FLEX)) ? IS_POT_MULTIPOS(index) : false;
     }
 
     case SWITCH_TYPE_TRIM: {
-      int index = ref.index / 2;
-      return index < keysGetMaxTrims();
+      return ref.index < keysGetMaxTrims();
     }
 
     case SWITCH_TYPE_LOGICAL:

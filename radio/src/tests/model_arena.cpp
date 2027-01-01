@@ -471,8 +471,6 @@ TEST_F(ArenaAccessorTest, ModelResetClearsArena)
 
 TEST(BitFieldCapacity, SourceRefRoundTrip)
 {
-  // SourceRef uses full bytes (type=uint8_t, index=uint16_t),
-  // so no bit-field truncation. Verify round-trip works.
   MODEL_RESET();
 
   MixData* mix = mixAddress(0);
@@ -480,9 +478,9 @@ TEST(BitFieldCapacity, SourceRefRoundTrip)
   // Test telemetry source
   mix->srcRaw = SourceRef_(SOURCE_TYPE_TELEMETRY, 42);
   EXPECT_EQ(mix->srcRaw.type, SOURCE_TYPE_TELEMETRY);
-  EXPECT_EQ(mix->srcRaw.index, 42);
+  EXPECT_EQ(mix->srcRaw.position(), 42);
 
-  // Test max index value for uint16_t
+  // Test max index value
   mix->srcRaw = SourceRef_(SOURCE_TYPE_CHANNEL, 255);
   EXPECT_EQ(mix->srcRaw.type, SOURCE_TYPE_CHANNEL);
   EXPECT_EQ(mix->srcRaw.index, 255);
@@ -490,14 +488,12 @@ TEST(BitFieldCapacity, SourceRefRoundTrip)
 
 TEST(BitFieldCapacity, SwitchRefRoundTrip)
 {
-  // SwitchRef uses full bytes (type=uint8_t, index=uint16_t),
-  // so no bit-field truncation. Verify round-trip works.
   MODEL_RESET();
 
   MixData* mix = mixAddress(0);
   mix->swtch = SwitchRef_(SWITCH_TYPE_SWITCH, 42);
   EXPECT_EQ(mix->swtch.type, SWITCH_TYPE_SWITCH);
-  EXPECT_EQ(mix->swtch.index, 42);
+  EXPECT_EQ(mix->swtch.position(), 42);
 
   mix->swtch = SwitchRef_(SWITCH_TYPE_LOGICAL, 10, SWITCH_FLAG_INVERTED);
   EXPECT_EQ(mix->swtch.type, SWITCH_TYPE_LOGICAL);
@@ -507,7 +503,7 @@ TEST(BitFieldCapacity, SwitchRefRoundTrip)
 
 TEST(BitFieldCapacity, SwitchRefCanRoundTrip)
 {
-  // FlightModeData.swtch is now SwitchRef (4 bytes), can hold any switch.
+  // FlightModeData.swtch is now SwitchRef (2 bytes), can hold any switch.
   // Verify toUint32/fromUint32 round-trip for extreme values.
   SwitchRef ref = SwitchRef_(SWITCH_TYPE_TRAINER, 0);
   EXPECT_EQ(SwitchRef::fromUint32(ref.toUint32()), ref)
@@ -521,7 +517,7 @@ TEST(BitFieldCapacity, SwitchRefCanRoundTrip)
 
 TEST(BitFieldCapacity, CurveRefValueRoundTrip)
 {
-  // CurveRef.value is now ValueOrSource (int16_t value + uint8_t isSource + uint8_t srcType).
+  // CurveRef.value is now ValueOrSource.
   // When type=CURVE_REF_CUSTOM, value holds the curve index (1-based).
   // Verify round-trip for curve indices.
   MODEL_RESET();

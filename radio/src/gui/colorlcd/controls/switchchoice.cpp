@@ -63,7 +63,7 @@ int SwitchChoice::findEntry(SwitchRef ref) const
   lookup.flags &= ~SWITCH_FLAG_INVERTED;
 
   for (int i = 0; i < (int)entries.size(); i++) {
-    if (entries[i].type == lookup.type && entries[i].index == lookup.index)
+    if (entries[i] == lookup)
       return i;
   }
   return -1;
