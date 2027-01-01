@@ -285,7 +285,7 @@ class LogicalSwitchEditPage : public Page
     functionChoice->setSetValueHandler([=](int32_t newValue) {
       cs->func = newValue;
       if (lswFamily(cs->func) == LS_FAMILY_TIMER) {
-        cs->v1 = cs->v2 = 0;
+        cs->v1 = cs->v2 = -119;
       } else if (lswFamily(cs->func) == LS_FAMILY_EDGE) {
         cs->v1 = 0;
         cs->v2 = -129;
