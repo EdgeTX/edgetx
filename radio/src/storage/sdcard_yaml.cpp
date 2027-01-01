@@ -484,7 +484,7 @@ bool copyModel(uint8_t dst, uint8_t src)
 
 static void swapModelHeaders(uint8_t id1, uint8_t id2)
 {
-  std::swap(modelHeaders[id1], modelHeaders[id2]);
+  memswap(&modelHeaders[id1], &modelHeaders[id2], sizeof(ModelHeader));
 }
 
 void swapModels(uint8_t id1, uint8_t id2)

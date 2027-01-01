@@ -747,9 +747,9 @@ static void menuModelCFSOne(event_t event)
         break;
 
       case CFS_FIELD_NAME:
-        editSingleName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME, g_model.cfsName(swIndex),
-                       LEN_SWITCH_NAME, event, (attr != 0),
-                       editMode);
+        editSingleStoredName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME,
+                             NAME_FUNC_SWITCH, switchGetCustomSwitchIdx(swIndex),
+                             LEN_SWITCH_NAME, event, (attr != 0), editMode);
         break;
 
       case CFS_FIELD_GROUP:
@@ -1025,8 +1025,9 @@ void menuModelSetup(event_t event)
       case ITEM_MODEL_SETUP_TIMER3_NAME:
       {
         int timerIdx = k>=ITEM_MODEL_SETUP_TIMER3 ? 2 : (k>=ITEM_MODEL_SETUP_TIMER2 ? 1 : 0);
-        editSingleName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME, g_model.timerNames[timerIdx],
-                       LEN_TIMER_NAME, event, attr, old_editMode, INDENT_WIDTH);
+        editSingleStoredName(MODEL_SETUP_2ND_COLUMN, y, STR_NAME, NAME_TIMER,
+                             timerIdx, LEN_TIMER_NAME, event, attr,
+                             old_editMode, INDENT_WIDTH);
         break;
       }
 
@@ -1096,10 +1097,9 @@ void menuModelSetup(event_t event)
         lcdDrawText(30 + 5 * FW, y, STR_SWTYPES[config]);
 
         if (config != SWITCH_NONE && config != SWITCH_GLOBAL) {
-          if (g_model.cfsName(index)[0]) {
-          char s[LEN_SWITCH_NAME + 1];
-          strAppend(s, g_model.cfsName(index), LEN_SWITCH_NAME);
-          lcdDrawText(35, y, s);
+          uint8_t cfsIdx = switchGetCustomSwitchIdx(index);
+          if (nameIsSet(NAME_FUNC_SWITCH, cfsIdx)) {
+            lcdDrawText(35, y, nameGet(NAME_FUNC_SWITCH, cfsIdx));
           } else {
             lcdDrawMMM(35, y, 0);
           }

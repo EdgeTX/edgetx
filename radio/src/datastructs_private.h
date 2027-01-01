@@ -1070,10 +1070,9 @@ PACK(struct ModelData : ModelCoreData {
 #if defined(YAML_GENERATOR)
   UserData userData[MAX_USER_DATA] FUNC(userdata_is_active);
 #endif
-  char* getSwitchCustomName(uint8_t n);
+  char* copySwitchCustomName(char* dest, uint8_t n);
   bool switchHasCustomName(uint8_t n);
 #if defined(FUNCTION_SWITCHES)
-  char* cfsName(uint8_t n);
 #endif
 
   bool hasUserData(int n);

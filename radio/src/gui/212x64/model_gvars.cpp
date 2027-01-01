@@ -57,7 +57,9 @@ void menuModelGVarOne(event_t event)
 
     switch (k) {
       case GVAR_FIELD_NAME:
-        editSingleName(GVAR_2ND_COLUMN, y, STR_NAME, g_model.gvarNames[s_currIdx], LEN_GVAR_NAME, event, attr, old_editMode);
+        editSingleStoredName(GVAR_2ND_COLUMN, y, STR_NAME, NAME_GVAR,
+                             s_currIdx, LEN_GVAR_NAME, event, attr,
+                             old_editMode);
         break;
 
       case GVAR_FIELD_UNIT:

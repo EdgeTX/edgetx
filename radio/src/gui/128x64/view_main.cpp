@@ -581,7 +581,7 @@ void menuMainView(event_t event)
   if (view_base != VIEW_CHAN_MONITOR) {
     // Flight Mode Name
     uint8_t mode = mixerCurrentFlightMode;
-    lcdDrawSizedText(PHASE_X, PHASE_Y, g_model.flightModeNames[mode], sizeof(g_model.flightModeNames[mode]));
+    lcdDrawText(PHASE_X, PHASE_Y, nameGet(NAME_FLIGHT_MODE, mode));
 
     // Model Name
     drawModelName(MODELNAME_X, MODELNAME_Y, g_model.name, g_eeGeneral.currModel, BIGSIZE);
@@ -609,7 +609,7 @@ void menuMainView(event_t event)
     gvarDisplayTimer--;
     warningText = STR_GLOBAL_VAR;
     drawMessageBox(warningText);
-    lcdDrawSizedText(16, 5 * FH, g_model.gvarNames[gvarLastChanged], LEN_GVAR_NAME, 0);
+    lcdDrawText(16, 5 * FH, nameGet(NAME_GVAR, gvarLastChanged));
     lcdDrawText(16 + 6 * FW, 5 * FH, "[", BOLD);
     drawGVarValue(lcdLastRightPos, 5 * FH, gvarLastChanged, GVAR_VALUE(gvarLastChanged, getGVarFlightMode(mixerCurrentFlightMode, gvarLastChanged)),
                   LEFT | BOLD);

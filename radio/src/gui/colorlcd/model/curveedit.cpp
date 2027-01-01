@@ -318,8 +318,7 @@ void CurveEditWindow::buildBody(Window* window)
 
   // Name
   new StaticText(iLine, rect_t{}, STR_NAME);
-  new ModelTextEdit(iLine, rect_t{}, g_model.curveNames[index],
-                    LEN_CURVE_NAME);
+  new NameEdit(iLine, rect_t{}, NAME_CURVE, index, LEN_CURVE_NAME);
 
   // Smooth
   auto smooth =

@@ -78,13 +78,13 @@ void menuChannelsView(event_t event)
     for (uint8_t line=0; line < 8; line++) {
       const uint8_t y = 9 + line * 7;
       const int32_t val = viewChannels.mixersView ? ex_chans[ch] : channelOutputs[ch];
-      const uint8_t lenLabel = ZLEN(g_model.limitNames[ch]);
+      const uint8_t lenLabel = strlen(nameGet(NAME_OUTPUT, ch));
 
       // Channel name if present, number if not
       if (lenLabel > 0) {
         if (lenLabel > 4)
           viewChannels.longNames = true;
-        lcdDrawSizedText(x+1-ofs, y, g_model.limitNames[ch], sizeof(g_model.limitNames[ch]), SMLSIZE);
+        lcdDrawText(x+1-ofs, y, nameGet(NAME_OUTPUT, ch), SMLSIZE);
       }
       else {
         putsChn(x+1-ofs, y, ch+1, SMLSIZE);

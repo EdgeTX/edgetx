@@ -123,6 +123,117 @@ class NamesTest : public EdgeTxTest
   }
 };
 
+// Kinds with names on this radio, with their length and the number of objects
+struct KindInfo {
+  NameKind kind;
+  uint8_t len;
+  uint8_t count;
+};
+static const KindInfo kinds[] = {
+    {NAME_INPUT, LEN_INPUT_NAME, MAX_INPUTS},
+    {NAME_EXPO, LEN_EXPOMIX_NAME, MAX_EXPOS},
+    {NAME_MIX, LEN_EXPOMIX_NAME, MAX_MIXERS},
+    {NAME_OUTPUT, LEN_CHANNEL_NAME, MAX_OUTPUT_CHANNELS},
+    {NAME_FLIGHT_MODE, LEN_FLIGHT_MODE_NAME, MAX_FLIGHT_MODES},
+    {NAME_CURVE, LEN_CURVE_NAME, MAX_CURVES},
+    {NAME_GVAR, LEN_GVAR_NAME, MAX_GVARS},
+    {NAME_TIMER, LEN_TIMER_NAME, MAX_TIMERS},
+#if defined(LUA_MODEL_SCRIPTS)
+    {NAME_SCRIPT, LEN_SCRIPT_NAME, MAX_SCRIPTS},
+#endif
+#if defined(FUNCTION_SWITCHES)
+    {NAME_FUNC_SWITCH, LEN_SWITCH_NAME, NUM_FUNCTIONS_SWITCHES},
+#endif
+};
+
+TEST_F(NamesTest, SetAndGet)
+{
+  for (const auto& k : kinds) {
+    const std::string full = std::string("ABCDEFGHIJKL").substr(0, k.len);
+    for (uint8_t i : {0, k.count - 1}) {
+      EXPECT_FALSE(nameIsSet(k.kind, i));
+      EXPECT_STREQ("", nameGet(k.kind, i));
+
+      // Cut at the length of the kind, with a terminating 0
+      EXPECT_TRUE(nameSet(k.kind, i, "ABCDEFGHIJKL"));
+      EXPECT_TRUE(nameIsSet(k.kind, i));
+      EXPECT_EQ(full, nameGet(k.kind, i));
+
+      char name[NAME_MAX_LEN + 1];
+      EXPECT_EQ(name + k.len, nameCopy(name, k.kind, i));
+      EXPECT_EQ(full, name);
+
+      // Nothing of the longer name is left
+      nameSet(k.kind, i, "xy ");
+      EXPECT_STREQ("xy", nameGet(k.kind, i));
+      nameSet(k.kind, i, "xyz", 1);
+      EXPECT_STREQ("x", nameGet(k.kind, i));
+      nameSet(k.kind, i, "  ");
+      EXPECT_FALSE(nameIsSet(k.kind, i));
+
+      nameSet(k.kind, i, "x");
+      nameClear(k.kind, i);
+      EXPECT_FALSE(nameIsSet(k.kind, i));
+    }
+  }
+  EXPECT_TRUE(is_memclear(&g_model, sizeof(g_model)));
+}
+
+TEST_F(NamesTest, KindsAreSeparate)
+{
+  for (const auto& k : kinds) {
+    for (uint8_t i = 0; i < k.count; i += 1) {
+      const char name[] = {char('A' + k.kind), char('!' + i), '\0'};
+      nameSet(k.kind, i, name);
+    }
+  }
+  for (const auto& k : kinds) {
+    for (uint8_t i = 0; i < k.count; i += 1) {
+      const char name[] = {char('A' + k.kind), char('!' + i), '\0'};
+      EXPECT_STREQ(name, nameGet(k.kind, i));
+    }
+  }
+  for (const auto& k : kinds) {
+    namesClearKind(k.kind);
+    EXPECT_FALSE(nameIsSet(k.kind, 0));
+    EXPECT_FALSE(nameIsSet(k.kind, k.count - 1));
+  }
+  EXPECT_TRUE(is_memclear(&g_model, sizeof(g_model)));
+}
+
+TEST_F(NamesTest, InsertRemoveSwap)
+{
+  const uint8_t last = MAX_MIXERS - 1;
+  nameSet(NAME_MIX, 0, "first");
+  nameSet(NAME_MIX, 1, "second");
+  nameSet(NAME_MIX, last, "last");
+
+  namesInsert(NAME_MIX, 1);
+  EXPECT_STREQ("first", nameGet(NAME_MIX, 0));
+  EXPECT_STREQ("", nameGet(NAME_MIX, 1));
+  EXPECT_STREQ("second", nameGet(NAME_MIX, 2));
+  EXPECT_STREQ("", nameGet(NAME_MIX, last));
+
+  namesSwap(NAME_MIX, 0, 2);
+  EXPECT_STREQ("second", nameGet(NAME_MIX, 0));
+  EXPECT_STREQ("first", nameGet(NAME_MIX, 2));
+
+  nameSet(NAME_MIX, last, "last");
+  namesRemove(NAME_MIX, 0);
+  EXPECT_STREQ("", nameGet(NAME_MIX, 0));
+  EXPECT_STREQ("first", nameGet(NAME_MIX, 1));
+  EXPECT_STREQ("last", nameGet(NAME_MIX, last - 1));
+  EXPECT_STREQ("", nameGet(NAME_MIX, last));
+
+  // At the end of the array
+  nameSet(NAME_MIX, last, "last");
+  namesInsert(NAME_MIX, last);
+  EXPECT_FALSE(nameIsSet(NAME_MIX, last));
+  nameSet(NAME_MIX, last, "last");
+  namesRemove(NAME_MIX, last);
+  EXPECT_FALSE(nameIsSet(NAME_MIX, last));
+}
+
 TEST_F(NamesTest, ModelYaml)
 {
   // All elements have only a name
@@ -392,5 +503,64 @@ TEST_F(NamesTest, LuaFlightModes)
       "error('getFlightMode()') end");
   luaExecStr("model.deleteFlightModes()");
   EXPECT_EQ("", str(g_model.flightModeNames[2]));
+}
+#endif
+
+// The names of the scripts are between other data
+#if defined(LUA_MODEL_SCRIPTS)
+TEST_F(NamesTest, ScriptsInsertRemove)
+{
+  strncpy(g_model.scriptsData[0].file, "one", LEN_SCRIPT_FILENAME);
+  strncpy(g_model.scriptsData[1].file, "two", LEN_SCRIPT_FILENAME);
+  nameSet(NAME_SCRIPT, 0, "A");
+
+  namesInsert(NAME_SCRIPT, 0);
+  EXPECT_STREQ("", nameGet(NAME_SCRIPT, 0));
+  EXPECT_STREQ("A", nameGet(NAME_SCRIPT, 1));
+  namesRemove(NAME_SCRIPT, 0);
+  EXPECT_STREQ("A", nameGet(NAME_SCRIPT, 0));
+
+  EXPECT_STREQ("one", g_model.scriptsData[0].file);
+  EXPECT_STREQ("two", g_model.scriptsData[1].file);
+}
+#endif
+
+#if !defined(COLORLCD)
+TEST_F(NamesTest, EditStoredName)
+{
+  auto edit = [](event_t event, int8_t oldEditMode = EDIT_MODIFY_STRING) {
+    editStoredName(0, 0, NAME_FLIGHT_MODE, 1, LEN_FLIGHT_MODE_NAME, event, 1, 0,
+                   oldEditMode);
+  };
+
+  nameSet(NAME_FLIGHT_MODE, 1, "Ab");
+  s_editMode = EDIT_MODIFY_STRING;
+  editNameCursorPos = 1;
+  edit(0);
+  EXPECT_STREQ("Ab", nameGet(NAME_FLIGHT_MODE, 1));
+  edit(EVT_KEY_LONG(KEY_ENTER));
+  EXPECT_STREQ("AB", nameGet(NAME_FLIGHT_MODE, 1));
+
+#if defined(NAVIGATION_X7) || defined(NAVIGATION_X9D)
+  // A character after a gap
+  editNameCursorPos = LEN_FLIGHT_MODE_NAME - 1;
+  edit(EVT_KEY_FIRST(KEY_PLUS));
+  const std::string name = nameGet(NAME_FLIGHT_MODE, 1);
+  ASSERT_EQ(LEN_FLIGHT_MODE_NAME, name.size());
+  EXPECT_EQ("AB" + std::string(LEN_FLIGHT_MODE_NAME - 3, ' '),
+            name.substr(0, LEN_FLIGHT_MODE_NAME - 1));
+#endif
+
+  // The end of editing
+  nameSet(NAME_FLIGHT_MODE, 1, "AB");
+  editNameCursorPos = LEN_FLIGHT_MODE_NAME - 1;
+  edit(EVT_KEY_BREAK(KEY_ENTER));
+  EXPECT_EQ(0, s_editMode);
+  EXPECT_STREQ("AB", nameGet(NAME_FLIGHT_MODE, 1));
+
+  // Only the selected name is changed
+  edit(EVT_KEY_LONG(KEY_ENTER), 0);
+  EXPECT_STREQ("AB", nameGet(NAME_FLIGHT_MODE, 1));
+  EXPECT_FALSE(nameIsSet(NAME_FLIGHT_MODE, 0));
 }
 #endif

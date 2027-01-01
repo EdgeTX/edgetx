@@ -156,17 +156,13 @@ void InputEditWindow::buildBody(Window* form)
   // Input Name
   auto line = form->newLine(grid);
   new StaticText(line, rect_t{}, STR_INPUTNAME);
-  new ModelTextEdit(line, rect_t{}, g_model.inputNames[input->chn],
-                    LEN_INPUT_NAME,
-                    [=]() {
-                      setTitle();
-                    });
+  new NameEdit(line, rect_t{}, NAME_INPUT, input->chn, LEN_INPUT_NAME,
+               [=]() { setTitle(); });
 
   // Line Name
   line = form->newLine(grid);
   new StaticText(line, rect_t{}, STR_EXPONAME);
-  new ModelTextEdit(line, rect_t{}, g_model.expoNames[index],
-                    LEN_EXPOMIX_NAME);
+  new NameEdit(line, rect_t{}, NAME_EXPO, index, LEN_EXPOMIX_NAME);
 
   // Source
   line = form->newLine(grid);

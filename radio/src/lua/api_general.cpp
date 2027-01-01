@@ -1627,10 +1627,7 @@ static int luaGetFlightMode(lua_State * L)
     mode = mixerCurrentFlightMode;
   }
   lua_pushinteger(L, mode);
-  char name[sizeof(g_model.flightModeNames[0])+1];
-  strncpy(name, g_model.flightModeNames[mode], sizeof(g_model.flightModeNames[0]));
-  name[sizeof(g_model.flightModeNames[0])] = '\0';
-  lua_pushstring(L, name);
+  lua_pushstring(L, nameGet(NAME_FLIGHT_MODE, mode));
   return 2;
 }
 

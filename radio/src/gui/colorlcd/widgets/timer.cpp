@@ -214,8 +214,8 @@ class TimerWidget : public Widget
     uint32_t index = widgetData->options[0].value.unsignedValue;
 
     // name
-    if (g_model.timerNames[index][0]) {
-      strAppend(s, g_model.timerNames[index], LEN_TIMER_NAME);
+    if (nameIsSet(NAME_TIMER, index)) {
+      nameCopy(s, NAME_TIMER, index);
     } else {  // user name not exist "TMRn"
       formatNumberAsString(s, 16, index + 1, 1, 0, "TMR");
     }

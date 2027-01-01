@@ -114,7 +114,7 @@ class ScriptEditWindow : public Page
     // Custom name
     line = window->newLine(grid);
     new StaticText(line, rect_t{}, STR_NAME);
-    new ModelTextEdit(line, rect_t{}, sd->name, sizeof(sd->name));
+    new NameEdit(line, rect_t{}, NAME_SCRIPT, idx, LEN_SCRIPT_NAME);
 
     if (sio->inputsCount > 0) {
       line = window->newLine(grid);
@@ -209,7 +209,7 @@ class ScriptLineButton : public ListLineButton
       lv_obj_set_grid_cell(lbl, LV_GRID_ALIGN_START, 1, 1, LV_GRID_ALIGN_CENTER,
                            0, 1);
 
-      strAppend(s, scriptData.name, LEN_SCRIPT_NAME);
+      nameCopy(s, NAME_SCRIPT, index);
       lv_label_set_text(lbl, s);
 
       lbl = etx_label_create(lvobj);

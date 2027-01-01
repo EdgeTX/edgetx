@@ -137,7 +137,7 @@ void curveClear(uint8_t index)
   memclear(curvePoints, nPoints);
 
   memclear(curve, sizeof(CurveHeader));
-  memclear(g_model.curveNames[index], LEN_CURVE_NAME);
+  nameClear(NAME_CURVE, index);
   uint8_t newPoints = getCurvePoints(index);
   
   int8_t shift = newPoints - nPoints;
@@ -163,7 +163,7 @@ bool isCurveUsed(uint8_t index)
 {
   if (index >= MAX_CURVES) return false;
   return !is_memclear(&g_model.curves[index], sizeof(CurveHeader)) ||
-         g_model.curveNames[index][0] != '\0' ||
+         nameIsSet(NAME_CURVE, index) ||
          !is_memclear(curveAddress(index), DEFAULT_POINTS);
 }
 

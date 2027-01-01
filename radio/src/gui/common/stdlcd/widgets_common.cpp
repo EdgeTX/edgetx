@@ -158,6 +158,31 @@ void editSingleName(coord_t x, coord_t y, const char * label, char *name, uint8_
   editName(x, y, name, size, event, active, 0, old_editMode);
 }
 
+// Edits a copy, as the names have no trailing spaces. While editing it is
+// filled with spaces: a '\0' would cut what is typed after it.
+void editStoredName(coord_t x, coord_t y, NameKind kind, uint8_t index,
+                    uint8_t size, event_t event, uint8_t active,
+                    LcdFlags attr, uint8_t old_editMode)
+{
+  char name[NAME_MAX_LEN + 1];
+  char* end = nameCopy(name, kind, index);
+  if (active && s_editMode > 0) {
+    while (end < name + size) *end++ = ' ';
+  }
+
+  editName(x, y, name, size, event, active, attr, old_editMode);
+  if (active) nameSet(kind, index, name, size);
+}
+
+void editSingleStoredName(coord_t x, coord_t y, const char *label,
+                          NameKind kind, uint8_t index, uint8_t size,
+                          event_t event, uint8_t active, uint8_t old_editMode,
+                          coord_t lblX)
+{
+  lcdDrawText(lblX, y, label);
+  editStoredName(x, y, kind, index, size, event, active, 0, old_editMode);
+}
+
 uint8_t editDelay(coord_t y, event_t event, uint8_t attr, const char * str, uint8_t delay, uint8_t prec)
 {
   lcdDrawTextAlignedLeft(y, str);

@@ -513,6 +513,7 @@ set(SRC
   switches.cpp
   analogs.cpp
   mixes.cpp
+  names.cpp
   mixer.cpp
   mixer_scheduler.cpp
   stamp.cpp

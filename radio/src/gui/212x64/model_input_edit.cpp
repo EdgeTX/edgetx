@@ -88,14 +88,15 @@ void menuModelExpoOne(event_t event)
 
     switch (i) {
       case EXPO_FIELD_INPUT_NAME:
-        editSingleName(EXPO_ONE_2ND_COLUMN, y, STR_INPUTNAME,
-                       g_model.inputNames[ed->chn], LEN_INPUT_NAME, event, attr,
-                       old_editMode);
+        editSingleStoredName(EXPO_ONE_2ND_COLUMN, y, STR_INPUTNAME, NAME_INPUT,
+                             ed->chn, LEN_INPUT_NAME, event, attr,
+                             old_editMode);
         break;
 
       case EXPO_FIELD_LINE_NAME:
-        editSingleName(EXPO_ONE_2ND_COLUMN, y, STR_EXPONAME,
-                       g_model.expoNames[s_currIdx], LEN_EXPOMIX_NAME, event, attr, old_editMode);
+        editSingleStoredName(EXPO_ONE_2ND_COLUMN, y, STR_EXPONAME, NAME_EXPO,
+                             s_currIdx, LEN_EXPOMIX_NAME, event, attr,
+                             old_editMode);
         break;
 
       case EXPO_FIELD_SOURCE:

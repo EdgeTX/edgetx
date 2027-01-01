@@ -68,8 +68,8 @@ class MixLineButton : public InputMixButtonBase
     char *s = tmp_str;
     *s = '\0';
 
-    if (g_model.mixNames[index][0]) {
-      s = strAppend(s, g_model.mixNames[index], LEN_EXPOMIX_NAME);
+    if (nameIsSet(NAME_MIX, index)) {
+      s = nameCopy(s, NAME_MIX, index);
     }
 
     if (line.swtch) {
@@ -118,7 +118,7 @@ class MixGroup : public InputMixGroupBase
 
     lv_obj_t* chText = nullptr;
     if (idx >= MIXSRC_FIRST_CH && idx <= MIXSRC_LAST_CH &&
-        g_model.limitNames[idx - MIXSRC_FIRST_CH][0] != '\0') {
+        nameIsSet(NAME_OUTPUT, idx - MIXSRC_FIRST_CH)) {
       chText = etx_label_create(lvobj, FONT_XS_INDEX);
       char chanStr[10];
       char* s = strAppend(chanStr, STR_CH);
@@ -313,8 +313,8 @@ void ModelMixesPage::deleteMix(uint8_t index)
 
   std::string s(getSourceString(group->getMixSrc()));
   s += " - ";
-  if (g_model.mixNames[index][0]) {
-    s += stringFromNtString(g_model.mixNames[index]);
+  if (nameIsSet(NAME_MIX, index)) {
+    s += nameGet(NAME_MIX, index);
   } else {
     s += "#";
     s += std::to_string(group->getLineNumber(index));

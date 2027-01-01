@@ -59,7 +59,9 @@ void copyExpo(uint8_t source, uint8_t dest, uint8_t input)
   size_t trailingExpos = MAX_EXPOS - (dest + 1);
   memmove(expo + 1, expo, trailingExpos * sizeof(ExpoData));
   memcpy(expo, &sourceExpo, sizeof(ExpoData));
-  copyName(g_model.expoNames, source, dest);
+  const char* name = nameGet(NAME_EXPO, source);
+  namesInsert(NAME_EXPO, dest);
+  nameSet(NAME_EXPO, dest, name);
   expo->chn = input;
   mixerTaskStart();
   storageDirty(EE_MODEL);
@@ -72,9 +74,9 @@ void deleteExpo(uint8_t idx)
   int input = expo->chn;
   memmove(expo, expo + 1, (MAX_EXPOS - (idx + 1)) * sizeof(ExpoData));
   memclear(&g_model.expoData[MAX_EXPOS - 1], sizeof(ExpoData));
-  deleteName(g_model.expoNames, idx);
+  namesRemove(NAME_EXPO, idx);
   if (!isInputAvailable(input)) {
-    memclear(&g_model.inputNames[input], LEN_INPUT_NAME);
+    nameClear(NAME_INPUT, input);
   }
   mixerTaskStart();
   storageDirty(EE_MODEL);
@@ -89,7 +91,7 @@ void insertExpo(uint8_t idx, uint8_t input)
   ExpoData* expo = expoAddress(idx);
   memmove(expo + 1, expo, (MAX_EXPOS - (idx + 1)) * sizeof(ExpoData));
   memclear(expo, sizeof(ExpoData));
-  insertName(g_model.expoNames, idx);
+  namesInsert(NAME_EXPO, idx);
   if (input >= adcGetMaxInputs(ADC_INPUT_MAIN)) {
     expo->srcRaw = MIXSRC_FIRST_STICK + input;
   } else {
@@ -126,9 +128,9 @@ class InputLineButton : public InputMixButtonBase
     char* s = tmp_str;
     *s = '\0';
 
-    const char* name = g_model.expoNames[index];
+    const char* name = nameGet(NAME_EXPO, index);
     if (name[0]) {
-      int cnt = lv_snprintf(s, maxlen, "%.*s ", LEN_EXPOMIX_NAME, name);
+      int cnt = lv_snprintf(s, maxlen, "%s ", name);
       if ((size_t)cnt >= maxlen)
         maxlen = 0;
       else {
@@ -343,8 +345,8 @@ void ModelInputsPage::deleteInput(uint8_t index)
 
   std::string s(getSourceString(group->getMixSrc()));
   s += " - ";
-  if (g_model.expoNames[index][0]) {
-    s += stringFromNtString(g_model.expoNames[index]);
+  if (nameIsSet(NAME_EXPO, index)) {
+    s += nameGet(NAME_EXPO, index);
   } else {
     s += "#";
     s += std::to_string(group->getLineNumber(index));

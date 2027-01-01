@@ -55,7 +55,7 @@ void menuModelCurvesAll(event_t event)
     uint8_t k = i + menuVerticalOffset;
     LcdFlags attr = (sub == k ? INVERS : 0);
     drawStringWithIndex(0, y, STR_CV, k+1, attr);
-    editName(4*FW, y, g_model.curveNames[k], LEN_CURVE_NAME, 0, 0, 0, old_editMode);
+    editStoredName(4*FW, y, NAME_CURVE, k, LEN_CURVE_NAME, 0, 0, 0, old_editMode);
 #if LCD_W >= 212
     lcdDrawNumber(11*FW, y, 5+g_model.curves[k].points, LEFT);
     lcdDrawText(lcdLastRightPos, y, STR_PTS, 0);

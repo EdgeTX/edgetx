@@ -230,9 +230,8 @@ void drawTimerWithMode(coord_t x, coord_t y, uint8_t index, LcdFlags att)
       lcdDrawNumber(lcdLastLeftPos, y, val / 3600, att);
     }
     uint8_t xLabel = (val < 0 ? x - 56 : x - 49);
-    uint8_t len = zlen(g_model.timerNames[index], LEN_TIMER_NAME);
-    if (len > 0) {
-      lcdDrawSizedText(xLabel, y + FH, g_model.timerNames[index], len, RIGHT);
+    if (nameIsSet(NAME_TIMER, index)) {
+      lcdDrawText(xLabel, y + FH, nameGet(NAME_TIMER, index), RIGHT);
     }
     else {
       drawTimerMode(xLabel, y + FH, timer.mode, RIGHT);

@@ -521,9 +521,10 @@ void drawSource(coord_t x, coord_t y, mixsrc_t idx, LcdFlags att)
     lcdDrawText(x, y, STR_EMPTY, att);
   }
   else if (aidx <= MIXSRC_LAST_INPUT) {
+    const char* name = nameGet(NAME_INPUT, aidx - MIXSRC_FIRST_INPUT);
     if (att & RIGHT) {
-      if (g_model.inputNames[aidx-MIXSRC_FIRST_INPUT][0])
-        lcdDrawSizedText(x, y, g_model.inputNames[aidx-MIXSRC_FIRST_INPUT], LEN_INPUT_NAME, att);
+      if (name[0])
+        lcdDrawText(x, y, name, att);
       else
         lcdDrawNumber(x, y, aidx, att|LEADING0, 2);
       x = lcdLastLeftPos - 5;
@@ -538,8 +539,8 @@ void drawSource(coord_t x, coord_t y, mixsrc_t idx, LcdFlags att)
       }
       lcdDrawText(x+1, y+1, STR_CHR_INPUT, TINSIZE);
       lcdDrawSolidFilledRect(x, y, 5, 7);
-      if (g_model.inputNames[aidx-MIXSRC_FIRST_INPUT][0])
-        lcdDrawSizedText(x+6, y, g_model.inputNames[aidx-MIXSRC_FIRST_INPUT], LEN_INPUT_NAME, att);
+      if (name[0])
+        lcdDrawText(x+6, y, name, att);
       else
         lcdDrawNumber(x+6, y, aidx, att|LEADING0, 2);
     }
