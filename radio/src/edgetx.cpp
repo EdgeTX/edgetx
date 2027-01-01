@@ -226,7 +226,7 @@ void per10ms()
     inactivityTimerReset(ActivitySource::MainControls);
   }
 
-#if defined(FUNCTION_SWITCHES)
+#if defined(FUNCTION_SWITCHES) && !defined(RTIF_ROLE_UI)
   evalFunctionSwitches();
 #endif
 
@@ -243,7 +243,9 @@ void per10ms()
   CI1302_voiceIntegrationPer10ms();
 #endif
 
+#if !defined(RTIF_ROLE_UI)
   telemetryInterrupt10ms();
+#endif
 
   // These moved here from evalFlightModeMixes() to improve beep trigger reliability.
 #if !defined(AUDIO)
@@ -826,10 +828,12 @@ void checkMultiLowPower()
 #if defined(GUI)
 static void checkRTCBattery()
 {
+#if !defined(RTIF_ROLE_UI)
   if (!mixerTaskRunning()) getADC();
   if (getRTCBatteryVoltage() < 200) {
     ALERT(STR_BATTERY, STR_WARN_RTC_BATTERY_LOW, AU_ERROR);
   }
+#endif
 }
 
 void checkSDfreeStorage() {
@@ -859,12 +863,14 @@ void checkAll(bool isBootCheck)
 {
   checkSDfreeStorage();
 
+#if !defined(RTIF_ROLE_UI)  // there rtifUiEvalStart() does it
   // we don't check the throttle stick if the radio is not calibrated
   if (g_eeGeneral.chkSum == evalChkSum()) {
     checkThrottleStick();
   }
 
   checkSwitches();
+#endif
   checkFailsafe();
 
   if (isBootCheck && !g_eeGeneral.disableRtcWarning) {
@@ -948,8 +954,10 @@ bool isThrottleWarningAlertNeeded()
     thr_src = throttleSource2Source(0);
   }
 
+#if !defined(RTIF_ROLE_UI)  // the RT has just done it
   if (!mixerTaskRunning()) getADC();
   evalInputs(e_perout_mode_notrainer); // let do evalInputs do the job
+#endif
 
   int16_t v = getValue(thr_src);
 
@@ -1248,6 +1256,21 @@ uint8_t trimsDisplayMask = 0;
 
 void flightReset(uint8_t check)
 {
+#if defined(RTIF_ROLE_UI)
+  if (check) {
+    // The RT does the other parts
+    rtifUiFlightReset();
+    START_SILENCE_PERIOD();
+    RESET_THR_TRACE();
+    if (rtifUiRfIsOn() && g_eeGeneral.chkSum == evalChkSum()) {
+      checkThrottleStick();
+      checkSwitches();
+    }
+    checkAll();
+    return;
+  }
+#endif
+
   // we don't reset the whole audio here (the hello.wav would be cut, if a prompt is queued before FlightReset, it should be played)
   // TODO check if the vario / background music are stopped correctly if switching to a model which doesn't have these functions enabled
 
@@ -1299,7 +1322,9 @@ void edgeTxClose(uint8_t shutdown)
   suspendUISpecialFunctions(true);
 
   if (shutdown) {
+#if !defined(RTIF_ROLE_UI)
     pulsesStop();
+#endif
 #if !defined(SIMU)
     // Audio task has been stopped so this will not play
     // when closing the simulator
@@ -1315,6 +1340,17 @@ void edgeTxClose(uint8_t shutdown)
 
   storageFlushCurrentModel();
 
+#if defined(RTIF_ROLE_UI)
+  // First of all, because the supply can end at any moment
+  storageCheck(true);
+  if (const uint16_t session = rtifUiTakeSession()) {
+    g_eeGeneral.globalTimer += session;
+    storageDirty(EE_GENERAL);
+  }
+  // Also what the RT has reported since then
+  storageCheck(true);
+  if (shutdown) rtifUiStop();
+#else
   if (sessionTimer > 0) {
     g_eeGeneral.globalTimer += sessionTimer;
     sessionTimer = 0;
@@ -1331,6 +1367,7 @@ void edgeTxClose(uint8_t shutdown)
     }
     sleep_ms(10);
   }
+#endif
 
   sleep_ms(100);
 
@@ -1434,6 +1471,7 @@ void instantTrim()
   AUDIO_WARNING2();
 }
 
+#if !defined(RTIF_ROLE_UI)
 void copySticksToOffset(uint8_t ch)
 {
   mixerTaskStop();
@@ -1503,6 +1541,7 @@ void copyMinMaxToOutputs(uint8_t ch)
   RTIF_PATCH(RTIF_TARGET_MODEL, g_model.limitData, sizeof(g_model.limitData));
   storageDirty(EE_MODEL);
 }
+#endif // !RTIF_ROLE_UI
 
 #if defined(PWR_BUTTON_PRESS) || defined(STARTUP_ANIMATION)
 uint32_t pwrDelayTime(int delay)
@@ -1565,6 +1604,7 @@ void runStartupAnimation()
 }
 #endif
 
+#if !defined(RTIF_ROLE_UI)
 void moveTrimsToOffsets() // copy state of 3 primary to subtrim
 {
   int16_t zeros[MAX_OUTPUT_CHANNELS];
@@ -1612,6 +1652,7 @@ void moveTrimsToOffsets() // copy state of 3 primary to subtrim
   storageDirty(EE_MODEL);
   AUDIO_WARNING2();
 }
+#endif // !RTIF_ROLE_UI
 
 // Overridden by simulator startup
 uint8_t startOptions = 0;
@@ -1623,6 +1664,10 @@ void edgeTxInit()
 #if !defined(RTIF_ROLE_RT)
   // the simulator can be restarted after edgeTxClose()
   suspendUISpecialFunctions(false);
+#endif
+
+#if defined(RTIF_ROLE_UI)
+  rtifUiStart();
 #endif
 
 #if defined(COLORLCD)
@@ -1763,7 +1808,9 @@ void edgeTxInit()
   lcdSetContrast();
 #endif
 
+#if !defined(RTIF_ROLE_UI)
   initSerialPorts();
+#endif
 
 #if !defined(RTIF_ROLE_RT)
 #if defined(AUDIO)
@@ -1860,7 +1907,9 @@ void edgeTxInit()
 
   LED_ERROR_END();
 
-#if defined(RTIF_ROLE_RT)
+#if defined(RTIF_ROLE_UI)
+  mixerTaskStart();  // only marks the start-up as complete
+#elif defined(RTIF_ROLE_RT)
   if (rtContinues()) pulsesStart();  // else the UI starts them
 #else
   pulsesStart();

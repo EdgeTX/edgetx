@@ -79,6 +79,10 @@
 #include "debug.h"
 #include "edgetx.h"
 
+#if defined(RTIF_ROLE_UI)
+#include "rt_host_port.h"
+#endif
+
 #include "arg_parser.h"
 
 #define TIMER_INTERVAL 10 // 10ms
@@ -628,6 +632,9 @@ static void redraw()
 
   if (ImGui::Begin("Main window", &show_win, flags)) {
     draw_controls();
+#if defined(RTIF_ROLE_UI)
+    ImGui::Text("RT: %s", rtHostStatus().c_str());
+#endif
     draw_screen();
   }
   ImGui::End();
@@ -791,6 +798,10 @@ int main(int argc, char* argv[])
       SDL_Log("Invalid input mode %d", input_mode);
       return 0;
   }
+
+#if defined(RTIF_ROLE_UI)
+  rtHostStep = rtHostDemoStep;
+#endif
 
   // Init simulation
   simuInit();

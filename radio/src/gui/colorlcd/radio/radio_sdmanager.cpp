@@ -298,6 +298,14 @@ void RadioSdManagerPage::fileAction(const char* path, const char* name,
 {
   auto menu = new Menu();
   const char* ext = getFileExtension(name);
+#if defined(RTIF_ROLE_UI)
+  // Modules, receivers and the bootloader belong to the RT: do not offer to
+  // flash them
+  if (ext && isExtensionMatching(ext, FIRMWARE_EXT MULTI_FIRMWARE_EXT
+                                      SPORT_FIRMWARE_EXT FRSKY_FIRMWARE_EXT
+                                      ELRS_FIRMWARE_EXT))
+    ext = nullptr;
+#endif
   if (ext) {
     if (!strcasecmp(ext, SOUNDS_EXT)) {
       menu->addLine(STR_PLAY_FILE, [=]() {

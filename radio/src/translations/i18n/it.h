@@ -1403,6 +1403,23 @@
 #define TR_OPEN_QUICK_MENU        "Apri Menu rapido"
 #define TR_QUICK_MENU_FAVORITES   "Preferiti Menu rapido"
 
+// A radio with a separate RT (RTIF_ROLE_UI)
+#define TR_RT_LINK_LOST                "Link to the radio part lost"
+#define TR_RT_FW_DIFFERS               "Radio part firmware differs"
+#define TR_RT_NO_MODEL                 "Radio part has no model"
+#define TR_RT_PREVIOUS_MODEL           "Radio part has the previous model"
+#define TR_RT_REJECTED                 "Radio part rejected"
+#define TR_RT_REFUSED_REQUEST          "Radio part refused the request"
+#define TR_RT_NO_ANSWER                "No answer from the radio part"
+#define TR_CALIB_NOT_STORED            "Calibration not stored"
+#define TR_RF_OFF                      "RF off"
+#define TR_RF_OFF_NOT_CALIBRATED       "RF off: not calibrated"
+#define TR_RF_OFF_SCRIPT               "RF off: waiting for a script"
+#define TR_LUA_FALLBACK                "Fallback"
+#define TR_LUA_THROTTLE_SET            "Used for throttle: set the value for idle"
+#define TR_LUA_THROTTLE_VALUE          "Used for throttle: this value must be idle"
+#define TR_LUA_THROTTLE_NOTICE         "LUA%d: set idle as fallback for the throttle"
+
 /*
  * IT translations by: Romolo Manfredini <romolo.manfredini@gmail.com>
  * Update V2.12.x by: Marco Robustini <robustinimarco@gmail.com>

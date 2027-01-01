@@ -1,3 +1,6 @@
+if(SPLIT_PROFILE)
+  add_subdirectory(reference)
+endif()
 
 add_library(gtests-radio-lib STATIC EXCLUDE_FROM_ALL
   ${googletest_SOURCE_DIR}/googletest/src/gtest-all.cc

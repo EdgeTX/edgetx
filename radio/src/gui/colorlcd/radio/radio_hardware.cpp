@@ -174,8 +174,10 @@ const static SetupLineDef setupLines[] = {
                  GET_DEFAULT(g_eeGeneral.trainerTipOnly), [=](int32_t newValue) {
                    g_eeGeneral.trainerTipOnly = newValue;
                    SET_DIRTY();
+#if !defined(RTIF_ROLE_UI)
                    // restarted on the new contacts by checkTrainerSettings()
                    stopTrainer();
+#endif
                  });
     }
   },

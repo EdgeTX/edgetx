@@ -45,6 +45,9 @@ static lv_indev_t* touchDevice = nullptr;
 static void reset_inactivity()
 {
   inactivity.counter = 0;
+#if defined(RTIF_ROLE_UI)
+  rtifUiReportActivity();
+#endif
   if (g_eeGeneral.backlightMode & e_backlight_mode_keys) {     
     resetBacklightTimeout();
   }

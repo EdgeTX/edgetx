@@ -1,0 +1,151 @@
+semver: 3.1.0
+board: tx16s
+calib:
+   LH:
+      mid: 1024
+      spanNeg: 1008
+      spanPos: 1008
+   LV:
+      mid: 1023
+      spanNeg: 1008
+      spanPos: 1008
+   RV:
+      mid: 1023
+      spanNeg: 1008
+      spanPos: 1008
+   RH:
+      mid: 1023
+      spanNeg: 1008
+      spanPos: 1008
+   P1:
+      mid: 1023
+      spanNeg: 1008
+      spanPos: 1008
+   P2:
+      mid: 3333
+      spanNeg: 16422
+      spanPos: 29529
+   P3:
+      mid: 1023
+      spanNeg: 1008
+      spanPos: 1008
+   SL1:
+      mid: 1023
+      spanNeg: 1008
+      spanPos: 1008
+   SL2:
+      mid: 1023
+      spanNeg: 1008
+      spanPos: 1008
+   EXT1:
+      mid: 1023
+      spanNeg: 1008
+      spanPos: 1008
+   EXT2:
+      mid: 1023
+      spanNeg: 1008
+      spanPos: 1008
+   EXT3:
+      mid: 1023
+      spanNeg: 1008
+      spanPos: 1008
+   EXT4:
+      mid: 1023
+      spanNeg: 1008
+      spanPos: 1008
+vBatWarn: 66
+backlightMode: backlight_mode_all
+antennaMode: MODE_PER_MODEL
+internalModule: TYPE_MULTIMODULE
+trainer:
+   mix:
+      0:
+         mode: REPL
+         studWeight: 100
+      1:
+         srcChn: 1
+         mode: REPL
+         studWeight: 100
+      2:
+         srcChn: 2
+         mode: REPL
+         studWeight: 100
+      3:
+         srcChn: 3
+         mode: REPL
+         studWeight: 100
+beepMode: mode_nokeys
+inactivityTimer: 10
+hapticMode: mode_nokeys
+lightAutoOff: 2
+hapticLength: 2
+beepLength: 2
+hapticStrength: 2
+audioMuteEnable: 1
+speakerVolume: 12
+vBatMin: 67
+vBatMax: 83
+bluetoothMode: OFF
+ttsLanguage: "en"
+uiLanguage: "en"
+beepVolume: 2
+wavVolume: 4
+varioVolume: 2
+backgroundVolume: 3
+potsConfig:
+   P1:
+      type: with_detent
+   P2:
+      type: multipos_switch
+   P3:
+      type: with_detent
+   SL1:
+      type: slider
+   SL2:
+      type: slider
+switchConfig:
+   SA:
+      type: 3POS
+   SB:
+      type: 3POS
+   SC:
+      type: 3POS
+   SD:
+      type: 3POS
+   SE:
+      type: 3POS
+   SF:
+      type: 2POS
+   SG:
+      type: 3POS
+   SH:
+      type: TOGGLE
+   SI:
+      type: NONE
+   SJ:
+      type: NONE
+   FL1:
+      type: NONE
+   FL2:
+      type: NONE
+currModelFilename: "model1.yml"
+blOffBright: 20
+ownerRegistrationID: "-eC!U*U*"
+selectedTheme: "EdgeTX Default"
+modelCustomScriptsDisabled: 1
+statusLedError: LED_COLOR_DEFAULT
+statusLedReady: LED_COLOR_DEFAULT
+statusLedEmit: LED_COLOR_DEFAULT
+keyShortcuts:
+   0:
+      shortcut: MODEL_SETUP
+   1:
+      shortcut: OPEN_QUICK_MENU
+   2:
+      shortcut: UI_SCREEN1
+   3:
+      shortcut: MANAGE_MODELS
+   4:
+      shortcut: TOOLS_APPS
+   5:
+      shortcut: TOOLS_CHAN_MON

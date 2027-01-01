@@ -46,6 +46,7 @@ class MultiRfProtocols
 
   MultiRfProtocols(unsigned int moduleIdx);
   void fillBuiltinProtos();
+  void fillIndex();
 #if defined(RTIF_ROLE_RT)
   bool keepReply(const uint8_t* packet, uint8_t len);
   void abortScan();
@@ -108,8 +109,16 @@ class MultiRfProtocols
   // All lists begin again
   static void resendLists();
 #endif
+#if defined(RTIF_ROLE_UI)
+  // Without a scan: the built-in list is there until the RT has sent all parts
+  // of another one, and again after a list without a protocol
+  void addListPart(const uint8_t* data, uint8_t len);
+#endif
 
  private:
   std::vector<RfProto> protoList;
   std::map<int,int>    proto2idx;
+#if defined(RTIF_ROLE_UI)
+  std::vector<RfProto> newList;  // not complete
+#endif
 };

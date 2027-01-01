@@ -46,7 +46,6 @@ static void sendFrameProtocolHeader(uint8_t*& p_buf, uint8_t module, bool failsa
 static void sendChannels(uint8_t*& p_buf, uint8_t module);
 static void sendD16BindOption(uint8_t*& p_buf, uint8_t module);
 #if defined(LUA)
-static void sendLuaData(uint8_t*& p_buf, uint8_t module);
 static void sendSport(uint8_t*& p_buf, uint8_t module);
 static void sendHott(uint8_t*& p_buf, uint8_t module);
 static void sendConfig(uint8_t*& p_buf, uint8_t module);

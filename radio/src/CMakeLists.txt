@@ -17,9 +17,9 @@ option(FLIGHT_MODES "Flight Modes" ON)
 option(CURVES "Curves" ON)
 option(GVARS "Global variables" ON)
 
-# Split build role: NONE (classic radio, simu) or RT (real-time core).
+# Split build role: NONE (classic radio, simu), RT (real-time core) or UI.
 # One build directory per role.
-set(SPLIT_ROLES NONE RT)
+set(SPLIT_ROLES NONE RT UI)
 set(SPLIT_ROLE "NONE" CACHE STRING "Split build role, one of: ${SPLIT_ROLES}")
 set_property(CACHE SPLIT_ROLE PROPERTY STRINGS ${SPLIT_ROLES})
 if(NOT SPLIT_ROLE IN_LIST SPLIT_ROLES)
@@ -46,6 +46,8 @@ if(SPLIT_ROLE STREQUAL RT)
   set(BOOTLOADER OFF CACHE BOOL "Include Bootloader" FORCE)
   set(CLI OFF CACHE BOOL "Command Line Interface" FORCE)
   set(USB_SERIAL OFF CACHE BOOL "Enable USB serial (CDC)" FORCE)
+elseif(SPLIT_ROLE STREQUAL UI)
+  add_definitions(-DRTIF_ROLE_UI -DRTIF_SPLIT)
 endif()
 
 option(GUI "GUI enabled" ON)
@@ -707,6 +709,17 @@ if(SPLIT_ROLE STREQUAL RT)
   if(BITMAPS_TARGET)
     list(REMOVE_ITEM RADIO_DEPENDENCIES ${BITMAPS_TARGET})
   endif()
+elseif(SPLIT_ROLE STREQUAL UI)
+  if(NOT GUI_DIR STREQUAL colorlcd)
+    message(FATAL_ERROR "SPLIT_ROLE UI needs a radio with a colour display")
+  endif()
+  list(REMOVE_ITEM SRC tasks/mixer_task.cpp)
+  set(SRC ${SRC} rtif/rtif_link.cpp rtif/ui/mixer_stub.cpp rtif/ui/rtif_ui.cpp
+    rtif/ui/rtif_ui_banner.cpp rtif/ui/rtif_ui_events.cpp
+    rtif/ui/rtif_ui_link.cpp rtif/ui/rtif_ui_lua.cpp
+    rtif/ui/rtif_ui_requests.cpp
+    rtif/ui/rtif_ui_owned.cpp rtif/ui/rtif_ui_sync.cpp
+    rtif/ui/rtif_ui_warnings.cpp rtif/rtif_owned.cpp)
 endif()
 
 if(SPLIT_PROFILE OR NOT SPLIT_ROLE STREQUAL NONE)
@@ -786,7 +799,10 @@ if(NATIVE_BUILD)
   else()
     add_subdirectory(targets/simu)
 
-    if(NOT WASI)
+    if(SPLIT_ROLE STREQUAL UI)
+      # The unit tests call the mixer
+      add_subdirectory(tests/rtif_ui)
+    elseif(NOT WASI)
       add_subdirectory(tests)
     endif()
   endif()

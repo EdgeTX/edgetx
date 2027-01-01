@@ -449,6 +449,13 @@ void telemetryInterrupt10ms()
 
 void telemetryReset()
 {
+#if defined(RTIF_ROLE_UI)
+  if (!rtifUiIsLoading()) {
+    rtifUiTelem(rtif::TELEM_OP_RESET_ALL, 0);
+    return;
+  }
+#endif
+
   telemetryData.clear();
 
   for (auto & telemetryItem : telemetryItems) {

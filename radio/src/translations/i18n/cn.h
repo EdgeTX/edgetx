@@ -1407,4 +1407,21 @@
 #define TR_OPEN_QUICK_MENU        "打开快捷选项"
 #define TR_QUICK_MENU_FAVORITES   "编辑快捷选项"
 
+// A radio with a separate RT (RTIF_ROLE_UI)
+#define TR_RT_LINK_LOST                "Link to the radio part lost"
+#define TR_RT_FW_DIFFERS               "Radio part firmware differs"
+#define TR_RT_NO_MODEL                 "Radio part has no model"
+#define TR_RT_PREVIOUS_MODEL           "Radio part has the previous model"
+#define TR_RT_REJECTED                 "Radio part rejected"
+#define TR_RT_REFUSED_REQUEST          "Radio part refused the request"
+#define TR_RT_NO_ANSWER                "No answer from the radio part"
+#define TR_CALIB_NOT_STORED            "Calibration not stored"
+#define TR_RF_OFF                      "RF off"
+#define TR_RF_OFF_NOT_CALIBRATED       "RF off: not calibrated"
+#define TR_RF_OFF_SCRIPT               "RF off: waiting for a script"
+#define TR_LUA_FALLBACK                "Fallback"
+#define TR_LUA_THROTTLE_SET            "Used for throttle: set the value for idle"
+#define TR_LUA_THROTTLE_VALUE          "Used for throttle: this value must be idle"
+#define TR_LUA_THROTTLE_NOTICE         "LUA%d: set idle as fallback for the throttle"
+
 #define NOVAFLY_THEME_LUA_CN      "。三专业两久人仍令们会但你候先共再削勾匣即厂去受各四坐处如家少就层座得性惯我才担损授掉旧朝权束桨槽每永由画稍符第答简结绕绘绪缺臂致识该越软达返还闲际骤黑齿（），：？" 

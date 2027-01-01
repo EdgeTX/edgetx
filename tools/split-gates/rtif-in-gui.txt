@@ -1,12 +1,27 @@
 # GUI and Lua files that may use rtif names (tools/split-gates.sh).
 radio/src/gui/gui_common.cpp
 radio/src/gui/gui_common.h
+radio/src/gui/colorlcd/LvglWrapper.cpp
+radio/src/gui/colorlcd/controls/switch_warn_dialog.cpp
 radio/src/gui/colorlcd/controls/switchchoice.cpp
+radio/src/gui/colorlcd/libui/mainwindow.cpp
+radio/src/gui/colorlcd/mainview/view_statistics.cpp
+radio/src/gui/colorlcd/model/model_mixer_scripts.cpp
+radio/src/gui/colorlcd/model/model_select.cpp
+radio/src/gui/colorlcd/model/model_setup.cpp
 radio/src/gui/colorlcd/model/model_telemetry.cpp
+radio/src/gui/colorlcd/model/preflight_checks.cpp
 radio/src/gui/colorlcd/module/access_settings.cpp
 radio/src/gui/colorlcd/module/bind_menu_d16.cpp
 radio/src/gui/colorlcd/module/module_setup.cpp
+radio/src/gui/colorlcd/radio/hw_serial.cpp
 radio/src/gui/colorlcd/radio/radio_calibration.cpp
+radio/src/gui/colorlcd/radio/radio_calibration.h
+radio/src/gui/colorlcd/radio/radio_hardware.cpp
 radio/src/gui/colorlcd/radio/radio_sdmanager.cpp
+radio/src/gui/colorlcd/radio/radio_setup.cpp
 radio/src/gui/colorlcd/radio/radio_spectrum_analyser.cpp
+radio/src/gui/colorlcd/radio/radio_tools.cpp
+radio/src/lua/api_general.cpp
+radio/src/lua/api_model.cpp
 radio/src/lua/interface.cpp

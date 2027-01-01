@@ -222,8 +222,10 @@ static void processMultiStatusPacket(const uint8_t * data, uint8_t module, uint8
     getMultiModuleStatus(module).failsafeChecked = true;
   }
   
+#if !defined(RTIF_ROLE_UI)  // the RT tells the end
   if (wasBinding && !status.isBinding() && getMultiBindStatus(module) == MULTI_BIND_INITIATED)
     setMultiBindStatus(module, MULTI_BIND_FINISHED);
+#endif
 
   // Dirty RX protocol detection
   size_t proto_len = strnlen(status.protocolName, 8);
@@ -574,14 +576,51 @@ static void forwardToUi(uint8_t module, const uint8_t * packet)
 }
 #endif
 
+#if defined(RTIF_ROLE_UI)
+void multiPacketFromRt(uint8_t module, const uint8_t * packet, uint8_t len)
+{
+  if (len < 2 || len != packet[1] + 2) return;
+  len -= 2;
+  const uint8_t * data = packet + 2;
+  // The lengths as in processMultiTelemetryPaket()
+  switch (packet[0]) {
+    case MultiStatus:
+      if (len >= 5) processMultiStatusPacket(data, module, len);
+      break;
+    case FrSkySportTelemetry:
+      if (len >= 4 && checkSportPacket(data)) sportToLua(data);
+      break;
+    case SpektrumTelemetry:
+      if (len >= 17) spektrumToLua(data - 1);
+      break;
+    case HottTelemetry:
+      if (len >= 14) hottToLua(data);
+      break;
+#if defined(LUA)
+    case ConfigTelemetry:
+      // The buffer has 8 lines
+      if (len >= 21 && (data[0] & 0x0F) < 8) processConfigPacket(data, len);
+      break;
+    case LuaPipeTelemetry:
+      processLuaPipePacket(data, len);
+      break;
+#endif
+  }
+}
+#endif
+
 void MultiModuleStatus::getStatusString(char * statusText) const
 {
   if (!isValid()) {
+#if defined(RTIF_ROLE_UI)
+    strcpy(statusText, STR_MODULE_NO_TELEMETRY);
+#else
     if (!modulePortHasRx(getModuleIndex())) {
       strcpy(statusText, STR_DISABLE_INTERNAL);
     } else {
       strcpy(statusText, STR_MODULE_NO_TELEMETRY);
     }
+#endif
     return;
   }
   if (!protocolValid()) {

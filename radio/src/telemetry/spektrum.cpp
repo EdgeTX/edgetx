@@ -553,6 +553,45 @@ static void processBinGPSLocPacket(const uint8_t *packet, const uint16_t pseudoI
 }
 
 
+#if defined(LUA) && defined(HAS_MULTI_BUFFER)
+void spektrumToLua(const uint8_t *packet)
+{
+  const uint8_t i2cAddress = (packet[2] & 0x7f);
+  if (i2cAddress == I2C_NODATA) return;
+
+  if (i2cAddress == I2C_FWD_PGM) {
+    // Forward Programming
+    if (Multi_Buffer && memcmp(Multi_Buffer, "DSM", 3) == 0) {
+      // Multi_Buffer[0..2]=="DSM" -> Lua script is running
+      // Multi_Buffer[3]==0x70 -> TX to RX data ready to be sent
+      // Multi_Buffer[4..9]=6 bytes of TX to RX data
+      // Multi_Buffer[10..25]=16 bytes of RX to TX data
+      Multi_Buffer[10] = i2cAddress;
+      memcpy(&Multi_Buffer[11], &packet[3], 15); // Store the received RX answer in the buffer
+    }
+    return;
+  }
+
+  // Generic way for LUA Script to request ANY Specktrum Telemety Raw Data
+  // this can be used for TextGen or any other telemetry message
+
+  if (Multi_Buffer && Multi_Buffer[3]==i2cAddress && Multi_Buffer[4]==0 &&
+      memcmp(Multi_Buffer, "STR", 3) == 0) {
+    // Multi_Buffer[0..2]=="STR" -> Lua script is running
+    // Multi_Buffer[3]==i2C Addr -> I2C address of data requested in Lua script
+    // Multi_Buffer[4]== Write Semaphore -> 0=Can Write Data. > 0, data not yet consumed
+    // Multi_Buffer[5..20]=15 bytes of RX to TX data (any other data after i2c address)
+
+    // Concurrency note: only going to write if Multi_Buffer[4]==0, that means that the
+    // Lua script is ready for more data. Whithout this "semaphore", the lua script was getting messages
+    // with mix of the old and new data.
+
+    memcpy(&Multi_Buffer[5], &packet[3], 16); // Store the received RX answer in the buffer
+    Multi_Buffer[4]=i2cAddress; // Tell lua script data is ready
+  }
+}
+#endif
+
 void processSpektrumPacket(const uint8_t *packet)
 {
   setTelemetryValue(PROTOCOL_TELEMETRY_SPEKTRUM, I2C_PSEUDO_TX_RSSI, 0, 0,
@@ -582,42 +621,11 @@ void processSpektrumPacket(const uint8_t *packet)
   instance = packet[3];
 #endif
 
-  if (i2cAddress == I2C_FWD_PGM) {
 #if defined(LUA) && defined(HAS_MULTI_BUFFER)
-    // Forward Programming
-    if (Multi_Buffer && memcmp(Multi_Buffer, "DSM", 3) == 0) {
-      // Multi_Buffer[0..2]=="DSM" -> Lua script is running
-      // Multi_Buffer[3]==0x70 -> TX to RX data ready to be sent
-      // Multi_Buffer[4..9]=6 bytes of TX to RX data
-      // Multi_Buffer[10..25]=16 bytes of RX to TX data
-      Multi_Buffer[10] = i2cAddress;
-      memcpy(&Multi_Buffer[11], &packet[3], 15); // Store the received RX answer in the buffer
-    }
-#endif
-    return; // Not a sensor
-  }
-
-#if defined(LUA) && defined(HAS_MULTI_BUFFER)
-    // Generic way for LUA Script to request ANY Specktrum Telemety Raw Data
-    // this can be used for TextGen or any other telemetry message
-
-    if (Multi_Buffer && Multi_Buffer[3]==i2cAddress && Multi_Buffer[4]==0 && 
-        memcmp(Multi_Buffer, "STR", 3) == 0) {
-      // Multi_Buffer[0..2]=="STR" -> Lua script is running
-      // Multi_Buffer[3]==i2C Addr -> I2C address of data requested in Lua script
-      // Multi_Buffer[4]== Write Semaphore -> 0=Can Write Data. > 0, data not yet consumed
-      // Multi_Buffer[5..20]=15 bytes of RX to TX data (any other data after i2c address)
-
-      // Concurrency note: only going to write if Multi_Buffer[4]==0, that means that the
-      // Lua script is ready for more data. Whithout this "semaphore", the lua script was getting messages
-      // with mix of the old and new data. 
-
-      memcpy(&Multi_Buffer[5], &packet[3], 16); // Store the received RX answer in the buffer
-      Multi_Buffer[4]=i2cAddress; // Tell lua script data is ready
-    }
+  spektrumToLua(packet);
 #endif
 
-
+  if (i2cAddress == I2C_FWD_PGM) return; // Not a sensor
 
   if (i2cAddress == I2C_TEXTGEN) {
     // TextGen now accessed via the new "Spectrum Telemetry Raw" LUA method  (See above code)

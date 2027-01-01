@@ -423,31 +423,39 @@ uint8_t processHoTTWarnings(const uint8_t * packet) {
   return 0;                                       // return 0 (no warning)
 }
 
+#if defined(LUA)
+#define HOTT_MENU_NBR_PAGE 0x13
+bool hottToLua(const uint8_t * packet)
+{
+  // Config menu consists of the different telem pages put all together
+  //   [3] = config mennu page 0x00 to 0x12.
+  //   Page X [4] = seems like all the telem pages with the same value are going together to make the full config menu text. Seen so far 'a', 'b', 'c', 'd'
+  //   Page X [5..13] = 9 ascii chars to be displayed, char is highlighted when ascii|0x80
+  //   Screen display is 21 characters large which means that once the first 21 chars are filled go to the begining of the next line
+  //   Menu commands are sent through TX packets:
+  //     packet[28]= 0xXF=>no key press, 0xXD=>down, 0xXB=>up, 0xX9=>enter, 0xXE=>right, 0xX7=>left with X=0, 9=Vario, A=GPS, B=Unknown, C=ESC, D=GAM, or E=EAM
+  //     packet[29]= 0xX1/0xX9 with X=0 or X counting 0,1,1,2,2,..,9,9
+  if (Multi_Buffer && memcmp(Multi_Buffer, "HoTT", 4) == 0) {
+    // HoTT Lua script is running
+    if (Multi_Buffer[4] == 0xFF) {
+      // Init
+      memset(&Multi_Buffer[6], ' ', HOTT_MENU_NBR_PAGE * 9); // Clear text buffer
+    }
+
+    if (packet[2] == HOTT_TELEM_TEXT && packet[3] < HOTT_MENU_NBR_PAGE && (Multi_Buffer[5] & 0x80) && (Multi_Buffer[5] & 0x0F) >= 0x07) {
+      Multi_Buffer[4] = packet[4];                             // Store detected sensors
+      memcpy(&Multi_Buffer[6 + packet[3] * 9], &packet[5], 9); // Store the received page in the buffer
+    }
+    return true;
+  }
+  return false;
+}
+#endif
+
 void processHottPacket(const uint8_t * packet)
 {
   #if defined(LUA)
-  #define HOTT_MENU_NBR_PAGE 0x13
-    // Config menu consists of the different telem pages put all together
-    //   [3] = config mennu page 0x00 to 0x12.
-    //   Page X [4] = seems like all the telem pages with the same value are going together to make the full config menu text. Seen so far 'a', 'b', 'c', 'd'
-    //   Page X [5..13] = 9 ascii chars to be displayed, char is highlighted when ascii|0x80
-    //   Screen display is 21 characters large which means that once the first 21 chars are filled go to the begining of the next line
-    //   Menu commands are sent through TX packets:
-    //     packet[28]= 0xXF=>no key press, 0xXD=>down, 0xXB=>up, 0xX9=>enter, 0xXE=>right, 0xX7=>left with X=0, 9=Vario, A=GPS, B=Unknown, C=ESC, D=GAM, or E=EAM
-    //     packet[29]= 0xX1/0xX9 with X=0 or X counting 0,1,1,2,2,..,9,9
-    if (Multi_Buffer && memcmp(Multi_Buffer, "HoTT", 4) == 0) {
-      // HoTT Lua script is running
-      if (Multi_Buffer[4] == 0xFF) {
-        // Init
-        memset(&Multi_Buffer[6], ' ', HOTT_MENU_NBR_PAGE * 9); // Clear text buffer
-      }
-
-      if (packet[2] == HOTT_TELEM_TEXT && packet[3] < HOTT_MENU_NBR_PAGE && (Multi_Buffer[5] & 0x80) && (Multi_Buffer[5] & 0x0F) >= 0x07) {
-        Multi_Buffer[4] = packet[4];                             // Store detected sensors
-        memcpy(&Multi_Buffer[6 + packet[3] * 9], &packet[5], 9); // Store the received page in the buffer
-      }
-      return;
-    }
+    if (hottToLua(packet)) return;
   #endif
 
   struct HottGPSMinutes

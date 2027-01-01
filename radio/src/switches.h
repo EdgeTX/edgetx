@@ -44,6 +44,9 @@ uint8_t lswFamily(uint8_t func);
 int16_t lswTimerValue(delayval_t val);
 
 bool getLSStickyState(uint8_t idx);
+#if defined(RTIF_ROLE_UI)
+void setLogicalSwitchState(uint8_t idx, bool state);
+#endif
 void evalLogicalSwitches(bool isCurrentFlightmode=true);
 void logicalSwitchesCopyState(uint8_t src, uint8_t dst);
 void logicalSwitchesReset();

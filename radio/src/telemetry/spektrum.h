@@ -28,4 +28,6 @@ void spektrumSetDefault(int index, uint16_t id, uint8_t subId, uint8_t instance)
 
 // Used directly by multi and DSMP telemetry protocol 
 void processSpektrumPacket(const uint8_t *packet);
+// The part for the scripts that use multiBuffer()
+void spektrumToLua(const uint8_t *packet);
 void processDSMBindPacket(const uint8_t *packet);

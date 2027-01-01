@@ -31,6 +31,9 @@ void inactivityTimerReset(ActivitySource src)
   switch(src) {
     
   case ActivitySource::Keys:
+#if defined(RTIF_ROLE_UI)
+    rtifUiReportActivity();
+#endif
     if (g_eeGeneral.backlightMode & e_backlight_mode_keys) {
       reset_backlight_timer = true;
     }

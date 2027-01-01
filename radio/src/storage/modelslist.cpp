@@ -536,6 +536,13 @@ bool ModelCell::writeModelLabels(const char* labels)
     }
   }
 
+#if defined(RTIF_ROLE_UI)
+  f_close(&file);
+  getModelPath(buf, modelFilename);
+  result = sdReplaceFile(&out, tempPath, buf, result == FR_OK && !short_write);
+  if (result != FR_OK) TRACE("ERROR writing %s", modelFilename);
+  return result == FR_OK;
+#else
   f_close(&out);
   f_close(&file);
 
@@ -554,6 +561,7 @@ bool ModelCell::writeModelLabels(const char* labels)
   }
 
   return true;
+#endif
 }
 
 /**

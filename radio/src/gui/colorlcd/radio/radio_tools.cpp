@@ -247,13 +247,16 @@ void RadioToolsPage::rebuild(Window* window)
   bool extSpecAnalyser = false;
 #endif
 
-#if defined(HARDWARE_INTERNAL_MODULE) && defined(MULTIMODULE)
+// The UI of a split radio does not get the values
+#if defined(HARDWARE_INTERNAL_MODULE) && defined(MULTIMODULE) && \
+    !defined(RTIF_ROLE_UI)
   if (g_eeGeneral.internalModule == MODULE_TYPE_MULTIMODULE) {
     intSpecAnalyser = true;
   }
 #endif
 
-#if defined(HARDWARE_EXTERNAL_MODULE) && defined(MULTIMODULE)
+#if defined(HARDWARE_EXTERNAL_MODULE) && defined(MULTIMODULE) && \
+    !defined(RTIF_ROLE_UI)
   if (isModuleMultimodule(EXTERNAL_MODULE)) {
     extSpecAnalyser = true;
   }

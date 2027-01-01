@@ -404,11 +404,21 @@ void checkBattery()
   }
 }
 
-void periodicTick_1s() { checkBattery(); }
+void periodicTick_1s()
+{
+#if defined(RTIF_ROLE_UI)
+  // The mixer counts it otherwise. The battery voltage comes from the RT.
+  inactivity.counter++;
+#else
+  checkBattery();
+#endif
+}
 
 void periodicTick_10s()
 {
+#if !defined(RTIF_ROLE_UI)
   checkBatteryAlarms();
+#endif
 #if defined(LUA)
   checkLuaMemoryUsage();
 #endif
@@ -592,7 +602,9 @@ void perMain()
   handleJackConnection();
 #endif
 
+#if !defined(RTIF_ROLE_UI)
   checkTrainerSettings();
+#endif
   periodicTick();
   PERF_STOP(UI_PERIODIC);
 
@@ -644,7 +656,7 @@ void perMain()
     return;
   }
 
-#if defined(MULTIMODULE)
+#if defined(MULTIMODULE) && !defined(RTIF_ROLE_UI)
   checkFailsafeMulti();
 #endif
 

@@ -24,3 +24,6 @@
 #include "hal/module_driver.h"
 
 extern const etx_proto_driver_t MultiDriver;
+
+// Appends what a script has for the protocol, at most 8 bytes
+void sendLuaData(uint8_t*& p_buf, uint8_t module);

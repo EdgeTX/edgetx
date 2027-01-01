@@ -36,6 +36,9 @@ class RadioCalibrationPage: public Page {
   protected:
     StaticText* title2 = nullptr;
     TextButton* nxtBtn = nullptr;
+#if defined(RTIF_ROLE_UI)
+    uint8_t shownState = 0;
+#endif
     TextButton* axisBtn = nullptr;
     TextButton* potsBtn = nullptr;
     void nextStep();

@@ -48,7 +48,9 @@ SerialConfigWindow::SerialConfigWindow(Window *parent, FlexGridLayout& grid)
         [=]() { return serialGetMode(port_nr); },
         [=](int value) {
           serialSetMode(port_nr, value);
+#if !defined(RTIF_ROLE_UI)
           serialInit(port_nr, value);
+#endif
           SET_DIRTY();
         });
     aux->setAvailableHandler(

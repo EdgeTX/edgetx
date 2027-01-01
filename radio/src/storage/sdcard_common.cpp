@@ -47,6 +47,10 @@ void getModelPath(char * path, const char * filename, const char* pathName)
 #if defined(STORAGE_MODELSLIST)
 static void forceSave()
 {
+#if defined(RTIF_ROLE_UI)
+  // The radio settings name it only when it exists
+  writeModel();
+#endif
   storageDirty(EE_GENERAL);
   storageDirty(EE_MODEL);
   storageCheck(true);
@@ -77,6 +81,9 @@ static void saveDefaults()
     storageDirtyMsk &= ~EE_MODEL;  // set by setModelDefaults()
   } else {
     storageDirty(EE_MODEL);
+#if defined(RTIF_ROLE_UI)
+    writeModel();  // as in forceSave()
+#endif
   }
   storageCheck(true);
 }

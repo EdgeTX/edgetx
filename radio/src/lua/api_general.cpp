@@ -59,7 +59,7 @@
   #include "telemetry/ghost.h"
 #endif
 
-#if defined(SIMU)
+#if defined(SIMU) && !defined(RTIF_SPLIT)
   #define RADIO_VERSION FLAVOUR "-simu"
 #else
   #define RADIO_VERSION FLAVOUR
@@ -1064,7 +1064,10 @@ external one. With a PXX2 (ACCESS) module, the module picks the receiver.
 
 static bool _supports_sport(uint8_t module)
 {
-  return IS_NATIVE_FRSKY_PROTOCOL(module) ||
+  return
+#if !defined(RTIF_ROLE_UI)  // the RT takes nothing for these modules
+    IS_NATIVE_FRSKY_PROTOCOL(module) ||
+#endif
     (isModuleMultimodule(module) &&
      (IS_D16_MULTI(module) || IS_ACCESS_MULTI(module) || IS_R9_MULTI(module)));
 }
@@ -1169,6 +1172,10 @@ bool getDefaultAccessDestination(uint8_t & destination)
 
 static int luaAccessTelemetryPush(lua_State * L)
 {
+#if defined(RTIF_ROLE_UI)
+  lua_pushnil(L);  // the RT takes only CRSF frames
+  return 1;
+#else
   if (lua_gettop(L) == 0) {
     lua_pushboolean(L, outputTelemetryBuffer.isAvailable());
     return 1;
@@ -1200,6 +1207,7 @@ static int luaAccessTelemetryPush(lua_State * L)
 
   lua_pushboolean(L, false);
   return 1;
+#endif
 }
 
 /*luadoc
@@ -1228,6 +1236,10 @@ queued, without sending anything.
 */
 static int luaAccessFramePush(lua_State* L)
 {
+#if defined(RTIF_ROLE_UI)
+  lua_pushnil(L);  // the RT takes only CRSF frames
+  return 1;
+#else
   if (lua_gettop(L) == 0) {
     lua_pushboolean(L, pxx2LuaFrameAvailable());
     return 1;
@@ -1258,6 +1270,7 @@ static int luaAccessFramePush(lua_State* L)
 
   lua_pushboolean(L, pxx2LuaFramePush(module, typeC, typeId, payload, length));
   return 1;
+#endif
 }
 
 /*luadoc
@@ -1328,6 +1341,9 @@ Pops a received Crossfire Telemetry packet from the queue.
 */
 static int luaCrossfireTelemetryPop(lua_State * L)
 {
+#if defined(RTIF_ROLE_UI)
+  rtifUiSubscribeTunnel();
+#endif
   auto queue = getTelemetryQueue();
 
   if (queue) {
@@ -1380,9 +1396,17 @@ static int luaCrossfireTelemetryPush(lua_State* L)
     return 1;
   }
 
+#if defined(RTIF_ROLE_UI)
+  // Here the buffer only builds the frame
+  const bool available = rtifUiTunnelReady();
+  outputTelemetryBuffer.reset();
+#else
+  const bool available = outputTelemetryBuffer.isAvailable();
+#endif
+
   if (lua_gettop(L) == 0) {
-    lua_pushboolean(L, outputTelemetryBuffer.isAvailable());
-  } else if (outputTelemetryBuffer.isAvailable()) {
+    lua_pushboolean(L, available);
+  } else if (available) {
     uint8_t command = luaL_checkinteger(L, 1);
     luaL_checktype(L, 2, LUA_TTABLE);
     lua_Integer payloadLen = luaL_len(L, 2);
@@ -1431,8 +1455,15 @@ static int luaCrossfireTelemetryPush(lua_State* L)
           crc8(outputTelemetryBuffer.data + 2, 1 + length));
     }
 
+#if defined(RTIF_ROLE_UI)
+    lua_pushboolean(L, rtifUiSendTunnel(
+                           internal ? INTERNAL_MODULE : EXTERNAL_MODULE,
+                           outputTelemetryBuffer.data,
+                           outputTelemetryBuffer.size));
+#else
     outputTelemetryBuffer.setDestination(internal ? 0 : TELEMETRY_ENDPOINT_SPORT);
     lua_pushboolean(L, true);
+#endif
   } else {
     lua_pushboolean(L, false);
   }
@@ -1498,6 +1529,10 @@ When called without parameters, it will only return the status of the output buf
 */
 static int luaGhostTelemetryPush(lua_State * L)
 {
+#if defined(RTIF_ROLE_UI)
+  lua_pushnil(L);  // the RT takes only CRSF frames
+  return 1;
+#else
   bool extmod = (moduleState[EXTERNAL_MODULE].protocol == PROTOCOL_CHANNELS_GHOST);
   if (!extmod) {
     lua_pushnil(L);
@@ -1541,6 +1576,7 @@ static int luaGhostTelemetryPush(lua_State * L)
     lua_pushboolean(L, false);
   }
   return 1;
+#endif
 }
 #endif
 
@@ -2244,6 +2280,14 @@ static int luaSetTelemetryValue(lua_State * L)
   uint32_t unit = luaL_optinteger(L, 5, 0);
   uint32_t prec = luaL_optinteger(L, 6, 0);
   if (unit > UNIT_TEXT) unit = UNIT_RAW;  // not a storable sensor unit
+#if defined(RTIF_ROLE_UI)
+  const uint8_t cells = (uint32_t)value >> 24;
+  if (prec > 4 || (unit == UNIT_CELLS && cells > MAX_CELLS) ||
+      !rtifUiLuaMayRequest(rtif::CMD_TELEM_VALUE)) {
+    lua_pushboolean(L, false);
+    return 1;
+  }
+#endif
 
   char name_buf[TELEM_LABEL_LEN]; // 4
   const char* name = luaL_optstring(L, 7, NULL);
@@ -2491,6 +2535,15 @@ static int luaResetGlobalTimer(lua_State * L)
 {
   size_t length;
   const char * option = luaL_optlstring(L, 1, "total", &length);
+#if defined(RTIF_ROLE_UI)
+  static const char* const types[] = {"total", "all", "session", "throttle",
+                                      "throttlepct"};  // GlobalTimerType
+  for (uint8_t i = 0; i < DIM(types); i++) {
+    if (!strcmp(option, types[i]) &&
+        rtifUiLuaMayRequest(rtif::CMD_RESET_GLOBAL_TIMER))
+      rtifUiResetGlobalTimer(i);
+  }
+#else
   if (!strcmp(option, "all")) {
     g_eeGeneral.globalTimer = 0;
     sessionTimer = 0;
@@ -2511,6 +2564,7 @@ static int luaResetGlobalTimer(lua_State * L)
     s_timeCum16ThrP = 0;
   }
   storageDirty(EE_GENERAL);
+#endif
   return 0;
 }
 
@@ -2818,11 +2872,17 @@ static int luaSetStickySwitch(lua_State * L)
   int id = luaL_checkinteger(L, 1);
   bool value = lua_toboolean(L, 2);
 
+#if defined(RTIF_ROLE_UI)
+  const bool sent = rtifUiLuaMayRequest(rtif::CMD_STICKY_LS) &&
+                    rtifUiStickySwitch(id & 0x3F, value);
+  lua_pushboolean(L, !sent);  // true: no place, as below
+#else
   uint8_t msg = (1 << 6);       // This bit is always set to have a non-zero value
   if (value) msg |= (1 << 7);
   msg |= (id & 0x3F);
 
   lua_pushboolean(L, luaSetStickySwitchBuffer.write(msg));
+#endif
   return 1;
 }
 

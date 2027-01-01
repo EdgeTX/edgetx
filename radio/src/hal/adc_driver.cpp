@@ -95,6 +95,7 @@ void adcCalibDefaults()
   }
 }
 
+#if !defined(RTIF_ROLE_UI)
 void adcCalibSetMidPoint()
 {
   uint8_t max_inputs = adcGetMaxCalibratedInputs();
@@ -245,6 +246,7 @@ void adcCalibStore()
   RTIF_PATCH(RTIF_TARGET_RADIO, &g_eeGeneral.chkSum, sizeof(g_eeGeneral.chkSum));
   storageDirty(EE_GENERAL);
 }
+#endif // !RTIF_ROLE_UI
 
 uint16_t getAnalogValue(uint8_t index)
 {

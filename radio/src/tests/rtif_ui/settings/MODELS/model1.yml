@@ -1,0 +1,175 @@
+semver: 3.1.0
+header:
+   name: "FIRST"
+timers:
+   0:
+      value: 1000
+      mode: ON
+      persistent: 2
+   1:
+      start: 300
+      mode: ON
+   2:
+      mode: THR_REL
+mixData:
+ -
+   srcRaw: "I0"
+   weight: 100
+ -
+   destCh: 1
+   srcRaw: "I1"
+   weight: 100
+ -
+   destCh: 2
+   srcRaw: "I2"
+   weight: 100
+ -
+   destCh: 3
+   srcRaw: "I3"
+   weight: 100
+expoData:
+ -
+   mode: 3
+   srcRaw: "Rud"
+   weight: 100
+   curve:
+      type: 1
+ -
+   mode: 3
+   srcRaw: "Ele"
+   weight: 100
+   curve:
+      type: 1
+   chn: 1
+ -
+   mode: 3
+   srcRaw: "Thr"
+   weight: 100
+   curve:
+      type: 1
+   chn: 2
+ -
+   mode: 3
+   srcRaw: "Ail"
+   weight: 100
+   curve:
+      type: 1
+   chn: 3
+logicalSw:
+   0:
+      func: FUNC_VPOS
+      def: "ch(0),50"
+customFn:
+   0:
+      swtch: "SA2"
+      func: PLAY_TRACK
+      def: "again,1,1"
+   1:
+      swtch: "SB2"
+      func: PLAY_VALUE
+      def: "ch(0),1,1x"
+   2:
+      swtch: "ON"
+      func: PLAY_TRACK
+      def: "start,1,1x"
+   3:
+      swtch: "SC2"
+      func: HAPTIC
+      def: "0,1,1x"
+   4:
+      swtch: "SD2"
+      func: PLAY_SOUND
+      def: "Bp1,1,1x"
+thrTraceSrc: Thr
+switchWarning:
+   SA:
+      pos: up
+   SB:
+      pos: up
+   SC:
+      pos: up
+   SD:
+      pos: up
+   SE:
+      pos: up
+   SF:
+      pos: up
+   SG:
+      pos: up
+varioData:
+   source: 1
+rfAlarms:
+   warning: 45
+   critical: 42
+telemetrySensors:
+   0:
+      id1:
+         id: 256
+      id2:
+         instance: 1
+      label: "Alt"
+      unit: 9
+      prec: 1
+   1:
+      id1:
+         id: 272
+      id2:
+         instance: 1
+      label: "VSpd"
+      unit: 5
+      prec: 1
+   2:
+      id1:
+         persistentValue: 100
+      id2:
+         formula: FORMULA_MAX
+      label: "Max"
+      type: TYPE_CALCULATED
+      persistent: 1
+      cfg:
+         calc:
+            sources:
+               0:
+                  val: 1
+screenData:
+   0:
+      LayoutId: Layout2P1
+      layoutData:
+         zones:
+            0:
+               widgetName: "Value"
+               widgetData:
+                  options:
+                     0:
+                        type: Source
+                        value:
+                           source: ch(0)
+                     1:
+                        type: Color
+                        value:
+                           color: COLIDX1
+                     2:
+                        type: Bool
+                     3:
+                        type: Unsigned
+                     4:
+                        type: Unsigned
+         options:
+            0:
+               type: Bool
+               value:
+                  boolValue: 1
+            1:
+               type: Bool
+               value:
+                  boolValue: 1
+            2:
+               type: Bool
+               value:
+                  boolValue: 1
+            3:
+               type: Bool
+               value:
+                  boolValue: 1
+            4:
+               type: Bool

@@ -1121,7 +1121,9 @@ const static SetupLineDef setupLines[] = {
                             mixerTaskStop();
                             g_eeGeneral.stickMode = newValue;
                             SET_DIRTY();
+#if !defined(RTIF_ROLE_UI)  // the inputs still have the old mode, RF stays on
                             checkThrottleStick();
+#endif
                             mixerTaskStart();
                           });
       choice->setTextHandler([](uint8_t value) {

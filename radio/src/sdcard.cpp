@@ -343,6 +343,18 @@ bool sdListFiles(const char * path, const char * extension, const uint8_t maxlen
 
 #endif // !COLORLCD
 
+#if defined(RTIF_ROLE_UI)
+FRESULT sdReplaceFile(FIL * file, const char * tmpPath,
+                      const char * path, bool complete)
+{
+  FRESULT result = f_close(file);
+  if (result == FR_OK && !complete) result = FR_DISK_ERR;
+  if (result == FR_OK) result = f_rename(tmpPath, path);
+  if (result != FR_OK) f_unlink(tmpPath);
+  return result;
+}
+#endif
+
 const char * sdCopyFile(const char * srcPath, const char * destPath)
 {
   FIL srcFile;
@@ -356,7 +368,12 @@ const char * sdCopyFile(const char * srcPath, const char * destPath)
     return SDCARD_ERROR(result);
   }
 
+#if defined(RTIF_ROLE_UI)
+  const std::string tmpPath = std::string(destPath) + ".tmp";
+  result = f_open(&destFile, tmpPath.c_str(), FA_CREATE_ALWAYS | FA_WRITE);
+#else
   result = f_open(&destFile, destPath, FA_CREATE_ALWAYS | FA_WRITE);
+#endif
   if (result != FR_OK) {
     f_close(&srcFile);
     return SDCARD_ERROR(result);
@@ -369,7 +386,12 @@ const char * sdCopyFile(const char * srcPath, const char * destPath)
     }
   }
 
+#if defined(RTIF_ROLE_UI)
+  result = sdReplaceFile(&destFile, tmpPath.c_str(), destPath,
+                         result == FR_OK && written == read);
+#else
   f_close(&destFile);
+#endif
   f_close(&srcFile);
 
   if (result != FR_OK) {

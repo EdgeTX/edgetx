@@ -37,6 +37,8 @@
 #include "os/time.h"
 #if defined(RTIF_ROLE_RT)
 #include "os/task.h"
+#endif
+#if defined(RTIF_ROLE_RT) || defined(RTIF_ROLE_UI)
 #include "rtif/rtif_proto.h"
 #endif
 
@@ -252,6 +254,26 @@ void MultiRfProtocols::forgetScan(unsigned int moduleIdx)
 }
 
 #endif  // RTIF_ROLE_RT
+
+#if defined(RTIF_ROLE_UI)
+void MultiRfProtocols::addListPart(const uint8_t* data, uint8_t len)
+{
+  if (len > 1) {
+    const int proto = *data - 1;
+    RfProto rfProto(proto);
+    if (isMultiProtocolSelectable(proto) && rfProto.parse(data + 1, len - 1))
+      newList.push_back(rfProto);
+  } else if (*data != rtif::PROTO_MULTI_LIST_END) {
+    newList.clear();
+  } else if (newList.empty()) {
+    fillBuiltinProtos();
+  } else {
+    protoList = std::move(newList);
+    newList.clear();
+    fillIndex();
+  }
+}
+#endif
 
 MultiRfProtocols* MultiRfProtocols::instance(unsigned int moduleIdx)
 {
@@ -498,11 +520,20 @@ void MultiRfProtocols::fillBuiltinProtos()
       [](const RfProto& a, const RfProto& b) { return a.label < b.label; });
 
   // index the sorted list
-  proto2idx.clear();
-  for (unsigned int i = 0; i < protoList.size(); i++)
-    proto2idx[protoList[i].proto] = i;
+  fillIndex();
 #endif
 
   scanState = ScanEnd;
+#if !defined(RTIF_ROLE_UI)  // no scan, and the RT tells the mode
   setModuleMode(moduleIdx, MODULE_MODE_NORMAL);
+#endif
 }
+
+#if !defined(RTIF_ROLE_RT)
+void MultiRfProtocols::fillIndex()
+{
+  proto2idx.clear();
+  for (unsigned int i = 0; i < protoList.size(); i++)
+    proto2idx[protoList[i].proto] = i;
+}
+#endif

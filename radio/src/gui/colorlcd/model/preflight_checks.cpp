@@ -169,6 +169,12 @@ class PotWarnMatrix : public ButtonMatrix
     if (btn_id >= MAX_POTS) return;
     auto pot = pot_idx[btn_id];
 
+#if defined(RTIF_ROLE_UI)
+    // It needs the position
+    if (g_model.potsWarnMode == POTS_WARN_MANUAL &&
+        !(g_model.potsWarnEnabled & (1 << pot)) && !rtifUiCheckInputs())
+      return;
+#endif
     g_model.potsWarnEnabled ^= (1 << pot);
     if ((g_model.potsWarnMode == POTS_WARN_MANUAL) &&
         (g_model.potsWarnEnabled & (1 << pot))) {

@@ -366,7 +366,12 @@ static int luaModelSetTimer(lua_State *L)
         timer.start = luaL_checkinteger(L, -1);
       }
       else if (!strcmp(key, "value")) {
+#if defined(RTIF_ROLE_UI)
+        const int value = luaL_checkinteger(L, -1);
+        if (rtifUiLuaMayRequest(rtif::CMD_TIMER)) timerSet(idx, value);
+#else
         timersStates[idx].val = luaL_checkinteger(L, -1);
+#endif
       }
       else if (!strcmp(key, "countdownBeep")) {
         timer.countdownBeep = luaL_checkinteger(L, -1);
@@ -411,6 +416,9 @@ Reset model timer to a startup value
 static int luaModelResetTimer(lua_State *L)
 {
   unsigned int idx = luaL_checkinteger(L, 1);
+#if defined(RTIF_ROLE_UI)
+  if (idx < MAX_TIMERS && !rtifUiLuaMayRequest(rtif::CMD_TIMER)) return 0;
+#endif
   if (idx < MAX_TIMERS) {
     timerReset(idx);
   }
@@ -2041,7 +2049,12 @@ static int luaModelResetSensor(lua_State *L)
 {
   unsigned int idx = luaL_checkinteger(L, 1);
   if (idx < MAX_TELEMETRY_SENSORS) {
+#if defined(RTIF_ROLE_UI)
+    if (rtifUiLuaMayRequest(rtif::CMD_TELEM))
+      rtifUiTelem(rtif::TELEM_OP_CLEAR, idx);
+#else
     telemetryItems[idx].clear();
+#endif
   }
 
   lua_pushnil(L);

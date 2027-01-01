@@ -40,6 +40,9 @@ set(SIMU_DRIVERS
   timers_driver.cpp
   abnormal_reboot.cpp
 )
+if(SPLIT_ROLE STREQUAL UI)
+  list(APPEND SIMU_DRIVERS rt_host_port.cpp)
+endif()
 
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
@@ -155,4 +158,9 @@ else()
   # ImGui
   include(FetchImgui)
   target_link_libraries(simu PRIVATE imgui)
+
+  # The code of the window mixes float and double
+  foreach(TARGET_NAME simu imgui)
+    target_compile_options(${TARGET_NAME} PRIVATE -Wno-error=double-promotion)
+  endforeach()
 endif()
