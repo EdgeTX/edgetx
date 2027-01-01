@@ -60,6 +60,7 @@ TEST_F(StorageTest, BackupAndRestore)
   g_model.trainerData.channelsStart = 3;
   g_model.view = 1;
   g_eeGeneral.internalModule = MODULE_TYPE_CROSSFIRE;
+  g_eeGeneral.beepMode = e_mode_alarms;
   g_eeGeneral.trainer.mix[3].studWeight = 50;
   g_eeGeneral.serialPort = 6;
   g_eeGeneral.globalTimer = 1234;
@@ -73,6 +74,7 @@ TEST_F(StorageTest, BackupAndRestore)
 
   EXPECT_EQ(model, bytes<ModelCoreData>(g_model));
   EXPECT_EQ(radio, bytes<RadioCoreData>(g_eeGeneral));
+  EXPECT_EQ(e_mode_alarms, g_eeGeneral.beepMode);
   EXPECT_EQ(0, g_model.view);
   EXPECT_EQ(0u, g_eeGeneral.globalTimer);
 }

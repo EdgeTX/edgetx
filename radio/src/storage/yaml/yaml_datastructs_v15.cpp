@@ -107,18 +107,18 @@ const struct YamlIdStr enum_booleanEnum[] = {
   {  BOOL_ON, "ON"  },
   {  0, NULL  }
 };
-const struct YamlIdStr enum_StatusLedColor[] = {
-  {  STATUS_LED_COLOR_DEFAULT, "LED_COLOR_DEFAULT"  },
-  {  STATUS_LED_COLOR_RED, "LED_COLOR_RED"  },
-  {  STATUS_LED_COLOR_GREEN, "LED_COLOR_GREEN"  },
-  {  STATUS_LED_COLOR_BLUE, "LED_COLOR_BLUE"  },
-  {  0, NULL  }
-};
 const struct YamlIdStr enum_BeeperMode[] = {
   {  e_mode_quiet, "mode_quiet"  },
   {  e_mode_alarms, "mode_alarms"  },
   {  e_mode_nokeys, "mode_nokeys"  },
   {  e_mode_all, "mode_all"  },
+  {  0, NULL  }
+};
+const struct YamlIdStr enum_StatusLedColor[] = {
+  {  STATUS_LED_COLOR_DEFAULT, "LED_COLOR_DEFAULT"  },
+  {  STATUS_LED_COLOR_RED, "LED_COLOR_RED"  },
+  {  STATUS_LED_COLOR_GREEN, "LED_COLOR_GREEN"  },
+  {  STATUS_LED_COLOR_BLUE, "LED_COLOR_BLUE"  },
   {  0, NULL  }
 };
 const struct YamlIdStr enum_QMPage[] = {
@@ -463,7 +463,8 @@ static const struct YamlNode struct_RadioData[] = {
   YAML_SIGNED_CUST( "volumeSrc", 10, r_mixSrcRawEx, w_mixSrcRawEx ),
   YAML_UNSIGNED( "disableTrainerPoweroffAlarm", 1 ),
   YAML_UNSIGNED( "disablePwrOnOffHaptic", 1 ),
-  YAML_PADDING( 4 ),
+  YAML_SIGNED_CUST( "beepMode", 2, r_beeperMode, w_beeperMode ),
+  YAML_PADDING( 2 ),
   YAML_UNSIGNED( "pwrOffIfInactive", 8 ),
   YAML_ENUM("statusLedError", 2, enum_StatusLedColor, NULL),
   YAML_ENUM("statusLedReady", 2, enum_StatusLedColor, NULL),
@@ -479,7 +480,6 @@ static const struct YamlNode struct_RadioData[] = {
   YAML_UNSIGNED( "alarmsFlash", 1 ),
   YAML_UNSIGNED( "disableMemoryWarning", 1 ),
   YAML_UNSIGNED( "disableAlarmWarning", 1 ),
-  YAML_SIGNED_CUST( "beepMode", 2, r_beeperMode, w_beeperMode ),
   YAML_SIGNED( "splashMode", 3 ),
   YAML_SIGNED_CUST( "beepLength", 3, r_5pos, w_5pos ),
   YAML_UNSIGNED( "gpsFormat", 1 ),
@@ -497,6 +497,7 @@ static const struct YamlNode struct_RadioData[] = {
   YAML_UNSIGNED( "favMultiMode", 1 ),
   YAML_UNSIGNED( "modelSelectLayout", 2 ),
   YAML_UNSIGNED( "radioThemesDisabled", 1 ),
+  YAML_PADDING( 2 ),
   YAML_UNSIGNED( "view", 8 ),
   YAML_UNSIGNED_CUST( "speakerPitch", 8, r_spPitch, w_spPitch ),
   YAML_SIGNED_CUST( "speakerVolume", 8, r_vol, w_vol ),

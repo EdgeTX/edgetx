@@ -1289,7 +1289,9 @@ PACK(struct RadioCoreData {
 
   uint16_t disableTrainerPoweroffAlarm:1;
   uint16_t disablePwrOnOffHaptic:1;
-  uint16_t spare2:4 SKIP;
+  // Also for the alarms
+  int8_t beepMode:2 ENUM(BeeperMode) CUST(r_beeperMode,w_beeperMode);
+  uint16_t spare2:2 SKIP;
 
   uint8_t pwrOffIfInactive;
 
@@ -1343,7 +1345,6 @@ PACK(struct RadioData : RadioCoreData {
   uint8_t alarmsFlash:1;
   uint8_t disableMemoryWarning:1;
   uint8_t disableAlarmWarning:1;
-  int8_t beepMode:2 ENUM(BeeperMode) CUST(r_beeperMode,w_beeperMode);
   int8_t splashMode:3; /* 3bits */
   int8_t beepLength:3 CUST(r_5pos,w_5pos);
   uint8_t gpsFormat:1;
@@ -1363,11 +1364,12 @@ PACK(struct RadioData : RadioCoreData {
   // Radio level tabs control (global settings)
   uint8_t modelSelectLayout:2;
   uint8_t radioThemesDisabled:1;
+  uint8_t flagsSpare:2 SKIP;
 #elif LCD_W == 128
   uint8_t invertLCD:1;          // Invert B&W LCD display
-  uint8_t flagsSpare:5 SKIP;
+  uint8_t flagsSpare:7 SKIP;
 #else
-  uint8_t flagsSpare:6 SKIP;
+  uint8_t flagsSpare:8 SKIP;
 #endif
 
   uint8_t view;            // index of view in main screen
