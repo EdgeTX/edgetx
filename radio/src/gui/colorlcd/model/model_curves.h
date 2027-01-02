@@ -24,14 +24,14 @@
 #include "edgetx.h"
 #include "pagegroup.h"
 
-class ModelCurvesPage : public PageGroupItem
+class ModelCurvesPage : public PageGroupContent
 {
  public:
-  ModelCurvesPage(const PageDef& pageDef);
+  ModelCurvesPage(Window* parent);
 
   static void pushEditCurve(int index, mixsrc_t source);
 
-  virtual void build(Window* window) override;
+  virtual void build() override;
 
   static LAYOUT_ORIENTATION(PER_ROW, 3, 2)
 
@@ -39,9 +39,9 @@ class ModelCurvesPage : public PageGroupItem
   uint8_t focusIndex = -1;
   ButtonBase* addButton = nullptr;
 
-  void rebuild(Window* window);
-  void editCurve(Window* window, uint8_t curve);
-  void presetMenu(Window* window, uint8_t index);
-  void plusPopup(Window* window);
-  void newCV(Window* window, bool presetCV);
+  void rebuild();
+  void editCurve(uint8_t curve);
+  void presetMenu(uint8_t index);
+  void plusPopup();
+  void newCV(bool presetCV);
 };

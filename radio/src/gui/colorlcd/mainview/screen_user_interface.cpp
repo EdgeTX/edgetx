@@ -40,32 +40,32 @@ static const lv_coord_t line_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(2),
 
 #endif
 
-ScreenUserInterfacePage::ScreenUserInterfacePage(const PageDef& pageDef) :
-    PageGroupItem(pageDef, PAD_TINY)
+ScreenUserInterfacePage::ScreenUserInterfacePage(Window* parent) :
+    PageGroupContent(parent, PAD_TINY)
 {
 }
 
-void ScreenUserInterfacePage::build(Window* window)
+void ScreenUserInterfacePage::build()
 {
-  window->padAll(PAD_TINY);
-  window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
+  padAll(PAD_TINY);
+  setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
 
   FlexGridLayout grid(line_col_dsc, PAD_TINY);
 
   // Top Bar
-  auto line = window->newLine(grid);
+  auto line = newLine(grid);
   new StaticText(line, rect_t{}, STR_TOP_BAR);
 
   new TextButton(line, rect_t{}, STR_SETUP_WIDGETS,
             [=]() -> uint8_t {
-                window->getParent()->closeWindow();
+                getParent()->closeWindow();
                 new SetupTopBarWidgetsPage();
                 return 0;
             });
 
-  line = window->newLine(grid);
+  line = newLine(grid);
   new StaticText(line, rect_t{}, STR_WIDGET_SIZE);
-  line = window->newLine(grid);
+  line = newLine(grid);
   auto box = new Window(line, rect_t{});
   box->setFlexLayout(LV_FLEX_FLOW_ROW, PAD_TINY);
   box->padAll(PAD_TINY);

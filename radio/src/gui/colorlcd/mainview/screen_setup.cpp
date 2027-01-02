@@ -107,19 +107,19 @@ static const lv_coord_t line_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1),
                                           LV_GRID_TEMPLATE_LAST};
 #endif
 
-ScreenSetupPage::ScreenSetupPage(unsigned index, const PageDef& pageDef) :
-    PageGroupItem(pageDef), customScreenIndex(index)
+ScreenSetupPage::ScreenSetupPage(unsigned index, Window* parent) :
+    PageGroupContent(parent), customScreenIndex(index)
 {
 }
 
-void ScreenSetupPage::build(Window* window)
+void ScreenSetupPage::build()
 {
-  window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
+  setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_ZERO);
 
   FlexGridLayout grid(line_col_dsc);
 
   // Layout choice...
-  auto line = window->newLine(grid);
+  auto line = newLine(grid);
   auto label = new StaticText(line, rect_t{}, STR_LAYOUT);
 
   lv_obj_set_style_grid_cell_y_align(label->getLvObj(), LV_GRID_ALIGN_CENTER, 0);
@@ -172,27 +172,27 @@ void ScreenSetupPage::build(Window* window)
   Window* btn = new LayoutChoice(line, getFactory, setLayout);
 
 #if PORTRAIT
-  line = window->newLine(grid);
+  line = newLine(grid);
   grid.nextCell();
 #endif
   btn = new TextButton(line, rect_t{}, STR_SETUP_WIDGETS,
                        [=]() -> uint8_t {
     auto idx = customScreenIndex;
-    window->getParent()->closeWindow();
+    getParent()->closeWindow();
     new SetupWidgetsPage(idx);
     return 0;
   });
   lv_obj_set_style_grid_cell_y_align(btn->getLvObj(), LV_GRID_ALIGN_CENTER, 0);
   lv_group_focus_obj(btn->getLvObj());
 
-  line = window->newLine(grid);
+  line = newLine(grid);
   layoutOptions = new Window(line, rect_t{});
   buildLayoutOptions();
 
   // Prevent removing the last page
   if (customScreens[1] != nullptr) {
     grid.setColSpan(2);
-    line = window->newLine(grid);
+    line = newLine(grid);
     Window* btn =
         new TextButton(line, rect_t{}, STR_REMOVE_SCREEN, [=]() -> uint8_t {
           // Remove this screen from the model
@@ -204,11 +204,11 @@ void ScreenSetupPage::build(Window* window)
           // adjust index if last screen deleted
           if (customScreens[customScreenIndex] == nullptr) customScreenIndex -= 1;
 
-          PageGroup* menu = (PageGroup*)window->getParent();
+          PageGroup* menu = (PageGroup*)getParent();
           // Reset to setup page to ensure screen properly updates.
-          menu->setCurrentTab(QuickMenu::pageIndex(QM_UI_SETUP));
+          menu->setCurrentPage(QuickMenu::pageIndex(QM_UI_SETUP));
           // Reset to original (or adjusted screen)
-          menu->setCurrentTab(QuickMenu::pageIndex((QMPage)(QM_UI_SCREEN1 + customScreenIndex)));
+          menu->setCurrentPage(QuickMenu::pageIndex((QMPage)(QM_UI_SCREEN1 + customScreenIndex)));
 
           storageDirty(EE_MODEL);
           return 0;

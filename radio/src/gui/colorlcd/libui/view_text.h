@@ -52,14 +52,12 @@ class ViewTextWindow : public Page
   TextViewer* textViewer = nullptr;
 };
 
-class ModelNotesPage : public PageGroupItem
+class ModelNotesPage : public PageGroupContent
 {
  public:
-  ModelNotesPage(const PageDef& pageDef);
+  ModelNotesPage(Window* parent);
 
-  void build(Window* window) override;
-
-  void cleanup() override;
+  void build() override;
 
  protected:
   TextViewer* textViewer = nullptr;

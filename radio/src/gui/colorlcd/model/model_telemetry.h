@@ -26,12 +26,12 @@
 
 class TextButton;
 
-class ModelTelemetryPage : public PageGroupItem
+class ModelTelemetryPage : public PageGroupContent
 {
  public:
-  ModelTelemetryPage(const PageDef& pageDef);
+  ModelTelemetryPage(Window* parent);
 
-  void build(Window* window) override;
+  void build() override;
 
   static LAYOUT_SIZE_SCALED(NUM_EDIT_W, 100, 65)
 

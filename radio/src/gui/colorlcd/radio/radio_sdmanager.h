@@ -29,14 +29,15 @@ enum MultiModuleType : short;
 class FileBrowser;
 class FilePreview;
 
-class RadioSdManagerPage : public PageGroupItem
+class RadioSdManagerPage : public PageGroupContent
 {
   FileBrowser* browser = nullptr;
   FilePreview* preview = nullptr;
 
  public:
-  RadioSdManagerPage(const PageDef& pageDef);
-  void build(Window* window) override;
+  RadioSdManagerPage(Window* parent);
+
+  void build() override;
 
  protected:
   int loadPreview = 0;

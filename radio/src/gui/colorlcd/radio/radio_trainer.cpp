@@ -32,8 +32,8 @@
 
 #define SET_DIRTY() storageDirty(EE_GENERAL)
 
-RadioTrainerPage::RadioTrainerPage(const PageDef& pageDef) :
-    PageGroupItem(pageDef)
+RadioTrainerPage::RadioTrainerPage(Window* parent) :
+    PageGroupContent(parent)
 {
 }
 
@@ -47,23 +47,23 @@ static const lv_coord_t col_dsc[] = {LV_GRID_FR(7), LV_GRID_FR(15),
                                      LV_GRID_TEMPLATE_LAST};
 #endif
 
-void RadioTrainerPage::build(Window* form)
+void RadioTrainerPage::build()
 {
-  form->padAll(PAD_SMALL);
+  padAll(PAD_SMALL);
 
   if (SLAVE_MODE()) {
-    auto txt = new StaticText(form, rect_t{}, STR_SLAVE, COLOR_THEME_PRIMARY1_INDEX, FONT(L));
+    auto txt = new StaticText(this, rect_t{}, STR_SLAVE, COLOR_THEME_PRIMARY1_INDEX, FONT(L));
     lv_obj_align(txt->getLvObj(), LV_ALIGN_CENTER, 0, 0);
   } else {
     FlexGridLayout grid(col_dsc, PAD_TINY);
-    form->setFlexLayout();
+    setFlexLayout();
 
     auto max_sticks = adcGetMaxInputs(ADC_INPUT_MAIN);
     for (uint8_t i = 0; i < max_sticks; i++) {
       uint8_t chan = inputMappingChannelOrder(i);
       TrainerMix* td = &g_eeGeneral.trainer.mix[chan];
 
-      auto line = form->newLine(grid);
+      auto line = newLine(grid);
       new StaticText(line, rect_t{}, getMainControlLabel(chan));
 
       new Choice(line, rect_t{}, STR_TRNMODE, 0, 2, GET_SET_DEFAULT(td->mode));
@@ -73,7 +73,7 @@ void RadioTrainerPage::build(Window* form)
       weight->setSuffix("%");
 
 #if PORTRAIT
-      line = form->newLine(grid);
+      line = newLine(grid);
       line->padLeft(PAD_LARGE * 3 + PAD_MEDIUM);
       line->padBottom(PAD_LARGE);
 #endif
@@ -89,7 +89,7 @@ void RadioTrainerPage::build(Window* form)
           COLOR_THEME_PRIMARY1_INDEX, flags);
     }
 
-    auto line = form->newLine(grid);
+    auto line = newLine(grid);
 #if PORTRAIT
     line->padTop(PAD_LARGE);
 #else
@@ -112,7 +112,7 @@ void RadioTrainerPage::build(Window* form)
                            LV_GRID_ALIGN_CENTER, 0, 1);
 
 #if PORTRAIT
-      line = form->newLine(grid);
+      line = newLine(grid);
       line->padTop(PAD_LARGE);
 #endif
     }

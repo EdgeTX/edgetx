@@ -715,24 +715,24 @@ class FunctionEditPage : public Page
 
 //-----------------------------------------------------------------------------
 
-FunctionsPage::FunctionsPage(CustomFunctionData *functions, const PageDef& pageDef,
-                             const char *prefix) :
-    PageGroupItem(pageDef), functions(functions), prefix(prefix)
+FunctionsPage::FunctionsPage(CustomFunctionData *functions, Window* parent,
+                             const char *prefix, const char* title) :
+    PageGroupContent(parent), functions(functions), prefix(prefix), title(title)
 {
 }
 
-void FunctionsPage::rebuild(Window *window)
+void FunctionsPage::rebuild()
 {
   // When window.clear() is called the last button on screen is given focus
   // (???) This causes the page to jump to the end when rebuilt. Set flag to
   // bypass the button focus handler and reset focusIndex when rebuilding
   isRebuilding = true;
-  window->clear();
-  build(window);
+  clear();
+  build();
   isRebuilding = false;
 }
 
-void FunctionsPage::newSF(Window *window, bool pasteSF)
+void FunctionsPage::newSF(bool pasteSF)
 {
   Menu *menu = new Menu();
   menu->setTitle(title);
@@ -743,9 +743,9 @@ void FunctionsPage::newSF(Window *window, bool pasteSF)
     if (cfn->swtch == 0) {
       menu->addLineBuffered(prefix + std::to_string(i + 1), [=]() {
         if (pasteSF) {
-          pasteSpecialFunction(window, i, nullptr);
+          pasteSpecialFunction(i, nullptr);
         } else {
-          editSpecialFunction(window, i, nullptr);
+          editSpecialFunction(i, nullptr);
         }
       });
     }
@@ -753,7 +753,7 @@ void FunctionsPage::newSF(Window *window, bool pasteSF)
   menu->updateLines();
 }
 
-void FunctionsPage::pasteSpecialFunction(Window *window, uint8_t index,
+void FunctionsPage::pasteSpecialFunction(uint8_t index,
                                          ButtonBase *button)
 {
   CustomFunctionData *cfn = customFunctionData(index);
@@ -763,10 +763,10 @@ void FunctionsPage::pasteSpecialFunction(Window *window, uint8_t index,
   storageDirty(EE_MODEL);
   focusIndex = index;
   if (!button)
-    rebuild(window);
+    rebuild();
 }
 
-void FunctionsPage::editSpecialFunction(Window *window, uint8_t index,
+void FunctionsPage::editSpecialFunction(uint8_t index,
                                         FunctionLineButton *button)
 {
   auto edit = editPage(index);
@@ -779,24 +779,24 @@ void FunctionsPage::editSpecialFunction(Window *window, uint8_t index,
         return; // Skip full rebuild
       }
     }
-    rebuild(window);
+    rebuild();
   });
 }
 
-void FunctionsPage::plusPopup(Window *window)
+void FunctionsPage::plusPopup()
 {
   if (clipboard.type == CLIPBOARD_TYPE_CUSTOM_FUNCTION) {
     Menu *menu = new Menu();
-    menu->addLine(STR_NEW, [=]() { newSF(window, false); });
-    menu->addLine(STR_PASTE, [=]() { newSF(window, true); });
+    menu->addLine(STR_NEW, [=]() { newSF(false); });
+    menu->addLine(STR_PASTE, [=]() { newSF(true); });
   } else {
-    newSF(window, false);
+    newSF(false);
   }
 }
 
-void FunctionsPage::build(Window *window)
+void FunctionsPage::build()
 {
-  window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
+  setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
 
   bool hasEmptyFunction = false;
 
@@ -810,7 +810,7 @@ void FunctionsPage::build(Window *window)
 
     if (isActive) {
       auto button = functionButton(
-          window, rect_t{0, 0, window->width() - PAD_LARGE - PAD_SMALL, SF_BUTTON_H}, i);
+          this, rect_t{0, 0, width() - PAD_LARGE - PAD_SMALL, SF_BUTTON_H}, i);
 
       lv_obj_set_grid_cell(button->getLvObj(), LV_GRID_ALIGN_CENTER, 0, 1,
                            LV_GRID_ALIGN_CENTER, 0, 1);
@@ -829,7 +829,7 @@ void FunctionsPage::build(Window *window)
       button->setPressHandler([=]() {
         Menu *menu = new Menu();
         menu->addLine(STR_EDIT,
-                      [=]() { editSpecialFunction(window, i, button); });
+                      [=]() { editSpecialFunction(i, button); });
         if (isActive) {
           menu->addLine(STR_COPY, [=]() {
             clipboard.type = CLIPBOARD_TYPE_CUSTOM_FUNCTION;
@@ -838,14 +838,14 @@ void FunctionsPage::build(Window *window)
         }
         if (clipboard.type == CLIPBOARD_TYPE_CUSTOM_FUNCTION) {
           menu->addLine(STR_PASTE,
-                        [=]() { pasteSpecialFunction(window, i, button); });
+                        [=]() { pasteSpecialFunction(i, button); });
         }
         CustomFunctionData *cfn = customFunctionData(i);
         if (CFN_ACTIVE(cfn)) {
           menu->addLine(STR_DISABLE, [=]() {
             CFN_ACTIVE(cfn) = 0;
             SET_DIRTY();
-            rebuild(window);
+            rebuild();
           });
         } else {
           menu->addLine(STR_ENABLE, [=]() {
@@ -853,7 +853,7 @@ void FunctionsPage::build(Window *window)
             SET_DIRTY();
             if (CFN_FUNC(cfn) == FUNC_PLAY_SCRIPT || CFN_FUNC(cfn) == FUNC_RGB_LED)
               LUA_LOAD_MODEL_SCRIPTS();
-            rebuild(window);
+            rebuild();
           });
         }
         if (customFunctionData(MAX_SPECIAL_FUNCTIONS - 1)->isEmpty()) {
@@ -864,7 +864,7 @@ void FunctionsPage::build(Window *window)
                         (MAX_SPECIAL_FUNCTIONS - i - 1) *
                             sizeof(CustomFunctionData));
                 memset(cfn, 0, sizeof(CustomFunctionData));
-                editSpecialFunction(window, i, nullptr);
+                editSpecialFunction(i, nullptr);
               });
               break;
             }
@@ -875,7 +875,7 @@ void FunctionsPage::build(Window *window)
             if (CFN_FUNC(cfn) == FUNC_PLAY_SCRIPT) LUA_LOAD_MODEL_SCRIPTS();
             memset(cfn, 0, sizeof(CustomFunctionData));
             SET_DIRTY();
-            rebuild(window);
+            rebuild();
           });
         }
         for (int j = i; j < MAX_SPECIAL_FUNCTIONS; j++) {
@@ -888,7 +888,7 @@ void FunctionsPage::build(Window *window)
               memset(customFunctionData(MAX_SPECIAL_FUNCTIONS - 1), 0,
                      sizeof(CustomFunctionData));
               SET_DIRTY();
-              rebuild(window);
+              rebuild();
             });
             break;
           }
@@ -899,7 +899,7 @@ void FunctionsPage::build(Window *window)
       button->setLongPressHandler([=]() -> uint8_t {
         if (addButton) {
           lv_group_focus_obj(addButton->getLvObj());
-          plusPopup(window);
+          plusPopup();
         }
         return 0;
       });
@@ -910,14 +910,14 @@ void FunctionsPage::build(Window *window)
 
   if (hasEmptyFunction) {
     addButton =
-        new TextButton(window, rect_t{0, 0, window->width() - PAD_SMALL * 2, SF_BUTTON_H},
+        new TextButton(this, rect_t{0, 0, width() - PAD_SMALL * 2, SF_BUTTON_H},
                        LV_SYMBOL_PLUS, [=]() {
-                         plusPopup(window);
+                         plusPopup();
                          return 0;
                        });
 
     addButton->setLongPressHandler([=]() -> uint8_t {
-      plusPopup(window);
+      plusPopup();
       return 0;
     });
 
@@ -985,8 +985,8 @@ class SpecialFunctionEditPage : public FunctionEditPage
 
 //-----------------------------------------------------------------------------
 
-SpecialFunctionsPage::SpecialFunctionsPage(const PageDef& pageDef) :
-    FunctionsPage(g_model.customFn, pageDef, "SF")
+SpecialFunctionsPage::SpecialFunctionsPage(Window* parent) :
+    FunctionsPage(g_model.customFn, parent, "SF", STR_MENUCUSTOMFUNC)
 {
 }
 
@@ -1065,8 +1065,8 @@ class GlobalFunctionEditPage : public FunctionEditPage
 
 //-----------------------------------------------------------------------------
 
-GlobalFunctionsPage::GlobalFunctionsPage(const PageDef& pageDef) :
-    FunctionsPage(g_eeGeneral.customFn, pageDef, "GF")
+GlobalFunctionsPage::GlobalFunctionsPage(Window* parent) :
+    FunctionsPage(g_eeGeneral.customFn, parent, "GF", STR_MENUSPECIALFUNCS)
 {
 }
 

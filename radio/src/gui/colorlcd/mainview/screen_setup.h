@@ -25,12 +25,12 @@
 #include "screen_user_interface.h"
 #include "radio_theme.h"
 
-class ScreenSetupPage : public PageGroupItem
+class ScreenSetupPage : public PageGroupContent
 {
  public:
-  ScreenSetupPage(unsigned customScreenIndex, const PageDef& pageDef);
+  ScreenSetupPage(unsigned customScreenIndex, Window* parent);
 
-  void build(Window* form) override;
+  void build() override;
 
   static void addScreen();
 

@@ -23,12 +23,12 @@
 
 #include "pagegroup.h"
 
-class RadioVersionPage: public PageGroupItem
+class RadioVersionPage: public PageGroupContent
 {
  public:
-  RadioVersionPage(const PageDef& pageDef);
+  RadioVersionPage(Window* parent);
 
-  void build(Window * window) override;
+  void build() override;
 
   static LAYOUT_VAL_SCALED(QR_SZ, 150)
 };

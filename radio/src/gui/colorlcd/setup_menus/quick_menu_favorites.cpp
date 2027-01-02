@@ -21,10 +21,7 @@
 
 #include "quick_menu_favorites.h"
 
-#include "choice.h"
 #include "edgetx.h"
-#include "getset_helpers.h"
-#include "pagegroup.h"
 #include "qmpagechoice.h"
 #include "radio_tools.h"
 

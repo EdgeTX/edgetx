@@ -26,12 +26,12 @@
 
 class TextButton;
 
-class ModelFlightModesPage : public PageGroupItem
+class ModelFlightModesPage : public PageGroupContent
 {
  public:
-  ModelFlightModesPage(const PageDef& pageDef);
+  ModelFlightModesPage(Window* parent);
 
-  void build(Window* window) override;
+  void build() override;
 
  protected:
   TextButton* trimCheck = nullptr;

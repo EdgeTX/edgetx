@@ -78,12 +78,12 @@ class FunctionLineButton : public ListLineButton
 
 //-----------------------------------------------------------------------------
 
-class FunctionsPage : public PageGroupItem
+class FunctionsPage : public PageGroupContent
 {
  public:
-  FunctionsPage(CustomFunctionData* functions, const PageDef& pageDef, const char* prefix);
+  FunctionsPage(CustomFunctionData* functions, Window* parent, const char* prefix, const char* title);
 
-  void build(Window* window) override;
+  void build() override;
 
   static LAYOUT_SIZE_SCALED(SF_BUTTON_H, 32, 44)
 
@@ -94,14 +94,15 @@ class FunctionsPage : public PageGroupItem
   CustomFunctionData* functions;
   ButtonBase* addButton = nullptr;
   const char* prefix = nullptr;
+  const char* title;
 
-  void rebuild(Window* window);
-  void newSF(Window* window, bool pasteSF);
-  void editSpecialFunction(Window* window, uint8_t index,
+  void rebuild();
+  void newSF(bool pasteSF);
+  void editSpecialFunction(uint8_t index,
                            FunctionLineButton* button);
-  void pasteSpecialFunction(Window* window, uint8_t index,
+  void pasteSpecialFunction(uint8_t index,
                             ButtonBase* button);
-  void plusPopup(Window* window);
+  void plusPopup();
 
   virtual CustomFunctionData* customFunctionData(uint8_t index) const = 0;
   virtual FunctionEditPage* editPage(uint8_t index) const = 0;
@@ -115,7 +116,7 @@ class FunctionsPage : public PageGroupItem
 class SpecialFunctionsPage : public FunctionsPage
 {
  public:
-  SpecialFunctionsPage(const PageDef& pageDef);
+  SpecialFunctionsPage(Window* parent);
 
  protected:
   CustomFunctionData* customFunctionData(uint8_t index) const override;
@@ -130,7 +131,7 @@ class SpecialFunctionsPage : public FunctionsPage
 class GlobalFunctionsPage : public FunctionsPage
 {
  public:
-  GlobalFunctionsPage(const PageDef& pageDef);
+  GlobalFunctionsPage(Window* parent);
 
  protected:
   CustomFunctionData* customFunctionData(uint8_t index) const override;

@@ -21,13 +21,11 @@
 
 #pragma once
 
-#include "bitmaps.h"
 #include "messaging.h"
 #include "quick_menu.h"
 
 class HeaderIcon;
-class PageGroupItem;
-class PageGroupBase;
+class PageGroupContent;
 
 //-----------------------------------------------------------------------------
 
@@ -42,53 +40,25 @@ struct PageDef {
   STR_TYP title;
   PageDefAction pageAction;
   QMPage qmPage;
-  std::function<PageGroupItem*(const PageDef& pageDef)> create;
+  std::function<PageGroupContent*(Window* parent)> create;
   std::function<bool()> enabled;
   std::function<void()> action;
 };
 
-extern PageDef favoritesMenuItems[];
-
 //-----------------------------------------------------------------------------
 
-class PageGroupItem
+class PageGroupContent : public Window
 {
  public:
-  PageGroupItem(std::string title, QMPage qmPage = QM_NONE) :
-      title(std::move(title)), icon(ICON_EDGETX), qmPageId(qmPage), padding(PAD_SMALL)
-  {}
+  PageGroupContent(Window* parent, PaddingSize padding = PAD_SMALL) : Window(parent, rect_t{})
+  {
+    padAll(padding);
+  }
 
-  PageGroupItem(const PageDef& pageDef, PaddingSize padding = PAD_SMALL) :
-      title(STR_VAL(pageDef.title)), icon(pageDef.icon), qmPageId(pageDef.qmPage),
-      padding(padding), pageDef(&pageDef)
-  {}
-
-  virtual ~PageGroupItem() = default;
-
-  bool isVisible() const { return (pageDef && pageDef->enabled) ? pageDef->enabled() : true; }
-
-  virtual void build(Window* window) = 0;
-
-  virtual void checkEvents() {}
-
-  void setTitle(const std::string& value) { title = std::move(value); }
-  std::string getTitle() const { return title; }
-
-  void setIcon(EdgeTxIcon icon) { this->icon = icon; }
-  EdgeTxIcon getIcon() const { return icon; }
-
-  PaddingSize getPadding() const { return padding; }
-
-  virtual void cleanup() {}
-
-  QMPage pageId() const { return qmPageId; }
+  virtual void build() = 0;
+  virtual const char* getTitle() { return nullptr; }
 
  protected:
-  std::string title;
-  EdgeTxIcon icon;
-  QMPage qmPageId = QM_NONE;
-  PaddingSize padding;
-  const PageDef* pageDef = nullptr;
 };
 
 //-----------------------------------------------------------------------------
@@ -96,32 +66,15 @@ class PageGroupItem
 class PageGroupHeaderBase : public Window
 {
  public:
-  PageGroupHeaderBase(Window* parent, coord_t height, EdgeTxIcon icon, const char* parentTitle, PageGroupBase* menu);
+  PageGroupHeaderBase(Window* parent, coord_t height, EdgeTxIcon icon, const char* parentTitle);
 
   void setTitle(const char* title);
   void setIcon(EdgeTxIcon newIcon);
 
-  virtual void chgTab(int dir) = 0;
-
-  void nextTab() { chgTab(1); }
-  void prevTab() { chgTab(-1); }
-
-  void addTab(PageGroupItem* page);
-
-  bool hasSubMenu(QMPage n);
-
-  PageGroupItem* pageTab(uint8_t idx) const { return pages[idx]; }
-  bool isCurrent(uint8_t idx) const { return currentIndex == idx; }
-  void setCurrentIndex(uint8_t idx) { if (idx < pages.size()) currentIndex = idx; }
-  uint8_t tabCount() const { return pages.size(); }
-
  protected:
-  uint8_t currentIndex = 0;
   lv_obj_t* titleLabel = nullptr;
   lv_obj_t* parentLabel = nullptr;
   HeaderIcon* hdrIcon = nullptr;
-  std::vector<PageGroupItem*> pages;
-  PageGroupBase* menu;
 };
 
 //-----------------------------------------------------------------------------
@@ -131,13 +84,11 @@ class PageGroupBase : public NavWindow
  public:
   PageGroupBase(coord_t bodyY, EdgeTxIcon icon);
 
-  void setCurrentTab(unsigned index);
+  void setCurrentPage(unsigned index);
 
   void onCancel() override;
 
-  uint8_t tabCount() const;
-
-  void addTab(PageGroupItem* page);
+  void addPage(const PageDef* page);
 
   bool hasSubMenu(QMPage n);
 
@@ -146,14 +97,20 @@ class PageGroupBase : public NavWindow
 
   EdgeTxIcon getIcon() const { return icon; }
 
+  const PageDef* getCurrentPage() const { return pages[currentIndex]; }
+
+  void chgPage(int dir);
+  void nextPage() { chgPage(1); }
+  void prevPage() { chgPage(-1); }
+
  protected:
+  uint8_t currentIndex = 255;
   PageGroupHeaderBase* header = nullptr;
-  Window* body = nullptr;
-  PageGroupItem* currentTab = nullptr;
+  PageGroupContent* body = nullptr;
+  coord_t bodyY;
   EdgeTxIcon icon;
   Messaging quickMenuMsg;
-
-  void checkEvents() override;
+  std::vector<const PageDef*> pages;
 
 #if defined(HARDWARE_KEYS)
   void doKeyShortcut(event_t event) override;
@@ -170,19 +127,16 @@ class PageGroupBase : public NavWindow
 class PageGroup : public PageGroupBase
 {
  public:
-  explicit PageGroup(EdgeTxIcon icon, const char* title, const PageDef* pages);
+  explicit PageGroup(EdgeTxIcon icon, const char* title, const PageDef pages[]);
 
 #if defined(DEBUG_WINDOWS)
   std::string getName() const override { return "PageGroup"; }
 #endif
 
-  PageGroupItem* getCurrentTab() const { return currentTab; }
-
   static LAYOUT_VAL_SCALED(PAGE_GROUP_TOP_BAR_H, 45)
-  static constexpr coord_t PAGE_GROUP_ALT_TITLE_H = 0;
   static constexpr coord_t PAGE_GROUP_BACK_BTN_W = PAGE_GROUP_TOP_BAR_H;
   static constexpr coord_t PAGE_GROUP_BACK_BTN_XO = PAGE_GROUP_TOP_BAR_H;
-  static constexpr coord_t PAGE_GROUP_BODY_Y = PAGE_GROUP_TOP_BAR_H + PAGE_GROUP_ALT_TITLE_H;
+  static constexpr coord_t PAGE_GROUP_BODY_Y = PAGE_GROUP_TOP_BAR_H;
 
  protected:
 };
@@ -197,8 +151,6 @@ class TabsGroup : public PageGroupBase
 #if defined(DEBUG_WINDOWS)
   std::string getName() const override { return "TabsGroup"; }
 #endif
-
-  void hidePageButtons();
 
   static LAYOUT_ORIENTATION_SCALED(TABS_GROUP_TOP_BAR_H, 45, 48)
   static LAYOUT_ORIENTATION(TABS_GROUP_ALT_TITLE_H, 0, EdgeTxStyles::STD_FONT_HEIGHT)
