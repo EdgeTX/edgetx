@@ -51,6 +51,7 @@ QStringList const Translations::getAvailableTranslations()
             << "pl_PL"
             << "pt_PT"
             << "ru_RU"
+            << "sk_SK"
             << "sv_SE"
             << "uk_UA"
             << "zh_CN"
