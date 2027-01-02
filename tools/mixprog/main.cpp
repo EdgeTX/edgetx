@@ -27,23 +27,25 @@
 #include <map>
 #include <sstream>
 
-#include "mixasm.h"
+#include "mixlang.h"
 
 // Assembles, checks and runs mixer programs with the code of the firmware
 
 static const char usage[] =
     "mixprog asm <program>    print the image in hex\n"
+    "mixprog text <program>   print the program as text for the assembler\n"
     "mixprog check <program>  check a program and show its size\n"
     "mixprog run <program> <inputs.csv> [name=value]...\n"
     "                         run it once for each line, and print the outputs\n"
     "\n"
-    "<program> is a text (.program ...) or an image in hex.\n"
+    "<program> is a text in the language of mixer programs (program ...) or for\n"
+    "the assembler (.program ...), or an image in hex.\n"
     "\n"
     "The first line of the CSV file has the names of the columns: all inputs,\n"
     "dt (in seconds, otherwise 0.01), and commit (0: flight mode that is being\n"
     "faded out). A column with the name of an output is compared with it.\n"
     "\n"
-    "name=value sets a parameter. For a curve, the value is a list of points\n"
+    "name=value sets a parameter. Without it, the program must have a value. For a curve, the value is a list of points\n"
     "with the same distance from -1 to 1: expo=-1,-0.2,0,0.2,1\n"
     "\n"
     "In an image, the names are in0, param0, out0 and curve0.\n";
@@ -88,7 +90,7 @@ static std::vector<std::string> numbered(const char* name, uint8_t count)
 }
 
 // Error text, or empty
-static std::string load(const char* path, MixAsmResult& program, MixProg& prog)
+static std::string load(const char* path, MixLangResult& program, MixProg& prog)
 {
   std::string text;
   if (!readFile(path, text)) return std::string(path) + ": cannot be read";
@@ -104,9 +106,10 @@ static std::string load(const char* path, MixAsmResult& program, MixProg& prog)
     program.params = numbered("param", prog.paramCount);
     program.outputs = numbered("out", prog.outputCount);
     program.curves = numbered("curve", prog.curveCount);
+    program.ranges.assign(prog.paramCount, {false, false, 0, 0, 0});
     return "";
   }
-  program = mixAsm(text);
+  program = mixTranslate(text);
   if (!program.error.empty())
     return std::string(path) + ":" + std::to_string(program.line) + ": " +
            program.error;
@@ -157,14 +160,21 @@ static float evalCurve(void* ctx, uint8_t curve, float x)
   return points[i] + (points[i + 1] - points[i]) * (pos - i);
 }
 
-static int run(const char* path, const MixAsmResult& program,
+static int run(const char* path, const MixLangResult& program,
                const MixProg& prog, const char* csvPath, Values settings)
 {
   std::vector<float> params;
   std::vector<std::vector<float>> curves;
-  for (const auto& name : program.params) {
+  for (size_t i = 0; i < program.params.size(); i++) {
+    const std::string& name = program.params[i];
+    const MixLangParam& range = program.ranges[i];
+    if (range.hasValue && !settings.count(name))
+      settings[name] = {range.value};
     if (settings[name].size() != 1)
       return fail("parameter needs one value: " + name);
+    const float value = settings[name][0];
+    if (range.hasRange && (value < range.min || value > range.max))
+      return fail("not in the range of the parameter: " + name);
     params.push_back(settings[name][0]);
     settings.erase(name);
   }
@@ -248,18 +258,23 @@ int main(int argc, char** argv)
 {
   const std::string command = argc > 2 ? argv[1] : "";
   const bool isRun = command == "run" && argc > 3;
-  if (!isRun && !((command == "asm" || command == "check") && argc == 3)) {
+  if (!isRun && !((command == "asm" || command == "text" || command == "check") && argc == 3)) {
     fputs(usage, stderr);
     return 2;
   }
 
-  MixAsmResult program;
+  MixLangResult program;
   MixProg prog;
   const std::string error = load(argv[2], program, prog);
   if (!error.empty()) return fail(error);
 
   if (command == "asm") {
     printImage(program.image);
+    return 0;
+  }
+  if (command == "text") {
+    if (program.assembly.empty()) return fail("an image has no text");
+    fputs(program.assembly.c_str(), stdout);
     return 0;
   }
   if (command == "check") {

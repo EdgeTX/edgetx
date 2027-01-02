@@ -323,6 +323,70 @@ source: |
 Only the image decides what the program does. The radio ignores what it does not know in the rest of the
 file, so this part can grow without a new version. The source text is for people and tools.
 
+## Language
+
+Most programs do not need the assembler. `mixprog` also compiles a small language, outside of the radio. It is made for
+people who have written Lua scripts:
+
+```lua
+-- The doors open, the gear moves, the doors close (issue #7455)
+program gear_doors
+
+input down: switch
+param t_door = 1 (0.1 to 10)    -- seconds
+param t_gear = 2 (0.1 to 20)
+output doors, gear
+
+local length = 2 * t_door + t_gear
+local target = down and length or 0
+
+state pos = target              -- in seconds. No movement at the start
+pos = slew(pos, target, dt)
+
+-- the doors are closed at both ends, and the gear moves between them
+doors = lerp(-1, 1, ramp(min(length - pos, pos), 0, t_door))
+gear = lerp(-1, 1, ramp(pos, t_door, t_gear))
+```
+
+It looks like Lua, and **what the compiler accepts means the same as in Lua**. Everything else is an error. A unit test
+compares thousands of random programs with the Lua interpreter of the radio. The result is the same bytecode, and the
+compiler needs no more instructions than the assembler for all [examples](#examples).
+
+| Declaration | |
+|---|---|
+| `program name` | must be first |
+| `hook switch` | for a logical switch. Without it, the program is a source |
+| `input a, b: switch` | `a` is a number, and `b` is a condition |
+| `param p = 1 (0.1 to 10)` | value and range are optional. They are for the UI and for `mixprog`, the image does not contain them |
+| `curve c` | used as a function: `c(x)` |
+| `state s = expression` | keeps its value until the next run. The expression is only used in the first run |
+| `output o`, `output o = expression` | every output must be set in all cases |
+| `local x = expression` | as in Lua |
+
+Available are `if`, `elseif` and `else`, the operators of Lua except for `^`, `%`, `//`, `..` and `#`, the functions
+`abs`, `sqrt`, `min` and `max` (also with `math.`), and:
+
+| Function | |
+|---|---|
+| `clamp(x, lowest, highest)` | limits `x` |
+| `lerp(a, b, t)` | `a` if `t` is 0, `b` if `t` is 1 |
+| `ramp(x, start, duration)` | from 0 at `start` to 1 at `start + duration` |
+| `slew(x, target, step)` | moves `x` towards `target`, at most by `step` |
+| `sindeg(x)` | sine of `x` in degrees |
+
+`dt` and `first` are the same as in the assembler. Names of inputs, parameters, states and outputs have up to 15 small
+letters, digits or `_`.
+
+Some points are different from what a Lua user expects:
+
+- **No loops, functions, tables or texts.** The program must always end, so they will not come.
+- **Both branches of an `if` are calculated**, and the result is selected afterwards. A branch does not save time.
+- **Numbers and conditions are separate.** In Lua, 0 is true. `if x then` is therefore an error and not a trap, and has
+  to be `if x ~= 0 then`.
+- **A division by 0 is 0**, as for [all programs](#no-errors-at-run-time).
+
+`mixprog text` shows the result as text for the assembler.
+
 ## Text format
 
 The text is only used by the assembler. A program consists of the following directives and of instructions. `;` starts a comment.
@@ -347,7 +411,8 @@ Numbers can also be written directly in an instruction. The assembler makes cons
 ```
 cmake -S tools/mixprog -B builds/mixprog && cmake --build builds/mixprog
 
-mixprog check slew.mix                 # or a finished image in hex
+mixprog check slew.mixl                # or text for the assembler, or a finished image in hex
+mixprog text slew.mixl                 # prints the text for the assembler
 mixprog asm slew.mix                   # prints the image in hex
 mixprog run slew.mix test.csv rate=1   # runs it once for each line
 ```
@@ -367,7 +432,7 @@ The simulator runs the programs as part of the mixer, as the radio does.
 
 ## Examples
 
-They are also in `tools/mixprog/examples/`. The firmware has the four types of the swash mixing in
+They are also in `tools/mixprog/examples/`, for the assembler (`.mix`) and in the [language](#language) (`.mixl`). The firmware has the four types of the swash mixing in
 `heli_swash.cpp`.
 
 ### Slew limiter
@@ -755,9 +820,8 @@ small advantage for Lua.
   more of them, and each one costs time in the interpreter.
 - **More features in the core:** the fastest code, but every feature needs a new firmware, on a split
   radio for the RT as well.
-
-A compiler for a more comfortable language can be added later, outside of the radio. It would produce the
-same bytecode.
+- **Lua as the language for the compiler:** users would expect loops, functions and tables, and most scripts
+  would be refused.
 
 ## Plan
 
@@ -774,6 +838,11 @@ same bytecode.
 7. **Logical switches:** the function "program" and hysteresis as the first new type.
 8. **Pages in the firmware and in Companion**, only for features where they are worth it.
 
+The [language](#language) is done as well. If the measured values are good, a **local web page** follows: one file without a server, with an
+editor, a control for each input, and the outputs as curves. It uses the same C++ code as the radio, compiled to
+WebAssembly, which is why the assembler and the compiler have no exceptions. The web simulator can then get the same editor, to
+try a program together with the mixes and flight modes of a model.
+
 The heli swash mixing is already part of the prototype. It needs no change in the UI or in the model file.
 
 ## Open questions
@@ -781,7 +850,11 @@ The heli swash mixing is already part of the prototype. It needs no change in th
 - Which functions do existing Lua mixer scripts provide, and which of them can be written as a program?
   One example is the sequencer script linked in #7455. Its servo ramps fit; its sounds, haptic and
   commands to external modules do not, and would have to stay in the UI.
-- What exactly is in the file, and how does the assembler get the ranges and labels? The ranges matter:
+- **Are 8 inputs enough?** Templates for gliders are a good test. In the E-Soar Plus 3.1.0 by Mike Shellim, 28 of 58 mixes
+  only calculate values for other mixes, on 15 virtual channels, which a program could replace. But its mixes
+  (without calibration) use 9 different sources and 7 GVars, and depend on the flight mode. Parameters that accept GVars, and
+  a value of the mixer for the flight mode, would solve most of this.
+- What exactly is in the file? The ranges of the parameters can come from the [language](#language), labels are missing. The ranges matter:
   in the gear sequence, one of the two times can be 0, but with 0 for both, the gear would never move.
 - Which other built-in features would need another hook, for example after the mixes?
 - Does a program need to know that an input is not valid, for example a lost telemetry sensor? It gets 0

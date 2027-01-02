@@ -1,0 +1,17 @@
+-- The doors open, the gear moves, the doors close (issue #7455)
+program gear_doors
+
+input down: switch
+param t_door = 1 (0.1 to 10)    -- seconds
+param t_gear = 2 (0.1 to 20)
+output doors, gear
+
+local length = 2 * t_door + t_gear
+local target = down and length or 0
+
+state pos = target              -- in seconds. No movement at the start
+pos = slew(pos, target, dt)
+
+-- the doors are closed at both ends, and the gear moves between them
+doors = lerp(-1, 1, ramp(min(length - pos, pos), 0, t_door))
+gear = lerp(-1, 1, ramp(pos, t_door, t_gear))

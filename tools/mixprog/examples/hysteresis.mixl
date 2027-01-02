@@ -1,0 +1,10 @@
+-- Switches on at "on", and off again at "off", which is lower.
+program hysteresis
+hook switch
+
+input src
+param on, off
+state active = false
+
+active = src >= on or src > off and active
+output result = active

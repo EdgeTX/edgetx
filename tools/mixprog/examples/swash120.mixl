@@ -1,0 +1,15 @@
+-- Heli swash plate with 3 servos at 120 degrees
+program swash120
+
+input ele, ele_trim, ail, ail_trim, col
+param ring, w_ele, w_ail, w_col
+
+-- swash ring, before the trims
+local reduce = min(ring / sqrt(ele * ele + ail * ail), 1)
+local pitch = (ele * reduce + ele_trim) * w_ele
+local roll = (ail * reduce + ail_trim) * w_ail * sindeg(60)
+local up = col * w_col
+
+output cyc1 = up - pitch
+output cyc2 = up + pitch * 0.5 + roll
+output cyc3 = up + pitch * 0.5 - roll

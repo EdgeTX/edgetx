@@ -10,7 +10,7 @@ set(CMAKE_CXX_STANDARD 17)
 add_compile_options(-fno-exceptions -Wall -Wextra)
 set(RADIO_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../radio/src)
 
-add_executable(mixprog main.cpp mixasm.cpp
+add_executable(mixprog main.cpp mixasm.cpp mixlang.cpp
   ${RADIO_SRC_DIR}/mixer_program/mixer_program.cpp)
 target_include_directories(mixprog PRIVATE ${RADIO_SRC_DIR})
 
@@ -23,8 +23,8 @@ target_include_directories(mixprog PRIVATE ${RADIO_SRC_DIR})
 #   builds/mixprog-fuzz/fuzz_text -max_total_time=60 <corpus> tools/mixprog/examples
 option(FUZZ "Build the fuzz targets" OFF)
 if(FUZZ)
-  foreach(TARGET fuzz_image fuzz_text)
-    add_executable(${TARGET} fuzz.cpp mixasm.cpp
+  foreach(TARGET fuzz_image fuzz_text fuzz_language)
+    add_executable(${TARGET} fuzz.cpp mixasm.cpp mixlang.cpp
       ${RADIO_SRC_DIR}/mixer_program/mixer_program.cpp)
     target_include_directories(${TARGET} PRIVATE ${RADIO_SRC_DIR})
     target_compile_options(${TARGET} PRIVATE -g -O1
@@ -33,4 +33,5 @@ if(FUZZ)
       -fsanitize=fuzzer,address,undefined)
   endforeach()
   target_compile_definitions(fuzz_text PRIVATE FUZZ_TEXT)
+  target_compile_definitions(fuzz_language PRIVATE FUZZ_TEXT FUZZ_LANGUAGE)
 endif()

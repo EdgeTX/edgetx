@@ -1,0 +1,15 @@
+-- Two ailerons and two flaps, with differential, camber and butterfly.
+-- Positive values move a surface up.
+program wing4
+
+input ail, flap, brake
+param diff = 0.4 (0 to 1)       -- less movement down
+param flap_ail, ail_flap, brake_ail, brake_flap
+
+local both = flap * flap_ail + brake * brake_ail
+output ail_l = ail - min(ail, 0) * diff + both
+output ail_r = -ail - min(-ail, 0) * diff + both
+
+local flaps = brake * brake_flap + flap
+output flap_l = flaps + ail * ail_flap
+output flap_r = flaps - ail * ail_flap

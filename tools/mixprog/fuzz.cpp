@@ -25,7 +25,7 @@
 
 #include <set>
 
-#include "mixasm.h"
+#include "mixlang.h"
 
 // Coverage-guided fuzzing with libFuzzer, see CMakeLists.txt
 
@@ -130,7 +130,13 @@ static void runProgram(const MixProg& prog, const uint8_t* data, size_t size)
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
+#if defined(FUZZ_LANGUAGE)
+  const MixLangResult result = mixLang(std::string((const char*)data, size));
+  CHECK(result.image.empty() || (result.isSwitch.size() == result.inputs.size() &&
+                                 result.ranges.size() == result.params.size()));
+#else
   const MixAsmResult result = mixAsm(std::string((const char*)data, size));
+#endif
   CHECK(result.error.empty() != result.image.empty());
   if (result.image.empty()) return 0;
   MixProg prog;

@@ -48,6 +48,7 @@ set(TEST_SRC_FILES ${TEST_SRC_FILES}
   ${SIMU_SRC}
   ${FIRMWARE_FLOAT_SRC}
   ${RADIO_SRC_DIR}/../../tools/mixprog/mixasm.cpp
+  ${RADIO_SRC_DIR}/../../tools/mixprog/mixlang.cpp
 )
 
 add_executable(gtests-radio EXCLUDE_FROM_ALL

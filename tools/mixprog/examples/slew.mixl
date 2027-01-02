@@ -1,0 +1,9 @@
+-- Limits how fast a value can change. rate: largest change per second.
+program slew_rate
+
+input src
+param rate = 1 (0.01 to 10)
+
+state last = src                -- start at the present value
+last = slew(last, src, rate * dt)
+output value = last
