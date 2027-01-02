@@ -43,28 +43,24 @@ const std::map<std::string, uint8_t> operations = {
 bool isLetter(char c) { return (c >= 'a' && c <= 'z') || c == '_'; }
 bool isDigit(char c) { return c >= '0' && c <= '9'; }
 
-struct Error {
-  std::string text;
-};
-
+// No exceptions: they are a burden for WebAssembly. Everything that can fail
+// returns false, and fail() sets the error.
 class Assembler
 {
  public:
   explicit Assembler(MixAsmResult& result) : res(result) {}
 
-  void line(const std::string& text)
+  bool line(const std::string& text)
   {
-    const std::vector<std::string> words = split(text);
-    if (words.empty()) return;
-    if (words[0][0] == '.')
-      directive(words);
-    else
-      instruction(words);
+    std::vector<std::string> words;
+    if (!split(text, words)) return false;
+    if (words.empty()) return true;
+    return words[0][0] == '.' ? directive(words) : instruction(words);
   }
 
-  void finish()
+  bool finish()
   {
-    if (!header.hook) throw Error{".hook is missing"};
+    if (!header.hook) return fail(".hook is missing");
     header.version = MIXPROG_VERSION;
     header.codeCount = code.size();
     header.constCount = constants.size();
@@ -79,8 +75,9 @@ class Assembler
     if (error) {
       if (error == MIXPROG_ERR_OPERAND || error == MIXPROG_ERR_NOT_SET)
         res.line = codeLines[pos];
-      throw Error{mixProgErrorText(error)};
+      return fail(mixProgErrorText(error));
     }
+    return true;
   }
 
  private:
@@ -93,6 +90,12 @@ class Assembler
   std::vector<MixProgInsn> code;
   std::vector<int> codeLines;
 
+  bool fail(const std::string& text)
+  {
+    res.error = text;
+    return false;
+  }
+
   void append(const void* data, size_t size)
   {
     const uint8_t* bytes = static_cast<const uint8_t*>(data);
@@ -101,25 +104,24 @@ class Assembler
 
   // "word a, b, c". A space separates only the first word, and the name and
   // the value of .const.
-  static std::vector<std::string> split(std::string text)
+  bool split(std::string text, std::vector<std::string>& words)
   {
     text = text.substr(0, text.find(';'));
     std::replace(text.begin(), text.end(), '\t', ' ');
     std::replace(text.begin(), text.end(), '\r', ' ');
-    std::vector<std::string> words;
     std::string first;
     std::istringstream in(text);
-    if (!(in >> first)) return words;
+    if (!(in >> first)) return true;
     words.push_back(first);
     std::string rest;
     std::getline(in, rest);
-    if (rest.find_first_not_of(' ') == std::string::npos) return words;
+    if (rest.find_first_not_of(' ') == std::string::npos) return true;
     const bool spaces = first == ".const";
     if (spaces) {
-      if (rest.find(',') != std::string::npos) throw Error{"unexpected comma"};
+      if (rest.find(',') != std::string::npos) return fail("unexpected comma");
       std::istringstream parts(rest);
       while (parts >> first) words.push_back(first);
-      return words;
+      return true;
     }
     size_t start = 0;
     while (true) {
@@ -127,9 +129,9 @@ class Assembler
       std::istringstream part(rest.substr(
           start, comma == std::string::npos ? comma : comma - start));
       std::string word, more;
-      if (!(part >> word) || part >> more) throw Error{"expected: a, b, ..."};
+      if (!(part >> word) || part >> more) return fail("expected: a, b, ...");
       words.push_back(word);
-      if (comma == std::string::npos) return words;
+      if (comma == std::string::npos) return true;
       start = comma + 1;
     }
   }
@@ -143,27 +145,29 @@ class Assembler
     return !(s[0] == 'r' && s.size() > 1 && isDigit(s[1]));
   }
 
-  void checkNewName(const std::string& s)
+  bool checkNewName(const std::string& s)
   {
     const auto& curves = res.curves;
-    if (!isName(s)) throw Error{"not a valid name: " + s};
+    if (!isName(s)) return fail("not a valid name: " + s);
     if (operands.count(s) ||
         std::find(curves.begin(), curves.end(), s) != curves.end())
-      throw Error{"name is already used: " + s};
+      return fail("name is already used: " + s);
+    return true;
   }
 
-  void declare(const std::vector<std::string>& words,
+  bool declare(const std::vector<std::string>& words,
                std::vector<std::string>& names, uint8_t& count, size_t max,
                int firstOperand)
   {
-    if (words.size() < 2) throw Error{"a name is missing"};
+    if (words.size() < 2) return fail("a name is missing");
     for (size_t i = 1; i < words.size(); i++) {
-      checkNewName(words[i]);
-      if (names.size() == max) throw Error{"too many: " + words[i]};
+      if (!checkNewName(words[i])) return false;
+      if (names.size() == max) return fail("too many: " + words[i]);
       if (firstOperand >= 0) operands[words[i]] = firstOperand + names.size();
       names.push_back(words[i]);
       count++;
     }
+    return true;
   }
 
   // Digits with one optional point and sign, so without "inf" or "1e5"
@@ -175,106 +179,118 @@ class Assembler
            std::count(s.begin(), s.end(), '.') <= 1;
   }
 
-  uint8_t constant(const std::string& s)
+  bool constant(const std::string& s, uint8_t& code)
   {
     const float value = strtof(s.c_str(), nullptr);
-    if (value > 1e30f || value < -1e30f) throw Error{"number is too large"};
-    for (size_t i = 0; i < constants.size(); i++)
-      if (constants[i] == value) return MIXPROG_CONST + i;
-    if (constants.size() == MIXPROG_MAX_CONSTS)
-      throw Error{"too many constants"};
-    constants.push_back(value);
-    return MIXPROG_CONST + constants.size() - 1;
+    if (value > 1e30f || value < -1e30f) return fail("number is too large");
+    const size_t i =
+        std::find(constants.begin(), constants.end(), value) - constants.begin();
+    if (i == constants.size()) {
+      if (i == MIXPROG_MAX_CONSTS) return fail("too many constants");
+      constants.push_back(value);
+    }
+    code = MIXPROG_CONST + i;
+    return true;
   }
 
-  uint8_t operand(const std::string& s)
+  bool operand(const std::string& s, uint8_t& code)
   {
-    if (isNumber(s)) return constant(s);
+    if (isNumber(s)) return constant(s, code);
     const auto it = operands.find(s);
-    if (it != operands.end()) return it->second;
-    for (int i = 0; i < MIXPROG_MAX_REGISTERS; i++)
-      if (s == "r" + std::to_string(i)) return MIXPROG_REG + i;
-    throw Error{"unknown: " + s};
+    if (it != operands.end()) {
+      code = it->second;
+      return true;
+    }
+    for (int i = 0; i < MIXPROG_MAX_REGISTERS; i++) {
+      if (s == "r" + std::to_string(i)) {
+        code = MIXPROG_REG + i;
+        return true;
+      }
+    }
+    return fail("unknown: " + s);
   }
 
-  void directive(const std::vector<std::string>& words)
+  bool directive(const std::vector<std::string>& words)
   {
     const std::string& name = words[0];
-    if (!code.empty()) throw Error{"directive after an instruction"};
+    if (!code.empty()) return fail("directive after an instruction");
     if (name == ".program") {
-      if (!res.name.empty()) throw Error{"a second .program"};
-      if (words.size() != 2) throw Error{"expected: .program name"};
-      if (!isName(words[1])) throw Error{"not a valid name: " + words[1]};
+      if (!res.name.empty()) return fail("a second .program");
+      if (words.size() != 2) return fail("expected: .program name");
+      if (!isName(words[1])) return fail("not a valid name: " + words[1]);
       res.name = words[1];
-      return;
+      return true;
     }
-    if (res.name.empty()) throw Error{".program must be first"};
+    if (res.name.empty()) return fail(".program must be first");
 
     if (name == ".hook") {
-      if (header.hook) throw Error{"a second .hook"};
+      if (header.hook) return fail("a second .hook");
       if (words.size() == 2 && words[1] == "source")
         header.hook = MIXPROG_HOOK_SOURCE;
       else if (words.size() == 2 && words[1] == "switch")
         header.hook = MIXPROG_HOOK_SWITCH;
       else
-        throw Error{"expected: .hook source, or .hook switch"};
+        return fail("expected: .hook source, or .hook switch");
+      return true;
     } else if (name == ".in") {
-      declare(words, res.inputs, header.inputCount, MIXPROG_MAX_INPUTS,
-              MIXPROG_INPUT);
+      return declare(words, res.inputs, header.inputCount, MIXPROG_MAX_INPUTS,
+                     MIXPROG_INPUT);
     } else if (name == ".param") {
-      declare(words, res.params, header.paramCount, MIXPROG_MAX_PARAMS,
-              MIXPROG_PARAM);
+      return declare(words, res.params, header.paramCount, MIXPROG_MAX_PARAMS,
+                     MIXPROG_PARAM);
     } else if (name == ".state") {
-      declare(words, states, header.stateCount, MIXPROG_MAX_STATE,
-              MIXPROG_STATE);
+      return declare(words, states, header.stateCount, MIXPROG_MAX_STATE,
+                     MIXPROG_STATE);
     } else if (name == ".out") {
-      declare(words, res.outputs, header.outputCount, MIXPROG_MAX_OUTPUTS,
-              MIXPROG_OUTPUT);
+      return declare(words, res.outputs, header.outputCount, MIXPROG_MAX_OUTPUTS,
+                     MIXPROG_OUTPUT);
     } else if (name == ".curve") {
-      declare(words, res.curves, header.curveCount, MIXPROG_MAX_CURVES, -1);
+      return declare(words, res.curves, header.curveCount, MIXPROG_MAX_CURVES, -1);
     } else if (name == ".const") {
       if (words.size() != 3 || !isNumber(words[2]))
-        throw Error{"expected: .const name number"};
-      checkNewName(words[1]);
-      operands[words[1]] = constant(words[2]);
-    } else {
-      throw Error{"unknown directive: " + name};
+        return fail("expected: .const name number");
+      uint8_t code;
+      if (!checkNewName(words[1]) || !constant(words[2], code)) return false;
+      operands[words[1]] = code;
+      return true;
     }
+    return fail("unknown directive: " + name);
   }
 
-  void instruction(const std::vector<std::string>& words)
+  bool instruction(const std::vector<std::string>& words)
   {
-    if (!header.hook) throw Error{".hook is missing"};
+    if (!header.hook) return fail(".hook is missing");
     const auto it = operations.find(words[0]);
     if (it == operations.end())
-      throw Error{"unknown instruction: " + words[0]};
-    if (code.size() == MIXPROG_MAX_CODE) throw Error{"too many instructions"};
+      return fail("unknown instruction: " + words[0]);
+    if (code.size() == MIXPROG_MAX_CODE) return fail("too many instructions");
 
     const size_t n = words.size();
     MixProgInsn insn = {it->second, 0, 0, 0};
     if (insn.op < MIXPROG_ADD) {
-      if (n != 3) throw Error{"expected 2 operands"};
-      insn.a = operand(words[2]);
+      if (n != 3) return fail("expected 2 operands");
+      if (!operand(words[2], insn.a)) return false;
     } else {
       // "add r0, r1" is "add r0, r0, r1". For an instruction that also reads
       // d, this would only be a mistake.
       const bool readsD = insn.op >= MIXPROG_CMOV && insn.op <= MIXPROG_SLEW;
       if (n != 4 && (n != 3 || readsD))
-        throw Error{"expected 3 operands"};
-      insn.a = operand(words[n - 2]);
+        return fail("expected 3 operands");
+      if (!operand(words[n - 2], insn.a)) return false;
       if (insn.op == MIXPROG_CURVE) {
         const auto& curves = res.curves;
         const auto curve = std::find(curves.begin(), curves.end(), words[n - 1]);
         if (curve == curves.end())
-          throw Error{"not a curve: " + words[n - 1]};
+          return fail("not a curve: " + words[n - 1]);
         insn.b = curve - curves.begin();
-      } else {
-        insn.b = operand(words[n - 1]);
+      } else if (!operand(words[n - 1], insn.b)) {
+        return false;
       }
     }
-    insn.d = operand(words[1]);
+    if (!operand(words[1], insn.d)) return false;
     code.push_back(insn);
     codeLines.push_back(res.line);
+    return true;
   }
 };
 
@@ -302,18 +318,13 @@ MixAsmResult mixAsm(const std::string& text)
 {
   MixAsmResult result;
   Assembler assembler(result);
-  try {
-    std::istringstream in(text);
-    std::string line;
-    while (std::getline(in, line)) {
-      result.line++;
-      assembler.line(line);
-    }
-    result.line = 0;
-    assembler.finish();
-  } catch (const Error& error) {
-    result.error = error.text;
-    result.image.clear();
+  std::istringstream in(text);
+  std::string line;
+  while (std::getline(in, line)) {
+    result.line++;
+    if (!assembler.line(line)) return result;
   }
+  result.line = 0;
+  if (!assembler.finish()) result.image.clear();
   return result;
 }

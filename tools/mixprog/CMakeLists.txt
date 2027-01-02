@@ -6,6 +6,8 @@ cmake_minimum_required(VERSION 3.13)
 project(mixprog CXX)
 
 set(CMAKE_CXX_STANDARD 17)
+# This code will also run in the browser
+add_compile_options(-fno-exceptions -Wall -Wextra)
 set(RADIO_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../radio/src)
 
 add_executable(mixprog main.cpp mixasm.cpp
