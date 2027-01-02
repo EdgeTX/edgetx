@@ -67,7 +67,12 @@ enum MixProgOp : uint8_t {
   MIXPROG_EQ = 0x49,
   MIXPROG_AND = 0x4A,
   MIXPROG_OR = 0x4B,
+  // These also read d
   MIXPROG_CMOV = 0x4C,
+  MIXPROG_MLA = 0x4D,
+  MIXPROG_LERP = 0x4E,
+  MIXPROG_RAMP = 0x4F,
+  MIXPROG_SLEW = 0x50,
   // 0x80 to 0x9F: d, a, and b is a number and not an operand
   MIXPROG_CURVE = 0x80,
 };

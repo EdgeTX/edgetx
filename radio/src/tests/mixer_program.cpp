@@ -135,6 +135,45 @@ TEST(MixerProgram, Instructions)
   EXPECT_EQ(calcOp("sub r0, x", 3), 4);
 }
 
+// These read and write r0, which is 7
+TEST(MixerProgram, InstructionsThatReadTheirDestination)
+{
+  EXPECT_EQ(calcOp("mla r0, x, y", 3, 4), 19);
+
+  EXPECT_EQ(calcOp("slew r0, x, y", 20, 4), 11);
+  EXPECT_EQ(calcOp("slew r0, x, y", -20, 4), 3);
+  EXPECT_EQ(calcOp("slew r0, x, y", -20, -4), 3);
+  EXPECT_EQ(calcOp("slew r0, x, y", 10, 4), 10);
+  EXPECT_EQ(calcOp("slew r0, x, y", 5, 4), 5);
+  EXPECT_EQ(calcOp("slew r0, x, y", 20, 0), 7);
+  // arrives exactly, where 7 + (0.1 - 7) is not 0.1
+  EXPECT_EQ(calcOp("slew r0, x, y", 0.1f, 10), 0.1f);
+
+  EXPECT_EQ(calcOp("ramp r0, x, y", 5, 4), 0.5f);
+  EXPECT_EQ(calcOp("ramp r0, x, y", 7, 4), 0);
+  EXPECT_EQ(calcOp("ramp r0, x, y", 8, 4), 0);
+  EXPECT_EQ(calcOp("ramp r0, x, y", 3, 4), 1);
+  EXPECT_EQ(calcOp("ramp r0, x, y", 2, 4), 1);
+  // falling: 1 at x - 4, and 0 at x
+  EXPECT_EQ(calcOp("ramp r0, x, y", 8, -4), 0.25f);
+  EXPECT_EQ(calcOp("ramp r0, x, y", 6, -4), 0);
+  EXPECT_EQ(calcOp("ramp r0, x, y", 12, -4), 1);
+  // without a duration, a step behind x
+  EXPECT_EQ(calcOp("ramp r0, x, y", 6.9f, 0), 1);
+  EXPECT_EQ(calcOp("ramp r0, x, y", 7, 0), 0);
+  EXPECT_EQ(calcOp("ramp r0, x, y", 7.1f, 0), 0);
+
+  EXPECT_EQ(calcOp("lerp r0, x, y", 3, 4), 10);  // not limited
+  EXPECT_EQ(calcOp("mov r0, 0.25\nlerp r0, x, y", -2, 2), -1);
+  // exact at both ends, also with values of different size
+  for (float a : {-1.0f, 0.1f, 1e-8f, 12345.678f, 1e20f}) {
+    for (float b : {1.0f, -0.3f, 3e-7f, 0.0f, -1e20f}) {
+      EXPECT_EQ(calcOp("mov r0, 0\nlerp r0, x, y", a, b), a);
+      EXPECT_EQ(calcOp("mov r0, 1\nlerp r0, x, y", a, b), b);
+    }
+  }
+}
+
 TEST(MixerProgram, Sine)
 {
   for (int i = -1000; i <= 1000; i++) {
@@ -152,6 +191,12 @@ TEST(MixerProgram, NoErrorsAtRunTime)
   EXPECT_EQ(calcOp("mul r0, x, y", 1e30f, 1e30f), 0);
   EXPECT_EQ(calcOp("div r0, x, y", 1e30f, 1e-30f), 0);
   EXPECT_EQ(calcOp("sin r0, x", 1e30f), 0);
+  EXPECT_EQ(calcOp("mla r0, x, y", 1e30f, 1e30f), 0);
+  EXPECT_EQ(calcOp("lerp r0, x, y", 3e38f, -3e38f), 0);
+  // the limits also work for a result that is too large
+  EXPECT_EQ(calcOp("ramp r0, x, y", -1e30f, 1e-30f), 1);
+  EXPECT_EQ(calcOp("ramp r0, x, y", 1e30f, 1e-30f), 0);
+  EXPECT_EQ(calcOp("mov r0, x\nslew r0, y, 1", -3e38f, 3e38f), -3e38f);
 
   EXPECT_EQ(mixProgToSource(1e30f), INT16_MAX);
   EXPECT_EQ(mixProgToSource(-1e30f), -INT16_MAX);
@@ -164,7 +209,7 @@ TEST(MixerProgram, Slew)
 {
   Assembled as(example("slew"));
   ASSERT_TRUE(as.ok()) << as.error();
-  EXPECT_EQ(as.prog.codeCount, 6);
+  EXPECT_EQ(as.prog.codeCount, 4);
   EXPECT_STREQ(as.result.name.c_str(), "slew");
   EXPECT_STREQ(as.result.inputs[0].c_str(), "src");
   EXPECT_STREQ(as.result.params[0].c_str(), "rate");
@@ -268,6 +313,29 @@ TEST(MixerProgram, GearSequence)
   ASSERT_TRUE(mixProgInit(&inst, &as.prog, params));
   move(1, 0.01f);
   expect(-1, 1);
+
+  // a part that needs no time moves at once
+  const float noGearTime[] = {1, 0};
+  ASSERT_TRUE(mixProgInit(&inst, &as.prog, noGearTime));
+  move(0, 0.01f);
+  expect(-1, -1);
+  move(1, 0.98f);
+  expect(0.96f, -1);
+  move(1, 0.04f);
+  expect(0.96f, 1);
+  move(1, 1);
+  expect(-1, 1);
+  move(0, 2);
+  expect(-1, -1);
+
+  const float noDoorTime[] = {0, 1};
+  ASSERT_TRUE(mixProgInit(&inst, &as.prog, noDoorTime));
+  move(0, 0.01f);
+  expect(-1, -1);
+  move(1, 0.5f);
+  expect(1, 0);
+  move(1, 0.6f);
+  expect(-1, 1);
 }
 
 TEST(MixerProgram, WingMix)
@@ -360,11 +428,19 @@ TEST(MixerProgram, AssemblerErrors)
       {HEAD "mov r0\n", 8, "expected 2"},
       {HEAD "mov r0, x, x\n", 8, "expected 2"},
       {HEAD "cmov s, x\n", 8, "expected 3"},
+      {HEAD "mla s, x\n", 8, "expected 3"},
+      {HEAD "lerp s, x\n", 8, "expected 3"},
+      {HEAD "ramp s, x\n", 8, "expected 3"},
+      {HEAD "slew s, x\n", 8, "expected 3"},
       {HEAD "curve o, x, x\n", 8, "not a curve"},
       {HEAD "\n; comment\nmov o, r0\n", 10, "read before"},
       {HEAD "mov r0, o\n", 8, "read before"},
       {HEAD "add r0, x\n", 8, "read before"},
       {HEAD "cmov r0, x, x\n", 8, "read before"},
+      {HEAD "mla r0, x, x\n", 8, "read before"},
+      {HEAD "lerp r0, x, x\n", 8, "read before"},
+      {HEAD "ramp r0, x, x\n", 8, "read before"},
+      {HEAD "slew r0, x, x\n", 8, "read before"},
       {HEAD "mov r0, x\n", 0, "never written"},
       {".program t\n.hook switch\n.out a, b\nmov a, 1\nmov b, 1\n", 0,
        "too many"},
@@ -441,10 +517,14 @@ and r1, r1, r1
 or r1, r1, r1
 cmov r1, r1, r1
 curve r1, i0, c1
+mla r1, i0, p0
+lerp r1, r1, r1
+ramp s0, r1, r1
+slew o0, r1, r1
 )");
   ASSERT_TRUE(as.ok()) << as.error();
   const std::vector<uint8_t> expected = {
-      1, 1, 20, 0, 1, 2, 2, 2, 2, 2, 0, 0,  // header
+      1, 1, 24, 0, 1, 2, 2, 2, 2, 2, 0, 0,  // header
       0x00, 0x00, 0x00, 0x3F,               // 0.5
       0x01, 0x0F, 0x61, 0x00,               // mov
       0x02, 0x00, 0x81, 0x00,               // neg
@@ -466,6 +546,10 @@ curve r1, i0, c1
       0x4B, 0x01, 0x01, 0x01,               // or
       0x4C, 0x01, 0x01, 0x01,               // cmov
       0x80, 0x01, 0x60, 0x01,               // curve
+      0x4D, 0x01, 0x60, 0x80,               // mla
+      0x4E, 0x01, 0x01, 0x01,               // lerp
+      0x4F, 0x20, 0x01, 0x01,               // ramp
+      0x50, 0x40, 0x01, 0x01,               // slew
   };
   EXPECT_EQ(as.result.image, expected);
 }
@@ -512,26 +596,29 @@ TEST(MixerProgram, Load)
   EXPECT_EQ(load(CHANGE(image[10] = 1)), MIXPROG_ERR_RESERVED);
   EXPECT_EQ(load(CHANGE(image[11] = 1)), MIXPROG_ERR_RESERVED);
   EXPECT_EQ(load(CHANGE(image[14] = image[15] = 0xFF)), MIXPROG_ERR_CONST);
-  // op, d, a, b of the instruction 2: add r0, r0, r1
-  EXPECT_EQ(load(CHANGE(image[code + 8] = 0), 2), MIXPROG_ERR_OP);
-  EXPECT_EQ(load(CHANGE(image[code + 8] = 0x4D), 2), MIXPROG_ERR_OP);
-  EXPECT_EQ(load(CHANGE(image[code + 8] = MIXPROG_CURVE), 2),
+  // op, d, a, b of the instruction 3: div r0, ring, r0
+  EXPECT_EQ(load(CHANGE(image[code + 12] = 0), 3), MIXPROG_ERR_OP);
+  EXPECT_EQ(load(CHANGE(image[code + 12] = MIXPROG_SLEW + 1), 3),
+            MIXPROG_ERR_OP);
+  EXPECT_EQ(load(CHANGE(image[code + 12] = MIXPROG_CURVE), 3),
             MIXPROG_ERR_OPERAND);
-  EXPECT_EQ(load(CHANGE(image[code + 9] = 0x10), 2), MIXPROG_ERR_OPERAND);
-  EXPECT_EQ(load(CHANGE(image[code + 9] = MIXPROG_INPUT), 2),
+  EXPECT_EQ(load(CHANGE(image[code + 13] = 0x10), 3), MIXPROG_ERR_OPERAND);
+  EXPECT_EQ(load(CHANGE(image[code + 13] = MIXPROG_INPUT), 3),
             MIXPROG_ERR_OPERAND);
-  EXPECT_EQ(load(CHANGE(image[code + 10] = MIXPROG_INPUT + 5), 2),
+  EXPECT_EQ(load(CHANGE(image[code + 14] = MIXPROG_INPUT + 5), 3),
             MIXPROG_ERR_OPERAND);
-  EXPECT_EQ(load(CHANGE(image[code + 10] = MIXPROG_STATE), 2),
+  EXPECT_EQ(load(CHANGE(image[code + 14] = MIXPROG_STATE), 3),
             MIXPROG_ERR_OPERAND);
-  EXPECT_EQ(load(CHANGE(image[code + 10] = MIXPROG_FIRST + 1), 2),
+  EXPECT_EQ(load(CHANGE(image[code + 14] = MIXPROG_FIRST + 1), 3),
             MIXPROG_ERR_OPERAND);
-  EXPECT_EQ(load(CHANGE(image[code + 10] = 0xE0), 2), MIXPROG_ERR_OPERAND);
-  EXPECT_EQ(load(CHANGE(image[code + 11] = MIXPROG_CONST + 9), 2),
+  EXPECT_EQ(load(CHANGE(image[code + 14] = 0xE0), 3), MIXPROG_ERR_OPERAND);
+  EXPECT_EQ(load(CHANGE(image[code + 15] = MIXPROG_CONST + 9), 3),
             MIXPROG_ERR_OPERAND);
-  EXPECT_EQ(load(CHANGE(image[code + 11] = 9), 2), MIXPROG_ERR_NOT_SET);
-  // instruction 3: sqrt r0, r0 has only one operand
-  EXPECT_EQ(load(CHANGE(image[code + 15] = 1), 3), MIXPROG_ERR_OPERAND);
+  EXPECT_EQ(load(CHANGE(image[code + 15] = 9), 3), MIXPROG_ERR_NOT_SET);
+  // instruction 1: mla r0, ail, ail also reads r0
+  EXPECT_EQ(load(CHANGE(image[code + 5] = 9), 1), MIXPROG_ERR_NOT_SET);
+  // instruction 2: sqrt r0, r0 has only one operand
+  EXPECT_EQ(load(CHANGE(image[code + 11] = 1), 2), MIXPROG_ERR_OPERAND);
   EXPECT_EQ(load(CHANGE(image[2]--; image.resize(image.size() - 4))),
             MIXPROG_ERR_OUTPUT);
 #undef CHANGE
@@ -572,38 +659,36 @@ TEST(MixerProgram, StepsFromSnippets)
   const struct {
     float start, duration, delta;
   } steps[] = {{0, 1, 0.5f}, {2, 0.5f, 0.5f},  {3, 1, -1}, {4, 1, 0.25f},
-               {5, 1, 0.5f}, {6, 1, 0.25f}, {7, 1, -1}, {8, 1, 0.5f}};
+               {5, 1, 0.5f}, {6, 1, 0.25f}, {7, 1, -1}, {8, 0, 0.5f},
+               {8.5f, 1, 0.25f}, {9, 0.5f, -0.5f}};
   constexpr uint8_t count = DIM(steps);
-  constexpr uint8_t snippetSize = 6;
+  constexpr uint8_t snippetSize = 3;
   static const MixProgInsn snippet[snippetSize] = {
-      {MIXPROG_SUB, MIXPROG_REG + 1, MIXPROG_STATE, MIXPROG_CONST},
-      {MIXPROG_DIV, MIXPROG_REG + 1, MIXPROG_REG + 1, MIXPROG_CONST + 1},
-      {MIXPROG_MAX, MIXPROG_REG + 1, MIXPROG_REG + 1, MIXPROG_CONST + 24},
-      {MIXPROG_MIN, MIXPROG_REG + 1, MIXPROG_REG + 1, MIXPROG_CONST + 25},
-      {MIXPROG_MUL, MIXPROG_REG + 1, MIXPROG_REG + 1, MIXPROG_CONST + 2},
-      {MIXPROG_ADD, MIXPROG_OUTPUT, MIXPROG_OUTPUT, MIXPROG_REG + 1}};
+      {MIXPROG_MOV, MIXPROG_REG, MIXPROG_STATE, 0},
+      {MIXPROG_RAMP, MIXPROG_REG, MIXPROG_CONST, MIXPROG_CONST + 1},
+      {MIXPROG_MLA, MIXPROG_OUTPUT, MIXPROG_REG, MIXPROG_CONST + 2}};
 
-  MixProgImage<26, 2 + count * snippetSize> image = {};
+  constexpr uint8_t zero = 3 * count;  // the constant behind the steps
+  MixProgImage<zero + 1, 2 + count * snippetSize> image = {};
   image.header.version = MIXPROG_VERSION;
   image.header.hook = MIXPROG_HOOK_SOURCE;
   image.header.codeCount = DIM(image.instructions);
-  image.header.constCount = 26;
+  image.header.constCount = zero + 1;
   image.header.stateCount = 1;
   image.header.outputCount = 1;
-  image.constants[24] = 0;
-  image.constants[25] = 1;
+  image.constants[zero] = 0;
   image.instructions[0] = {MIXPROG_ADD, MIXPROG_STATE, MIXPROG_STATE,
                            MIXPROG_DT};
-  image.instructions[1] = {MIXPROG_MOV, MIXPROG_OUTPUT, MIXPROG_CONST + 24, 0};
+  image.instructions[1] = {MIXPROG_MOV, MIXPROG_OUTPUT, MIXPROG_CONST + zero, 0};
   for (uint8_t i = 0; i < count; i++) {
     image.constants[3 * i] = steps[i].start;
     image.constants[3 * i + 1] = steps[i].duration;
     image.constants[3 * i + 2] = steps[i].delta;
     MixProgInsn* insn = &image.instructions[2 + i * snippetSize];
     memcpy(insn, snippet, sizeof(snippet));
-    insn[0].b += 3 * i;
+    insn[1].a += 3 * i;
     insn[1].b += 3 * i;
-    insn[4].b += 3 * i;
+    insn[2].b += 3 * i;
   }
   MixProg prog;
   ASSERT_EQ(mixProgLoad(&image, sizeof(image), &prog, nullptr), MIXPROG_OK);
@@ -612,10 +697,13 @@ TEST(MixerProgram, StepsFromSnippets)
   float output = NAN;
   for (int i = 1; i <= 1000; i++) {
     run(&inst, nullptr, 0.01f, true, &output);
+    if (i == 800) continue;  // the step at 8 s, before or after it
     float expected = 0;
-    for (const auto& step : steps)
-      expected += limit(0.0f, (i * 0.01f - step.start) / step.duration, 1.0f) *
-                  step.delta;
+    for (const auto& step : steps) {
+      const float time = i * 0.01f - step.start;
+      const float pos = step.duration ? time / step.duration : time > 0;
+      expected += limit(0.0f, pos, 1.0f) * step.delta;
+    }
     ASSERT_NEAR(output, expected, 0.001) << i;
   }
 }
@@ -638,7 +726,7 @@ TEST(MixerProgram, RandomImages)
       MIXPROG_SIN, MIXPROG_ADD,   MIXPROG_SUB, MIXPROG_MUL,  MIXPROG_DIV,
       MIXPROG_MIN, MIXPROG_MAX,   MIXPROG_CLAMP, MIXPROG_GT, MIXPROG_GE,
       MIXPROG_EQ,  MIXPROG_AND,   MIXPROG_OR,  MIXPROG_CMOV, MIXPROG_CURVE,
-      0x07};
+      MIXPROG_MLA, MIXPROG_LERP,  MIXPROG_RAMP, MIXPROG_SLEW, 0x07};
   // Mostly an operand that the program has
   auto operand = [&](const MixProgHeader& h) -> uint8_t {
     const uint8_t counts[] = {2, h.stateCount, h.outputCount, h.inputCount,
@@ -648,7 +736,7 @@ TEST(MixerProgram, RandomImages)
     return kind * 0x20 + rnd(counts[kind]);
   };
   int accepted = 0;
-  for (int i = 0; i < 300000; i++) {
+  for (int i = 0; i < 400000; i++) {
     MixProgImage<4, 6> image = {};
     image.header = {MIXPROG_VERSION, MIXPROG_HOOK_SOURCE, 6, 4,
                     (uint8_t)rnd(9), 1, (uint8_t)rnd(9), (uint8_t)rnd(17),
@@ -893,8 +981,8 @@ uint32_t ModelPrograms::timeUs = 0;
 
 static const char slewProgram[] =
     "program: slew\n"
-    "image: 0101060000010101010000004c20a1604100"
-    "6020420180a0460000014020200001402000\n";
+    "image: 0101040000010101010000004c20a160420080a0"
+    "5020600001402000\n";
 
 TEST_F(ModelPrograms, File)
 {

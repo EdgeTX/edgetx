@@ -59,9 +59,8 @@ static const float constants[] = {1, 0.5f, 0.8660254f};
 
 // All types: ring, trims and weights
 static const MixProgInsn beginCode[] = {
-    {MIXPROG_MUL, R_ELE, ELE, ELE},
-    {MIXPROG_MUL, R_AIL, AIL, AIL},
-    {MIXPROG_ADD, R_TMP, R_ELE, R_AIL},
+    {MIXPROG_MUL, R_TMP, ELE, ELE},
+    {MIXPROG_MLA, R_TMP, AIL, AIL},
     {MIXPROG_SQRT, R_TMP, R_TMP, 0},
     {MIXPROG_DIV, R_TMP, RING, R_TMP},
     {MIXPROG_MIN, R_TMP, R_TMP, ONE},
@@ -76,8 +75,7 @@ static const MixProgInsn beginCode[] = {
 
 static const MixProgInsn code120[] = {
     {MIXPROG_SUB, CYC1, R_COL, R_ELE},
-    {MIXPROG_MUL, R_ELE, R_ELE, HALF},
-    {MIXPROG_ADD, R_COL, R_COL, R_ELE},
+    {MIXPROG_MLA, R_COL, R_ELE, HALF},
     {MIXPROG_MUL, R_AIL, R_AIL, SIN60},
     {MIXPROG_ADD, CYC2, R_COL, R_AIL},
     {MIXPROG_SUB, CYC3, R_COL, R_AIL},
@@ -85,8 +83,7 @@ static const MixProgInsn code120[] = {
 
 static const MixProgInsn code120x[] = {
     {MIXPROG_SUB, CYC1, R_COL, R_AIL},
-    {MIXPROG_MUL, R_AIL, R_AIL, HALF},
-    {MIXPROG_ADD, R_COL, R_COL, R_AIL},
+    {MIXPROG_MLA, R_COL, R_AIL, HALF},
     {MIXPROG_MUL, R_ELE, R_ELE, SIN60},
     {MIXPROG_ADD, CYC2, R_COL, R_ELE},
     {MIXPROG_SUB, CYC3, R_COL, R_ELE},

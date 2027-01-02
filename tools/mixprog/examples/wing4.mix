@@ -14,8 +14,7 @@
     mul   r1, diff
     sub   r1, r2, r1
     mul   r2, flap, flap_ail
-    mul   r3, brake, brake_ail
-    add   r2, r3
+    mla   r2, brake, brake_ail
     add   ail_l, r0, r2
     add   ail_r, r1, r2
 

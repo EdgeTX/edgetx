@@ -72,7 +72,8 @@ static void checkAccepted(const std::vector<uint8_t>& image)
       CHECK(readable.count(insn.b));
     else
       CHECK(insn.b < h.curveCount);
-    CHECK(insn.op != MIXPROG_CMOV || readable.count(insn.d));
+    if (insn.op >= 0x4C && insn.op <= 0x50)  // cmov, mla, lerp, ramp, slew
+      CHECK(readable.count(insn.d));
     CHECK(writable.count(insn.d));
     readable.insert(insn.d);
   }

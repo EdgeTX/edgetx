@@ -36,7 +36,8 @@ const std::map<std::string, uint8_t> operations = {
     {"div", MIXPROG_DIV},     {"min", MIXPROG_MIN},   {"max", MIXPROG_MAX},
     {"clamp", MIXPROG_CLAMP}, {"gt", MIXPROG_GT},     {"ge", MIXPROG_GE},
     {"eq", MIXPROG_EQ},       {"and", MIXPROG_AND},   {"or", MIXPROG_OR},
-    {"cmov", MIXPROG_CMOV},   {"curve", MIXPROG_CURVE},
+    {"cmov", MIXPROG_CMOV},   {"mla", MIXPROG_MLA},   {"lerp", MIXPROG_LERP},
+    {"ramp", MIXPROG_RAMP},   {"slew", MIXPROG_SLEW}, {"curve", MIXPROG_CURVE},
 };
 
 bool isLetter(char c) { return (c >= 'a' && c <= 'z') || c == '_'; }
@@ -255,9 +256,10 @@ class Assembler
       if (n != 3) throw Error{"expected 2 operands"};
       insn.a = operand(words[2]);
     } else {
-      // "add r0, r1" is "add r0, r0, r1". A cmov like this would only be a
-      // mistake.
-      if (n != 4 && (n != 3 || insn.op == MIXPROG_CMOV))
+      // "add r0, r1" is "add r0, r0, r1". For an instruction that also reads
+      // d, this would only be a mistake.
+      const bool readsD = insn.op >= MIXPROG_CMOV && insn.op <= MIXPROG_SLEW;
+      if (n != 4 && (n != 3 || readsD))
         throw Error{"expected 3 operands"};
       insn.a = operand(words[n - 2]);
       if (insn.op == MIXPROG_CURVE) {

@@ -7,8 +7,7 @@
 .const  sin60 0.8660254
 
     mul   r0, ele, ele          ; swash ring, before the trims
-    mul   r1, ail, ail
-    add   r0, r1
+    mla   r0, ail, ail
     sqrt  r0, r0
     div   r0, ring, r0
     min   r0, 1
@@ -25,7 +24,6 @@
 
     mul   r2, sin60             ; from here on: 120°
     sub   cyc1, r3, r1          ; col - ele
-    mul   r1, 0.5
-    add   r3, r1                ; col + ele / 2
+    mla   r3, r1, 0.5           ; col + ele / 2
     add   cyc2, r3, r2
     sub   cyc3, r3, r2

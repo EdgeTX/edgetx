@@ -7,8 +7,6 @@
 .out    value
 
     cmov  last, first, src      ; start at the present value
-    sub   r0, src, last
-    mul   r1, rate, dt          ; largest change in this run
-    clamp r0, r1
-    add   last, r0
+    mul   r0, rate, dt          ; largest change in this run
+    slew  last, src, r0
     mov   value, last

@@ -168,7 +168,7 @@ Today, the inputs and outputs are converted from and to integers, where 1024 is 
 
 | Case | Result |
 |---|---|
-| division by 0 | 0 |
+| division by 0 (`div`) | 0 |
 | square root of a negative number | 0 |
 | result that is not a finite number | 0 |
 | input without a source, or a source that is not available | 0 |
@@ -203,10 +203,26 @@ stopped programs. For Lua, it has one: a mix is switched off if its script has b
 | `or d, a, b` | 1 if one of them is not 0, else 0 |
 | `not d, a` | 1 if `a` is 0, else 0 |
 | `cmov d, a, b` | `b` if `a` is not 0, else `d` keeps its value |
+| `mla d, a, b` | `d + a * b` |
+| `lerp d, a, b` | value between `a` (if `d` is 0) and `b` (if `d` is 1). `d` is not limited |
+| `ramp d, a, b` | `(d - a) / b`, limited to the range from 0 to 1. If `b` is 0: 1 if `d > a`, else 0 |
+| `slew d, a, b` | `d`, moved towards `a` by at most `abs(b)` |
 | `curve d, a, c` | value `a` on the curve `c`, which is mapped in the model like an input |
 
 If `d` and `a` are the same, an instruction with three operands can be written with two:
-`add r0, r1` is `add r0, r0, r1`.
+`add r0, r1` is `add r0, r0, r1`. This does not work for `cmov`, `mla`, `lerp`, `ramp` and `slew`, which also read
+the old value of `d`.
+
+`mla`, `lerp`, `ramp` and `slew` replace common groups of two to four instructions. In the interpreter, most of the time
+of an instruction is expected to go into decoding it and moving its operands, so fewer instructions are faster. They also have
+properties that the separate instructions do not have:
+
+- `lerp` gives exactly `a` and `b` at the ends;
+- `slew` arrives exactly at `a`;
+- `ramp` with a duration of 0 is a step. With `div`, the result would be 0 for ever.
+
+A new instruction should be general, take the same time for all inputs, and replace at least two instructions of a common
+pattern. Functions like the differential of the ailerons do not belong into the interpreter.
 
 **There are no jumps.** A choice between two values is made with `cmov`. This way every
 instruction runs exactly once, the run time does not depend on the inputs, and the checks stay
@@ -256,7 +272,7 @@ An instruction has 4 bytes: operation, `d`, `a`, `b`. An operand that is not use
 | Operation | |
 |---|---|
 | 0x01 to 0x3F | with `d` and `a`: `mov` 01, `neg` 02, `abs` 03, `not` 04, `sqrt` 05, `sin` 06 |
-| 0x40 to 0x7F | with `d`, `a` and `b`: `add` 40, `sub` 41, `mul` 42, `div` 43, `min` 44, `max` 45, `clamp` 46, `gt` 47, `ge` 48, `eq` 49, `and` 4A, `or` 4B, `cmov` 4C |
+| 0x40 to 0x7F | with `d`, `a` and `b`: `add` 40, `sub` 41, `mul` 42, `div` 43, `min` 44, `max` 45, `clamp` 46, `gt` 47, `ge` 48, `eq` 49, `and` 4A, `or` 4B, `cmov` 4C, `mla` 4D, `lerp` 4E, `ramp` 4F, `slew` 50. From `cmov` on, they also read `d` |
 | 0x80 to 0x9F | with `d` and `a`, where `b` is a number and not an operand: `curve` 80 |
 | 0xA0 to 0xFF | free, for example for jumps |
 
@@ -275,7 +291,8 @@ The upper 3 bits of an operand are its kind, the lower 5 bits its number:
 
 ### Precision
 
-Each instruction rounds its result to a 32-bit number. Very small results may become 0. The error of
+Each instruction rounds its result to a 32-bit number. `mla` and `lerp` may also round the product in between, or not,
+depending on the processor. Very small results may become 0. The error of
 `sin` is below 0.001 for up to 100 turns. The result can therefore differ in the last digits between
 a radio and a computer.
 
@@ -297,7 +314,7 @@ params:
     default: 100
 outputs:
   - name: value
-image: 0101060000010101010000004c20a160...
+image: 0101040000010101010000004c20a160...
 source: |
   .program slew
   ...
@@ -366,10 +383,8 @@ Limits how fast a value can change. `rate` is the largest change per second.
 .out    value
 
     cmov  last, first, src      ; start at the present value
-    sub   r0, src, last
-    mul   r1, rate, dt          ; largest change in this run
-    clamp r0, r1
-    add   last, r0
+    mul   r0, rate, dt          ; largest change in this run
+    slew  last, src, r0
     mov   value, last
 ```
 
@@ -405,8 +420,7 @@ Each swash type is a program of its own. The UI selects it, so it needs no choic
 .const  sin60 0.8660254
 
     mul   r0, ele, ele          ; swash ring, before the trims
-    mul   r1, ail, ail
-    add   r0, r1
+    mla   r0, ail, ail
     sqrt  r0, r0
     div   r0, ring, r0
     min   r0, 1
@@ -423,13 +437,12 @@ Each swash type is a program of its own. The UI selects it, so it needs no choic
 
     mul   r2, sin60             ; from here on: 120°
     sub   cyc1, r3, r1          ; col - ele
-    mul   r1, 0.5
-    add   r3, r1                ; col + ele / 2
+    mla   r3, r1, 0.5           ; col + ele / 2
     add   cyc2, r3, r2
     sub   cyc3, r3, r2
 ```
 
-These are 19 instructions. If the swash ring is off, the UI sets `ring` to a value that is
+These are 17 instructions. If the swash ring is off, the UI sets `ring` to a value that is
 never reached.
 
 The model file does not change: `swashR` and the heli page stay. In the prototype, the mixer itself makes
@@ -469,26 +482,19 @@ is turned back in the middle, everything goes back from where it is.
     add   r0, t_gear        ; length of the sequence
     mul   r1, down, r0      ; end that the switch selects
     cmov  pos, first, r1    ; no movement at the start
-    sub   r2, r1, pos
-    clamp r2, dt
-    add   pos, r2
+    slew  pos, r1, dt
 
-    sub   r2, r0, pos       ; doors: closed at both ends
-    min   r2, pos
-    div   r2, t_door
-    min   r2, 1
-    mul   r2, 2             ; 0 to 1 -> -100% to 100%
-    sub   doors, r2, 1
+    sub   doors, r0, pos    ; closed at both ends
+    min   doors, pos
+    ramp  doors, 0, t_door
+    lerp  doors, -1, 1      ; 0 to 1 -> -100% to 100%
 
-    sub   r2, pos, t_door   ; gear: moves between the doors
-    div   r2, t_gear
-    max   r2, 0
-    min   r2, 1
-    mul   r2, 2
-    sub   gear, r2, 1
+    mov   gear, pos         ; moves between the doors
+    ramp  gear, t_door, t_gear
+    lerp  gear, -1, 1
 ```
 
-These are 19 instructions. Different times for the two directions need two more parameters. A
+These are 12 instructions. Different times for the two directions need two more parameters. A
 sequencer with a free number of steps is discussed in
 [Features with their own page](#features-with-their-own-page).
 
@@ -512,8 +518,7 @@ move a surface up.
     mul   r1, diff
     sub   r1, r2, r1
     mul   r2, flap, flap_ail
-    mul   r3, brake, brake_ail
-    add   r2, r3
+    mla   r2, brake, brake_ail
     add   ail_l, r0, r2
     add   ail_r, r1, r2
 
@@ -524,7 +529,7 @@ move a surface up.
     sub   flap_r, r2, r3
 ```
 
-These are 17 instructions.
+These are 16 instructions.
 
 ## Features with their own page
 
@@ -542,8 +547,8 @@ Points that this needs in addition:
   Parameters should therefore accept GVars, as weights do today. The mixer reads the value before each
   pass, so the program does not change.
 - **Free number of steps:** the UI repeats the instructions of one step for every step of the page. The
-  page stores the steps in the model, and the program is only the result. With 6 instructions and 3
-  constants per step and output, 8 steps fit into one program (tested), and 10 are the limit.
+  page stores the steps in the model, and the program is only the result. With 3 instructions and 3
+  constants per step and output, 10 steps fit into one program (tested). The constants are the limit.
 - **Visibility:** the mixer page must show where a value comes from, and Companion needs the same pages.
 
 ### Pages as Lua scripts
@@ -669,7 +674,7 @@ The prototype has no page and no new model data. The programs of `MODELS/model1.
 ```
 # Landing gear with doors
 program: gear_doors
-image: 0101130003010201020000000000004000...
+image: 01010c0004010201020000000000004000...
 switch: SA2
 param: 1
 param: 2
@@ -777,7 +782,7 @@ The heli swash mixing is already part of the prototype. It needs no change in th
   One example is the sequencer script linked in #7455. Its servo ramps fit; its sounds, haptic and
   commands to external modules do not, and would have to stay in the UI.
 - What exactly is in the file, and how does the assembler get the ranges and labels? The ranges matter:
-  the gear sequence with a time of 0 for the gear would never extend it, because a division by 0 is 0.
+  in the gear sequence, one of the two times can be 0, but with 0 for both, the gear would never move.
 - Which other built-in features would need another hook, for example after the mixes?
 - Does a program need to know that an input is not valid, for example a lost telemetry sensor? It gets 0
   today. An instruction for this can be added in a later version.

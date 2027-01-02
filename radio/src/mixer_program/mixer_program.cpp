@@ -74,7 +74,8 @@ static MixProgError loadInsn(const MixProg* prog, MixProgInsn* insn,
 {
   const uint8_t op = insn->op;
   const bool isUnary = op >= MIXPROG_MOV && op <= MIXPROG_SIN;
-  const bool isBinary = op >= MIXPROG_ADD && op <= MIXPROG_CMOV;
+  const bool isBinary = op >= MIXPROG_ADD && op <= MIXPROG_SLEW;
+  const bool readsD = op >= MIXPROG_CMOV && op <= MIXPROG_SLEW;
   if (!isUnary && !isBinary && op != MIXPROG_CURVE) return MIXPROG_ERR_OP;
 
   const uint8_t a = operandSlot(prog, insn->a);
@@ -86,7 +87,7 @@ static MixProgError loadInsn(const MixProg* prog, MixProgInsn* insn,
 
   if ((a < SLOT_INPUT && !(*written & 1u << a)) ||
       (isBinary && b < SLOT_INPUT && !(*written & 1u << b)) ||
-      (op == MIXPROG_CMOV && !(*written & 1u << d)))
+      (readsD && !(*written & 1u << d)))
     return MIXPROG_ERR_NOT_SET;
   *written |= 1u << d;
 
@@ -232,6 +233,26 @@ void mixProgRun(MixProgInstance* inst, const MixProgInputs* in, bool commit,
         case MIXPROG_AND:   r = a != 0 && b != 0; break;
         case MIXPROG_OR:    r = a != 0 || b != 0; break;
         case MIXPROG_CMOV:  r = a != 0 ? b : v[insn->d]; break;
+        case MIXPROG_MLA:   r = v[insn->d] + a * b; break;
+        case MIXPROG_LERP: {
+          // not a + (b - a) * t, which can miss b at the end
+          const float t = v[insn->d];
+          r = a * (1 - t) + b * t;
+          break;
+        }
+        case MIXPROG_RAMP: {
+          const float x = v[insn->d] - a;
+          r = b != 0 ? x / b : x > 0;  // no duration: a step
+          r = r > 1 ? 1 : r > 0 ? r : 0;
+          break;
+        }
+        case MIXPROG_SLEW: {
+          const float d = v[insn->d];
+          const float step = b < 0 ? -b : b;
+          const float diff = a - d;
+          r = diff > step ? d + step : diff < -step ? d - step : a;
+          break;
+        }
         default:            r = 0; break;
       }
     }
