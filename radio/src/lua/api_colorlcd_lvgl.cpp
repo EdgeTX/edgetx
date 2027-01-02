@@ -540,7 +540,7 @@ Test if the script is running in App Mode.
 */
 static int luaLvglIsAppMode(lua_State *L)
 {
-  if (isLvglValid(L)) {
+  if (luaScriptManager) {
     lua_pushboolean(L, luaScriptManager->isAppMode());
   } else {
     lua_pushboolean(L, false);
@@ -561,7 +561,7 @@ Test if the script is running in full screen mode.
 */
 static int luaLvglIsFullscreen(lua_State *L)
 {
-  if (isLvglValid(L)) {
+  if (luaScriptManager) {
     lua_pushboolean(L, luaScriptManager->isFullscreen());
   } else {
     lua_pushboolean(L, false);
@@ -580,7 +580,7 @@ If the script is running in full screen mode, return it to normal mode.
 */
 static int luaLvglExitFullscreen(lua_State *L)
 {
-  if (isLvglValid(L))
+  if (luaScriptManager)
     luaScriptManager->exitFullscreen();
   return 0;
 }
@@ -596,8 +596,8 @@ For a widget script, returns the local instance table created by (and returned f
 */
 static int luaLvglGetContext(lua_State *L)
 {
-  if (isLvglValid(L) && luaScriptManager->getContext() != LUA_REFNIL) {
-    // Push context tanle onto Lua stack (return object)
+  if (luaScriptManager && luaScriptManager->getContext() != LUA_REFNIL) {
+    // Push context table onto Lua stack (return object)
     lua_rawgeti(L, LUA_REGISTRYINDEX, luaScriptManager->getContext());
   } else {
     lua_pushnil(L);
