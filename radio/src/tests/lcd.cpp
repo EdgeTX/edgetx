@@ -33,6 +33,7 @@
 #include "common/stdlcd/draw_functions.h"
 #include "dataconstants.h"
 #include "debug.h"
+#include "edgetx.h"
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb/stb_image.h"
@@ -177,6 +178,40 @@ TEST(Lcd, ElapsedTimerSignAfterExpiry)
 
   g_model.timers[0] = savedTimer;
   timersStates[0] = savedState;
+}
+
+TEST(Lcd, LogicalSwitchListInvertedSource)
+{
+  const LogicalSwitchData savedSwitch = g_model.logicalSw[0];
+  const TelemetrySensor savedSensor = g_model.telemetrySensors[0];
+  g_model.telemetrySensors[0].unit = UNIT_VOLTS;  // allowed in FAI mode
+  LogicalSwitchData &ls = g_model.logicalSw[0];
+  ls = {};
+  ls.func = LS_FUNC_VNEG;
+  ls.v2 = -50;
+
+  // Inverting the source must not change the threshold next to it
+  const int thresholdColumn = 12 * FW;
+  for (mixsrc_t source : {MIXSRC_FIRST_TELEM, MIXSRC_FIRST_GVAR}) {
+    ls.v1 = source;
+    lcdClear();
+    menuModelLogicalSwitches(0);
+    pixel_t expected[DISPLAY_BUFFER_SIZE];
+    memcpy(expected, displayBuf, sizeof(expected));
+
+    ls.v1 = -source;
+    lcdClear();
+    menuModelLogicalSwitches(0);
+    for (int row = 0; row < LCD_H / 8; row++) {
+      const int start = row * LCD_W + thresholdColumn;
+      EXPECT_EQ(0, memcmp(expected + start, displayBuf + start,
+                          LCD_W - thresholdColumn))
+          << "source " << source << " row " << row;
+    }
+  }
+
+  g_model.logicalSw[0] = savedSwitch;
+  g_model.telemetrySensors[0] = savedSensor;
 }
 #endif
 

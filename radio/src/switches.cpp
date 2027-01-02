@@ -570,10 +570,10 @@ bool getLogicalSwitch(uint8_t idx)
       }
     }
     else {
-      mixsrc_t v1 = ls->v1;
+      mixsrc_t v1 = abs(ls->v1);  // negative if the source is inverted
       // Telemetry
       if (v1 >= MIXSRC_FIRST_TELEM) {
-        if (!TELEMETRY_STREAMING() || IS_FAI_FORBIDDEN(v1-1)) {
+        if (!TELEMETRY_STREAMING() || IS_FAI_FORBIDDEN(v1)) {
           result = false;
           goto DurationAndDelayProcessing;
         }
@@ -1206,7 +1206,7 @@ void logicalSwitchesReset()
 getvalue_t convertLswTelemValue(LogicalSwitchData * ls)
 {
   getvalue_t val;
-  val = convert16bitsTelemValue(ls->v1 - MIXSRC_FIRST_TELEM + 1, ls->v2);
+  val = convert16bitsTelemValue(abs(ls->v1) - MIXSRC_FIRST_TELEM + 1, ls->v2);
   return val;
 }
 
