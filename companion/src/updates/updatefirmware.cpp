@@ -24,7 +24,7 @@
 #include "radiointerface.h"
 
 UpdateFirmware::UpdateFirmware(QWidget * parent) :
-  UpdateInterface(parent, CID_Firmware, tr("Firmware"), Repo::REPO_TYPE_GITHUB,
+  UpdateInterface(parent, CID_Firmware, tr("Firmware") % " (GitHub)", Repo::REPO_TYPE_GITHUB,
                   QString(GH_API_REPOS_EDGETX).append("/edgetx"), "nightly")
 {
   init(); // call after UpdateInterface ctor due to virtual functions

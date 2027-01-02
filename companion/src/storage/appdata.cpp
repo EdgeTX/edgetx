@@ -20,6 +20,7 @@
  */
 
 #include "appdata.h"
+#include "updates/updateinterface.h"
 #include "updates/updateoptionsdialog.h"
 #include "eeprominterface.h"
 
@@ -573,10 +574,15 @@ void AppData::init()
   // This connection doesn't work in the constructor because AppData is created before QApplication. Globals suck like that. Compensate by using Qt::UniqueConnection because init() may be called multiple times within app lifetime.
   connect(this, &AppData::idChanged, this, static_cast<void (AppData::*)(int)>(&AppData::sessionId), Qt::UniqueConnection);
 
+  const bool newInstall = !hasCurrentSettings();
+
   // update anything that may have changed since last saved version and update the version marker if needed.
   convertSettings(m_settings);
 
   initAll();
+
+  if (newInstall)
+    setDefaultUpdateComponents();
 }
 
 void AppData::initAll()
@@ -654,6 +660,8 @@ void AppData::resetAllSettings()
       component[i].asset[j].resetAll();
     }
   }
+
+  setDefaultUpdateComponents();
 
   firstUse = true;
 }
@@ -1169,6 +1177,15 @@ void AppData::resetUpdatesSettings()
       profile[i].compRelease[j].resetAll();
     }
   }
+
+  setDefaultUpdateComponents();
+}
+
+void AppData::setDefaultUpdateComponents()
+{
+  // Not done with a default property value: those are not saved, so it would also apply
+  // to existing installations where the user never selected CloudBuild.
+  component[UpdateInterface::CID_CloudBuild].checkForUpdate(true);
 }
 
 const QString AppData::settingsVersionToDisplay(const unsigned int ver)
