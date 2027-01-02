@@ -22,6 +22,7 @@
 #define LUA_LIB
 
 #include <ctype.h>
+#include <limits.h>
 #include <stdio.h>
 #include "edgetx.h"
 #include "lua_api.h"
@@ -1083,7 +1084,7 @@ Get warning state for a switch
 
 static int luaModelGetSwitchWarning(lua_State *L)
 {
-  unsigned int sw = MIXSRC_NONE;
+  unsigned int sw = UINT_MAX;  // not a valid switch index (0 is the first switch)
   if (lua_isnumber(L, 1)) {
     sw = luaL_checkinteger(L, 1);
   }
@@ -1129,7 +1130,7 @@ Set warning state for a switch
 
 static int luaModelSetSwitchWarning(lua_State *L)
 {
-  unsigned int sw = MIXSRC_NONE;
+  unsigned int sw = UINT_MAX;  // not a valid switch index (0 is the first switch)
   if (lua_isnumber(L, 1)) {
     sw = luaL_checkinteger(L, 1);
   }
