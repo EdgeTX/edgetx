@@ -194,10 +194,30 @@ TableField::TableField(Window* parent, const rect_t& rect) :
 
 void TableField::setRowCount(uint16_t rows)
 {
+  bool error = false;
+  // LVGL does not like a 0 row count in a table
+  // It will set data pointers to invalid values
+  if (rows == 0) {
+    rows = 1;
+    error = true;
+  }
   lv_table_set_row_cnt(lvobj, rows);
+  // Show an error message in the table
+  // most likely to happen with Lua scripts using LVGL API
+  if (error)
+    lv_table_set_cell_value(lvobj, 0, 0, "Error - empty table!");
+
 }
 
 uint16_t TableField::getRowCount() const { return lv_table_get_row_cnt(lvobj); }
+
+void TableField::clearCells()
+{
+  // Clear cell values
+  // Don't resize table if being rebuilt to avoid memory re-allocation
+  for (int i = 0; i < getRowCount(); i += 1)
+    lv_table_set_cell_value(lvobj, i, 0, "");
+}
 
 void TableField::setColumnWidth(uint16_t col, coord_t w)
 {

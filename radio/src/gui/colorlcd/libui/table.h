@@ -32,6 +32,8 @@ class TableField : public Window
   void setRowCount(uint16_t rows);
   uint16_t getRowCount() const;
 
+  void clearCells();
+
   void setColumnWidth(uint16_t col, coord_t w);
 
   void select(uint16_t row, uint16_t col, bool force = false);
