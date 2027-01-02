@@ -100,6 +100,10 @@ void EXTERNAL_MODULE_OFF()
 
 void boardBLEarlyInit()
 {
+  LL_AHB4_GRP1_EnableClock(LL_AHB4_GRP1_PERIPH_GPIOA);
+  gpio_clear(HAPTIC_GPIO);
+  gpio_init(HAPTIC_GPIO, GPIO_OUT, GPIO_PIN_SPEED_LOW);
+
   timersInit();
   bsp_io_init();
   gpio_init(UCHARGER_GPIO, GPIO_IN, GPIO_PIN_SPEED_LOW);
