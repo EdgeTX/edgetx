@@ -183,12 +183,12 @@ void Window::eventHandler(lv_event_t *e)
 
   switch (code) {
     case LV_EVENT_SCROLL: {
-      lv_obj_t *target = lv_event_get_target(e);
+      lv_coord_t scroll_y = lv_obj_get_scroll_y(lvobj);
+
       // exclude pointer based scrolling (only focus scrolling)
-      if (!lv_obj_is_scrolling(target) && ((windowFlags & NO_FORCED_SCROLL) == 0)) {
+      if (!lv_obj_is_scrolling(lvobj) && ((windowFlags & NO_FORCED_SCROLL) == 0)) {
         lv_point_t *p = (lv_point_t *)lv_event_get_param(e);
-        lv_coord_t scroll_y = lv_obj_get_scroll_y(target);
-        lv_coord_t scroll_bottom = lv_obj_get_scroll_bottom(target);
+        lv_coord_t scroll_bottom = lv_obj_get_scroll_bottom(lvobj);
 
         // Force scroll to top or bottom when near either edge.
         // Only applies when using rotary encoder or keys.
@@ -206,14 +206,13 @@ void Window::eventHandler(lv_event_t *e)
           scroll_by = -scroll_bottom;
         }
         if (scroll_by != 0) {
-          lv_obj_scroll_by(target, 0, scroll_by, LV_ANIM_OFF);
+          lv_obj_scroll_by(lvobj, 0, scroll_by, LV_ANIM_OFF);
           // Don't call scrollHandler until next update
           return;
         }
       }
 
-      lv_coord_t scroll_x = lv_obj_get_scroll_x(target);
-      lv_coord_t scroll_y = lv_obj_get_scroll_y(target);
+      lv_coord_t scroll_x = lv_obj_get_scroll_x(lvobj);
       if (scrollHandler) scrollHandler(scroll_x, scroll_y);
 
     } break;
