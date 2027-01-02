@@ -54,6 +54,8 @@ void onBindMenu(const char * result)
     g_model.moduleData[moduleIdx].pxx.receiverHigherChannels = receiverHigherChannels;
   }
 
+  storageDirty(EE_MODEL);
+
   moduleState[moduleIdx].mode = MODULE_MODE_BIND;
 }
 
