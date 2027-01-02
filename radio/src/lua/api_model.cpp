@@ -464,6 +464,7 @@ Clear all flightModes
 static int luaModelDeleteFlightModes(lua_State *L)
 {
   memset(g_model.flightModeData, 0, sizeof(g_model.flightModeData));
+  storageDirty(EE_MODEL);
   return 0;
 }
 
@@ -761,6 +762,7 @@ Delete all Inputs
 static int luaModelDeleteInputs(lua_State *L)
 {
   clearInputs();
+  storageDirty(EE_MODEL);
   return 0;
 }
 
@@ -1012,6 +1014,7 @@ Remove all mixers
 static int luaModelDeleteMixes(lua_State *L)
 {
   memset(g_model.mixData, 0, sizeof(g_model.mixData));
+  storageDirty(EE_MODEL);
   return 0;
 }
 
