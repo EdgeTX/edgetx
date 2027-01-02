@@ -54,6 +54,14 @@ constexpr int g_use_plural2 = USE_PLURAL2;
 
 #define STR_UPDATE_LIST STR_DELAYDOWN
 
+#if defined(ALL_LANGS) && !defined(COLORLCD)
+  #define STR_VOICE_TURKISH (currentLangStrings == &trLangStrings ? "Türkçe" : "Turkish")
+#elif defined(TRANSLATIONS_TR) || defined(COLORLCD)
+  #define STR_VOICE_TURKISH "Türkçe"
+#else
+  #define STR_VOICE_TURKISH "Turkish"
+#endif
+
 #define STR_RX          "Rx"
 
 #define CHAR_RIGHT      "\302\200"

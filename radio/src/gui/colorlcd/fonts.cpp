@@ -244,6 +244,7 @@ etxLvglFont* etxFonts[] = {
   ru_fontTable,   // RU
   en_fontTable,
   en_fontTable,
+  en_fontTable,   // TR
   tw_fontTable,   // TW
   ua_fontTable,   // UA
 };

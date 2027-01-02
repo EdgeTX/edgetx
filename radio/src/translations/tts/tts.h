@@ -68,6 +68,7 @@ enum RadioLanguage {
   LANG_RU,
   LANG_SE,
   LANG_SK,
+  LANG_TR,
   LANG_TW,
   LANG_UA,
   LANG_COUNT
@@ -93,6 +94,7 @@ extern const LanguagePack ptLanguagePack;
 extern const LanguagePack ruLanguagePack;
 extern const LanguagePack seLanguagePack;
 extern const LanguagePack skLanguagePack;
+extern const LanguagePack trLanguagePack;
 extern const LanguagePack twLanguagePack;
 extern const LanguagePack uaLanguagePack;
 extern const LanguagePack * const languagePacks[];
@@ -120,6 +122,7 @@ const LanguagePack * const languagePacks[] = {
   &ruLanguagePack,
   &seLanguagePack,
   &skLanguagePack,
+  &trLanguagePack,
   &twLanguagePack,
   &uaLanguagePack,
   NULL

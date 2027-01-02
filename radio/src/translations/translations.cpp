@@ -58,6 +58,8 @@
 #include "translations/i18n/ru.h"
 #elif defined(TRANSLATIONS_SK)
 #include "translations/i18n/sk.h"
+#elif defined(TRANSLATIONS_TR)
+#include "translations/i18n/tr.h"
 #elif defined(TRANSLATIONS_TW)
 #include "translations/i18n/tw.h"
 #elif defined(TRANSLATIONS_UA)
@@ -126,6 +128,7 @@ const LangStrings* const langStrings[] = {
   &ruLangStrings,
   &seLangStrings,
   &skLangStrings,
+  &trLangStrings,
   &twLangStrings,
   &uaLangStrings,
 };
@@ -151,6 +154,7 @@ const LangStrings* const langStrings[] = {
   &ruLangStrings,
   &seLangStrings,
   &enLangStrings,
+  &trLangStrings,
   &enLangStrings,
   &uaLangStrings,
 };

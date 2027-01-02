@@ -41,6 +41,7 @@
                     L'Ь', L'Э', L'Ю', L'Я', L'а', L'б', L'в', L'г', L'д', L'е', L'ж', L'з', L'и', L'й', \
                     L'к', L'л', L'м', L'н', L'о', L'п', L'р', L'с', L'т', L'у', L'ф', L'х', L'ц', L'ч', \
                     L'ш', L'щ', L'ъ', L'ы', L'ь', L'э', L'ю', L'я'
+#define TR_LUT      L'Ç', L'ç', L'Ğ', L'ğ', L'İ', L'ı', L'Ö', L'ö', L'Ş', L'ş', L'Ü', L'ü'
 #define UA_LUT      L'Б', L'Г', L'Ґ', L'Д', L'Є', L'Ж', L'З', L'И', L'Ї', L'Й', L'Л', L'П', L'У', L'Ф', \
                     L'Ц', L'Ч', L'Ш', L'Щ', L'Ь', L'Ю', L'Я', L'б', L'в', L'г', L'ґ', L'д', L'є', L'ж', \
                     L'з', L'и', L'ї', L'й', L'к', L'л', L'м', L'н', L'п', L'т', L'ф', L'ц', L'ч', L'ш', \
@@ -76,6 +77,8 @@ static const uint16_t _utf8_lut[] = { IT_LUT };
 static const uint16_t _utf8_lut[] = { PL_LUT };
 #elif defined(TRANSLATIONS_RU) && !defined(BOOT)
 static const uint16_t _utf8_lut[] = { RU_LUT };
+#elif defined(TRANSLATIONS_TR)
+static const uint16_t _utf8_lut[] = { TR_LUT };
 #elif defined(TRANSLATIONS_UA) && !defined(BOOT)
 static const uint16_t _utf8_lut[] = { UA_LUT };
 #define UTF8_SUBS_LUT
@@ -100,6 +103,7 @@ static const uint16_t fi_utf8_lut[] = { FI_LUT, 0 };
 static const uint16_t it_utf8_lut[] = { IT_LUT, 0 };
 static const uint16_t pl_utf8_lut[] = { PL_LUT, 0 };
 static const uint16_t ru_utf8_lut[] = { RU_LUT, 0 };
+static const uint16_t tr_utf8_lut[] = { TR_LUT, 0 };
 static const uint16_t ua_utf8_lut[] = { UA_LUT, 0 };
 static const uint16_t ua_utf8_substitution_lut[] = { UA_SUB_LUT, 0 };
 static const uint16_t se_utf8_lut[] = { SE_LUT, 0 };
@@ -110,6 +114,7 @@ struct LangUtf {
 };
 
 static const LangUtf langUtf[] = {
+  { nullptr, nullptr },
   { nullptr, nullptr },
   { cz_utf8_lut, cz_utf8_substitution_lut },
   { da_utf8_lut, nullptr },
@@ -129,6 +134,7 @@ static const LangUtf langUtf[] = {
   { ru_utf8_lut, nullptr },
   { se_utf8_lut, nullptr },
   { nullptr, nullptr },
+  { tr_utf8_lut, nullptr },
   { nullptr, nullptr },
   { ua_utf8_lut, ua_utf8_substitution_lut },
 };

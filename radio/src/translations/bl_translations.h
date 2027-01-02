@@ -440,6 +440,53 @@
     #define TR_BL_COPY_UF2                "Kopirovat firmware.uf2 na EDGETX_UF2 uloziste"
     #define TR_BL_NO_VERSION              "Zadna verzia"
 
+#elif defined(TRANSLATIONS_TR)
+
+    #define TR_BL_USB_CONNECTED           "USB bagli"
+    #define TR_BL_USB_PLUGIN              TR("USB kablosunu takin", "Depolama icin")
+    #define TR_BL_USB_MASS_STORE          "USB kablosunu takin"
+    #define TR_BL_WRITE_FW                "Yazilim yukle"
+    #define TR_BL_FORK                    "Fork:"
+    #define TR_BL_VERSION                 "Surum:"
+    #define TR_BL_RADIO                   "Kumanda:"
+    #define TR_BL_EXIT                    "Cikis"
+    #define TR_BL_DIR_MISSING             "Klasor yok"
+    #define TR_BL_DIR_EMPTY               "Klasor bos"
+    #define TR_BL_WRITING_FW              "Yaziliyor..."
+    #define TR_BL_WRITING_COMPL           "Yazma tamamlandi"
+    #define TR_BL_WRITING_FAILED          "Yazma basarisiz!"
+    #define TR_BL_RETRY_OR_DFU            TR("Tekrar dene veya DFU", "Tekrar dene veya USB ile yukle (DFU)")
+    #define TR_BL_ENABLE                  "Ac"
+    #define TR_BL_DISABLE                 "Kapat"
+
+    #if !defined(COLORLCD)
+      #define TR_BL_HOLD_ENTER_TO_START    TR("[ENT] basili tut", "Yazmak icin [ENT] basili tut")
+    #endif
+    #define TR_BL_INVALID_FIRMWARE         TR("Gecersiz yazilim!", "Gecersiz yazilim dosyasi!")
+
+    // Bootloader Taranis specific - ASCII characters only
+    #define TR_BL_POWER_KEY                "Guc tusuna basin."
+    #define TR_BL_FLASH_EXIT               "Yukleme modundan cik."
+
+    // Bootloader Horus specific - ASCII characters only
+    #define TR_BL_ERASE_INT_FLASH          "Dahili flash bellegi sil"
+    #define TR_BL_ERASE_FLASH              "Flash bellegi sil"
+    #define TR_BL_ERASE_FLASH_MSG          "En cok 200 sn surebilir"
+    #define TR_BL_RF_USB_ACCESS            "RF USB erisimi"
+    #define TR_BL_CURRENT_FW               "Mevcut yazilim:"
+
+    #define TR_BL_SELECT_KEY               "Dosya secmek icin " BL_SELECT_KEY
+    #define TR_BL_FLASH_KEY                "Yukle: " BL_SELECT_KEY " basili tut"
+    #define TR_BL_ERASE_KEY                "Sil: " BL_SELECT_KEY " basili tut"
+    #define TR_BL_TOGGLE_KEY               "Degistirmek icin " BL_SELECT_KEY
+    #define TR_BL_EXIT_KEY                 "Cikis icin " BL_EXIT_KEY
+
+    // Bootloader UF2 specific - ASCII characters only
+    #define TR_BL_DFU_MODE                "DFU modu"
+    #define TR_BL_PLUG_USB                "USB kablosunu takin"
+    #define TR_BL_COPY_UF2                "firmware.uf2 dosyasini EDGETX_UF2'ye at"
+    #define TR_BL_NO_VERSION              "Surum yok"
+
 #else  // EN
 
     // ASCII characters only
