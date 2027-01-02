@@ -33,11 +33,11 @@
 typedef QPair<int, QString> AutoSelectFilter;
 typedef QList<AutoSelectFilter> AutoSelectFilters;
 
-struct AutoSelectFilterToggle {
-  AutoSelectFilter pos = { 0, "" };
-  AutoSelectFilter neg = { 0, "" };
+struct AutoSelectSignFilter {
+  AutoSelectFilter normal   = { 0, "" };
+  AutoSelectFilter inverted = { 0, "" };
 
-  AutoSelectFilterToggle() = default;
+  AutoSelectSignFilter() = default;
 };
 
 // creates an AutoLineEdit widget with ability to
@@ -64,7 +64,7 @@ class AutoSelectWidget : public AutoWidget
 
     void setFieldInit(T & field, const QString title,
                       AbstractItemModel * baseItemModel, const int baseFilter,
-                      const AutoSelectFilterToggle posNegFilter,
+                      const AutoSelectSignFilter signFilter,
                       const AutoSelectFilters groupFilters,
                       AbstractPanel * panel = nullptr);
 
@@ -75,7 +75,7 @@ class AutoSelectWidget : public AutoWidget
     T *m_field;
     QString m_title;
     FilteredItemModel *m_baseModel;
-    AutoSelectFilterToggle m_posNegFilter;
+    AutoSelectSignFilter m_signFilter;
     AutoSelectFilters m_groupFilters;
     AutoLineEdit *m_lineEdit;
 };

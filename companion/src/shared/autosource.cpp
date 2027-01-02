@@ -70,7 +70,7 @@ void AutoSource::setField(RawSource & src, AbstractItemModel * itemModel,
                           const RawSource::FilterGroups filter,
                           AbstractPanel * panel)
 {
-  const AutoSelectFilterToggle posNegFilter = {
+  const AutoSelectSignFilter signFilter = {
     { RawSource::PositiveGroup,    tr("Positive") },
     { RawSource::NegativeGroup,    tr("Negative") }
   };
@@ -95,5 +95,5 @@ void AutoSource::setField(RawSource & src, AbstractItemModel * itemModel,
   };
 
   AutoSelectWidget<RawSource>::setFieldInit(src, tr("Sources"), itemModel, (int)filter,
-                                            posNegFilter, groupFilters, panel);
+                                            signFilter, groupFilters, panel);
 }

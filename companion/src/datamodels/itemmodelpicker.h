@@ -37,8 +37,8 @@ class ItemModelPicker : public QDialog, public AutoWidget
     ItemModelPicker(QWidget * parent, const QString title,
                     const int value,
                     FilteredItemModel * baseModel,
-                    const AutoSelectFilterToggle posNeg,
-                    const AutoSelectFilters groups);
+                    const AutoSelectSignFilter signFilter,
+                    const AutoSelectFilters groupFilters);
 
     virtual ~ItemModelPicker();
 
@@ -60,10 +60,10 @@ class ItemModelPicker : public QDialog, public AutoWidget
   private:
     Ui::ItemModelPicker *ui;
     FilteredItemModel *m_groupModel;
-    FilteredItemModel *m_posNegModel;
+    FilteredItemModel *m_signModel;
     const int m_initialValue;
     int m_group;
-    bool m_filterPositive;
+    bool m_signNormal;
 
     std::function<void(int value)> m_valueChanged;
 

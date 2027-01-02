@@ -27,16 +27,16 @@
 ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
                                  const int value,
                                  FilteredItemModel * baseModel,
-                                 const AutoSelectFilterToggle posNeg,
-                                 const AutoSelectFilters groups) :
+                                 const AutoSelectSignFilter signFilter,
+                                 const AutoSelectFilters groupFilters) :
   QDialog(parent),
   AutoWidget(parent),
   ui(new Ui::ItemModelPicker),
   m_groupModel(nullptr),
-  m_posNegModel(nullptr),
+  m_signModel(nullptr),
   m_initialValue(value),
   m_group(-1),
-  m_filterPositive(true),
+  m_signNormal(true),
   m_valueChanged(nullptr)
 {
   ui->setupUi(this);
@@ -49,11 +49,11 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
   m_groupModel = new FilteredItemModel(baseModel);
   // child item model to further filter group with positive/negative filter
   // this must be refreshed after group model refreshed (in theory it should be handled by Qt as cascade)
-  m_posNegModel = new FilteredItemModel(m_groupModel);
+  m_signModel = new FilteredItemModel(m_groupModel);
   // attach the last filtered model to the list
-  ui->listView->setModel(m_posNegModel);
+  ui->listView->setModel(m_signModel);
 
-  connect(ui->btnAll, &QPushButton::clicked, [this, title, posNeg] () {
+  connect(ui->btnAll, &QPushButton::clicked, [this, title, signFilter] () {
     // save currently selected index
     QModelIndex index = this->ui->listView->currentIndex();
     int savedvalue = 0;
@@ -62,21 +62,21 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
       savedvalue = index.data(AbstractItemModel::IMDR_Id).toInt();
     }
 
-    this->m_filterPositive = savedvalue >= 0;
+    this->m_signNormal = savedvalue >= 0;
     this->ui->btnGroupTitle->setText(title);
     this->m_groupModel->setFilterFlags(0);
-    this->m_posNegModel->setFilterFlags(this->m_filterPositive ? posNeg.pos.first : posNeg.neg.first);
+    this->m_signModel->setFilterFlags(this->m_signNormal ? signFilter.normal.first : signFilter.inverted.first);
     this->updateView(savedvalue);
 
     if (this->ui->btnPosNeg->isVisible())
-      this->ui->btnPosNeg->setText(this->m_filterPositive ? posNeg.neg.second : posNeg.pos.second);
+      this->ui->btnPosNeg->setText(this->m_signNormal ? signFilter.inverted.second : signFilter.normal.second);
   });
 
-  connect(ui->btnDefault, &QPushButton::clicked, this, [this, posNeg] ()
+  connect(ui->btnDefault, &QPushButton::clicked, this, [this, signFilter] ()
   {
-    this->m_filterPositive = true;
+    this->m_signNormal = true;
     this->m_groupModel->setFilterFlags(0);
-    this->m_posNegModel->setFilterFlags(posNeg.pos.first);
+    this->m_signModel->setFilterFlags(signFilter.normal.first);
 
     if (ui->listView->model() && ui->listView->model()->rowCount() > 0) {
       ui->listView->setCurrentIndex(ui->listView->model()->index(0, 0));
@@ -85,10 +85,10 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
     this->ui->btnAll->clicked();
   });
 
-  if (posNeg.pos.first) {
-    ui->btnPosNeg->setText(posNeg.neg.second);
+  if (signFilter.normal.first) {
+    ui->btnPosNeg->setText(signFilter.inverted.second);
 
-    connect(ui->btnPosNeg, &QPushButton::clicked, [this, title, posNeg, groups] () {
+    connect(ui->btnPosNeg, &QPushButton::clicked, [this, title, signFilter, groupFilters] () {
       // save currently selected index
       QModelIndex index = this->ui->listView->currentIndex();
       int savedvalue = 0;
@@ -97,10 +97,10 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
         savedvalue = index.data(AbstractItemModel::IMDR_Id).toInt();
       }
 
-      this->m_filterPositive = !this->m_filterPositive;
-      this->m_posNegModel->setFilterFlags(m_filterPositive ? posNeg.pos.first : posNeg.neg.first);
+      this->m_signNormal = !this->m_signNormal;
+      this->m_signModel->setFilterFlags(m_signNormal ? signFilter.normal.first : signFilter.inverted.first);
       // button text is opposite to filter
-      ui->btnPosNeg->setText(m_filterPositive ? posNeg.neg.second : posNeg.pos.second);
+      ui->btnPosNeg->setText(m_signNormal ? signFilter.inverted.second : signFilter.normal.second);
 
       // opposite value
       this->updateView(-savedvalue);
@@ -120,17 +120,17 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
   for (auto button : buttons) {
     const int idx = button->objectName().mid(3).toInt() - 1;
 
-    if (idx < groups.count()) {
+    if (idx < groupFilters.count()) {
       // buttons are
-      m_groupModel->setFilterFlags(groups.at(idx).first);
+      m_groupModel->setFilterFlags(groupFilters.at(idx).first);
       // do not display buttons with no items to list
       if (m_groupModel->rowCount() > 0) {
-        button->setText(groups.at(idx).second);
+        button->setText(groupFilters.at(idx).second);
 
-        connect(button, &QPushButton::clicked, [this, posNeg, groups, idx] () {
+        connect(button, &QPushButton::clicked, [this, signFilter, groupFilters, idx] () {
           this->m_group = idx;
-          this->m_groupModel->setFilterFlags(groups.at(idx).first);
-          this->ui->btnGroupTitle->setText(groups.at(idx).second);
+          this->m_groupModel->setFilterFlags(groupFilters.at(idx).first);
+          this->ui->btnGroupTitle->setText(groupFilters.at(idx).second);
         });
       } else {
         // hide buttons without entries
@@ -158,8 +158,8 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
 
 ItemModelPicker::~ItemModelPicker()
 {
-  if (m_posNegModel)
-    delete m_posNegModel;
+  if (m_signModel)
+    delete m_signModel;
 
   if (m_groupModel)
     delete m_groupModel;
@@ -193,7 +193,7 @@ void ItemModelPicker::setBindValueChanged(std::function<void(int)> pred)
 
 void ItemModelPicker::updateView(const int value)
 {
-  QModelIndexList list = m_posNegModel->match(m_posNegModel->index(0, 0),
+  QModelIndexList list = m_signModel->match(m_signModel->index(0, 0),
                                                AbstractItemModel::IMDR_Id,
                                                value, 1, Qt::MatchExactly);
 
@@ -201,7 +201,7 @@ void ItemModelPicker::updateView(const int value)
     this->ui->listView->setCurrentIndex(list.at(0));
     this->ui->listView->scrollTo(list.at(0), QAbstractItemView::PositionAtCenter);
   } else {
-    this->ui->listView->setCurrentIndex(m_posNegModel->index(0, 0));
+    this->ui->listView->setCurrentIndex(m_signModel->index(0, 0));
     this->ui->listView->scrollToTop();
   }
 }
