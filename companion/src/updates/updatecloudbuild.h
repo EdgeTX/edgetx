@@ -24,6 +24,7 @@
 #include "updateinterface.h"
 
 #include <QEventLoop>
+#include <QElapsedTimer>
 #include <QTimer>
 
 class UpdateCloudBuild: public UpdateInterface
@@ -63,7 +64,7 @@ class UpdateCloudBuild: public UpdateInterface
 
     QString m_logDir;
     QString m_buildFlags;
-    QTime m_buildStartTime;
+    QElapsedTimer m_buildTimer;
     int m_jobStatus;
     QStringList m_profileOpts;
     QString m_radio;
@@ -80,6 +81,7 @@ class UpdateCloudBuild: public UpdateInterface
     bool isStatusInProgress();
     bool setAssetDownload();
     void waitForBuildFinish();
+    static QString buildErrorToString(const QJsonObject & response);
     static QString statusToString(const int status);
     static int cloudStatusToInt(const QString status);
 };
