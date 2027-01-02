@@ -1112,18 +1112,21 @@ bool LvglWidgetLine::callRefs(lua_State *L)
     }
 
     if (pts) {
-      // Check if position changed
+      // Was 'pos' function called?
       if (posChanged) {
         posChanged = false;
         coord_t dx = px - x;
         coord_t dy = py - y;
-        for (size_t i = 0; i < ptCnt; i += 1) {
-          pts[i].x += dx;
-          pts[i].y += dy;
+        // Check if position changed
+        if (dx || dy) {
+          for (size_t i = 0; i < ptCnt; i += 1) {
+            pts[i].x += dx;
+            pts[i].y += dy;
+          }
+          x = px;
+          y = py;
+          ptsHash = hash(pts, ptCnt * sizeof(lv_point_t));
         }
-        x = px;
-        y = py;
-        ptsHash = hash(pts, ptCnt * sizeof(lv_point_t));
       }
 
       // Update line if any points changed
@@ -1166,7 +1169,7 @@ void LvglWidgetLine::setPos(coord_t nx, coord_t ny)
 {
   px = nx;
   py = ny;
-  posChanged = (px != x || py != y);
+  posChanged = true;
 }
 
 void LvglWidgetLine::setSize(coord_t w, coord_t h)
