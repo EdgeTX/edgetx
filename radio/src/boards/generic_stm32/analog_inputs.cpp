@@ -37,7 +37,7 @@
 
 #include "definitions.h"
 
-#include "myeeprom.h"
+#include "dataconstants.h"
 #include "translations/translations.h"
 
 #include <string.h>
@@ -45,6 +45,7 @@
 // generated files
 #include "stm32_adc_inputs.inc"
 #if !defined(BOOT)
+#include "myeeprom.h"
 #include "hal_adc_inputs.inc"
 #endif
 
