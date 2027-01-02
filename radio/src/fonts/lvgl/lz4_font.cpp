@@ -248,7 +248,8 @@ int main(int argc, char* argv[])
   if (etx_font.kern_classes) size += sizeof(lv_font_fmt_txt_kern_classes_t);
 
   // Custom font structure
-  fprintf(fp, "const etxLz4Font %s __FLASH = {\n", argv[1]+4);
+  char* s = strchr(argv[1], '/') + 1;
+  fprintf(fp, "const etxLz4Font %s __FLASH = {\n", s);
   fprintf(fp, ".uncomp_size = %d,\n", uncomp_size);
   fprintf(fp, ".comp_size = %d,\n", comp_size);
   fprintf(fp, ".line_height = %d,\n", etx_font.line_height);

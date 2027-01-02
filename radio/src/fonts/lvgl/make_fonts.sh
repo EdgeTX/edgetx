@@ -95,7 +95,7 @@ function make_bootloader_font() {
 
   echo "Creating bootloader font: ${name} (size: ${size})"
   
-  lv_font_conv --no-prefilter --bpp 1 --size "${size}" --no-compress \
+  lv_font_conv --no-prefilter --bpp 1 --size "${size}" \
                --font "../${ttf}" -r "${ASCII}" \
                --font "${SYMBOLS_FONT_REL}" -r "${BL_SYMBOLS}" \
                --format lvgl -o "${dir}/lv_font_${name}.c" --force-fast-kern-format --no-compress
@@ -107,12 +107,11 @@ function make_font_no_sym_no_trans() {
   local size=$3
   local sfx=$4
   local dir=$5
-
-  # Used for LXL and XXL sized fonts - use 2 bpp to reduce memory size if needed
+  local bpp=$6
 
   echo "Creating basic font: ${name}_${sfx} (size: ${size})"
   
-  lv_font_conv --no-prefilter --bpp 4 --size "${size}" \
+  lv_font_conv --no-prefilter --bpp ${bpp} --size "${size}" \
                --font "../${latin_ttf}" -r "${ASCII},${DEGREE}" \
                --format lvgl -o "lv_font.inc" --force-fast-kern-format --no-compress
   compress_font "${dir}/lv_font_${name}_${sfx}" ""
@@ -124,11 +123,12 @@ function make_en_font() {
   local size=$3
   local sfx=$4
   local dir=$5
+  local bpp=$6
 
   echo "Creating EN font: ${name}_${sfx} (size: ${size})"
   
   # Use relative paths for lv_font_conv to avoid absolute paths in generated files
-  lv_font_conv --no-prefilter --bpp 4 --size "${size}" \
+  lv_font_conv --no-prefilter --bpp ${bpp} --size "${size}" \
                --font "../${latin_ttf}" -r "${ASCII},${DEGREE},${BULLET},${COMPARE},${LATIN1}" \
                --font "${EXTRA_FONT}" -r "${EXTRA_SYM}" \
                --font "${ARROWS_FONT}" -r "${ARROWS}" \
@@ -142,12 +142,13 @@ function make_en_bold_font_lz4() {
   local size=$3
   local sfx=$4
   local dir=$5
+  local bpp=$6
 
   # Same base char set as STD font; but without extra symbols (use LVGL fallback to STD for missing chars)
   echo "Creating EN compressed bold font: ${name}_${sfx} (size: ${size})"
   
   # Use relative paths for lv_font_conv
-  lv_font_conv --no-prefilter --bpp 4 --size "${size}" \
+  lv_font_conv --no-prefilter --bpp ${bpp} --size "${size}" \
                --font "../${latin_ttf}" -r "${ASCII},${DEGREE},${BULLET},${COMPARE},${LATIN1}" \
                --format lvgl -o "lv_font.inc" --force-fast-kern-format --no-compress
   compress_font "${dir}/lv_font_${name}_${sfx}" ""
@@ -159,11 +160,12 @@ function make_en_font_lz4() {
   local size=$3
   local sfx=$4
   local dir=$5
+  local bpp=$6
 
   echo "Creating EN compressed font: ${name}_${sfx} (size: ${size})"
   
   # Use relative paths for lv_font_conv
-  lv_font_conv --no-prefilter --bpp 4 --size "${size}" \
+  lv_font_conv --no-prefilter --bpp ${bpp} --size "${size}" \
                --font "../${latin_ttf}" -r "${ASCII},${DEGREE},${BULLET},${COMPARE},${LATIN1}" \
                --font "${EXTRA_FONT}" -r "${EXTRA_SYM}" \
                --font "${ARROWS_FONT}" -r "${ARROWS}" \
@@ -178,10 +180,11 @@ function make_en_font_w_extra_sym() {
   local size=$3
   local sfx=$4
   local dir=$5
+  local bpp=$6
 
   echo "Creating EN compressed font with extra symbols only: ${name}_${sfx} (size: ${size})"
   
-  lv_font_conv --no-prefilter --bpp 4 --size "${size}" \
+  lv_font_conv --no-prefilter --bpp ${bpp} --size "${size}" \
                --font "../${latin_ttf}" -r "${ASCII},${DEGREE},${LATIN1}" \
                --font "${EXTRA_FONT}" -r "${EXTRA_SYM}" \
                --format lvgl -o "lv_font.inc" --force-fast-kern-format --no-compress
@@ -194,10 +197,11 @@ function make_en_font_no_sym() {
   local size=$3
   local sfx=$4
   local dir=$5
+  local bpp=$6
 
   echo "Creating EN compressed font without symbols: ${name}_${sfx} (size: ${size})"
   
-  lv_font_conv --no-prefilter --bpp 4 --size "${size}" \
+  lv_font_conv --no-prefilter --bpp ${bpp} --size "${size}" \
                --font "../${latin_ttf}" -r "${ASCII},${DEGREE},${LATIN1}" \
                --format lvgl -o "lv_font.inc" --force-fast-kern-format --no-compress
   compress_font "${dir}/lv_font_${name}_${sfx}" ""
@@ -210,11 +214,12 @@ function make_font() {
   local sfx=$4
   local dir=$5
   local chars=$6
+  local bpp=$7
 
   echo "Creating font: ${name}_${sfx} (size: ${size})"
   
   # Use relative paths for lv_font_conv to avoid absolute paths in generated files
-  lv_font_conv --no-prefilter --bpp 4 --size "${size}" \
+  lv_font_conv --no-prefilter --bpp ${bpp} --size "${size}" \
                --font "../${ttf}" -r "${chars}" \
                --format lvgl -o "${dir}/lv_font_${name}_${sfx}.c" --force-fast-kern-format --no-compress --lv-fallback lv_font_en_${sfx}
 }
@@ -227,11 +232,12 @@ function make_font_lz4() {
   local dir=$5
   local chars=$6
   local no_kern=$7
+  local bpp=$8
 
   echo "Creating compressed font: ${name}_${sfx} (size: ${size})"
   
   # Use relative paths for lv_font_conv
-  lv_font_conv --no-prefilter --bpp 4 --size "${size}" \
+  lv_font_conv --no-prefilter --bpp ${bpp} --size "${size}" \
                --font "../${ttf}" -r "${chars}" \
                --format lvgl -o "lv_font.inc" --force-fast-kern-format --no-compress
   compress_font "${dir}/lv_font_${name}_${sfx}" "${no_kern}"
@@ -243,28 +249,36 @@ function make_en_font_set() {
   echo "Creating EN font set for: ${name}"
 
   # Standard LCD fonts (480x272, 480x320, 320x480)
-  make_en_font_lz4 "${name}" "${LATIN_FONT}" 9 "XXS" "std"
-  make_en_font_lz4 "${name}" "${LATIN_FONT}" 13 "XS" "std"
-  make_en_font "${name}" "${LATIN_FONT}" 16 "STD" "std"
-  make_en_bold_font_lz4 "${name}_bold" "${LATIN_FONT_BOLD}" 16 "STD" "std"
-  make_en_font_w_extra_sym "${name}" "${LATIN_FONT}" 24 "L" "std"
-  make_en_font_no_sym "${name}_bold" "${LATIN_FONT_BOLD}" 32 "XL" "std"
+  make_en_font_lz4 "${name}" "${LATIN_FONT}" 9 "XXS" "std" 4
+  make_en_font_lz4 "${name}" "${LATIN_FONT}" 13 "XS" "std" 4
+  make_en_font "${name}" "${LATIN_FONT}" 16 "STD" "std" 4
+  make_en_bold_font_lz4 "${name}_bold" "${LATIN_FONT_BOLD}" 16 "STD" "std" 4
+  make_en_font_w_extra_sym "${name}" "${LATIN_FONT}" 24 "L" "std" 4
+  make_en_font_no_sym "${name}_bold" "${LATIN_FONT_BOLD}" 32 "XL" "std" 4
+
+  # Standard LCD fonts (480x272, 480x320, 320x480) - 2bpp
+  make_en_font_lz4 "${name}" "${LATIN_FONT}" 9 "XXS" "std2bpp" 2
+  make_en_font_lz4 "${name}" "${LATIN_FONT}" 13 "XS" "std2bpp" 2
+  make_en_font "${name}" "${LATIN_FONT}" 16 "STD" "std2bpp" 2
+  make_en_bold_font_lz4 "${name}_bold" "${LATIN_FONT_BOLD}" 16 "STD" "std2bpp" 2
+  make_en_font_w_extra_sym "${name}" "${LATIN_FONT}" 24 "L" "std2bpp" 2
+  make_en_font_no_sym "${name}_bold" "${LATIN_FONT_BOLD}" 32 "XL" "std2bpp" 2
 
   # Small LCD fonts (320x240)
-  make_en_font_lz4 "${name}" "${LATIN_FONT}" 8 "XXS" "sml"
-  make_en_font_lz4 "${name}" "${LATIN_FONT}" 10 "XS" "sml"
-  make_en_font "${name}" "${LATIN_FONT}" 13 "STD" "sml"
-  make_en_bold_font_lz4 "${name}_bold" "${LATIN_FONT_BOLD}" 13 "STD" "sml"
-  make_en_font_w_extra_sym "${name}" "${LATIN_FONT}" 19 "L" "sml"
-  make_en_font_no_sym "${name}_bold" "${LATIN_FONT_BOLD}" 25 "XL" "sml"
+  make_en_font_lz4 "${name}" "${LATIN_FONT}" 8 "XXS" "sml" 4
+  make_en_font_lz4 "${name}" "${LATIN_FONT}" 10 "XS" "sml" 4
+  make_en_font "${name}" "${LATIN_FONT}" 13 "STD" "sml" 4
+  make_en_bold_font_lz4 "${name}_bold" "${LATIN_FONT_BOLD}" 13 "STD" "sml" 4
+  make_en_font_w_extra_sym "${name}" "${LATIN_FONT}" 19 "L" "sml" 4
+  make_en_font_no_sym "${name}_bold" "${LATIN_FONT_BOLD}" 25 "XL" "sml" 4
 
   # Large LCD fonts (800x480)
-  make_en_font_lz4 "${name}" "${LATIN_FONT}" 12 "XXS" "lrg"
-  make_en_font_lz4 "${name}" "${LATIN_FONT}" 18 "XS" "lrg"
-  make_en_font "${name}" "${LATIN_FONT}" 22 "STD" "lrg"
-  make_en_bold_font_lz4 "${name}_bold" "${LATIN_FONT_BOLD}" 22 "STD" "lrg"
-  make_en_font_w_extra_sym "${name}" "${LATIN_FONT}" 33 "L" "lrg"
-  make_en_font_no_sym "${name}_bold" "${LATIN_FONT_BOLD}" 44 "XL" "lrg"
+  make_en_font_lz4 "${name}" "${LATIN_FONT}" 12 "XXS" "lrg" 4
+  make_en_font_lz4 "${name}" "${LATIN_FONT}" 18 "XS" "lrg" 4
+  make_en_font "${name}" "${LATIN_FONT}" 22 "STD" "lrg" 4
+  make_en_bold_font_lz4 "${name}_bold" "${LATIN_FONT_BOLD}" 22 "STD" "lrg" 4
+  make_en_font_w_extra_sym "${name}" "${LATIN_FONT}" 33 "L" "lrg" 4
+  make_en_font_no_sym "${name}_bold" "${LATIN_FONT_BOLD}" 44 "XL" "lrg" 4
 }
 
 function make_font_set() {
@@ -282,28 +296,38 @@ function make_font_set() {
   echo "Creating font set for: ${name}"
 
   # Standard LCD fonts (480x272, 480x320, 320x480)
-  make_font_lz4 "${name}" "${ttf_normal}" 9 "XXS" "std" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}" "${ttf_normal}" 13 "XS" "std" "${chars}" "${no_kern}"
-  make_font "${name}" "${ttf_normal}" 16 "STD" "std" "${chars}"
-  make_font_lz4 "${name}_bold" "${ttf_bold}" 16 "STD" "std" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}" "${ttf_normal}" 24 "L" "std" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}_bold" "${ttf_bold}" 32 "XL" "std" "${chars}" "${no_kern}"
+  make_font_lz4 "${name}" "${ttf_normal}" 9 "XXS" "std" "${chars}" "${no_kern}" 4
+  make_font_lz4 "${name}" "${ttf_normal}" 13 "XS" "std" "${chars}" "${no_kern}" 4
+  make_font "${name}" "${ttf_normal}" 16 "STD" "std" "${chars}" 4
+  make_font_lz4 "${name}_bold" "${ttf_bold}" 16 "STD" "std" "${chars}" "${no_kern}" 4
+  make_font_lz4 "${name}" "${ttf_normal}" 24 "L" "std" "${chars}" "${no_kern}" 4
+  make_font_lz4 "${name}_bold" "${ttf_bold}" 32 "XL" "std" "${chars}" "${no_kern}" 4
+
+  if [[ "${name}" == "cn" || "${name}" == "tw" ]]; then
+    # Standard LCD fonts (480x272, 480x320, 320x480) - 2bpp
+    make_font_lz4 "${name}" "${ttf_normal}" 9 "XXS" "std2bpp" "${chars}" "${no_kern}" 2
+    make_font_lz4 "${name}" "${ttf_normal}" 13 "XS" "std2bpp" "${chars}" "${no_kern}" 2
+    make_font "${name}" "${ttf_normal}" 16 "STD" "std2bpp" "${chars}" 2
+    make_font_lz4 "${name}_bold" "${ttf_bold}" 16 "STD" "std2bpp" "${chars}" "${no_kern}" 2
+    make_font_lz4 "${name}" "${ttf_normal}" 24 "L" "std2bpp" "${chars}" "${no_kern}" 2
+    make_font_lz4 "${name}_bold" "${ttf_bold}" 32 "XL" "std2bpp" "${chars}" "${no_kern}" 2
+  fi
 
   # Small LCD fonts (320x240)
-  make_font_lz4 "${name}" "${ttf_normal}" 8 "XXS" "sml" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}" "${ttf_normal}" 10 "XS" "sml" "${chars}" "${no_kern}"
-  make_font "${name}" "${ttf_normal}" 13 "STD" "sml" "${chars}"
-  make_font_lz4 "${name}_bold" "${ttf_bold}" 13 "STD" "sml" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}" "${ttf_normal}" 19 "L" "sml" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}_bold" "${ttf_bold}" 25 "XL" "sml" "${chars}" "${no_kern}"
+  make_font_lz4 "${name}" "${ttf_normal}" 8 "XXS" "sml" "${chars}" "${no_kern}" 4
+  make_font_lz4 "${name}" "${ttf_normal}" 10 "XS" "sml" "${chars}" "${no_kern}" 4
+  make_font "${name}" "${ttf_normal}" 13 "STD" "sml" "${chars}" 4
+  make_font_lz4 "${name}_bold" "${ttf_bold}" 13 "STD" "sml" "${chars}" "${no_kern}" 4
+  make_font_lz4 "${name}" "${ttf_normal}" 19 "L" "sml" "${chars}" "${no_kern}" 4
+  make_font_lz4 "${name}_bold" "${ttf_bold}" 25 "XL" "sml" "${chars}" "${no_kern}" 4
 
   # Large LCD fonts (800x480)
-  make_font_lz4 "${name}" "${ttf_normal}" 12 "XXS" "lrg" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}" "${ttf_normal}" 18 "XS" "lrg" "${chars}" "${no_kern}"
-  make_font "${name}" "${ttf_normal}" 22 "STD" "lrg" "${chars}"
-  make_font_lz4 "${name}_bold" "${ttf_bold}" 22 "STD" "lrg" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}" "${ttf_normal}" 33 "L" "lrg" "${chars}" "${no_kern}"
-  make_font_lz4 "${name}_bold" "${ttf_bold}" 44 "XL" "lrg" "${chars}" "${no_kern}"
+  make_font_lz4 "${name}" "${ttf_normal}" 12 "XXS" "lrg" "${chars}" "${no_kern}" 4
+  make_font_lz4 "${name}" "${ttf_normal}" 18 "XS" "lrg" "${chars}" "${no_kern}" 4
+  make_font "${name}" "${ttf_normal}" 22 "STD" "lrg" "${chars}" 4
+  make_font_lz4 "${name}_bold" "${ttf_bold}" 22 "STD" "lrg" "${chars}" "${no_kern}" 4
+  make_font_lz4 "${name}" "${ttf_normal}" 33 "L" "lrg" "${chars}" "${no_kern}" 4
+  make_font_lz4 "${name}_bold" "${ttf_bold}" 44 "XL" "lrg" "${chars}" "${no_kern}" 4
 }
 
 # Main execution starts here
@@ -320,20 +344,23 @@ main() {
     # Bootloader fonts
     # echo "Generating bootloader fonts..."
     make_bootloader_font "bl" "Roboto/Roboto-Regular-BL.ttf" 16 "std" # 480x272, 480x320, 320x480
+    cp std/lv_font_bl.c std2bpp
     make_bootloader_font "bl" "Roboto/Roboto-Regular-BL.ttf" 14 "sml" # 320x240
     make_bootloader_font "bl" "Roboto/Roboto-Regular-BL.ttf" 24 "lrg" # 800x480
 
     # LXL fonts (no translation chars) - twice size of L, bold
     # echo "Generating LXL fonts..."
-    make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 48 "LXL" "std"
-    make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 38 "LXL" "sml"
-    make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 66 "LXL" "lrg"
+    make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 48 "LXL" "std" 4
+    make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 48 "LXL" "std2bpp" 2
+    make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 38 "LXL" "sml" 4
+    make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 66 "LXL" "lrg" 4
 
     # XXL fonts (no translation chars) - twice size of XL, bold
     # echo "Generating XXL fonts..."
-    make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 64 "XXL" "std"
-    make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 50 "XXL" "sml"
-    make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 88 "XXL" "lrg"
+    make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 64 "XXL" "std" 4
+    make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 64 "XXL" "std2bpp" 2
+    make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 50 "XXL" "sml" 4
+    make_font_no_sym_no_trans "en_bold" "${LATIN_FONT_BOLD}" 88 "XXL" "lrg" 4
 
     # Language fonts
     echo "Generating language font sets..."
