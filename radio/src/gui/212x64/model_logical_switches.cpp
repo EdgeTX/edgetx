@@ -46,14 +46,14 @@ enum LogicalSwitchFields {
 void putsEdgeDelayParam(coord_t x, coord_t y, LogicalSwitchData * cs, uint8_t lattr, uint8_t rattr)
 {
   lcdDrawChar(x-4, y, '[');
-  lcdDrawNumber(x, y, lswTimerValue(cs->v2), LEFT|PREC1|lattr);
+  lcdDrawNumber(x, y, lswTimerValue(cs->v2.value), LEFT|PREC1|lattr);
   lcdDrawChar(lcdLastRightPos, y, ':');
   if (cs->v3 < 0)
     lcdDrawText(lcdLastRightPos+3, y, "<<", rattr);
   else if (cs->v3 == 0)
     lcdDrawText(lcdLastRightPos+3, y, "--", rattr);
   else
-    lcdDrawNumber(lcdLastRightPos+3, y, lswTimerValue(cs->v2+cs->v3), LEFT|PREC1|rattr);
+    lcdDrawNumber(lcdLastRightPos+3, y, lswTimerValue(cs->v2.value+cs->v3), LEFT|PREC1|rattr);
   lcdDrawChar(lcdLastRightPos, y, ']');
 }
 
@@ -78,8 +78,6 @@ void onLogicalSwitchesMenu(const char *result)
 
 void menuModelLogicalSwitches(event_t event)
 {
-  INCDEC_DECLARE_VARS(EE_MODEL);
-
   MENU(STR_MENULOGICALSWITCHES, menuTabModel, MENU_MODEL_LOGICAL_SWITCHES, MAX_LOGICAL_SWITCHES, { NAVIGATION_LINE_BY_LINE|LS_FIELD_LAST/*repeated...*/ });
 
   int k = 0;
@@ -93,7 +91,7 @@ void menuModelLogicalSwitches(event_t event)
       POPUP_MENU_ADD_ITEM(STR_COPY);
     if (clipboard.type == CLIPBOARD_TYPE_CUSTOM_SWITCH)
       POPUP_MENU_ADD_ITEM(STR_PASTE);
-    if (cs->func || cs->v1 || cs->v2 || cs->delay || cs->duration || cs->andsw)
+    if (cs->func || cs->v1.value || cs->v2.value || cs->delay || cs->duration || !cs->andsw.isNone())
       POPUP_MENU_ADD_ITEM(STR_CLEAR);
     POPUP_MENU_START(onLogicalSwitchesMenu);
   }
@@ -107,14 +105,12 @@ void menuModelLogicalSwitches(event_t event)
     LogicalSwitchData * cs = lswAddress(k);
 
     // CSW name
-    unsigned int sw = SWSRC_FIRST_LOGICAL_SWITCH+k;
+    SwitchRef sw = SwitchRef_(SWITCH_TYPE_LOGICAL, k);
     drawSwitch(0, y, sw, (getSwitch(sw) ? BOLD : 0) | ((sub==k && CURSOR_ON_LINE()) ? INVERS : 0));
 
     // CSW params
     unsigned int cstate = lswFamily(cs->func);
-    mixsrc_t v1_val = cs->v1;
-    int16_t v1_min = 0, v1_max = MIXSRC_LAST_TELEM;
-    int16_t v2_min = 0, v2_max = MIXSRC_LAST_TELEM;
+    int16_t v2_min = 0, v2_max = 0;
     int16_t v3_min =-1, v3_max = 100;
 
     // CSW func
@@ -124,57 +120,29 @@ void menuModelLogicalSwitches(event_t event)
     lcdDrawTextAtIndex(CSW_1ST_COLUMN, y, STR_VCSWFUNC, cs->func, (horz==0 ? attr : 0) | flags);
 
     if (cstate == LS_FAMILY_BOOL || cstate == LS_FAMILY_STICKY) {
-      drawSwitch(CSW_2ND_COLUMN, y, cs->v1, attr1);
-      drawSwitch(CSW_3RD_COLUMN, y, cs->v2, attr2);
-      v1_min = SWSRC_FIRST_IN_LOGICAL_SWITCHES; v1_max = SWSRC_LAST_IN_LOGICAL_SWITCHES;
-      v2_min = SWSRC_FIRST_IN_LOGICAL_SWITCHES; v2_max = SWSRC_LAST_IN_LOGICAL_SWITCHES;
-      INCDEC_SET_FLAG(EE_MODEL | INCDEC_SWITCH);
-      INCDEC_ENABLE_CHECK(isSwitchAvailableInLogicalSwitches);
+      drawSwitch(CSW_2ND_COLUMN, y, cs->v1.swtch, attr1);
+      drawSwitch(CSW_3RD_COLUMN, y, cs->v2.swtch, attr2);
     }
     else if (cstate == LS_FAMILY_EDGE) {
-      drawSwitch(CSW_2ND_COLUMN, y, cs->v1, attr1);
+      drawSwitch(CSW_2ND_COLUMN, y, cs->v1.swtch, attr1);
       putsEdgeDelayParam(CSW_3RD_COLUMN, y, cs, attr2, horz==LS_FIELD_V3 ? attr : 0);
-      v1_min = SWSRC_FIRST_IN_LOGICAL_SWITCHES; v1_max = SWSRC_LAST_IN_LOGICAL_SWITCHES;
       v2_min=-129; v2_max = 122;
-      v3_max = 222 - cs->v2;
-      if (horz == 1) {
-        INCDEC_SET_FLAG(EE_MODEL | INCDEC_SWITCH);
-        INCDEC_ENABLE_CHECK(isSwitchAvailableInLogicalSwitches);
-      }
-      else {
-        INCDEC_SET_FLAG(EE_MODEL);
-        INCDEC_ENABLE_CHECK(nullptr);
-      }
+      v3_max = 222 - cs->v2.value;
     }
     else if (cstate == LS_FAMILY_COMP) {
-      v1_val = cs->v1;
-      drawSource(CSW_2ND_COLUMN, y, v1_val, attr1);
-      drawSource(CSW_3RD_COLUMN, y, cs->v2, attr2);
-      INCDEC_SET_FLAG(EE_MODEL | INCDEC_SOURCE | INCDEC_SOURCE_INVERT);
-      INCDEC_ENABLE_CHECK(isSourceAvailable);
+      drawSource(CSW_2ND_COLUMN, y, cs->v1.source, attr1);
+      drawSource(CSW_3RD_COLUMN, y, cs->v2.source, attr2);
     }
     else if (cstate == LS_FAMILY_TIMER) {
-      lcdDrawNumber(CSW_2ND_COLUMN, y, lswTimerValue(cs->v1), LEFT|PREC1|attr1);
-      lcdDrawNumber(CSW_3RD_COLUMN, y, lswTimerValue(cs->v2), LEFT|PREC1|attr2);
-      v1_min = v2_min = -128;
-      v1_max = v2_max = 122;
-      INCDEC_SET_FLAG(EE_MODEL);
-      INCDEC_ENABLE_CHECK(nullptr);
+      lcdDrawNumber(CSW_2ND_COLUMN, y, lswTimerValue(cs->v1.value), LEFT|PREC1|attr1);
+      lcdDrawNumber(CSW_3RD_COLUMN, y, lswTimerValue(cs->v2.value), LEFT|PREC1|attr2);
+      v2_min = -128; v2_max = 122;
     }
     else {
-      v1_val = cs->v1;
-      drawSource(CSW_2ND_COLUMN, y, v1_val, attr1);
-      if (horz == 1) {
-        INCDEC_SET_FLAG(EE_MODEL | INCDEC_SOURCE | INCDEC_SOURCE_INVERT);
-        INCDEC_ENABLE_CHECK(isSourceAvailable);
-      }
-      else {
-        INCDEC_SET_FLAG(EE_MODEL);
-        INCDEC_ENABLE_CHECK(nullptr);
-      }
+      drawSource(CSW_2ND_COLUMN, y, cs->v1.source, attr1);
       LcdFlags lf = attr2 | LEFT;
       if (validateLSV2Range(cs, v2_min, v2_max, &lf)) storageDirty(EE_MODEL);
-      drawSourceCustomValue(CSW_3RD_COLUMN, y, v1_val, (abs(v1_val) <= MIXSRC_LAST_CH ? calc100toRESX(cs->v2) : cs->v2), lf);
+      drawSourceCustomValue(CSW_3RD_COLUMN, y, cs->v1.source, (cs->v1.source.type <= SOURCE_TYPE_CHANNEL ? calc100toRESX(cs->v2.value) : cs->v2.value), lf);
     }
 
     // CSW AND switch
@@ -224,38 +192,50 @@ void menuModelLogicalSwitches(event_t event)
             memset(cs, 0, sizeof(LogicalSwitchData));
             cs->func = save_func;
             if (new_cstate == LS_FAMILY_TIMER) {
-              cs->v1 = cs->v2 = -119;
+              cs->v1.value = cs->v2.value = -119;
             }
             else if (new_cstate == LS_FAMILY_EDGE) {
-              cs->v2 = -129;
+              cs->v2.value = -129;
             }
           }
           break;
         }
         case LS_FIELD_V1:
-          cs->v1 = CHECK_INCDEC_PARAM(event, v1_val, v1_min, v1_max);
+          if (cstate == LS_FAMILY_BOOL || cstate == LS_FAMILY_STICKY || cstate == LS_FAMILY_EDGE)
+            CHECK_INCDEC_MODELSWITCH(event, cs->v1.swtch, isSwitchAvailableInLogicalSwitches);
+          else if (cstate == LS_FAMILY_TIMER)
+            CHECK_INCDEC_MODELVAR(event, cs->v1.value, -128, 122);
+          else
+            cs->v1.source = checkIncDecSource(event, cs->v1.source, EE_MODEL | INCDEC_SOURCE_INVERT, isSourceAvailable);
           break;
         case LS_FIELD_V2:
-          if (abs(v1_val) >= MIXSRC_FIRST_TIMER) {
-            INCDEC_SET_FLAG(EE_MODEL | INCDEC_REP10 | NO_INCDEC_MARKS);
+          if (cstate == LS_FAMILY_BOOL || cstate == LS_FAMILY_STICKY) {
+            CHECK_INCDEC_MODELSWITCH(event, cs->v2.swtch, isSwitchAvailableInLogicalSwitches);
           }
-          cs->v2 = CHECK_INCDEC_PARAM(event, cs->v2, v2_min, v2_max);
-          if (cstate==LS_FAMILY_OFS && cs->v1!=0 && event==EVT_KEY_LONG(KEY_ENTER)) {
+          else if (cstate == LS_FAMILY_COMP) {
+            cs->v2.source = checkIncDecSource(event, cs->v2.source, EE_MODEL | INCDEC_SOURCE_INVERT, isSourceAvailable);
+          }
+          else {
+            bool v1_source = (cstate != LS_FAMILY_TIMER && cstate != LS_FAMILY_EDGE);
+            unsigned int flags = EE_MODEL;
+            if (v1_source && cs->v1.source.type >= SOURCE_TYPE_TIMER)
+              flags |= INCDEC_REP10 | NO_INCDEC_MARKS;
+            cs->v2.value = checkIncDec(event, cs->v2.value, v2_min, v2_max, flags);
+          }
+          if (cstate==LS_FAMILY_OFS && !cs->v1.source.isNone() && event==EVT_KEY_LONG(KEY_ENTER)) {
             killEvents(event);
-            getvalue_t x = getValue(v1_val);
-            if (abs(v1_val) <= MIXSRC_LAST_CH) {
-              cs->v2 = calcRESXto100(x);
+            getvalue_t x = getValue(cs->v1.source);
+            if (cs->v1.source.type <= SOURCE_TYPE_CHANNEL) {
+              cs->v2.value = calcRESXto100(x);
             }
             storageDirty(EE_MODEL);
           }
           break;
         case LS_FIELD_V3:
-          cs->v3 = CHECK_INCDEC_PARAM(event, cs->v3, v3_min, v3_max);
+          CHECK_INCDEC_MODELVAR(event, cs->v3, v3_min, v3_max);
           break;
         case LS_FIELD_ANDSW:
-          INCDEC_SET_FLAG(EE_MODEL | INCDEC_SWITCH);
-          INCDEC_ENABLE_CHECK(isSwitchAvailableInLogicalSwitches);
-          cs->andsw = CHECK_INCDEC_PARAM(event, cs->andsw, -MAX_LS_ANDSW, MAX_LS_ANDSW);
+          CHECK_INCDEC_MODELSWITCH(event, cs->andsw, isSwitchAvailableInLogicalSwitches);
           break;
         case LS_FIELD_DURATION:
           CHECK_INCDEC_MODELVAR_ZERO(event, cs->duration, MAX_LS_DURATION);

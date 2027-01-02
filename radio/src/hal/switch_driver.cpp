@@ -98,15 +98,6 @@ uint8_t switchGetMaxAllSwitches()
   return n;
 }
 
-uint32_t switchState(uint8_t pos_idx)
-{
-  auto d = div(pos_idx, 3);
-  auto idx = (uint8_t)d.quot;
-  auto pos = (SwitchHwPos)d.rem;
-
-  return switchGetPosition(idx) == pos;
-}
-
 SwitchHwPos switchGetPosition(uint8_t sw_idx)
 {
 #if defined(CLI_INPUT_INJECT)

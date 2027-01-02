@@ -86,38 +86,38 @@ TEST(Sources, getSourceString)
   loadRadioYamlStr(_radio_config);
 
 #if defined(IMU)
-  EXPECT_STREQ(getSourceString(MIXSRC_TILT_X), "TltX");
-  EXPECT_STREQ(getSourceString(MIXSRC_TILT_Y), "TltY");
-  EXPECT_STREQ(getSourceString(MIXSRC_G_FORCE), "Accl");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_TILT_X)), "TltX");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_TILT_Y)), "TltY");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_G_FORCE)), "Accl");
 #endif
 
 #if defined(PCBHORUS)
-  EXPECT_STREQ(getSourceString(MIXSRC_SPACEMOUSE_A), "smA");
-  EXPECT_STREQ(getSourceString(MIXSRC_SPACEMOUSE_B), "smB");
-  EXPECT_STREQ(getSourceString(MIXSRC_SPACEMOUSE_C), "smC");
-  EXPECT_STREQ(getSourceString(MIXSRC_SPACEMOUSE_D), "smD");
-  EXPECT_STREQ(getSourceString(MIXSRC_SPACEMOUSE_E), "smE");
-  EXPECT_STREQ(getSourceString(MIXSRC_SPACEMOUSE_F), "smF");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_A)), "smA");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_B)), "smB");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_C)), "smC");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_D)), "smD");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_E)), "smE");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_F)), "smF");
 #endif
 
-  EXPECT_STREQ(getSourceString(MIXSRC_MIN), STR_MENU_MIN);
-  EXPECT_STREQ(getSourceString(MIXSRC_MAX), STR_MENU_MAX);
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MIN)), STR_MENU_MIN);
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MAX)), STR_MENU_MAX);
 
 #if defined(HELI)
-  EXPECT_STREQ(getSourceString(MIXSRC_FIRST_HELI), "CYC1");
-  EXPECT_STREQ(getSourceString(MIXSRC_FIRST_HELI + 1), "CYC2");
-  EXPECT_STREQ(getSourceString(MIXSRC_FIRST_HELI + 2), "CYC3");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_HELI, 0)), "CYC1");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_HELI, 1)), "CYC2");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_HELI, 2)), "CYC3");
 #else
-  EXPECT_STREQ(getSourceString(MIXSRC_FIRST_HELI), "[C1]");
-  EXPECT_STREQ(getSourceString(MIXSRC_FIRST_HELI + 1), "[C2]");
-  EXPECT_STREQ(getSourceString(MIXSRC_FIRST_HELI + 2), "[C3]");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_HELI, 0)), "[C1]");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_HELI, 1)), "[C2]");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_HELI, 2)), "[C3]");
 #endif
 #if defined(SURFACE_RADIO)
-  EXPECT_STREQ(getSourceString(MIXSRC_FIRST_TRIM), CHAR_TRIM "ST");
-  EXPECT_STREQ(getSourceString(MIXSRC_FIRST_TRIM + 1), CHAR_TRIM "TH");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_TRIM, 0)), CHAR_TRIM "ST");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_TRIM, 1)), CHAR_TRIM "TH");
 #else
-  EXPECT_STREQ(getSourceString(MIXSRC_FIRST_TRIM), CHAR_TRIM "Rud");
-  EXPECT_STREQ(getSourceString(MIXSRC_FIRST_TRIM + 1), CHAR_TRIM "Ele");
-  EXPECT_STREQ(getSourceString(MIXSRC_FIRST_TRIM + 2), CHAR_TRIM "Thr");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_TRIM, 0)), CHAR_TRIM "Rud");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_TRIM, 1)), CHAR_TRIM "Ele");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_TRIM, 2)), CHAR_TRIM "Thr");
 #endif
 }

@@ -41,18 +41,17 @@ void insertMix(uint8_t idx, uint8_t channel)
   memmove(mix + 1, mix, (MAX_MIXERS - (idx + 1)) * sizeof(MixData));
   memclear(mix, sizeof(MixData));
   mix->destCh = channel;
-  mix->srcRaw = channel + 1;
-  if (!isSourceAvailable(mix->srcRaw)) {
+  SourceRef source = SourceRef_(SOURCE_TYPE_INPUT, channel);
+  if (!isSourceAvailable(source)) {
     if (channel >= adcGetMaxInputs(ADC_INPUT_MAIN)) {
-      mix->srcRaw = MIXSRC_FIRST_STICK + channel;
+      source = SourceRef_(SOURCE_TYPE_STICK, channel);
     } else {
-      mix->srcRaw = MIXSRC_FIRST_STICK + inputMappingChannelOrder(channel);
+      source = SourceRef_(SOURCE_TYPE_STICK, inputMappingChannelOrder(channel));
     }
-    while (!isSourceAvailable(mix->srcRaw)) {
-      mix->srcRaw += 1;
-    }
+    while (!isSourceAvailable(source) && nextSource(source));
   }
-  mix->weight = 100;
+  mix->srcRaw = source;
+  mix->weight.setNumeric(100);
   mixerTaskStart();
 
   // Update slow up/down array
@@ -129,7 +128,7 @@ uint8_t moveMix(uint8_t idx, bool up)
   // TODO: check what happens with the mixer
   //       when channel is changed on-the-fly
   //
-  if(!y->srcRaw || destCh != y->destCh) {
+  if(y->srcRaw.isNone() || destCh != y->destCh) {
     if (up) {
       if (destCh > 0) {
 	x->destCh--;

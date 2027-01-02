@@ -32,6 +32,11 @@
 #define SET_VALUE_WITH_OFFSET(value, offset)    [=](int32_t newValue) { value = newValue - offset; SET_DIRTY(); }
 
 #define GET_SET_DEFAULT(value)  GET_DEFAULT(value), SET_DEFAULT(value)
+
+// For a SourceRef, a SwitchRef or a ValueOrSource
+#define SET_REF(value)          [=](const auto& newValue) { value = newValue; SET_DIRTY(); }
+#define GET_SET_REF(value)      GET_DEFAULT(value), SET_REF(value)
+
 #define GET_SET_INVERTED(value) GET_INVERTED(value), SET_INVERTED(value)
 #define GET_SET_VALUE_WITH_OFFSET(value, offset) GET_VALUE_WITH_OFFSET(value, offset), SET_VALUE_WITH_OFFSET(value, offset)
 #define GET_SET_WITH_OFFSET(value, offset)       GET_VALUE_WITH_OFFSET(value, offset), SET_VALUE_WITH_OFFSET(value, offset)

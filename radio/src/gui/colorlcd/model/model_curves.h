@@ -29,7 +29,7 @@ class ModelCurvesPage : public PageGroupContent
  public:
   ModelCurvesPage(Window* parent);
 
-  static void pushEditCurve(int index, mixsrc_t source);
+  static void pushEditCurve(int index, const SourceRef& source);
 
   virtual void build() override;
 

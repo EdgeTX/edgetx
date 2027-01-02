@@ -55,8 +55,7 @@ TimerWindow::TimerWindow(uint8_t timer) :
   // Timer switch
   setupLine(STR_SWITCH,
     [=](Window* parent, coord_t x, coord_t y) {
-      new SwitchChoice(parent, rect_t{x, y, 0, 0}, SWSRC_FIRST, SWSRC_LAST,
-                       GET_SET_DEFAULT(p_timer->swtch));
+      new SwitchChoice(parent, rect_t{x, y, 0, 0}, GET_SET_REF(p_timer->swtch));
     });
 
   // Timer start value

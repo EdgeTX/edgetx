@@ -35,6 +35,112 @@
 
 #include <storage/sdcard_yaml.h>
 
+// Convert ValueOrSource to Lua integer
+// Numeric values pass through; source values use packed SourceRef::toUint32()
+// which is always >= 0x01000000, distinguishable from numeric values.
+static int32_t valueOrSourceToLuaInt(const ValueOrSource& vs)
+{
+  if (vs.isSource) {
+    return (int32_t)vs.toSourceRef().toUint32();
+  }
+  return vs.value;
+}
+
+// Convert Lua integer to ValueOrSource
+// Values >= 0x01000000 are packed SourceRef values
+static ValueOrSource luaIntToValueOrSource(int32_t val)
+{
+  ValueOrSource vs = {};
+  if (val >= 0x01000000) {
+    SourceRef ref = SourceRef::fromUint32((uint32_t)val);
+    vs.setSource(ref);
+  } else {
+    vs.setNumeric(val);
+  }
+  return vs;
+}
+
+// Logical switch parameters are sources, switches or numbers, depending on the
+// function. Sources and switches have the same number as everywhere else in Lua.
+enum LuaLswParam : uint8_t { LUA_LSW_NUMBER, LUA_LSW_SOURCE, LUA_LSW_SWITCH };
+
+static LuaLswParam luaLswV1Type(uint8_t func)
+{
+  switch (lswFamily(func)) {
+    case LS_FAMILY_BOOL:
+    case LS_FAMILY_STICKY:
+    case LS_FAMILY_EDGE:
+      return LUA_LSW_SWITCH;
+    case LS_FAMILY_TIMER:
+      return LUA_LSW_NUMBER;
+    default:
+      return LUA_LSW_SOURCE;
+  }
+}
+
+static LuaLswParam luaLswV2Type(uint8_t func)
+{
+  switch (lswFamily(func)) {
+    case LS_FAMILY_BOOL:
+    case LS_FAMILY_STICKY:
+      return LUA_LSW_SWITCH;
+    case LS_FAMILY_COMP:
+      return LUA_LSW_SOURCE;
+    default:
+      return LUA_LSW_NUMBER;
+  }
+}
+
+static int32_t lswParamToLuaInt(const LSValue& v, LuaLswParam type)
+{
+  if (type == LUA_LSW_SOURCE) return (int32_t)v.source.toUint32();
+  if (type == LUA_LSW_SWITCH) return (int32_t)v.swtch.toUint32();
+  return v.value;
+}
+
+static LSValue luaIntToLswParam(int32_t val, LuaLswParam type)
+{
+  LSValue v = {};
+  if (type == LUA_LSW_SOURCE)
+    v.source = SourceRef::fromUint32((uint32_t)val);
+  else if (type == LUA_LSW_SWITCH)
+    v.swtch = SwitchRef::fromUint32((uint32_t)val);
+  else
+    v.value = val;
+  return v;
+}
+
+// True if the value of a special function is a source
+static bool luaCfnValueIsSource(const CustomFunctionData* cfn)
+{
+  switch (CFN_FUNC(cfn)) {
+    case FUNC_PLAY_VALUE:
+    case FUNC_VOLUME:
+    case FUNC_BACKLIGHT:
+      return true;
+    case FUNC_ADJUST_GVAR:
+      return CFN_GVAR_MODE(cfn) == FUNC_ADJUST_GVAR_SOURCE ||
+             CFN_GVAR_MODE(cfn) == FUNC_ADJUST_GVAR_SOURCERAW;
+    default:
+      return false;
+  }
+}
+
+// Output limits: numbers are relative to -/+100% in storage, absolute in Lua
+static int32_t limitToLuaInt(const ValueOrSource& vs, int numOffset)
+{
+  if (vs.isSource) return valueOrSourceToLuaInt(vs);
+  return vs.value + numOffset;
+}
+
+static ValueOrSource luaIntToLimit(int32_t val, int numOffset)
+{
+  if (val >= 0x01000000) return luaIntToValueOrSource(val);
+  ValueOrSource vs = {};
+  vs.setNumeric(val - numOffset);
+  return vs;
+}
+
 #if defined(MULTIMODULE)
 #include "pulses/multi.h"
 #endif
@@ -326,7 +432,7 @@ static int luaModelGetTimer(lua_State *L)
     lua_pushtableinteger(L, "persistent", timer.persistent);
     lua_pushtablenstring(L, "name", timer.name);
     lua_pushtableboolean(L, "showElapsed", timer.showElapsed);
-    lua_pushtableinteger(L, "switch", timer.swtch);
+    lua_pushtableinteger(L, "switch", timer.swtch.toUint32());
     lua_pushtableinteger(L, "countdownStart", timer.countdownStart);
     lua_pushtableinteger(L, "extraHaptic", timer.extraHaptic);
   }
@@ -386,7 +492,7 @@ static int luaModelSetTimer(lua_State *L)
         timer.showElapsed = lua_toboolean(L, -1);
       } 
       else if (!strcmp(key, "switch")) {
-        timer.swtch = luaL_checkinteger(L, -1);
+        timer.swtch = SwitchRef::fromUint32(luaL_checkinteger(L, -1));
       }
       else if (!strcmp(key, "countdownStart")) {
         timer.countdownStart = luaL_checkinteger(L, -1);
@@ -419,16 +525,16 @@ static int luaModelResetTimer(lua_State *L)
 }
 
 // Out of range switches are treated as no switch
-static swsrc_t luaCheckSwitch(lua_Integer swtch)
+static SwitchRef luaCheckSwitch(lua_Integer swtch)
 {
-  return (swtch >= SWSRC_FIRST && swtch <= SWSRC_LAST) ? swtch : SWSRC_NONE;
+  SwitchRef ref = SwitchRef::fromUint32((uint32_t)swtch);
+  return isSwitchRefInRange(ref) ? ref : SwitchRef{};
 }
 
 // Curve function and custom curve values index arrays, so reset invalid ones
 static void luaCheckCurveRef(CurveRef& curve)
 {
-  SourceNumVal v;
-  v.rawValue = curve.value;
+  const ValueOrSource& v = curve.value;
 
   switch (curve.type) {
     case CURVE_REF_DIFF:
@@ -437,15 +543,15 @@ static void luaCheckCurveRef(CurveRef& curve)
       break;
     case CURVE_REF_FUNC:
       if (v.isSource || v.value < 0 || v.value >= CURVE_BASE)
-        curve.value = 0;
+        curve.value.setNumeric(0);
       break;
     case CURVE_REF_CUSTOM:
       if (v.isSource || abs(v.value) > MAX_CURVES)
-        curve.value = 0;
+        curve.value.setNumeric(0);
       break;
     default:
       curve.type = CURVE_REF_DIFF;
-      curve.value = 0;
+      curve.value.setNumeric(0);
       break;
   }
 }
@@ -454,7 +560,7 @@ static unsigned int getFirstInput(unsigned int chn)
 {
   for (unsigned int i=0; i<MAX_EXPOS; i++) {
     ExpoData * expo = expoAddress(i);
-    if (!expo->srcRaw || expo->chn >= chn) {
+    if (expo->srcRaw.isNone() || expo->chn >= chn) {
       return i;
     }
   }
@@ -466,7 +572,7 @@ static unsigned int getInputsCountFromFirst(unsigned int chn, unsigned int first
   unsigned int count = 0;
   for (unsigned int i=first; i<MAX_EXPOS; i++) {
     ExpoData * expo = expoAddress(i);
-    if (!expo->srcRaw || expo->chn!=chn) break;
+    if (expo->srcRaw.isNone() || expo->chn!=chn) break;
     count++;
   }
   return count;
@@ -540,7 +646,7 @@ static int luaModelGetFlightMode(lua_State * L)
     FlightModeData * fm = flightModeAddress(idx);
     lua_newtable(L);
     lua_pushtablenstring(L, "name", fm->name);
-    lua_pushtableinteger(L, "switch", fm->swtch);
+    lua_pushtableinteger(L, "switch", fm->swtch.toUint32());
     lua_pushtableinteger(L, "fadeIn", fm->fadeIn);
     lua_pushtableinteger(L, "fadeOut", fm->fadeOut);
     lua_pushstring(L, "trimsValues");
@@ -596,7 +702,7 @@ static int luaModelSetFlightMode(lua_State * L)
       strncpy(fm->name, name, sizeof(fm->name));
     }
     else if (!strcmp(key, "switch")) {
-      fm->swtch = luaL_checkinteger(L, -1);
+      fm->swtch = SwitchRef::fromUint32(luaL_checkinteger(L, -1));
     }
     else if (!strcmp(key, "fadeIn")) {
       fm->fadeIn = luaL_checkinteger(L, -1);
@@ -673,13 +779,13 @@ static int luaModelGetInput(lua_State *L)
     lua_newtable(L);
     lua_pushtablenstring(L, "name", expo->name);
     lua_pushtablenstring(L, "inputName", g_model.inputNames[chn]);
-    lua_pushtableinteger(L, "source", expo->srcRaw);
+    lua_pushtableinteger(L, "source", expo->srcRaw.toUint32());
     lua_pushtableinteger(L, "scale", expo->scale);
-    lua_pushtableinteger(L, "weight", sourceNumValToLuaInt(expo->weight));
-    lua_pushtableinteger(L, "offset", sourceNumValToLuaInt(expo->offset));
-    lua_pushtableinteger(L, "switch", expo->swtch);
+    lua_pushtableinteger(L, "weight", valueOrSourceToLuaInt(expo->weight));
+    lua_pushtableinteger(L, "offset", valueOrSourceToLuaInt(expo->offset));
+    lua_pushtableinteger(L, "switch", expo->swtch.toUint32());
     lua_pushtableinteger(L, "curveType", expo->curve.type);
-    lua_pushtableinteger(L, "curveValue", sourceNumValToLuaInt(expo->curve.value));
+    lua_pushtableinteger(L, "curveValue", valueOrSourceToLuaInt(expo->curve.value));
     lua_pushtableinteger(L, "trimSource", - expo->trimSource);
     lua_pushtableinteger(L, "side", expo->mode);
     lua_pushtableinteger(L, "flightModes", expo->flightModes);
@@ -733,7 +839,7 @@ static int luaModelInsertInput(lua_State *L)
         strncpy(g_model.inputNames[chn], name, LEN_INPUT_NAME);
       }
       else if (!strcmp(key, "source")) {
-        expo->srcRaw = luaL_checkinteger(L, -1);
+        expo->srcRaw = SourceRef::fromUint32(luaL_checkinteger(L, -1));
       }
       else if (!strcmp(key, "scale")) {
         expo->scale = luaL_checkinteger(L, -1);
@@ -742,10 +848,10 @@ static int luaModelInsertInput(lua_State *L)
         expo->mode = luaL_checkinteger(L, -1);
       }
       else if (!strcmp(key, "weight")) {
-        expo->weight = luaIntToSourceNumval(luaL_checkinteger(L, -1));
+        expo->weight = luaIntToValueOrSource(luaL_checkinteger(L, -1));
       }
       else if (!strcmp(key, "offset")) {
-        expo->offset = luaIntToSourceNumval(luaL_checkinteger(L, -1));
+        expo->offset = luaIntToValueOrSource(luaL_checkinteger(L, -1));
       }
       else if (!strcmp(key, "switch")) {
         expo->swtch = luaCheckSwitch(luaL_checkinteger(L, -1));
@@ -754,7 +860,7 @@ static int luaModelInsertInput(lua_State *L)
         expo->curve.type = luaL_checkinteger(L, -1);
       }
       else if (!strcmp(key, "curveValue")) {
-        expo->curve.value = luaIntToSourceNumval(luaL_checkinteger(L, -1));
+        expo->curve.value = luaIntToValueOrSource(luaL_checkinteger(L, -1));
       }
       else if (!strcmp(key, "trimSource")) {
         expo->trimSource = - luaL_checkinteger(L, -1);
@@ -827,7 +933,7 @@ static unsigned int getFirstMix(unsigned int chn)
 {
   for (unsigned int i=0; i<MAX_MIXERS; i++) {
     MixData * mix = mixAddress(i);
-    if (!mix->srcRaw || mix->destCh>=chn) {
+    if (mix->srcRaw.isNone() || mix->destCh>=chn) {
       return i;
     }
   }
@@ -839,7 +945,7 @@ static unsigned int getMixesCountFromFirst(unsigned int chn, unsigned int first)
   unsigned int count = 0;
   for (unsigned int i=first; i<MAX_MIXERS; i++) {
     MixData * mix = mixAddress(i);
-    if (!mix->srcRaw || mix->destCh!=chn) break;
+    if (mix->srcRaw.isNone() || mix->destCh!=chn) break;
     count++;
   }
   return count;
@@ -911,12 +1017,12 @@ static int luaModelGetMix(lua_State *L)
     MixData * mix = mixAddress(first+idx);
     lua_newtable(L);
     lua_pushtablenstring(L, "name", mix->name);
-    lua_pushtableinteger(L, "source", mix->srcRaw);
-    lua_pushtableinteger(L, "weight", sourceNumValToLuaInt(mix->weight));
-    lua_pushtableinteger(L, "offset", sourceNumValToLuaInt(mix->offset));
-    lua_pushtableinteger(L, "switch", mix->swtch);
+    lua_pushtableinteger(L, "source", mix->srcRaw.toUint32());
+    lua_pushtableinteger(L, "weight", valueOrSourceToLuaInt(mix->weight));
+    lua_pushtableinteger(L, "offset", valueOrSourceToLuaInt(mix->offset));
+    lua_pushtableinteger(L, "switch", mix->swtch.toUint32());
     lua_pushtableinteger(L, "curveType", mix->curve.type);
-    lua_pushtableinteger(L, "curveValue", sourceNumValToLuaInt(mix->curve.value));
+    lua_pushtableinteger(L, "curveValue", valueOrSourceToLuaInt(mix->curve.value));
     lua_pushtableinteger(L, "multiplex", mix->mltpx);
     lua_pushtableinteger(L, "flightModes", mix->flightModes);
     lua_pushtableboolean(L, "carryTrim", mix->carryTrim);
@@ -968,13 +1074,13 @@ static int luaModelInsertMix(lua_State *L)
         strncpy(mix->name, name, sizeof(mix->name));
       }
       else if (!strcmp(key, "source")) {
-        mix->srcRaw = luaL_checkinteger(L, -1);
+        mix->srcRaw = SourceRef::fromUint32(luaL_checkinteger(L, -1));
       }
       else if (!strcmp(key, "weight")) {
-        mix->weight = luaIntToSourceNumval(luaL_checkinteger(L, -1));
+        mix->weight = luaIntToValueOrSource(luaL_checkinteger(L, -1));
       }
       else if (!strcmp(key, "offset")) {
-        mix->offset = luaIntToSourceNumval(luaL_checkinteger(L, -1));
+        mix->offset = luaIntToValueOrSource(luaL_checkinteger(L, -1));
       }
       else if (!strcmp(key, "switch")) {
         mix->swtch = luaCheckSwitch(luaL_checkinteger(L, -1));
@@ -983,7 +1089,7 @@ static int luaModelInsertMix(lua_State *L)
         mix->curve.type = luaL_checkinteger(L, -1);
       }
       else if (!strcmp(key, "curveValue")) {
-        mix->curve.value = luaIntToSourceNumval(luaL_checkinteger(L, -1));
+        mix->curve.value = luaIntToValueOrSource(luaL_checkinteger(L, -1));
       }
       else if (!strcmp(key, "multiplex")) {
         // Out of range values are treated as ADD (same as mixer and YAML load)
@@ -1093,8 +1199,9 @@ static int luaModelGetSwitchWarning(lua_State *L)
     const char *name = luaL_checkstring(L, 1);
     LuaField field;
     bool found = luaFindFieldByName(name, field);
-    if (found) {
-      sw = field.id - MIXSRC_FIRST_SWITCH;
+    SourceRef ref = SourceRef::fromUint32(field.id);
+    if (found && ref.type == SOURCE_TYPE_SWITCH) {
+      sw = ref.index;
     }
   }
 
@@ -1139,8 +1246,9 @@ static int luaModelSetSwitchWarning(lua_State *L)
     const char *name = luaL_checkstring(L, 1);
     LuaField field;
     bool found = luaFindFieldByName(name, field);
-    if (found) {
-      sw = field.id - MIXSRC_FIRST_SWITCH;
+    SourceRef ref = SourceRef::fromUint32(field.id);
+    if (found && ref.type == SOURCE_TYPE_SWITCH) {
+      sw = ref.index;
     }
   }
   unsigned int newstate = luaL_checkinteger(L, 2);
@@ -1185,10 +1293,10 @@ static int luaModelGetLogicalSwitch(lua_State *L)
     LogicalSwitchData * sw = lswAddress(idx);
     lua_newtable(L);
     lua_pushtableinteger(L, "func", sw->func);
-    lua_pushtableinteger(L, "v1", sw->v1);
-    lua_pushtableinteger(L, "v2", sw->v2);
+    lua_pushtableinteger(L, "v1", lswParamToLuaInt(sw->v1, luaLswV1Type(sw->func)));
+    lua_pushtableinteger(L, "v2", lswParamToLuaInt(sw->v2, luaLswV2Type(sw->func)));
     lua_pushtableinteger(L, "v3", sw->v3);
-    lua_pushtableinteger(L, "and", sw->andsw);
+    lua_pushtableinteger(L, "and", sw->andsw.toUint32());
     lua_pushtableinteger(L, "delay", sw->delay);
     lua_pushtableinteger(L, "duration", sw->duration); 
     lua_pushtableboolean(L, "state", sw->lsState);
@@ -1223,6 +1331,7 @@ static int luaModelSetLogicalSwitch(lua_State *L)
   if (idx < MAX_LOGICAL_SWITCHES) {
     LogicalSwitchData * sw = lswAddress(idx);
     memclear(sw, sizeof(LogicalSwitchData));
+    int32_t v1 = 0, v2 = 0;  // their type depends on func, which may come later
     luaL_checktype(L, -1, LUA_TTABLE);
     for (lua_pushnil(L); lua_next(L, -2); lua_pop(L, 1)) {
       luaL_checktype(L, -2, LUA_TSTRING); // key is string
@@ -1231,16 +1340,16 @@ static int luaModelSetLogicalSwitch(lua_State *L)
         sw->func = luaL_checkinteger(L, -1);
       }
       else if (!strcmp(key, "v1")) {
-        sw->v1 = luaL_checkinteger(L, -1);
+        v1 = luaL_checkinteger(L, -1);
       }
       else if (!strcmp(key, "v2")) {
-        sw->v2 = luaL_checkinteger(L, -1);
+        v2 = luaL_checkinteger(L, -1);
       }
       else if (!strcmp(key, "v3")) {
         sw->v3 = luaL_checkinteger(L, -1);
       }
       else if (!strcmp(key, "and")) {
-        sw->andsw = luaL_checkinteger(L, -1);
+        sw->andsw = SwitchRef::fromUint32(luaL_checkinteger(L, -1));
       }
       else if (!strcmp(key, "delay")) {
         sw->delay = luaL_checkinteger(L, -1);
@@ -1255,6 +1364,8 @@ static int luaModelSetLogicalSwitch(lua_State *L)
         sw->lsPersist = lua_toboolean(L, -1);
       }
     }
+    sw->v1 = luaIntToLswParam(v1, luaLswV1Type(sw->func));
+    sw->v2 = luaIntToLswParam(v2, luaLswV2Type(sw->func));
     storageDirty(EE_MODEL);
   }
 
@@ -1550,13 +1661,15 @@ static int luaModelGetCustomFunction(lua_State *L)
   if (idx < MAX_SPECIAL_FUNCTIONS) {
     CustomFunctionData * cfn = &g_model.customFn[idx];
     lua_newtable(L);
-    lua_pushtableinteger(L, "switch", CFN_SWITCH(cfn));
+    lua_pushtableinteger(L, "switch", CFN_SWITCH(cfn).toUint32());
     lua_pushtableinteger(L, "func", CFN_FUNC(cfn));
     if (CFN_FUNC(cfn) == FUNC_PLAY_TRACK || CFN_FUNC(cfn) == FUNC_BACKGND_MUSIC || CFN_FUNC(cfn) == FUNC_PLAY_SCRIPT || CFN_FUNC(cfn) == FUNC_RGB_LED) {
       lua_pushtablenstring(L, "name", cfn->play.name);
     }
     else {
-      lua_pushtableinteger(L, "value", cfn->all.val);
+      lua_pushtableinteger(L, "value", luaCfnValueIsSource(cfn)
+                                           ? (int32_t)CFN_PARAM_SRC(cfn).toUint32()
+                                           : CFN_PARAM(cfn));
       lua_pushtableinteger(L, "mode", cfn->all.mode);
       lua_pushtableinteger(L, "param", cfn->all.param);
     }
@@ -1589,12 +1702,14 @@ static int luaModelSetCustomFunction(lua_State *L)
   if (idx < MAX_SPECIAL_FUNCTIONS) {
     CustomFunctionData * cfn = &g_model.customFn[idx];
     memclear(cfn, sizeof(CustomFunctionData));
+    int32_t value = 0;  // its type depends on func and mode, which may come later
+    bool hasValue = false;
     luaL_checktype(L, -1, LUA_TTABLE);
     for (lua_pushnil(L); lua_next(L, -2); lua_pop(L, 1)) {
       luaL_checktype(L, -2, LUA_TSTRING); // key is string
       const char * key = luaL_checkstring(L, -2);
       if (!strcmp(key, "switch")) {
-        CFN_SWITCH(cfn) = luaL_checkinteger(L, -1);
+        CFN_SWITCH(cfn) = SwitchRef::fromUint32(luaL_checkinteger(L, -1));
       }
       else if (!strcmp(key, "func")) {
         CFN_FUNC(cfn) = luaL_checkinteger(L, -1);
@@ -1604,7 +1719,8 @@ static int luaModelSetCustomFunction(lua_State *L)
         strncpy(cfn->play.name, name, sizeof(cfn->play.name));
       }
       else if (!strcmp(key, "value")) {
-        cfn->all.val = luaL_checkinteger(L, -1);
+        value = luaL_checkinteger(L, -1);
+        hasValue = true;
       }
       else if (!strcmp(key, "mode")) {
         cfn->all.mode = luaL_checkinteger(L, -1);
@@ -1618,6 +1734,12 @@ static int luaModelSetCustomFunction(lua_State *L)
       else if (!strcmp(key, "repetition")) {
         cfn->repeat = luaL_checkinteger(L, -1);
       }
+    }
+    if (hasValue) {
+      if (luaCfnValueIsSource(cfn))
+        CFN_PARAM_SRC(cfn) = SourceRef::fromUint32((uint32_t)value);
+      else
+        CFN_PARAM(cfn) = value;
     }
     storageDirty(EE_MODEL);
   }
@@ -1655,9 +1777,9 @@ static int luaModelGetOutput(lua_State *L)
     LimitData * limit = limitAddress(idx);
     lua_newtable(L);
     lua_pushtablenstring(L, "name", limit->name);
-    lua_pushtableinteger(L, "min", limitNumValToLuaInt(limit->min, -1000));
-    lua_pushtableinteger(L, "max", limitNumValToLuaInt(limit->max, 1000));
-    lua_pushtableinteger(L, "offset", limitNumValToLuaInt(limit->offset, 0));
+    lua_pushtableinteger(L, "min", limitToLuaInt(limit->min, -1000));
+    lua_pushtableinteger(L, "max", limitToLuaInt(limit->max, 1000));
+    lua_pushtableinteger(L, "offset", limitToLuaInt(limit->offset, 0));
     lua_pushtableinteger(L, "ppmCenter", limit->ppmCenter);
     lua_pushtableinteger(L, "symetrical", limit->symetrical);
     lua_pushtableinteger(L, "revert", limit->revert);
@@ -1699,13 +1821,13 @@ static int luaModelSetOutput(lua_State *L)
         strncpy(limit->name, name, sizeof(limit->name));
       }
       else if (!strcmp(key, "min")) {
-        limit->min = luaIntToLimitNumVal(luaL_checkinteger(L, -1), -1000);
+        limit->min = luaIntToLimit(luaL_checkinteger(L, -1), -1000);
       }
       else if (!strcmp(key, "max")) {
-        limit->max = luaIntToLimitNumVal(luaL_checkinteger(L, -1), 1000);
+        limit->max = luaIntToLimit(luaL_checkinteger(L, -1), 1000);
       }
       else if (!strcmp(key, "offset")) {
-        limit->offset = luaIntToLimitNumVal(luaL_checkinteger(L, -1), 0);
+        limit->offset = luaIntToLimit(luaL_checkinteger(L, -1), 0);
       }
       else if (!strcmp(key, "ppmCenter")) {
         limit->ppmCenter = luaL_checkinteger(L, -1);
@@ -2072,9 +2194,9 @@ static int luaModelGetSwashRing(lua_State *L)
   lua_newtable(L);
   lua_pushtableinteger(L, "type", g_model.swashR.type);
   lua_pushtableinteger(L, "value", g_model.swashR.value);
-  lua_pushtableinteger(L, "collectiveSource", g_model.swashR.collectiveSource);
-  lua_pushtableinteger(L, "aileronSource", g_model.swashR.aileronSource);
-  lua_pushtableinteger(L, "elevatorSource", g_model.swashR.elevatorSource);
+  lua_pushtableinteger(L, "collectiveSource", g_model.swashR.collectiveSource.toUint32());
+  lua_pushtableinteger(L, "aileronSource", g_model.swashR.aileronSource.toUint32());
+  lua_pushtableinteger(L, "elevatorSource", g_model.swashR.elevatorSource.toUint32());
   lua_pushtableinteger(L, "collectiveWeight", g_model.swashR.collectiveWeight);
   lua_pushtableinteger(L, "aileronWeight", g_model.swashR.aileronWeight);
   lua_pushtableinteger(L, "elevatorWeight", g_model.swashR.elevatorWeight);
@@ -2106,13 +2228,13 @@ static int luaModelSetSwashRing(lua_State *L)
       g_model.swashR.value = luaL_checkinteger(L, -1);
     }
     else if (!strcmp(key, "collectiveSource")) {
-      g_model.swashR.collectiveSource = luaL_checkinteger(L, -1);
+      g_model.swashR.collectiveSource = SourceRef::fromUint32(luaL_checkinteger(L, -1));
     }
     else if (!strcmp(key, "aileronSource")) {
-      g_model.swashR.aileronSource = luaL_checkinteger(L, -1);
+      g_model.swashR.aileronSource = SourceRef::fromUint32(luaL_checkinteger(L, -1));
     }
     else if (!strcmp(key, "elevatorSource")) {
-      g_model.swashR.elevatorSource = luaL_checkinteger(L, -1);
+      g_model.swashR.elevatorSource = SourceRef::fromUint32(luaL_checkinteger(L, -1));
     }
     else if (!strcmp(key, "collectiveWeight")) {
       g_model.swashR.collectiveWeight = luaL_checkinteger(L, -1);

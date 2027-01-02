@@ -25,6 +25,7 @@
 #include "lcd.h"
 #include "keys.h"
 #include "telemetry/telemetry_sensors.h"
+#include "sourceref.h"
 
 #define READONLY_ROW                   ((uint8_t)-1)
 #define TITLE_ROW                      READONLY_ROW
@@ -39,8 +40,12 @@
 
 #if defined(COLORLCD)
 typedef std::function<bool(int)> IsValueAvailable;
+typedef std::function<bool(const SourceRef&)> IsSourceAvailable;
+typedef std::function<bool(const SwitchRef&)> IsSwitchAvailable;
 #else
 typedef bool (*IsValueAvailable)(int);
+typedef bool (*IsSourceAvailable)(const SourceRef&);
+typedef bool (*IsSwitchAvailable)(const SwitchRef&);
 #endif
 
 enum SwitchContext
@@ -51,28 +56,34 @@ enum SwitchContext
   MixesContext
 };
 
-int getFirstAvailable(int min, int max, IsValueAvailable isValueAvailable);
-
 bool isChannelUsed(int channel);
 int getChannelsUsed();
-bool checkSourceAvailable(int source, uint32_t sourceTypes);
-bool checkSwitchAvailable(int swtch, uint32_t swtchTypes);
+bool checkSourceAvailable(const SourceRef& source, uint32_t sourceTypes);
+bool checkSwitchAvailable(const SwitchRef& swtch, uint32_t swtchTypes);
 bool isInputAvailable(int input);
-bool isThrottleSourceAvailable(int source);
+bool isThrottleSourceAvailable(const SourceRef& source);
 bool isLogicalSwitchAvailable(int index);
 bool isAssignableFunctionAvailable(int function);
-bool isSourceAvailableForBacklightOrVolume(int source);
-bool isSourceAvailable(int source);
+bool isSourceAvailableForBacklightOrVolume(const SourceRef& source);
+bool isSourceAvailable(const SourceRef& source);
+// Any source except NONE
+bool isValueSourceAvailable(const SourceRef& source);
+// Sources of an input line: no inputs and no Lua scripts
+bool isInputSourceAvailable(const SourceRef& source);
+// Sources of a mixer line, without NONE
+bool isMixSourceAvailable(const SourceRef& source);
+// Sources with values from -1024 to +1024
+bool isControlSourceAvailable(const SourceRef& source);
 int timersSetupCount();
 bool isTimerSourceAvailable(int source);
 bool isSourceAvailableInResetSpecialFunction(int index);
 bool isSourceAvailableInGlobalResetSpecialFunction(int index);
-bool isSwitchAvailable(int swtch, SwitchContext context);
+bool isSwitchAvailable(const SwitchRef& swtch, SwitchContext context);
 bool isSerialModeAvailable(uint8_t port_nr, int mode);
-bool isSwitchAvailableInLogicalSwitches(int swtch);
-bool isSwitchAvailableInCustomFunctions(int swtch);
-bool isSwitchAvailableForArming(int swtch);
-bool isSwitchAvailableInMixes(int swtch);
+bool isSwitchAvailableInLogicalSwitches(const SwitchRef& swtch);
+bool isSwitchAvailableInCustomFunctions(const SwitchRef& swtch);
+bool isSwitchAvailableForArming(const SwitchRef& swtch);
+bool isSwitchAvailableInMixes(const SwitchRef& swtch);
 bool isPxx2IsrmChannelsCountAllowed(int channels);
 bool isModuleUsingSport(uint8_t moduleBay, uint8_t moduleType);
 bool isTrainerUsingModuleBay();
@@ -121,17 +132,15 @@ bool isSwitch2POSWarningStateAvailable(int state);
 #define IS_INSTANT_TRIM_ALLOWED()      true
 #endif
 
-swsrc_t checkIncDecMovedSwitch(swsrc_t val);
-
 // TODO move this to stdlcd/draw_functions.h ?
 void drawCurveRef(coord_t x, coord_t y, CurveRef & curve, LcdFlags flags=0);
 void drawDate(coord_t x, coord_t y, TelemetryItem & telemetryItem, LcdFlags flags=0);
-void drawTelemScreenDate(coord_t x, coord_t y, source_t sensor, LcdFlags flags=0);
+void drawTelemScreenDate(coord_t x, coord_t y, uint8_t sensor, LcdFlags flags=0);
 void drawGPSPosition(coord_t x, coord_t y, int32_t longitude, int32_t latitude, LcdFlags flags=0);
 void drawGPSSensorValue(coord_t x, coord_t y, TelemetryItem & telemetryItem, LcdFlags flags=0);
 void drawSensorCustomValue(coord_t x, coord_t y, uint8_t sensor, int32_t value, LcdFlags flags=0);
-void drawSourceCustomValue(coord_t x, coord_t y, mixsrc_t channel, int32_t val, LcdFlags flags=0);
-void drawSourceValue(coord_t x, coord_t y, source_t channel, LcdFlags flags=0);
+void drawSourceCustomValue(coord_t x, coord_t y, const SourceRef& source, int32_t val, LcdFlags flags=0);
+void drawSourceValue(coord_t x, coord_t y, const SourceRef& source, LcdFlags flags=0);
 
 // model_setup Defines that are used in all uis in the same way
 #define IF_INTERNAL_MODULE_ON(x)                  (IS_INTERNAL_MODULE_ENABLED() ? (uint8_t)(x) : HIDDEN_ROW)

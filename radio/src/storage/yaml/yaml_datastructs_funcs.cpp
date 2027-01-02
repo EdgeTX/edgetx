@@ -127,16 +127,50 @@ static int _legacy_input_idx(const char* val, uint8_t val_len)
   return -1;
 }
 
-static int _legacy_mix_src(const char* val, uint8_t val_len)
+static SourceRef _legacy_mix_src(const char* val, uint8_t val_len)
 {
   auto idx = _legacy_input_idx(val, val_len);
   if (idx >= 0)
-    return _legacy_inputs[idx].src_raw;
+    return _legacy_inputs[idx].ref;
 
-  return -1;
+  return {};
 }
 
-extern const struct YamlIdStr enum_MixSources[];
+// Sources without a number in their name
+static const struct {
+  const char* name;
+  uint8_t type;
+  uint8_t index;
+} sourceEnumTable[] = {
+  { "NONE",           SOURCE_TYPE_NONE,     0 },
+  { "MIN",            SOURCE_TYPE_CONSTANT, CONSTANT_MIN },
+  { "MAX",            SOURCE_TYPE_CONSTANT, CONSTANT_MAX },
+  { "TX_VOLTAGE",     SOURCE_TYPE_RADIO,    RADIO_VOLTAGE },
+  { "TX_TIME",        SOURCE_TYPE_RADIO,    RADIO_TIME },
+  { "TX_GPS",         SOURCE_TYPE_RADIO,    RADIO_GPS },
+  { "LIGHT",          SOURCE_TYPE_ONBOARD,  ONBOARD_LIGHT },
+  { "TILT_X",         SOURCE_TYPE_MOTION,   MOTION_TILT_X },
+  { "TILT_Y",         SOURCE_TYPE_MOTION,   MOTION_TILT_Y },
+  { "G_FORCE",        SOURCE_TYPE_MOTION,   MOTION_G_FORCE },
+  { "SPACEMOUSE_A",   SOURCE_TYPE_MOTION,   MOTION_SPACEMOUSE_A },
+  { "SPACEMOUSE_B",   SOURCE_TYPE_MOTION,   MOTION_SPACEMOUSE_B },
+  { "SPACEMOUSE_C",   SOURCE_TYPE_MOTION,   MOTION_SPACEMOUSE_C },
+  { "SPACEMOUSE_D",   SOURCE_TYPE_MOTION,   MOTION_SPACEMOUSE_D },
+  { "SPACEMOUSE_E",   SOURCE_TYPE_MOTION,   MOTION_SPACEMOUSE_E },
+  { "SPACEMOUSE_F",   SOURCE_TYPE_MOTION,   MOTION_SPACEMOUSE_F },
+  { "TX_BAT_CURRENT", SOURCE_TYPE_RADIO,    RADIO_CURRENT },
+  { "TX_BAT_POWER",   SOURCE_TYPE_RADIO,    RADIO_POWER },
+  { "VGR",            SOURCE_TYPE_ONBOARD,  ONBOARD_VOICE_VGR },
+  { "VFL",            SOURCE_TYPE_ONBOARD,  ONBOARD_VOICE_VFL },
+};
+
+static const char* sourceEnumName(const SourceRef& ref)
+{
+  for (const auto& e : sourceEnumTable) {
+    if (e.type == ref.type && e.index == ref.index) return e.name;
+  }
+  return nullptr;
+}
 
 // Find next ',' separator, return length up to; but not inclding separator.
 uint8_t find_sep(const char* val, uint8_t val_len)
@@ -167,11 +201,17 @@ uint8_t find_sep(const char* val, uint8_t val_len)
 //  - gv(n): gvars
 //  - tele(n): telemetry
 //
-static uint32_t r_mixSrcRaw(const YamlNode* node, const char* val, uint8_t val_len)
+static SourceRef yaml_parse_source(const char* val, uint8_t val_len)
 {
+    if (val_len > 0 && val[0] == '!') {
+        SourceRef ref = yaml_parse_source(val + 1, val_len - 1);
+        if (!ref.isNone()) ref.flags ^= SOURCE_FLAG_INVERTED;
+        return ref;
+    }
+
     // TODO: parse switch name as well
     if (val_len > 0 && val[0] == 'I') {
-        return yaml_str2uint(val+1, val_len-1) + MIXSRC_FIRST_INPUT;
+        return SourceRef_(SOURCE_TYPE_INPUT, yaml_str2uint(val+1, val_len-1));
     } else if (val_len > 4 &&
                val[0] == 'l' &&
                val[1] == 'u' &&
@@ -182,12 +222,12 @@ static uint32_t r_mixSrcRaw(const YamlNode* node, const char* val, uint8_t val_l
       val += 4; val_len -= 4;
       uint8_t script = yaml_str2uint_ref(val, val_len);
 
-      if (!val_len) return MIXSRC_NONE;
+      if (!val_len) return {};
       val++; val_len--;
       
       // parse int and ignore closing ')'
-      return yaml_str2uint(val, val_len) + MIXSRC_FIRST_LUA +
-             script * MAX_SCRIPT_OUTPUTS;
+      return SourceRef_(SOURCE_TYPE_LUA, yaml_str2uint(val, val_len) +
+                                         script * MAX_SCRIPT_OUTPUTS);
 
     } else if (val_len > 3 &&
                val[0] == 'l' &&
@@ -196,7 +236,7 @@ static uint32_t r_mixSrcRaw(const YamlNode* node, const char* val, uint8_t val_l
 
       val += 3; val_len -= 3;
       // parse int and ignore closing ')'
-      return yaml_str2uint(val, val_len) + MIXSRC_FIRST_LOGICAL_SWITCH - 1;
+      return SourceRef_(SOURCE_TYPE_LOGICAL_SWITCH, yaml_str2uint(val, val_len) - 1);
 
     } else if (val_len > 3 &&
                val[0] == 't' &&
@@ -205,7 +245,7 @@ static uint32_t r_mixSrcRaw(const YamlNode* node, const char* val, uint8_t val_l
 
       val += 3; val_len -= 3;
       // parse int and ignore closing ')'
-      return yaml_str2uint(val, val_len) + MIXSRC_FIRST_TRAINER;
+      return SourceRef_(SOURCE_TYPE_TRAINER, yaml_str2uint(val, val_len));
       
     } else if (val_len > 3 &&
                val[0] == 'c' &&
@@ -214,7 +254,7 @@ static uint32_t r_mixSrcRaw(const YamlNode* node, const char* val, uint8_t val_l
 
       val += 3; val_len -= 3;
       // parse int and ignore closing ')'
-      return yaml_str2uint(val, val_len) + MIXSRC_FIRST_CH;
+      return SourceRef_(SOURCE_TYPE_CHANNEL, yaml_str2uint(val, val_len));
       
     } else if (val_len > 3 &&
                val[0] == 'g' &&
@@ -223,7 +263,7 @@ static uint32_t r_mixSrcRaw(const YamlNode* node, const char* val, uint8_t val_l
 
       val += 3; val_len -= 3;
       // parse int and ignore closing ')'
-      return yaml_str2uint(val, val_len) + MIXSRC_FIRST_GVAR;
+      return SourceRef_(SOURCE_TYPE_GVAR, yaml_str2uint(val, val_len));
 #if defined(FUNCTION_SWITCHES)
     } else if (val_len > 2 &&
                val[0] == 'G' &&
@@ -231,7 +271,7 @@ static uint32_t r_mixSrcRaw(const YamlNode* node, const char* val, uint8_t val_l
                val[2] >= '1' &&
                val[2] <= '0' + NUM_FUNCTIONS_GROUPS) {
 
-      return MIXSRC_FIRST_CUSTOMSWITCH_GROUP + (val[2] - '1');
+      return SourceRef_(SOURCE_TYPE_CUSTOM_SWITCH_GROUP, val[2] - '1');
 #endif
     } else if (val_len > 5 &&
                val[0] == 't' &&
@@ -243,17 +283,17 @@ static uint32_t r_mixSrcRaw(const YamlNode* node, const char* val, uint8_t val_l
       val += 5; val_len -= 5;
 
       // parse sign
-      uint8_t sign = 0;
+      uint8_t modifier = TELEM_VALUE;
       if (*val == '-') {
-        sign = 1;
+        modifier = TELEM_MIN;
         val++; val_len--;
       } else if (*val == '+') {
-        sign = 2;
+        modifier = TELEM_MAX;
         val++; val_len--;
       }
 
       // parse int and ignore closing ')'
-      return yaml_str2uint(val, val_len) * 3 + sign + MIXSRC_FIRST_TELEM;
+      return TelemetryRef_(yaml_str2uint(val, val_len), modifier);
 
     } else if (val_len > 3 &&
                val[0] == 'C' &&
@@ -262,7 +302,7 @@ static uint32_t r_mixSrcRaw(const YamlNode* node, const char* val, uint8_t val_l
                val[3] >= '1' &&
                val[3] <= '3') {
 
-      return MIXSRC_FIRST_HELI + (val[3] - '1');
+      return SourceRef_(SOURCE_TYPE_HELI, val[3] - '1');
 
     } else if (val_len > 3 &&
                val[0] == 'T' &&
@@ -271,7 +311,7 @@ static uint32_t r_mixSrcRaw(const YamlNode* node, const char* val, uint8_t val_l
                val[3] >= '1' &&
                val[3] <= ('0' + MAX_TIMERS)) {
 
-      return MIXSRC_FIRST_TIMER + (val[3] - '1');
+      return SourceRef_(SOURCE_TYPE_TIMER, val[3] - '1');
 
     } else if (val_len > 5 &&    // Old form, removed in 2.10
                val[0] == 'T' &&
@@ -282,38 +322,35 @@ static uint32_t r_mixSrcRaw(const YamlNode* node, const char* val, uint8_t val_l
                val[5] >= '1' &&
                val[5] <= ('0' + MAX_TIMERS)) {
 
-      return MIXSRC_FIRST_TIMER + (val[5] - '1');
+      return SourceRef_(SOURCE_TYPE_TIMER, val[5] - '1');
 
     } else if (val_len > 1 &&
                val[0] == 'T' &&
                val[1] >= '1' &&
                val[1] <= ('0' + MAX_TRIMS)) {
 
-      return MIXSRC_FIRST_TRIM + (val[1] - '1');
+      return SourceRef_(SOURCE_TYPE_TRIM, val[1] - '1');
     }
 
-#if defined(VOICE_CONTROL_SENSOR)
-    {
-      uint32_t voiceSrc;
-      if (CI1302_voiceIntegrationMixSrcParseYaml(val, val_len, &voiceSrc)) {
-        return voiceSrc;
-      }
+    // Before the switches: VGR and VFL are also the names of switches
+    for (const auto& e : sourceEnumTable) {
+      if (val_len == strlen(e.name) && !strncmp(val, e.name, val_len))
+        return SourceRef_(e.type, e.index);
     }
-#endif
 
     auto idx = analogLookupCanonicalIdx(ADC_INPUT_MAIN, val, val_len);
-    if (idx >= 0) return idx + MIXSRC_FIRST_STICK;
+    if (idx >= 0) return SourceRef_(SOURCE_TYPE_STICK, idx);
 
     idx = analogLookupCanonicalIdx(ADC_INPUT_FLEX, val, val_len);
-    if (idx >= 0) return idx + MIXSRC_FIRST_POT;
+    if (idx >= 0) return SourceRef_(SOURCE_TYPE_POT, idx);
 
     idx = switchLookupIdx(val, val_len);
-    if (idx >= 0) return idx + MIXSRC_FIRST_SWITCH;
+    if (idx >= 0) return SourceRef_(SOURCE_TYPE_SWITCH, idx);
     
-    idx = _legacy_mix_src(val, val_len);
-    if (idx >= 0) return idx;
+    auto legacy = _legacy_mix_src(val, val_len);
+    if (!legacy.isNone()) return legacy;
     
-    return yaml_parse_enum(enum_MixSources, val, val_len);
+    return {};
 }
 
 static constexpr char closing_parenthesis[] = ")";
@@ -327,172 +364,137 @@ bool output_source_1_param(const char* src_prefix, size_t src_len, uint32_t n,
   return true;
 }
 
-static bool w_mixSrcRaw(const YamlNode* node, uint32_t val, yaml_writer_func wf, void* opaque)
+static bool yaml_write_source(const SourceRef& ref, yaml_writer_func wf, void* opaque)
 {
     const char* str = nullptr;
 
-    if (val == MIXSRC_NONE) {
+    if (ref.isInverted() && !wf(opaque, "!", 1)) return false;
 
-      return wf(opaque, "NONE", 4);
-
-    } else if (val <= MIXSRC_LAST_INPUT) {
-
-        if (!wf(opaque, "I", 1))
-            return false;
-
-        str = yaml_unsigned2str(val - MIXSRC_FIRST_INPUT);
-    }
+    switch (ref.type) {
+      case SOURCE_TYPE_NONE:
+        return wf(opaque, "NONE", 4);
+      case SOURCE_TYPE_INPUT:
+        if (!wf(opaque, "I", 1)) return false;
+        str = yaml_unsigned2str(ref.index);
+        break;
 #if defined(LUA_INPUTS)
-    else if (val <= MIXSRC_LAST_LUA) {
-      
-        val -= MIXSRC_FIRST_LUA;
-        uint32_t script = val / MAX_SCRIPT_OUTPUTS;
-
-        if (!output_source_1_param("lua(", 4, script, wf, opaque))
-          return false;
+      case SOURCE_TYPE_LUA:
+      {
+        uint32_t script = ref.index / MAX_SCRIPT_OUTPUTS;
+        if (!output_source_1_param("lua(", 4, script, wf, opaque)) return false;
         if (!wf(opaque, ",", 1)) return false;
-
-        val = val % MAX_SCRIPT_OUTPUTS;
-        str = yaml_unsigned2str(val);
-
+        uint32_t output = ref.index % MAX_SCRIPT_OUTPUTS;
+        str = yaml_unsigned2str(output);
         if (!wf(opaque, str, strlen(str))) return false;
         str = closing_parenthesis;
-    }
+        break;
+      }
 #endif
-    else if (val <= MIXSRC_LAST_STICK) {
-        str = analogGetCanonicalName(ADC_INPUT_MAIN, val - MIXSRC_FIRST_STICK);
-    }
-    else if (val <= MIXSRC_LAST_POT) {
-        str = analogGetCanonicalName(ADC_INPUT_FLEX, val - MIXSRC_FIRST_POT);
-    }
-    else if (val >= MIXSRC_FIRST_HELI
-             && val <= MIXSRC_LAST_HELI) {
+      case SOURCE_TYPE_STICK:
+        str = analogGetCanonicalName(ADC_INPUT_MAIN, ref.index);
+        break;
+      case SOURCE_TYPE_POT:
+        str = analogGetCanonicalName(ADC_INPUT_FLEX, ref.index);
+        break;
+      case SOURCE_TYPE_HELI:
         if (!wf(opaque, "CYC", 3)) return false;
-        str = yaml_unsigned2str(val - MIXSRC_FIRST_HELI + 1);
-    }
-    else if (val >= MIXSRC_FIRST_TRIM
-             && val <= MIXSRC_LAST_TRIM) {
+        str = yaml_unsigned2str(ref.index + 1);
+        break;
+      case SOURCE_TYPE_TRIM:
         if (!wf(opaque, "T", 1)) return false;
-        str = yaml_unsigned2str(val - MIXSRC_FIRST_TRIM + 1);
-    }
-    else if (val >= MIXSRC_FIRST_SWITCH
-             && val <= MIXSRC_LAST_SWITCH) {
-        str = switchGetDefaultName(val - MIXSRC_FIRST_SWITCH);
-    }
+        str = yaml_unsigned2str(ref.index + 1);
+        break;
+      case SOURCE_TYPE_SWITCH:
+        str = switchGetDefaultName(ref.index);
+        break;
 #if defined(FUNCTION_SWITCHES)
-    else if (val >= MIXSRC_FIRST_CUSTOMSWITCH_GROUP
-             && val <= MIXSRC_LAST_CUSTOMSWITCH_GROUP) {
-        str = fsSwitchGroupGetCanonicalName(val - MIXSRC_FIRST_CUSTOMSWITCH_GROUP);
-    }
+      case SOURCE_TYPE_CUSTOM_SWITCH_GROUP:
+        str = fsSwitchGroupGetCanonicalName(ref.index);
+        break;
 #endif
-    else if (val >= MIXSRC_FIRST_LOGICAL_SWITCH
-             && val <= MIXSRC_LAST_LOGICAL_SWITCH) {
-
-        val -= MIXSRC_FIRST_LOGICAL_SWITCH;
-        if (!output_source_1_param("ls(", 3, val + 1, wf, opaque))
-          return false;
+      case SOURCE_TYPE_LOGICAL_SWITCH:
+        if (!output_source_1_param("ls(", 3, ref.index + 1, wf, opaque)) return false;
         str = closing_parenthesis;
-    }
-    else if (val >= MIXSRC_FIRST_TRAINER
-             && val <= MIXSRC_LAST_TRAINER) {
-
-        val -= MIXSRC_FIRST_TRAINER;
-        if (!output_source_1_param("tr(", 3, val, wf, opaque))
-          return false;
+        break;
+      case SOURCE_TYPE_TRAINER:
+        if (!output_source_1_param("tr(", 3, ref.index, wf, opaque)) return false;
         str = closing_parenthesis;
-    }
-    else if (val >= MIXSRC_FIRST_CH
-             && val <= MIXSRC_LAST_CH) {
-
-        val -= MIXSRC_FIRST_CH;
-        if (!output_source_1_param("ch(", 3, val, wf, opaque))
-          return false;
+        break;
+      case SOURCE_TYPE_CHANNEL:
+        if (!output_source_1_param("ch(", 3, ref.index, wf, opaque)) return false;
         str = closing_parenthesis;
-    }
-    else if (val >= MIXSRC_FIRST_GVAR
-             && val <= MIXSRC_LAST_GVAR) {
-
-        val -= MIXSRC_FIRST_GVAR;
-        if (!output_source_1_param("gv(", 3, val, wf, opaque))
-          return false;
+        break;
+      case SOURCE_TYPE_GVAR:
+        if (!output_source_1_param("gv(", 3, ref.index, wf, opaque)) return false;
         str = closing_parenthesis;
-    }
-#if defined(VOICE_CONTROL_SENSOR)
-    else if (CI1302_voiceIntegrationMixSrcWriteYaml(val, &str)) {
-      // handled
-    }
-#endif
-    else if (val >= MIXSRC_FIRST_TIMER
-             && val <= MIXSRC_LAST_TIMER) {
+        break;
+      case SOURCE_TYPE_TIMER:
         if (!wf(opaque, "Tmr", 3)) return false;
-        str = yaml_unsigned2str(val - MIXSRC_FIRST_TIMER + 1);
-    }
-    else if (val >= MIXSRC_FIRST_TELEM
-             && val <= MIXSRC_LAST_TELEM) {
-
-        val -= MIXSRC_FIRST_TELEM;
-        uint8_t sign = val % 3;
-        val = val / 3;
+        str = yaml_unsigned2str(ref.index + 1);
+        break;
+      case SOURCE_TYPE_TELEMETRY:
+      {
         if (!wf(opaque, "tele(", 5)) return false;
-        if (sign == 1) {
-          if (!wf(opaque, "-", 1)) return false;
-        } else if (sign == 2) {
-          if (!wf(opaque, "+", 1)) return false;
-        }
-        str = yaml_unsigned2str(val);
+        if (ref.modifier == TELEM_MIN) { if (!wf(opaque, "-", 1)) return false; }
+        else if (ref.modifier == TELEM_MAX) { if (!wf(opaque, "+", 1)) return false; }
+        str = yaml_unsigned2str(ref.index);
         if (!wf(opaque, str, strlen(str))) return false;
         str = closing_parenthesis;
-    }
-    else {
-        str = yaml_output_enum(val, enum_MixSources);
+        break;
+      }
+      default:
+        // Singleton / fixed sources (MIN, MAX, TX_VOLTAGE, TILT_X, ...)
+        str = sourceEnumName(ref);
+        if (!str) str = "NONE";
+        break;
     }
 
-    if (str) {
-        return wf(opaque, str, strlen(str));
-    }
-
+    if (str) return wf(opaque, str, strlen(str));
     return true;
 }
 
-static uint32_t r_mixSrcRawEx(const YamlNode* node, const char* val, uint8_t val_len)
+// The YAML parser handles packed values as uint32_t
+template <class T>
+static uint32_t packRef(const T& ref)
 {
-  bool invert = false;
-  if (val[0] == '!') {
-    invert = true;
-    val += 1;
-    val_len -= 1;
-  }
-  int32_t rv = r_mixSrcRaw(node, val, val_len);
-  if (invert)
-    rv = -rv;
-  return (uint32_t)rv;
+  uint32_t val = 0;
+  memcpy(&val, &ref, sizeof(ref));
+  return val;
 }
 
-static bool w_mixSrcRawSigned(const YamlNode* node, int32_t val, yaml_writer_func wf, void* opaque)
+template <class T>
+static T unpackRef(uint32_t val)
 {
-  if (val < 0) {
-    if (!wf(opaque, "!", 1)) return false;
-    val = -val;
-  }
-  return w_mixSrcRaw(node, val, wf, opaque);
+  T ref;
+  memcpy(&ref, &val, sizeof(ref));
+  return ref;
 }
 
-static bool w_mixSrcRawExNoQuote(const YamlNode* node, uint32_t val, yaml_writer_func wf, void* opaque)
+static uint32_t r_sourceRef(const YamlNode* node, const char* val, uint8_t val_len)
 {
-  // Generated nodes pass the raw field bits, other callers a signed value
-  int32_t sval = node ? yaml_to_signed(val, node->size) : (int32_t)val;
-  return w_mixSrcRawSigned(node, sval, wf, opaque);
+  return packRef(yaml_parse_source(val, val_len));
 }
 
-static bool w_mixSrcRawEx(const YamlNode* node, uint32_t val, yaml_writer_func wf, void* opaque)
+static bool w_sourceRef(const YamlNode* node, uint32_t val, yaml_writer_func wf, void* opaque)
+{
+  return yaml_write_source(unpackRef<SourceRef>(val), wf, opaque);
+}
+
+static uint32_t r_sourceRefEx(const YamlNode* node, const char* val, uint8_t val_len)
+{
+  return r_sourceRef(node, val, val_len);
+}
+
+// Quoted, for fields that can be inverted
+static bool w_sourceRefEx(const YamlNode* node, uint32_t val, yaml_writer_func wf, void* opaque)
 {
   if (!wf(opaque, "\"", 1)) return false;
-  if (!w_mixSrcRawExNoQuote(node, val, wf, opaque)) return false;
+  if (!w_sourceRef(node, val, wf, opaque)) return false;
   return wf(opaque, "\"", 1);
 }
 
 // Legacy 1-based "GVn" / "-GVn" form
-static bool r_legacyGVarSrc(const char* val, uint8_t val_len, int16_t& src)
+static bool r_legacyGVarSrc(const char* val, uint8_t val_len, SourceRef& src)
 {
   bool neg = val_len > 0 && val[0] == '-';
   if (neg) {
@@ -501,8 +503,8 @@ static bool r_legacyGVarSrc(const char* val, uint8_t val_len, int16_t& src)
   }
   if (val_len < 3 || val[0] != 'G' || val[1] != 'V') return false;
 
-  src = yaml_str2int(val + 2, val_len - 2) - 1 + MIXSRC_FIRST_GVAR;
-  if (neg) src = -src;
+  src = SourceRef_(SOURCE_TYPE_GVAR, yaml_str2int(val + 2, val_len - 2) - 1,
+                   neg ? SOURCE_FLAG_INVERTED : SOURCE_FLAG_NONE);
   return true;
 }
 
@@ -512,68 +514,29 @@ static bool isYamlNumber(const char* val, uint8_t val_len)
   return val[0] >= '0' && val[0] <= '9';
 }
 
-static uint32_t r_sourceNumVal(const YamlNode* node, const char* val, uint8_t val_len)
+static uint32_t r_valOrSrc(const YamlNode* node, const char* val, uint8_t val_len)
 {
-  SourceNumVal v;
-  int16_t src;
+  ValueOrSource v = {};
+  SourceRef src;
 
   if (isYamlNumber(val, val_len)) {
-    v.isSource = 0;
-    v.value = (uint32_t)yaml_str2int(val, val_len);
+    v.setNumeric(yaml_str2int(val, val_len));
   } else if (r_legacyGVarSrc(val, val_len, src)) {
-    v.isSource = 1;
-    v.value = src;
+    v.setSource(src);
   } else {
-    v.isSource = 1;
-    v.value = r_mixSrcRawEx(node, val, val_len);
+    v.setSource(yaml_parse_source(val, val_len));
   }
 
-  return v.rawValue;
+  return packRef(v);
 }
 
-bool w_sourceNumVal(const YamlNode* node, uint32_t val, yaml_writer_func wf,
-                     void* opaque)
+static bool w_valOrSrc(const YamlNode* node, uint32_t val, yaml_writer_func wf,
+                       void* opaque)
 {
-  SourceNumVal v;
-  v.rawValue = val;
+  auto v = unpackRef<ValueOrSource>(val);
 
   if (v.isSource)
-    return w_mixSrcRawEx(node, v.value, wf, opaque);
-
-  char* s = yaml_signed2str(v.value);
-  return wf(opaque, s, strlen(s));
-}
-
-static uint32_t r_limitNumVal(const YamlNode* node, const char* val, uint8_t val_len)
-{
-  LimitNumVal v;
-  int16_t src;
-
-  if (isYamlNumber(val, val_len)) {
-    v.isSource = 0;
-    v.value = (uint32_t)yaml_str2int(val, val_len);
-  } else if (r_legacyGVarSrc(val, val_len, src)) {
-    v.isSource = 1;
-    v.value = src;
-  } else {
-    v.isSource = 1;
-    v.value = r_mixSrcRawEx(node, val, val_len);
-  }
-
-  return v.rawValue;
-}
-
-bool w_limitNumVal(const YamlNode* node, uint32_t val, yaml_writer_func wf,
-                   void* opaque)
-{
-  LimitNumVal v;
-  v.rawValue = val;
-
-  if (v.isSource) {
-    if (!wf(opaque, "\"", 1)) return false;
-    if (!w_mixSrcRawSigned(node, v.value, wf, opaque)) return false;
-    return wf(opaque, "\"", 1);
-  }
+    return w_sourceRefEx(node, packRef(v.toSourceRef()), wf, opaque);
 
   char* s = yaml_signed2str(v.value);
   return wf(opaque, s, strlen(s));
@@ -795,6 +758,7 @@ const struct YamlIdStr enum_WidgetOptionValueEnum[] = {
   {  WOV_String, "String"  },
   {  WOV_Source, "Source"  },
   {  WOV_Color, "Color"  },
+  {  WOV_Switch, "Switch"  },
   {  0, NULL  }
 };
 
@@ -823,7 +787,7 @@ void r_wov_source(void* user, uint8_t* data, uint32_t bitoffs,
   uint16_t option;
   auto widgetData = get_widgetData(user, option);
 
-  widgetData->setUnsignedValue(option, r_mixSrcRaw(nullptr, val, val_len));
+  widgetData->setUnsignedValue(option, yaml_parse_source(val, val_len).toUint32());
 }
 
 bool w_wov_source(void* user, uint8_t* data, uint32_t bitoffs,
@@ -832,7 +796,31 @@ bool w_wov_source(void* user, uint8_t* data, uint32_t bitoffs,
   uint16_t option;
   auto widgetData = get_widgetData(user, option);
 
-  return w_mixSrcRaw(nullptr, widgetData->getUnsignedValue(option), wf, opaque);
+  auto ref = SourceRef::fromUint32(widgetData->getUnsignedValue(option));
+  return yaml_write_source(ref, wf, opaque);
+}
+
+static uint32_t r_switchRef(const YamlNode* node, const char* val, uint8_t val_len);
+static bool w_switchRef(const YamlNode* node, uint32_t val, yaml_writer_func wf, void* opaque);
+
+void r_wov_switch(void* user, uint8_t* data, uint32_t bitoffs,
+                  const char* val, uint8_t val_len)
+{
+  uint16_t option;
+  auto widgetData = get_widgetData(user, option);
+
+  auto ref = unpackRef<SwitchRef>(r_switchRef(nullptr, val, val_len));
+  widgetData->setUnsignedValue(option, ref.toUint32());
+}
+
+bool w_wov_switch(void* user, uint8_t* data, uint32_t bitoffs,
+                  yaml_writer_func wf, void* opaque)
+{
+  uint16_t option;
+  auto widgetData = get_widgetData(user, option);
+
+  auto ref = SwitchRef::fromUint32(widgetData->getUnsignedValue(option));
+  return w_switchRef(nullptr, packRef(ref), wf, opaque);
 }
 
 void r_wov_color(void* user, uint8_t* data, uint32_t bitoffs,
@@ -1253,8 +1241,8 @@ static const struct YamlNode struct_stickConfig[] = {
 static uint32_t slider_read(void* user, const char* val, uint8_t val_len)
 {
   (void)user;
-  auto idx = _legacy_mix_src(val, val_len);
-  if (idx >= 0) return idx - MIXSRC_FIRST_POT;
+  auto ref = _legacy_mix_src(val, val_len);
+  if (ref.type == SOURCE_TYPE_POT) return ref.index;
 
   return -1;
 }
@@ -1373,9 +1361,8 @@ static uint32_t pot_read(void* user, const char* val, uint8_t val_len)
   auto idx = analogLookupPhysicalIdx(ADC_INPUT_FLEX, val, val_len);
   if (idx >= 0) return idx;
 
-  idx = _legacy_mix_src(val, val_len);
-  if (idx >= MIXSRC_FIRST_POT && idx <= MIXSRC_LAST_POT)
-    return idx - MIXSRC_FIRST_POT;
+  auto ref = _legacy_mix_src(val, val_len);
+  if (ref.type == SOURCE_TYPE_POT) return ref.index;
 
   return -1;
 }
@@ -1421,23 +1408,37 @@ static const struct YamlNode struct_potConfig[] = {
     YAML_END
 };
 
-extern const struct YamlIdStr enum_SwitchSources[];
-
-// Trim switch names
-static const char* trimSwitchNames[] = {
-  "TrimRudLeft", "TrimRudRight",
-  "TrimEleDown", "TrimEleUp",
-  "TrimThrDown", "TrimThrUp",
-  "TrimAilLeft", "TrimAilRight",
-  "TrimT5Down", "TrimT5Up",
-  "TrimT6Down", "TrimT6Up",
-  "TrimT7Down", "TrimT7Up",
-  "TrimT8Down", "TrimT8Up",
+// Switches without a number in their name
+static const struct {
+  const char* name;
+  uint8_t type;
+  uint8_t index;
+  uint8_t flags;
+} switchEnumTable[] = {
+  { "NONE",                 SWITCH_TYPE_NONE },
+  { "ON",                   SWITCH_TYPE_STATE, STATE_ON },
+  { "ONE",                  SWITCH_TYPE_STATE, STATE_ONE },
+  { "TELEMETRY_STREAMING",  SWITCH_TYPE_STATE, STATE_TELEMETRY },
+  { "RADIO_ACTIVITY",       SWITCH_TYPE_STATE, STATE_RADIO_ACTIVITY },
+  { "TRAINER_CONNECTED",    SWITCH_TYPE_STATE, STATE_TRAINER },
+  { "OFF",                  SWITCH_TYPE_STATE, STATE_ON, SWITCH_FLAG_INVERTED },  // never on, not NONE
 };
 
-static uint32_t r_swtchSrc(const YamlNode* node, const char* val, uint8_t val_len)
+// Trim switch names
+static const char* const trimSwitchNames[][SWITCH_MODIFIERS_TRIM] = {
+  {"TrimRudLeft", "TrimRudRight"},
+  {"TrimEleDown", "TrimEleUp"},
+  {"TrimThrDown", "TrimThrUp"},
+  {"TrimAilLeft", "TrimAilRight"},
+  {"TrimT5Down", "TrimT5Up"},
+  {"TrimT6Down", "TrimT6Up"},
+  {"TrimT7Down", "TrimT7Up"},
+  {"TrimT8Down", "TrimT8Up"},
+};
+
+static SwitchRef yaml_parse_switch(const char* val, uint8_t val_len)
 {
-    int32_t ival=0;
+    SwitchRef ref = {};
     bool neg =  false;
     if (val_len > 0 && val[0] == '!') {
         neg = true;
@@ -1450,24 +1451,21 @@ static uint32_t r_swtchSrc(const YamlNode* node, const char* val, uint8_t val_le
         && val[2] >= '0' && val[2] <= '9'
         && val[3] >= '0' && val[3] <= '2') {
 
-      ival = switchLookupIdx(val, val_len - 1) * 3;
-      if (ival < 0) return SWSRC_NONE;
-      ival += yaml_str2int(val + 3, val_len - 3);
-      ival += SWSRC_FIRST_SWITCH;
+      auto idx = switchLookupIdx(val, val_len - 1);
+      if (idx < 0) return {};
+      ref = SwitchPosRef_(idx, yaml_str2int(val + 3, val_len - 3));
       
     } else if (val_len > 2 && val[0] == 'S'
         && val[1] >= 'A' && val[1] <= 'Z'
         && val[2] >= '0' && val[2] <= '2') {
 
-      ival = switchLookupIdx(val, val_len - 1) * 3;
-      if (ival < 0) return SWSRC_NONE;
-      ival += yaml_str2int(val + 2, val_len - 2);
-      ival += SWSRC_FIRST_SWITCH;
+      auto idx = switchLookupIdx(val, val_len - 1);
+      if (idx < 0) return {};
+      ref = SwitchPosRef_(idx, yaml_str2int(val + 2, val_len - 2));
       
     }
 #if defined(VOICE_CONTROL_SENSOR)
-    else if (CI1302_voiceIntegrationSwitchSrcParseYaml(val, val_len, &ival)) {
-      // parsed
+    else if (CI1302_voiceIntegrationSwitchSrcParseYaml(val, val_len, &ref)) {
     }
 #endif
     else if (val_len > 3
@@ -1476,22 +1474,23 @@ static uint32_t r_swtchSrc(const YamlNode* node, const char* val, uint8_t val_le
         && (val[2] >= '0' && val[2] <= '9')
         && (val[3] >= '0' && val[3] < (XPOTS_MULTIPOS_COUNT + '0'))) {
 
-      ival = (val[2] - '0') * XPOTS_MULTIPOS_COUNT + (val[3] - '0')
-        + SWSRC_FIRST_MULTIPOS_SWITCH;
+      ref = MultiposRef_(val[2] - '0', val[3] - '0');
     }
     else if (val_len > 3
              && val[0] == 'T' && val[1] == 'R'
              && val[2] >= '1' && val[2] <= '9') {
 
-      ival = SWSRC_FIRST_TRIM + (yaml_str2int(val + 2, val_len - 3) - 1) * 2;
-      if (val[val_len - 1] == '+') ival++;
+      auto idx = yaml_str2int(val + 2, val_len - 3) - 1;
+      ref = TrimRef_(idx, val[val_len - 1] == '+');
     }
-    else if (val_len > 4 && (strncmp(val, trimSwitchNames[0], 4) == 0)) {
+    else if (val_len > 4 && (strncmp(val, "Trim", 4) == 0)) {
 
-      for (size_t i = 0; i < sizeof(trimSwitchNames)/sizeof(const char*); i += 1) {
-        if (strncmp(val, trimSwitchNames[i], val_len) == 0) {
-          ival = SWSRC_FIRST_TRIM + i;
-          break;
+      for (size_t i = 0; i < DIM(trimSwitchNames) && ref.isNone(); i += 1) {
+        for (uint8_t dir = 0; dir < SWITCH_MODIFIERS_TRIM; dir += 1) {
+          if (strncmp(val, trimSwitchNames[i][dir], val_len) == 0) {
+            ref = TrimRef_(i, dir);
+            break;
+          }
         }
       }
     }
@@ -1499,95 +1498,100 @@ static uint32_t r_swtchSrc(const YamlNode* node, const char* val, uint8_t val_le
              && val[0] == 'L'
              && (val[1] >= '0' && val[1] <= '9')) {
 
-      ival = SWSRC_FIRST_LOGICAL_SWITCH + yaml_str2int(val+1, val_len-1) - 1;
+      ref = SwitchRef_(SWITCH_TYPE_LOGICAL, yaml_str2int(val+1, val_len-1) - 1);
     }
     else if (val_len == 3
              && val[0] == 'F'
              && val[1] == 'M'
              && (val[2] >= '0' && val[2] <= '9')) {
         
-        ival = SWSRC_FIRST_FLIGHT_MODE + (val[2] - '0');
+        ref = SwitchRef_(SWITCH_TYPE_FLIGHT_MODE, val[2] - '0');
     }
     else if (val_len >= 2
              && val[0] == 'T'
              && (val[1] >= '0' && val[1] <= '9')) {
 
-        ival = SWSRC_FIRST_SENSOR + yaml_str2int(val+1, val_len-1) - 1;
+        ref = SwitchRef_(SWITCH_TYPE_SENSOR, yaml_str2int(val+1, val_len-1) - 1);
     }
     else {
-        ival = yaml_parse_enum(enum_SwitchSources, val, val_len);
+        for (const auto& e : switchEnumTable) {
+          if (val_len == strlen(e.name) && !strncmp(val, e.name, val_len)) {
+            ref = SwitchRef_(e.type, e.index, e.flags);
+            break;
+          }
+        }
     }
 
-    return neg ? -ival : ival;
+    if (neg && !ref.isNone()) ref.flags ^= SWITCH_FLAG_INVERTED;
+    return ref;
 }
 
-static bool w_swtchSrc_unquoted(const YamlNode* node, uint32_t val,
-                                yaml_writer_func wf, void* opaque)
+static bool yaml_write_switch(const SwitchRef& ref, yaml_writer_func wf, void* opaque)
 {
-    int32_t sval = yaml_to_signed(val, node->size);
-    if (sval < 0) {
-        wf(opaque, "!", 1);
-        sval = abs(sval);
+    const char* str = nullptr;
+
+    if (ref.isInverted() && !wf(opaque, "!", 1)) return false;
+
+    switch (ref.type) {
+      case SWITCH_TYPE_NONE:
+        return wf(opaque, "NONE", 4);
+      case SWITCH_TYPE_SWITCH:
+      {
+        str = switchGetDefaultName(ref.index);
+        if (!str) return true;
+        if (!wf(opaque, str, strlen(str))) return false;
+        str = yaml_unsigned2str(ref.modifier);
+        break;
+      }
+      case SWITCH_TYPE_MULTIPOS:
+      {
+        if (!wf(opaque, "6P", 2)) return false;
+        str = yaml_unsigned2str(ref.index);
+        if (!wf(opaque, str, strlen(str))) return false;
+        str = yaml_unsigned2str(ref.modifier);
+        break;
+      }
+      case SWITCH_TYPE_TRIM:
+        if (ref.index < DIM(trimSwitchNames)) {
+          str = trimSwitchNames[ref.index][ref.modifier];
+        }
+        break;
+      case SWITCH_TYPE_LOGICAL:
+        if (!wf(opaque, "L", 1)) return false;
+        str = yaml_unsigned2str(ref.index + 1);
+        break;
+      case SWITCH_TYPE_FLIGHT_MODE:
+        if (!wf(opaque, "FM", 2)) return false;
+        str = yaml_unsigned2str(ref.index);
+        break;
+      case SWITCH_TYPE_SENSOR:
+        if (!wf(opaque, "T", 1)) return false;
+        str = yaml_unsigned2str(ref.index + 1);
+        break;
+      default:
+        str = "NONE";
+        for (const auto& e : switchEnumTable) {
+          if (ref.is(e.type, e.index)) {
+            str = e.name;
+            break;
+          }
+        }
+        break;
     }
 
-    const char* str = NULL;
-
-    str = yaml_output_enum(sval, enum_SwitchSources);
     if (str) return wf(opaque, str, strlen(str));
-
-    if (sval <= SWSRC_LAST_SWITCH) {
-
-      auto sw_info = switchInfo(sval);
-      str = switchGetDefaultName(sw_info.quot);
-      if (!str) return true;
-      wf(opaque, str, strlen(str));
-      str = yaml_unsigned2str(sw_info.rem);
-      return wf(opaque, str, strlen(str));
-
-    } else if (sval <= SWSRC_LAST_MULTIPOS_SWITCH) {
-
-      wf(opaque, "6P", 2);
-
-      // pot #: start with 6P1
-      sval -= SWSRC_FIRST_MULTIPOS_SWITCH;
-      str = yaml_unsigned2str(sval / XPOTS_MULTIPOS_COUNT);
-      wf(opaque,str, strlen(str));
-
-      // position
-      str = yaml_unsigned2str(sval % XPOTS_MULTIPOS_COUNT);
-      return wf(opaque,str, strlen(str));
-
-    } else if (sval <= SWSRC_LAST_TRIM) {
-
-      auto trim = trimSwitchNames[sval - SWSRC_FIRST_TRIM];
-      return wf(opaque, trim, strlen(trim));
-        
-    } else if (sval <= SWSRC_LAST_LOGICAL_SWITCH) {
-
-      wf(opaque, "L", 1);
-      str = yaml_unsigned2str(sval - SWSRC_FIRST_LOGICAL_SWITCH + 1);
-      return wf(opaque,str, strlen(str));
-    }
-    else if (sval <= SWSRC_LAST_FLIGHT_MODE) {
-
-      wf(opaque, "FM", 2);
-      str = yaml_unsigned2str(sval - SWSRC_FIRST_FLIGHT_MODE);
-      return wf(opaque,str, strlen(str));
-    }
-    else if (sval <= SWSRC_LAST_SENSOR) {
-
-      wf(opaque, "T", 1);
-      str = yaml_unsigned2str(sval - SWSRC_FIRST_SENSOR + 1);
-      return wf(opaque,str, strlen(str));
-    }
-
-    return true; // ignore error
+    return true;
 }
 
-bool w_swtchSrc(const YamlNode* node, uint32_t val, yaml_writer_func wf, void* opaque)
+static uint32_t r_switchRef(const YamlNode* node, const char* val, uint8_t val_len)
+{
+  return packRef(yaml_parse_switch(val, val_len));
+}
+
+static bool w_switchRef(const YamlNode* node, uint32_t val, yaml_writer_func wf, void* opaque)
 {
   if (!wf(opaque,"\"",1)
-      || !w_swtchSrc_unquoted(node, val, wf, opaque)
+      || !yaml_write_switch(unpackRef<SwitchRef>(val), wf, opaque)
       || !wf(opaque,"\"",1))
     return false;
 
@@ -1597,7 +1601,7 @@ bool w_swtchSrc(const YamlNode* node, uint32_t val, yaml_writer_func wf, void* o
 bool cfn_is_active(void* user, uint8_t* data, uint32_t bitoffs)
 {
   data += bitoffs >> 3UL;
-  return ((CustomFunctionData*)data)->swtch;
+  return !((CustomFunctionData*)data)->swtch.isNone();
 }
 
 static bool gvar_is_active(void* user, uint8_t* data, uint32_t bitoffs)
@@ -2002,7 +2006,7 @@ static void r_customFn(void* user, uint8_t* data, uint32_t bitoffs,
   case FUNC_BACKLIGHT:
   case FUNC_PLAY_VALUE:
     // find "," and cut val_len
-    CFN_PARAM(cfn) = r_mixSrcRawEx(nullptr, val, l_sep);
+    CFN_PARAM_SRC(cfn) = yaml_parse_source(val, l_sep);
     break;
 
   case FUNC_PLAY_SOUND:
@@ -2107,12 +2111,12 @@ static void r_customFn(void* user, uint8_t* data, uint32_t bitoffs,
       break;
     case FUNC_ADJUST_GVAR_SOURCE:
     case FUNC_ADJUST_GVAR_SOURCERAW:
-      CFN_PARAM(cfn) = r_mixSrcRawEx(nullptr, val, l_sep);
+      CFN_PARAM_SRC(cfn) = yaml_parse_source(val, l_sep);
       break;
     case FUNC_ADJUST_GVAR_GVAR: {
-      uint32_t gvar = r_mixSrcRawEx(nullptr, val, l_sep);
-      if (gvar >= MIXSRC_FIRST_GVAR) {
-        CFN_PARAM(cfn) = gvar - MIXSRC_FIRST_GVAR;
+      auto gvar = yaml_parse_source(val, l_sep);
+      if (gvar.type == SOURCE_TYPE_GVAR) {
+        CFN_PARAM(cfn) = gvar.index;
       }
     } break;
     }
@@ -2233,7 +2237,7 @@ static bool w_customFn(void* user, uint8_t* data, uint32_t bitoffs,
   case FUNC_VOLUME:
   case FUNC_BACKLIGHT:
   case FUNC_PLAY_VALUE:
-    if (!w_mixSrcRawExNoQuote(nullptr, CFN_PARAM(cfn), wf, opaque)) return false;
+    if (!yaml_write_source(CFN_PARAM_SRC(cfn), wf, opaque)) return false;
     break;
 
   case FUNC_PLAY_SOUND:
@@ -2301,10 +2305,10 @@ static bool w_customFn(void* user, uint8_t* data, uint32_t bitoffs,
       break;
     case FUNC_ADJUST_GVAR_SOURCE:
     case FUNC_ADJUST_GVAR_SOURCERAW:
-      if (!w_mixSrcRawExNoQuote(nullptr, CFN_PARAM(cfn), wf, opaque)) return false;
+      if (!yaml_write_source(CFN_PARAM_SRC(cfn), wf, opaque)) return false;
       break;
     case FUNC_ADJUST_GVAR_GVAR:
-      if (!w_mixSrcRawExNoQuote(nullptr, CFN_PARAM(cfn) + MIXSRC_FIRST_GVAR, wf, opaque)) return false;
+      if (!yaml_write_source(SourceRef_(SOURCE_TYPE_GVAR, CFN_PARAM(cfn)), wf, opaque)) return false;
       break;
     }
     break;
@@ -2373,19 +2377,19 @@ static void r_logicSw(void* user, uint8_t* data, uint32_t bitoffs,
   
   case LS_FAMILY_BOOL:
   case LS_FAMILY_STICKY:
-    ls->v1 = r_swtchSrc(nullptr, val, l_sep);
+    ls->v1.swtch = yaml_parse_switch(val, l_sep);
     val += l_sep; val_len -= l_sep;
     if (!val_len || val[0] != ',') return;
     val++; val_len--;
-    ls->v2 = r_swtchSrc(nullptr, val, val_len);
+    ls->v2.swtch = yaml_parse_switch(val, val_len);
     break;
 
   case LS_FAMILY_EDGE:
-    ls->v1 = r_swtchSrc(nullptr, val, l_sep);
+    ls->v1.swtch = yaml_parse_switch(val, l_sep);
     val += l_sep; val_len -= l_sep;
     if (!val_len || val[0] != ',') return;
     val++; val_len--;
-    ls->v2 = timerValue2lsw(yaml_str2uint_ref(val, val_len));
+    ls->v2.value = timerValue2lsw(yaml_str2uint_ref(val, val_len));
     if (!val_len || val[0] != ',') return;
     val++; val_len--;
     if (val_len == 1 && val[0] == '<') {
@@ -2394,40 +2398,38 @@ static void r_logicSw(void* user, uint8_t* data, uint32_t bitoffs,
         ls->v3 = 0;
     } else {
       int16_t t = (int16_t)timerValue2lsw(yaml_str2uint_ref(val, val_len));
-      ls->v3 = t - ls->v2;
+      ls->v3 = t - ls->v2.value;
     }
     break;
     
   case LS_FAMILY_COMP:
-    ls->v1 = r_mixSrcRawEx(nullptr, val, l_sep);
+    ls->v1.source = yaml_parse_source(val, l_sep);
     val += l_sep; val_len -= l_sep;
     if (!val_len || val[0] != ',') return;
     val++; val_len--;
-    ls->v2 = r_mixSrcRawEx(nullptr, val, val_len);
+    ls->v2.source = yaml_parse_source(val, val_len);
     break;
     
   case LS_FAMILY_TIMER:
-    ls->v1 = timerValue2lsw(yaml_str2uint(val, l_sep));
+    ls->v1.value = timerValue2lsw(yaml_str2uint(val, l_sep));
     val += l_sep; val_len -= l_sep;
     if (!val_len || val[0] != ',') return;
     val++; val_len--;
-    ls->v2 = timerValue2lsw(yaml_str2uint(val, val_len));
+    ls->v2.value = timerValue2lsw(yaml_str2uint(val, val_len));
     break;
     
   default:
-    ls->v1 = r_mixSrcRawEx(nullptr, val, l_sep);
+    ls->v1.source = yaml_parse_source(val, l_sep);
     val += l_sep; val_len -= l_sep;
     if (!val_len || val[0] != ',') return;
     val++; val_len--;
     // TODO?: ls->v1 <= MIXSRC_LAST_CH ? calc100toRESX(ls->v2) : ls->v2
-    ls->v2 = yaml_str2int_ref(val, val_len);
+    ls->v2.value = yaml_str2int_ref(val, val_len);
     break;
   }
 
 }
 
-static const struct YamlNode _ls_node_v1 = YAML_PADDING(11);
-static const struct YamlNode _ls_node_v2 = YAML_PADDING(16);
 
 static bool w_logicSw(void* user, uint8_t* data, uint32_t bitoffs,
                       yaml_writer_func wf, void* opaque)
@@ -2442,15 +2444,15 @@ static bool w_logicSw(void* user, uint8_t* data, uint32_t bitoffs,
   
   case LS_FAMILY_BOOL:
   case LS_FAMILY_STICKY:
-    if (!w_swtchSrc_unquoted(&_ls_node_v1, ls->v1, wf, opaque)) return false;
+    if (!yaml_write_switch(ls->v1.swtch, wf, opaque)) return false;
     if (!wf(opaque,",",1)) return false;
-    if (!w_swtchSrc_unquoted(&_ls_node_v2, ls->v2, wf, opaque)) return false;
+    if (!yaml_write_switch(ls->v2.swtch, wf, opaque)) return false;
     break;
 
   case LS_FAMILY_EDGE:
-    if (!w_swtchSrc_unquoted(&_ls_node_v1, ls->v1, wf, opaque)) return false;
+    if (!yaml_write_switch(ls->v1.swtch, wf, opaque)) return false;
     if (!wf(opaque,",",1)) return false;
-    str = yaml_unsigned2str(lswTimerValue(ls->v2));
+    str = yaml_unsigned2str(lswTimerValue(ls->v2.value));
     if (!wf(opaque,str,strlen(str))) return false;
     if (!wf(opaque,",",1)) return false;
     if (ls->v3 < 0) {
@@ -2458,30 +2460,30 @@ static bool w_logicSw(void* user, uint8_t* data, uint32_t bitoffs,
     } else if(ls->v3 == 0) {
       if (!wf(opaque,"-",1)) return false;
     } else {
-      str = yaml_unsigned2str(lswTimerValue(ls->v2 + ls->v3));
+      str = yaml_unsigned2str(lswTimerValue(ls->v2.value + ls->v3));
       if (!wf(opaque, str, strlen(str))) return false;
     }
     break;
     
   case LS_FAMILY_COMP:
-    if (!w_mixSrcRawExNoQuote(nullptr, ls->v1, wf, opaque)) return false;
+    if (!yaml_write_source(ls->v1.source, wf, opaque)) return false;
     if (!wf(opaque,",",1)) return false;
-    if (!w_mixSrcRawExNoQuote(nullptr, ls->v2, wf, opaque)) return false;
+    if (!yaml_write_source(ls->v2.source, wf, opaque)) return false;
     break;
     
   case LS_FAMILY_TIMER:
-    str = yaml_unsigned2str(lswTimerValue(ls->v1));
+    str = yaml_unsigned2str(lswTimerValue(ls->v1.value));
     if (!wf(opaque,str,strlen(str))) return false;
     if (!wf(opaque,",",1)) return false;
-    str = yaml_unsigned2str(lswTimerValue(ls->v2));
+    str = yaml_unsigned2str(lswTimerValue(ls->v2.value));
     if (!wf(opaque,str,strlen(str))) return false;
     break;
     
   default:
-    if (!w_mixSrcRawExNoQuote(nullptr, ls->v1, wf, opaque)) return false;
+    if (!yaml_write_source(ls->v1.source, wf, opaque)) return false;
     if (!wf(opaque,",",1)) return false;
     // TODO?: ls->v1 <= MIXSRC_LAST_CH ? calc100toRESX(ls->v2) : ls->v2
-    str = yaml_signed2str(ls->v2);
+    str = yaml_signed2str(ls->v2.value);
     if (!wf(opaque,str,strlen(str))) return false;
     break;
   }
@@ -2492,20 +2494,19 @@ static bool w_logicSw(void* user, uint8_t* data, uint32_t bitoffs,
 
 static uint32_t r_thrSrc(const YamlNode* node, const char* val, uint8_t val_len)
 {
-  auto src = r_mixSrcRaw(nullptr, val, val_len);
-  auto thrSrc = source2ThrottleSource(src);
+  auto src = yaml_parse_source(val, val_len);
 
-  if (thrSrc < 0)
+  // Anything but a pot or a channel is the throttle stick, stored as NONE
+  if (src.type != SOURCE_TYPE_POT && src.type != SOURCE_TYPE_CHANNEL)
     return 0;
 
-  return thrSrc;
+  return packRef(src);
 }
 
 static bool w_thrSrc(const YamlNode* node, uint32_t val, yaml_writer_func wf,
                      void* opaque)
 {
-  auto src = throttleSource2Source(val);
-  return w_mixSrcRaw(nullptr, src, wf, opaque);
+  return yaml_write_source(throttleSource(unpackRef<SourceRef>(val)), wf, opaque);
 }
 
 extern const struct YamlIdStr enum_ModuleType[];
@@ -2693,7 +2694,7 @@ static void r_carryTrim(void* user, uint8_t* data, uint32_t bitoffs,
                            const char* val, uint8_t val_len)
 {
   int32_t i = yaml_str2int(val, val_len);
-  yaml_put_bits(data, i, bitoffs, 6);
+  yaml_put_bits(data, i, bitoffs, 8);
 }
 
 static void r_rotEncDirection(void* user, uint8_t* data, uint32_t bitoffs,

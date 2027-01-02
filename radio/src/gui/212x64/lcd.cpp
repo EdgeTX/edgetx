@@ -229,9 +229,8 @@ void drawDate(coord_t x, coord_t y, TelemetryItem & telemetryItem, LcdFlags att)
   }
 }
 
-void drawTelemScreenDate(coord_t x, coord_t y, source_t sensor, LcdFlags att)
+void drawTelemScreenDate(coord_t x, coord_t y, uint8_t sensor, LcdFlags att)
 {
-  sensor = (sensor-MIXSRC_FIRST_TELEM) / 3;
 	TelemetryItem & telemetryItem = telemetryItems[sensor];
 
   att &= ~FONTSIZE_MASK;

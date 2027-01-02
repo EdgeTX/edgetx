@@ -308,7 +308,7 @@ void editStickHardwareSettings(coord_t x, coord_t y, int idx, event_t event,
     lcdDrawMMM(x, y, flags);
 }
 
-bool isSwitchAvailableInCustomFunctions(int swtch)
+bool isSwitchAvailableInCustomFunctions(const SwitchRef& swtch)
 {
   if (menuHandlers[menuLevel] == menuModelSpecialFunctions)
     return isSwitchAvailable(swtch, ModelCustomFunctionsContext);
@@ -363,25 +363,25 @@ void drawFlightMode(coord_t x, coord_t y, int8_t idx, LcdFlags att)
 
 void drawCurveRef(coord_t x, coord_t y, CurveRef & curve, LcdFlags att)
 {
-  if (curve.value != 0) {
+  if (curve.value.raw != 0) {
     switch (curve.type) {
       case CURVE_REF_DIFF:
         lcdDrawText(x, y, "D", att);
-        editSrcVarFieldValue(lcdNextPos, y, nullptr, curve.value, -100, 100, LEFT|att, 0, 0, MIXSRC_FIRST, INPUTSRC_LAST);
+        editSrcVarFieldValue(lcdNextPos, y, nullptr, curve.value, -100, 100, LEFT|att, 0);
         break;
 
       case CURVE_REF_EXPO:
         lcdDrawText(x, y, "E", att);
-        editSrcVarFieldValue(lcdNextPos, y, nullptr, curve.value, -100, 100, LEFT|att, 0, 0, MIXSRC_FIRST, INPUTSRC_LAST);
+        editSrcVarFieldValue(lcdNextPos, y, nullptr, curve.value, -100, 100, LEFT|att, 0);
         break;
 
       case CURVE_REF_FUNC:
-        if (curve.value < CURVE_BASE)
-          lcdDrawTextAtIndex(x, y, STR_VCURVEFUNC, curve.value, att);
+        if (curve.value.value < CURVE_BASE)
+          lcdDrawTextAtIndex(x, y, STR_VCURVEFUNC, curve.value.value, att);
         break;
 
       case CURVE_REF_CUSTOM:
-        drawCurveName(x, y, curve.value, att);
+        drawCurveName(x, y, curve.value.value, att);
         break;
     }
   }
@@ -394,7 +394,7 @@ void drawSensorCustomValue(coord_t x, coord_t y, uint8_t sensor, int32_t value, 
     return;
   }
 
-  if (IS_FAI_FORBIDDEN(MIXSRC_FIRST_TELEM + 3 * sensor)) {
+  if (IS_FAI_FORBIDDEN(TelemetryRef_(sensor))) {
     lcdDrawText(x, y, "FAI mode", flags);
     return;
   }
@@ -421,28 +421,25 @@ void drawSensorCustomValue(coord_t x, coord_t y, uint8_t sensor, int32_t value, 
   }
 }
 
-void drawSourceCustomValue(coord_t x, coord_t y, mixsrc_t source, int32_t value, LcdFlags flags)
+void drawSourceCustomValue(coord_t x, coord_t y, const SourceRef& source, int32_t value, LcdFlags flags)
 {
-  source = abs(source);
-
-  if (source >= MIXSRC_FIRST_TELEM) {
-    source = (source-MIXSRC_FIRST_TELEM) / 3;
-    drawSensorCustomValue(x, y, source, value, flags);
+  if (source.type == SOURCE_TYPE_TELEMETRY) {
+    drawSensorCustomValue(x, y, source.index, value, flags);
   }
-  else if (source >= MIXSRC_FIRST_TIMER || source == MIXSRC_TX_TIME) {
+  else if (source.type == SOURCE_TYPE_TIMER || source.is(SOURCE_TYPE_RADIO, RADIO_TIME)) {
     if (value < 0) flags |= BLINK|INVERS;
     drawTimer(x, y, value, flags);
   }
-  else if (source == MIXSRC_TX_VOLTAGE) {
+  else if (source.is(SOURCE_TYPE_RADIO, RADIO_VOLTAGE)) {
     lcdDrawNumber(x, y, value, flags|PREC1);
   }
 #if defined(LUMINOSITY_SENSOR)
-  else if (source == MIXSRC_LIGHT) {
+  else if (source.is(SOURCE_TYPE_ONBOARD, ONBOARD_LIGHT)) {
     lcdDrawNumber(x, y, value, flags);
   }
 #endif
 #if defined(INTERNAL_GPS)
-    else if (source == MIXSRC_TX_GPS) {
+    else if (source.is(SOURCE_TYPE_RADIO, RADIO_GPS)) {
     if (gpsData.fix) {
       drawGPSPosition(x, y, gpsData.longitude, gpsData.latitude, flags);
     }
@@ -453,14 +450,14 @@ void drawSourceCustomValue(coord_t x, coord_t y, mixsrc_t source, int32_t value,
   }
 #endif
 #if defined(GVARS)
-  else if (source >= MIXSRC_FIRST_GVAR && source <= MIXSRC_LAST_GVAR) {
-    drawGVarValue(x, y, source - MIXSRC_FIRST_GVAR, value, flags);
+  else if (source.type == SOURCE_TYPE_GVAR) {
+    drawGVarValue(x, y, source.index, value, flags);
   }
 #endif
-  else if (source < MIXSRC_FIRST_CH) {
+  else if (source.type < SOURCE_TYPE_CHANNEL) {
     lcdDrawNumber(x, y, calcRESXto100(value), flags);
   }
-  else if (source <= MIXSRC_LAST_CH) {
+  else if (source.type == SOURCE_TYPE_CHANNEL) {
     if (g_eeGeneral.ppmunit == PPM_PERCENT_PREC1) {
       lcdDrawNumber(x, y, calcRESXto1000(value), flags|PREC1);
     } else {
@@ -472,7 +469,7 @@ void drawSourceCustomValue(coord_t x, coord_t y, mixsrc_t source, int32_t value,
   }
 }
 
-void drawSourceValue(coord_t x, coord_t y, source_t source, LcdFlags flags)
+void drawSourceValue(coord_t x, coord_t y, const SourceRef& source, LcdFlags flags)
 {
   getvalue_t value = getValue(source);
   drawSourceCustomValue(x, y, source, value, flags);
@@ -512,20 +509,20 @@ void runFatalErrorScreen(const char * message)
   }
 }
 
-void drawSource(coord_t x, coord_t y, mixsrc_t idx, LcdFlags att)
+void drawSource(coord_t x, coord_t y, const SourceRef& ref, LcdFlags att)
 {
-  uint16_t aidx = abs(idx);
-  bool inverted = idx < 0;
+  const uint16_t idx = ref.index;
+  bool inverted = ref.isInverted();
 
-  if (aidx == MIXSRC_NONE) {
+  if (ref.isNone()) {
     lcdDrawText(x, y, STR_EMPTY, att);
   }
-  else if (aidx <= MIXSRC_LAST_INPUT) {
+  else if (ref.type == SOURCE_TYPE_INPUT) {
     if (att & RIGHT) {
-      if (g_model.inputNames[aidx-MIXSRC_FIRST_INPUT][0])
-        lcdDrawSizedText(x, y, g_model.inputNames[aidx-MIXSRC_FIRST_INPUT], LEN_INPUT_NAME, att);
+      if (g_model.inputNames[idx][0])
+        lcdDrawSizedText(x, y, g_model.inputNames[idx], LEN_INPUT_NAME, att);
       else
-        lcdDrawNumber(x, y, aidx, att|LEADING0, 2);
+        lcdDrawNumber(x, y, idx + 1, att|LEADING0, 2);
       x = lcdLastLeftPos - 5;
       if (inverted)
         lcdDrawChar(x-5, y, '-');
@@ -538,15 +535,15 @@ void drawSource(coord_t x, coord_t y, mixsrc_t idx, LcdFlags att)
       }
       lcdDrawText(x+1, y+1, STR_CHR_INPUT, TINSIZE);
       lcdDrawSolidFilledRect(x, y, 5, 7);
-      if (g_model.inputNames[aidx-MIXSRC_FIRST_INPUT][0])
-        lcdDrawSizedText(x+6, y, g_model.inputNames[aidx-MIXSRC_FIRST_INPUT], LEN_INPUT_NAME, att);
+      if (g_model.inputNames[idx][0])
+        lcdDrawSizedText(x+6, y, g_model.inputNames[idx], LEN_INPUT_NAME, att);
       else
-        lcdDrawNumber(x+6, y, aidx, att|LEADING0, 2);
+        lcdDrawNumber(x+6, y, idx + 1, att|LEADING0, 2);
     }
   }
 #if defined(LUA_INPUTS)
-  else if (aidx <= MIXSRC_LAST_LUA) {
-    div_t qr = div((uint16_t)(aidx-MIXSRC_FIRST_LUA), MAX_SCRIPT_OUTPUTS);
+  else if (ref.type == SOURCE_TYPE_LUA) {
+    div_t qr = div(idx, MAX_SCRIPT_OUTPUTS);
     if (att & RIGHT) {
 #if defined(LUA_MODEL_SCRIPTS)
       if (qr.quot < MAX_SCRIPTS && qr.rem < scriptInputsOutputs[qr.quot].outputsCount) {
@@ -588,9 +585,9 @@ void drawSource(coord_t x, coord_t y, mixsrc_t idx, LcdFlags att)
   }
 #endif
   else {
-    const char* s = getSourceString(idx);
+    const char* s = getSourceString(ref);
 #if LCD_W < 212
-    if (idx >= MIXSRC_FIRST_TELEM && idx <= MIXSRC_LAST_TELEM)
+    if (ref.type == SOURCE_TYPE_TELEMETRY && !inverted)
       s += strlen(CHAR_TELEMETRY);
 #endif
     lcdDrawText(x, y, s, att);

@@ -52,64 +52,51 @@ uint8_t editCheckBox(uint8_t value, coord_t x, coord_t y, const char *label, Lcd
   return editCheckBox(value, x, y, label, attr, event, 0);
 }
 
-swsrc_t editSwitch(coord_t x, coord_t y, swsrc_t value, LcdFlags attr, event_t event)
+SwitchRef editSwitch(coord_t x, coord_t y, SwitchRef value, LcdFlags attr, event_t event)
 {
   lcdDrawTextAlignedLeft(y, STR_SWITCH);
   drawSwitch(x,  y, value, attr);
-  if (attr & (~RIGHT)) CHECK_INCDEC_MODELSWITCH(event, value, SWSRC_FIRST_IN_MIXES, SWSRC_LAST_IN_MIXES, isSwitchAvailableInMixes);
+  if (attr & (~RIGHT)) CHECK_INCDEC_MODELSWITCH(event, value, isSwitchAvailableInMixes);
   return value;
 }
 
-uint16_t editSrcVarFieldValue(coord_t x, coord_t y, const char* title, uint16_t value,
-                              int16_t min, int16_t max, LcdFlags attr, event_t event,
-                              IsValueAvailable isValueAvailable, int16_t sourceMin, int16_t sourceMax)
+ValueOrSource editSrcVarFieldValue(coord_t x, coord_t y, const char* title, ValueOrSource value,
+                              int16_t min, int16_t max, LcdFlags attr, event_t event)
 {
   if (title)
     lcdDrawTextAlignedLeft(y, title);
-  SourceNumVal v;
-  v.rawValue = value;
-  if (v.isSource) {
-    drawSource(x, y, v.value, attr);
-    if (attr & (~RIGHT)) {
-      value = checkIncDec(event, value, sourceMin, sourceMax,
-                EE_MODEL|INCDEC_SOURCE|INCDEC_SOURCE_VALUE|INCDEC_SOURCE_INVERT|NO_INCDEC_MARKS, isValueAvailable);
-    }
-  } else {
-    lcdDrawNumber(x, y, v.value, attr);
-    if (attr & (~RIGHT)) {
-      value = checkIncDec(event, value, min, max, sourceMin, sourceMax,
-                EE_MODEL|INCDEC_SOURCE_VALUE|NO_INCDEC_MARKS|INCDEC_SKIP_VAL_CHECK_FUNC,
-                isValueAvailable);
-    }
-  }
+  if (value.isSource)
+    drawSource(x, y, value.toSourceRef(), attr);
+  else
+    lcdDrawNumber(x, y, value.value, attr);
+  if (attr & (~RIGHT))
+    value = checkIncDecValueOrSource(event, value, min, max, EE_MODEL|NO_INCDEC_MARKS);
   return value;
 }
 
-bool editLimitNumSource(coord_t x, coord_t y, uint16_t& value, LcdFlags attr,
+SourceRef editThrottleSource(event_t event, const SourceRef& value)
+{
+  SourceRef source = checkIncDecSource(event, throttleSource(value), EE_MODEL,
+                                       isThrottleSourceAvailable);
+  // NONE is the throttle stick
+  return source.type == SOURCE_TYPE_STICK ? SourceRef{} : source;
+}
+
+bool editLimitNumSource(coord_t x, coord_t y, ValueOrSource& value, LcdFlags attr,
                         event_t event)
 {
-  LimitNumVal v;
-  v.rawValue = value;
-
-  // Constants are edited by the caller, only handle the source popup here
-  if ((attr & INVERS) && (v.isSource || event == EVT_KEY_LONG(KEY_ENTER) ||
-                          checkIncDecSelection != 0)) {
-    SourceNumVal s;
-    s.rawValue = checkIncDec(event, makeSourceNumVal(v.isSource ? v.value : 0, v.isSource),
-                             0, 0, MIXSRC_FIRST, INPUTSRC_LAST,
-                             EE_MODEL | INCDEC_SOURCE_VALUE | INCDEC_SOURCE_INVERT |
-                                 NO_INCDEC_MARKS,
-                             isSourceAvailable);
-    if (v.isSource || s.isSource) {
-      value = makeLimitNumVal(s.isSource ? s.value : 0, s.isSource);
-      v.rawValue = value;
-    }
+  // Numbers are edited by the caller, only handle the source popup here
+  if (attr & INVERS) {
+    if (value.isSource)
+      value = checkIncDecValueOrSource(event, value, 0, 0, EE_MODEL);
+    else
+      checkValueSourcePopup(event, value, EE_MODEL);
   }
 
-  if (!v.isSource) return false;
+  if (!value.isSource) return false;
 
   attr &= ~PREC1;
-  drawSource(x, y, v.value, attr);
+  drawSource(x, y, value.toSourceRef(), attr);
   return true;
 }
 

@@ -73,7 +73,7 @@ class TrimEdit : public Window
     lastTrim = tr->value;
 
     auto tr_btn = new TextButton(
-        this, rect_t{0, 0, TR_BTN_W, 0}, getSourceString(MIXSRC_FIRST_TRIM + trimId),
+        this, rect_t{0, 0, TR_BTN_W, 0}, getSourceString(SourceRef_(SOURCE_TYPE_TRIM, trimId)),
         [=]() {
           tr->mode = (tr->mode == TRIM_MODE_NONE) ? 0 : TRIM_MODE_NONE;
           tr_mode->setValue(tr->mode);
@@ -160,8 +160,7 @@ class FlightModeEdit : public Page
       // Switch
       line = body->newLine(grid);
       new StaticText(line, rect_t{}, STR_SWITCH);
-      new SwitchChoice(line, rect_t{}, SWSRC_FIRST_IN_MIXES,
-                       SWSRC_LAST_IN_MIXES, GET_SET_DEFAULT(p_fm->swtch));
+      new SwitchChoice(line, rect_t{}, GET_SET_REF(p_fm->swtch));
     }
 
     // Fade in
@@ -289,7 +288,7 @@ class FlightModeBtn : public ListLineButton
       lv_label_set_text(fmName, "");
     }
 
-    if ((index > 0) && (fm.swtch != SWSRC_NONE)) {
+    if ((index > 0) && !fm.swtch.isNone()) {
       char label[16];
       getSwitchPositionName(label, fm.swtch);
       lv_label_set_text(fmSwitch, label);

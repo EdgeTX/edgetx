@@ -102,6 +102,20 @@ inline void MIXER_RESET()
   logicalSwitchesReset();
 }
 
+inline ValueOrSource vosNumber(int value)
+{
+  ValueOrSource v = {};
+  v.setNumeric(value);
+  return v;
+}
+
+inline ValueOrSource vosSource(const SourceRef& source)
+{
+  ValueOrSource v = {};
+  v.setSource(source);
+  return v;
+}
+
 // Find a hardware switch matching the given type (SWITCH_3POS, SWITCH_2POS,
 // etc.), skipping function switches. Pass SWITCH_NONE to match any type.
 // Pass startAfter to find a second (or further) distinct switch, continuing

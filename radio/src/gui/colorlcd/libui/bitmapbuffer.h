@@ -19,6 +19,7 @@
 #pragma once
 
 #include "colors.h"
+#include "sourceref.h"
 
 #if defined(DEBUG)
 #include "debug.h"
@@ -185,8 +186,8 @@ class BitmapBuffer
   point_t drawTextLines(coord_t left, coord_t top, coord_t width, coord_t height,
                      const char* str, LcdFlags flags);
   void drawTimer(coord_t x, coord_t y, int32_t tme, LcdFlags flags = 0);
-  void drawSource(coord_t x, coord_t y, mixsrc_t idx, LcdFlags flags = 0);
-  coord_t drawSwitch(coord_t x, coord_t y, int32_t idx, LcdFlags flags = 0);
+  void drawSource(coord_t x, coord_t y, const SourceRef& source, LcdFlags flags = 0);
+  coord_t drawSwitch(coord_t x, coord_t y, const SwitchRef& swtch, LcdFlags flags = 0);
   void drawSensorCustomValue(coord_t x, coord_t y, uint8_t sensor,
                              int32_t value, LcdFlags flags = 0);
 

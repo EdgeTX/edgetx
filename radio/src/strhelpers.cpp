@@ -272,22 +272,21 @@ char *getGVarString(char *dest, int idx)
 }
 
 #if defined(COLORLCD)
-static char *getSourceOrValueString(char *dest, size_t len, bool isSource,
-                                    int16_t value, LcdFlags flags,
-                                    const char *suffix, gvar_t offset,
-                                    bool usePPMUnit)
+char *getValueOrSrcVarString(char *dest, size_t len, const ValueOrSource& v,
+                           LcdFlags flags, const char *suffix,
+                           gvar_t offset, bool usePPMUnit)
 {
-  if (isSource) {
-    int idx = abs(value);
-    if (idx >= MIXSRC_FIRST_GVAR && idx <= MIXSRC_LAST_GVAR) {
-      int gvar = idx - MIXSRC_FIRST_GVAR;
-      getGVarString(dest, (value < 0) ? -gvar - 1 : gvar);
+  if (v.isSource) {
+    SourceRef source = v.toSourceRef();
+    if (source.type == SOURCE_TYPE_GVAR) {
+      int gvar = source.index;
+      getGVarString(dest, source.isInverted() ? -gvar - 1 : gvar);
     } else {
-      const char* s = getSourceString(value);
+      const char* s = getSourceString(source);
       strncpy(dest, s, len);
     }
   } else {
-    value += offset;
+    int32_t value = v.value + offset;
     if (usePPMUnit && g_eeGeneral.ppmunit == PPM_US)
       value = value * 128 / 25;
     formatNumberAsString(dest, len, value, flags, 0, nullptr, suffix);
@@ -295,23 +294,11 @@ static char *getSourceOrValueString(char *dest, size_t len, bool isSource,
   return dest;
 }
 
-char *getValueOrSrcVarString(char *dest, size_t len, gvar_t value,
-                           LcdFlags flags, const char *suffix,
-                           gvar_t offset, bool usePPMUnit)
+char *getLimitNumString(char *dest, size_t len, const ValueOrSource& v,
+                        LcdFlags flags, gvar_t offset, bool usePPMUnit)
 {
-  SourceNumVal v;
-  v.rawValue = value;
-  return getSourceOrValueString(dest, len, v.isSource, v.value, flags, suffix,
-                                offset, usePPMUnit);
-}
-
-char *getLimitNumString(char *dest, size_t len, uint16_t value, LcdFlags flags,
-                        gvar_t offset, bool usePPMUnit)
-{
-  LimitNumVal v;
-  v.rawValue = value;
-  return getSourceOrValueString(dest, len, v.isSource, v.value, flags, nullptr,
-                                offset, usePPMUnit);
+  return getValueOrSrcVarString(dest, len, v, flags, nullptr, offset,
+                                usePPMUnit);
 }
 #endif
 
@@ -378,60 +365,56 @@ const char *getSwitchPositionSymbol(uint8_t pos)
   return _switch_state_str[pos + 1];
 }
 
-char *getSwitchPositionName(char *dest, swsrc_t idx, bool defaultOnly)
+char *getSwitchPositionName(char *dest, SwitchRef swtch, bool defaultOnly)
 {
-  if (idx == SWSRC_NONE) {
+  if (swtch.isNone()) {
     return strcpy(dest, STR_EMPTY);
-  } else if (idx == SWSRC_OFF) {
+  } else if (swtch == SwitchRef_(SWITCH_TYPE_STATE, STATE_ON, SWITCH_FLAG_INVERTED)) {
     return getStringAtIndex(dest, STR_OFFON, 0);
-  } else if (idx < SWSRC_FIRST || idx > SWSRC_LAST) {
+  } else if (!isSwitchRefInRange(swtch)) {
     *dest = '\0';
     return dest;
   }
 
   char *s = dest;
-  if (idx < 0) {
+  if (swtch.isInverted()) {
     *s++ = '!';
-    idx = -idx;
   }
 
-  if (idx <= SWSRC_LAST_SWITCH) {
-    div_t swinfo = switchInfo(idx);
-    s = getSwitchName(s, swinfo.quot, defaultOnly);
-    s = strAppend(s, getSwitchPositionSymbol(swinfo.rem), 2);
+  if (swtch.type == SWITCH_TYPE_SWITCH) {
+    s = getSwitchName(s, swtch.index, defaultOnly);
+    s = strAppend(s, getSwitchPositionSymbol(swtch.modifier), 2);
     *s = '\0';
-  } else if (idx <= SWSRC_LAST_MULTIPOS_SWITCH) {
-    div_t swinfo =
-        div(int(idx - SWSRC_FIRST_MULTIPOS_SWITCH), XPOTS_MULTIPOS_COUNT);
-    s = strAppendStringWithIndex(s, getPotLabel(swinfo.quot), swinfo.rem + 1);
-  } else if (idx <= SWSRC_LAST_TRIM) {
-    idx -= SWSRC_FIRST_TRIM;
+  } else if (swtch.type == SWITCH_TYPE_MULTIPOS) {
+    s = strAppendStringWithIndex(s, getPotLabel(swtch.index), swtch.modifier + 1);
+  } else if (swtch.type == SWITCH_TYPE_TRIM) {
     // TODO: 't' or CHAR_TRIM
-    s = strAppend(s, getTrimLabel(idx / 2));
-    *s++ = idx & 1 ? '+' : '-';
+    s = strAppend(s, getTrimLabel(swtch.index));
+    *s++ = swtch.modifier ? '+' : '-';
     *s = '\0';
-  } else if (idx <= SWSRC_LAST_LOGICAL_SWITCH) {
+  } else if (swtch.type == SWITCH_TYPE_LOGICAL) {
     *s++ = 'L';
-    strAppendUnsigned(s, idx - SWSRC_FIRST_LOGICAL_SWITCH + 1, 2);
-  } else if (idx <= SWSRC_ONE) {
-    idx -= SWSRC_ON;
-    getStringAtIndex(s, STR_ON_ONE_SWITCHES, idx);
-  } else if (idx <= SWSRC_LAST_FLIGHT_MODE) {
-    strAppendStringWithIndex(s, STR_FM, idx - SWSRC_FIRST_FLIGHT_MODE);
-  } else if (idx == SWSRC_TELEMETRY_STREAMING) {
+    strAppendUnsigned(s, swtch.index + 1, 2);
+  } else if (swtch.is(SWITCH_TYPE_STATE, STATE_ON)) {
+    getStringAtIndex(s, STR_ON_ONE_SWITCHES, 0);
+  } else if (swtch.is(SWITCH_TYPE_STATE, STATE_ONE)) {
+    getStringAtIndex(s, STR_ON_ONE_SWITCHES, 1);
+  } else if (swtch.type == SWITCH_TYPE_FLIGHT_MODE) {
+    strAppendStringWithIndex(s, STR_FM, swtch.index);
+  } else if (swtch.is(SWITCH_TYPE_STATE, STATE_TELEMETRY)) {
     strcpy(s, "Tele");
-  } else if (idx == SWSRC_RADIO_ACTIVITY) {
+  } else if (swtch.is(SWITCH_TYPE_STATE, STATE_RADIO_ACTIVITY)) {
     strcpy(s, "Act");
-  } else if (idx == SWSRC_TRAINER_CONNECTED) {
+  } else if (swtch.is(SWITCH_TYPE_STATE, STATE_TRAINER)) {
     strcpy(s, "Trn");
   }
 #if defined(DEBUG_LATENCY)
-  else if (idx == SWSRC_LATENCY_TOGGLE) {
+  else if (swtch.is(SWITCH_TYPE_STATE, STATE_LATENCY_TOGGLE)) {
     strcpy(s, "Ltc");
   }
 #endif
   else {
-    strncpy(s, g_model.telemetrySensors[idx - SWSRC_FIRST_SENSOR].label,
+    strncpy(s, g_model.telemetrySensors[swtch.index].label,
             TELEM_LABEL_LEN);
     s[TELEM_LABEL_LEN] = '\0';
   }
@@ -439,12 +422,21 @@ char *getSwitchPositionName(char *dest, swsrc_t idx, bool defaultOnly)
   return dest;
 }
 
-bool switchCanHaveCustomName(swsrc_t idx)
+bool switchCanHaveCustomName(const SwitchRef& swtch)
 {
-  return (idx >= SWSRC_FIRST_SWITCH && idx <= SWSRC_LAST_SWITCH);
+  return swtch.type == SWITCH_TYPE_SWITCH;
 }
 
-int getSwitchIndex(const char* name, bool all)
+static bool matchSwitch(const char* name, const SwitchRef& swtch)
+{
+  // Check default name
+  if (switchCanHaveCustomName(swtch) &&
+      !strcasecmp(getSwitchPositionName(swtch, true), name))
+    return true;
+  return !strcasecmp(getSwitchPositionName(swtch), name);
+}
+
+bool findSwitchByName(const char* name, bool all, SwitchRef& swtch)
 {
   bool negate = false;
 
@@ -453,22 +445,18 @@ int getSwitchIndex(const char* name, bool all)
     negate = true;
   }
 
-  for (swsrc_t idx = SWSRC_NONE; idx < SWSRC_COUNT; idx++) {
-    if (all || isSwitchAvailable(idx, ModelCustomFunctionsContext)) {
-      char* s;
-      if (switchCanHaveCustomName(idx)) {
-        // Check default name
-        s = getSwitchPositionName(idx, true);
-        if (!strcasecmp(s, name))
-          return negate ? -idx : idx;
+  SwitchRef ref = {};
+  do {
+    if (all || isSwitchAvailable(ref, ModelCustomFunctionsContext)) {
+      if (matchSwitch(name, ref)) {
+        swtch = ref;
+        if (negate && !ref.isNone()) swtch.flags = SWITCH_FLAG_INVERTED;
+        return true;
       }
-      s = getSwitchPositionName(idx);
-      if (!strcasecmp(s, name))
-        return negate ? -idx : idx;
     }
-  }
+  } while (nextSwitch(ref));
 
-  return SWSRC_INVERT;  // Not found
+  return false;  // Not found
 }
 
 const char *getAnalogLabel(uint8_t type, uint8_t idx, bool defaultOnly)
@@ -533,12 +521,12 @@ const char *getTrimLabel(uint8_t idx, bool defaultOnly)
   return _trim_buffer;
 }
 
-const char *getTrimSourceLabel(uint16_t src_raw, int8_t trim_src)
+const char *getTrimSourceLabel(const SourceRef& source, int8_t trim_src)
 {
   if (trim_src < TRIM_ON) {
     return getTrimLabel(-trim_src - 1);
-  } else if (trim_src == TRIM_ON && src_raw >= MIXSRC_FIRST_STICK &&
-             src_raw <= MIXSRC_LAST_STICK) {
+  } else if (trim_src == TRIM_ON && source.type == SOURCE_TYPE_STICK &&
+             !source.isInverted()) {
     return STR_OFFON[1];
   } else {
     return STR_OFFON[0];
@@ -553,22 +541,24 @@ const char *getPotLabel(uint8_t idx, bool defaultOnly)
 // this should be declared in header, but it used so much foreign symbols that
 // we declare it in cpp-file and pre-instantiate it for the uses
 template <size_t L>
-char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
+char *getSourceString(char (&destRef)[L], const SourceRef& source, bool defaultOnly)
 {
   size_t dest_len = L;
   char* dest = destRef;
 
-  if (idx < 0) {
-    idx = -idx;
+  const uint16_t idx = source.index;
+
+  if (source.isInverted()) {
     dest[0] = '-';
     dest += 1;
     dest_len -= 1;
   }
 
-  if (idx == MIXSRC_NONE) {
+  if (source.isNone()) {
     strncpy(dest, STR_EMPTY, dest_len - 1);
-  } else if (idx <= MIXSRC_LAST_INPUT) {
-    idx -= MIXSRC_FIRST_INPUT;
+  } else if (!isSourceRefInRange(source)) {
+    *dest = '\0';
+  } else if (source.type == SOURCE_TYPE_INPUT) {
     static_assert(L > sizeof(CHAR_INPUT) - 1, "dest string too small");
     dest_len -= sizeof(CHAR_INPUT) - 1;
     char *pos = strAppend(dest, CHAR_INPUT, sizeof(CHAR_INPUT) - 1);
@@ -584,9 +574,9 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
     }
   }
 #if defined(LUA_INPUTS)
-  else if (idx <= MIXSRC_LAST_LUA) {
+  else if (source.type == SOURCE_TYPE_LUA) {
 #if defined(LUA_MODEL_SCRIPTS)
-    div_t qr = div((uint16_t)(idx - MIXSRC_FIRST_LUA), MAX_SCRIPT_OUTPUTS);
+    div_t qr = div(idx, MAX_SCRIPT_OUTPUTS);
     if (qr.quot < MAX_SCRIPTS &&
         qr.rem < scriptInputsOutputs[qr.quot].outputsCount) {
       static_assert(L > sizeof(CHAR_LUA) - 1, "dest string too small");
@@ -611,17 +601,15 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
 #endif
   }
 #endif
-  else if (idx <= MIXSRC_LAST_POT) {
+  else if (source.type == SOURCE_TYPE_STICK || source.type == SOURCE_TYPE_POT) {
     char *pos = dest;
-    idx -= MIXSRC_FIRST_STICK;
 
     const char *name;
-    if (idx < MAX_STICKS) {
+    if (source.type == SOURCE_TYPE_STICK) {
       pos = strAppend(pos, CHAR_STICK, sizeof(CHAR_STICK) - 1);
       dest_len -= sizeof(CHAR_STICK) - 1;
       name = getMainControlLabel(idx, defaultOnly);
     } else {
-      idx -= MAX_STICKS;
       if (IS_SLIDER(idx)) {
         pos = strAppend(pos, CHAR_SLIDER, sizeof(CHAR_SLIDER) - 1);
         dest_len -= sizeof(CHAR_SLIDER) - 1;
@@ -636,65 +624,54 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
     pos[dest_len - 1] = '\0';
   }
 #if defined(IMU)
-  else if (idx <= MIXSRC_G_FORCE) {
-    idx -= MIXSRC_TILT_X;
+  else if (source.type == SOURCE_TYPE_MOTION && idx < MOTION_SPACEMOUSE_A) {
     getStringAtIndex(dest, STR_IMU_VSRCRAW, idx);
   }
 #endif
 #if defined(PCBHORUS)
-  else if (idx <= MIXSRC_LAST_SPACEMOUSE) {
-    idx -= MIXSRC_FIRST_SPACEMOUSE;
-    getStringAtIndex(dest, STR_SM_VSRCRAW, idx);
+  else if (source.type == SOURCE_TYPE_MOTION) {
+    getStringAtIndex(dest, STR_SM_VSRCRAW, idx - MOTION_SPACEMOUSE_A);
   }
 #endif
-  else if (idx == MIXSRC_MIN) {
-    strncpy(dest, STR_MENU_MIN, dest_len - 1);
-  } else if (idx == MIXSRC_MAX) {
-    strncpy(dest, STR_MENU_MAX, dest_len - 1);
+  else if (source.type == SOURCE_TYPE_CONSTANT) {
+    strncpy(dest, idx == CONSTANT_MIN ? STR_MENU_MIN : STR_MENU_MAX, dest_len - 1);
   }
 #if defined(LUMINOSITY_SENSOR)
-  else if (idx == MIXSRC_LIGHT) {
+  else if (source.is(SOURCE_TYPE_ONBOARD, ONBOARD_LIGHT)) {
     strncpy(dest, STR_SRC_LIGHT, dest_len - 1);
   }
 #endif
 #if defined(VOICE_CONTROL_SENSOR)
-  else if (idx >= MIXSRC_VGR && idx <= MIXSRC_LAST_VOICE) {
+  else if (source.type == SOURCE_TYPE_ONBOARD) {
     const char* voiceName = CI1302_voiceIntegrationMixSrcName(idx);
     strncpy(dest, voiceName ? voiceName : "", dest_len - 1);
   }
 #endif
-  else if (idx <= MIXSRC_LAST_HELI) {
-    idx -= MIXSRC_FIRST_HELI;
+  else if (source.type == SOURCE_TYPE_HELI) {
     getStringAtIndex(dest, STR_CYC_VSRCRAW, idx);
-  } else if (idx <= MIXSRC_LAST_TRIM) {
-    idx -= MIXSRC_FIRST_TRIM;
+  } else if (source.type == SOURCE_TYPE_TRIM) {
     char *pos = strAppend(dest, CHAR_TRIM, sizeof(CHAR_TRIM) - 1);
     strAppend(pos, getTrimLabel(idx, defaultOnly));
-  } else if (idx <= MIXSRC_LAST_SWITCH) {
-    idx -= MIXSRC_FIRST_SWITCH;
+  } else if (source.type == SOURCE_TYPE_SWITCH) {
     char *pos = strAppend(dest, CHAR_SWITCH, sizeof(CHAR_SWITCH) - 1);
     getSwitchName(pos, idx, defaultOnly);
 #if defined(FUNCTION_SWITCHES)
-  } else if (idx <= MIXSRC_LAST_CUSTOMSWITCH_GROUP) {
-    idx -= MIXSRC_FIRST_CUSTOMSWITCH_GROUP;
+  } else if (source.type == SOURCE_TYPE_CUSTOM_SWITCH_GROUP) {
     char *pos = strAppend(dest, CHAR_SWITCH, sizeof(CHAR_SWITCH) - 1);
     getCustomSwitchesGroupName(pos, idx);
 #endif
-  } else if (idx <= MIXSRC_LAST_LOGICAL_SWITCH) {
-    idx -= MIXSRC_FIRST_LOGICAL_SWITCH;
-    getSwitchPositionName(dest, idx + SWSRC_FIRST_LOGICAL_SWITCH, defaultOnly);
-  } else if (idx <= MIXSRC_LAST_TRAINER) {
-    idx -= MIXSRC_FIRST_TRAINER;
+  } else if (source.type == SOURCE_TYPE_LOGICAL_SWITCH) {
+    getSwitchPositionName(dest, SwitchRef_(SWITCH_TYPE_LOGICAL, idx), defaultOnly);
+  } else if (source.type == SOURCE_TYPE_TRAINER) {
     strAppendStringWithIndex(dest, STR_PPM_TRAINER, idx + 1);
-  } else if (idx <= MIXSRC_LAST_CH) {
-    auto ch = idx - MIXSRC_FIRST_CH;
+  } else if (source.type == SOURCE_TYPE_CHANNEL) {
+    auto ch = idx;
     if (!defaultOnly && g_model.limitData[ch].name[0] != '\0') {
       strAppend(dest, g_model.limitData[ch].name, LEN_CHANNEL_NAME);
     } else {
       strAppendStringWithIndex(dest, STR_CH, ch + 1);
     }
-  } else if (idx <= MIXSRC_LAST_GVAR) {
-    idx -= MIXSRC_FIRST_GVAR;
+  } else if (source.type == SOURCE_TYPE_GVAR) {
 #if defined(COLORLCD)
     char *s = strAppendStringWithIndex(dest, STR_GV, idx + 1);
     if (!defaultOnly && g_model.gvars[idx].name[0]) {
@@ -704,25 +681,24 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
 #else
     strAppendStringWithIndex(dest, STR_GV, idx + 1);
 #endif
-  } else if (idx < MIXSRC_FIRST_TIMER) {
-    // Built-in sources: TX Voltage (+ battery sensor current/power), Time, GPS (+ reserved)
+  } else if (source.type == SOURCE_TYPE_RADIO) {
     const char *src_str;
     switch (idx) {
-      case MIXSRC_TX_VOLTAGE:
+      case RADIO_VOLTAGE:
         src_str = STR_SRC_BATT;
         break;
 #if defined(MODULE_BATTERY_SENSOR)
-      case MIXSRC_TX_BAT_CURRENT:
+      case RADIO_CURRENT:
         src_str = STR_SRC_BAT_CURRENT;
         break;
-      case MIXSRC_TX_BAT_POWER:
+      case RADIO_POWER:
         src_str = STR_SRC_BAT_POWER;
         break;
 #endif
-      case MIXSRC_TX_TIME:
+      case RADIO_TIME:
         src_str = STR_SRC_TIME;
         break;
-      case MIXSRC_TX_GPS:
+      case RADIO_GPS:
         src_str = STR_SRC_GPS;
         break;
       default:
@@ -730,41 +706,35 @@ char *getSourceString(char (&destRef)[L], mixsrc_t idx, bool defaultOnly)
         break;
     }
     strncpy(dest, src_str, dest_len - 1);
-  } else if (idx <= MIXSRC_LAST_TIMER) {
-    idx -= MIXSRC_FIRST_TIMER;
+  } else if (source.type == SOURCE_TYPE_TIMER) {
     if (!defaultOnly && g_model.timers[idx].name[0] != '\0') {
       strAppend(dest, g_model.timers[idx].name, LEN_TIMER_NAME);
     } else {
       strAppendStringWithIndex(dest, STR_SRC_TIMER, idx + 1);
     }
   } else {
-    idx -= MIXSRC_FIRST_TELEM;
-    div_t qr = div((uint16_t)idx, 3);
     char* pos = strAppend(dest, CHAR_TELEMETRY, 2);
-    pos = strAppend(pos, g_model.telemetrySensors[qr.quot].label,
-                    sizeof(g_model.telemetrySensors[qr.quot].label));
-    if (qr.rem) *pos = (qr.rem == 2 ? '+' : '-');
+    pos = strAppend(pos, g_model.telemetrySensors[idx].label,
+                    sizeof(g_model.telemetrySensors[idx].label));
+    if (source.modifier) *pos = (source.modifier == TELEM_MAX ? '+' : '-');
     *++pos = '\0';
   }
   destRef[L - 1] = '\0'; // assert the termination
   return destRef; 
 }
 
-bool sourceCanHaveCustomName(mixsrc_t idx)
+bool sourceCanHaveCustomName(const SourceRef& source)
 {
-  return (idx >= MIXSRC_FIRST_INPUT && idx <= MIXSRC_LAST_INPUT) ||
-         (idx >= MIXSRC_FIRST_STICK && idx <= MIXSRC_LAST_STICK) ||
-         (idx >= MIXSRC_FIRST_POT && idx <= MIXSRC_LAST_POT) ||
-         (idx >= MIXSRC_FIRST_TRIM && idx <= MIXSRC_LAST_TRIM) ||
-         (idx >= MIXSRC_FIRST_SWITCH && idx <= MIXSRC_LAST_SWITCH) ||
-         (idx >= MIXSRC_FIRST_CH && idx <= MIXSRC_LAST_CH) ||
-         (idx >= MIXSRC_FIRST_GVAR && idx <= MIXSRC_LAST_GVAR) ||
-         (idx >= MIXSRC_FIRST_TIMER && idx <= MIXSRC_LAST_TIMER);
+  return source.type == SOURCE_TYPE_INPUT || source.type == SOURCE_TYPE_STICK ||
+         source.type == SOURCE_TYPE_POT || source.type == SOURCE_TYPE_TRIM ||
+         source.type == SOURCE_TYPE_SWITCH ||
+         source.type == SOURCE_TYPE_CHANNEL ||
+         source.type == SOURCE_TYPE_GVAR || source.type == SOURCE_TYPE_TIMER;
 }
 
-bool matchSource(const char* name, mixsrc_t idx, bool defaultOnly)
+bool matchSource(const char* name, const SourceRef& source, bool defaultOnly)
 {
-  char *s = getSourceString(idx, defaultOnly);
+  char *s = getSourceString(source, defaultOnly);
   if (strcasecmp(s, name) == 0)
     return true;
   // Check for names starting with CHAR_xxx symbol strings
@@ -773,30 +743,30 @@ bool matchSource(const char* name, mixsrc_t idx, bool defaultOnly)
   return false;
 }
 
-int getSourceIndex(const char* name, bool all)
+bool findSourceByName(const char* name, bool all, SourceRef& source)
 {
-  for (mixsrc_t idx = MIXSRC_NONE; idx <= MIXSRC_LAST_TELEM; idx++) {
-    if (all || isSourceAvailable(idx)) {
-      if (sourceCanHaveCustomName(idx)) {
-        // Check default name
-        if (matchSource(name, idx, true))
-          return idx;
+  SourceRef ref = {};
+  do {
+    if (all || isSourceAvailable(ref)) {
+      // Check default name
+      if ((sourceCanHaveCustomName(ref) && matchSource(name, ref, true)) ||
+          matchSource(name, ref, false)) {
+        source = ref;
+        return true;
       }
-      if (matchSource(name, idx, false))
-        return idx;
     }
-  }
+  } while (nextSource(ref));
 
-  return -1;
+  return false;
 }
 
 // pre-instantiate for use from external
 // all other instantiations are done from this file
-template char *getSourceString<16>(char (&dest)[16], mixsrc_t idx, bool defaultOnly);
+template char *getSourceString<16>(char (&dest)[16], const SourceRef& source, bool defaultOnly);
 
-char *getSourceString(mixsrc_t idx, bool defaultOnly)
+char *getSourceString(const SourceRef& source, bool defaultOnly)
 {
-  return getSourceString(_static_str_buffer, idx, defaultOnly);
+  return getSourceString(_static_str_buffer, source, defaultOnly);
 }
 
 char *getCurveString(int idx)
@@ -814,9 +784,9 @@ char *getTimerString(char *dest, int32_t tme, TimerOptions timerOptions)
   return getFormattedTimerString(dest, tme, timerOptions);
 }
 
-char *getSwitchPositionName(swsrc_t idx, bool defaultOnly)
+char *getSwitchPositionName(const SwitchRef& swtch, bool defaultOnly)
 {
-  return getSwitchPositionName(_static_str_buffer, idx, defaultOnly);
+  return getSwitchPositionName(_static_str_buffer, swtch, defaultOnly);
 }
 
 char *getGVarString(int idx) { return getGVarString(_static_str_buffer, idx); }
@@ -864,39 +834,37 @@ char *getSensorCustomValueString(char (&dest)[L], uint8_t sensor, int32_t val,
 }
 
 template <size_t L>
-char *getSourceCustomValueString(char (&dest)[L], mixsrc_t source, int32_t val,
+char *getSourceCustomValueString(char (&dest)[L], const SourceRef& source, int32_t val,
                                  LcdFlags flags)
 {
-  source = abs(source);
   size_t len = L - 1;
-  if (source >= MIXSRC_FIRST_TELEM) {
-    source = (source - MIXSRC_FIRST_TELEM) / 3;
-    return getSensorCustomValueString(dest, source, val, flags);
-  } else if (source >= MIXSRC_FIRST_TIMER || source == MIXSRC_TX_TIME) {
+  if (source.type == SOURCE_TYPE_TELEMETRY) {
+    return getSensorCustomValueString(dest, source.index, val, flags);
+  } else if (source.type == SOURCE_TYPE_TIMER || source.is(SOURCE_TYPE_RADIO, RADIO_TIME)) {
     if (L < LEN_TIMER_STRING) return dest;
-    if (source == MIXSRC_TX_TIME) flags |= TIMEHOUR;
+    if (source.is(SOURCE_TYPE_RADIO, RADIO_TIME)) flags |= TIMEHOUR;
 
     TimerOptions timerOptions;
     timerOptions.options = SHOW_TIMER;
     if ((flags & TIMEHOUR) != 0) timerOptions.options = SHOW_TIME;
 
     return getTimerString(dest, val, timerOptions);
-  } else if (source == MIXSRC_TX_VOLTAGE) {
+  } else if (source.is(SOURCE_TYPE_RADIO, RADIO_VOLTAGE)) {
     formatNumberAsString(dest, len, val, flags | PREC1);
     return dest;
   }
 #if defined(MODULE_BATTERY_SENSOR)
-  else if (source == MIXSRC_TX_BAT_CURRENT) {
+  else if (source.is(SOURCE_TYPE_RADIO, RADIO_CURRENT)) {
     getValueWithUnit(dest, len, val, UNIT_AMPS, flags | PREC1);
     return dest;
   }
-  else if (source == MIXSRC_TX_BAT_POWER) {
+  else if (source.is(SOURCE_TYPE_RADIO, RADIO_POWER)) {
     getValueWithUnit(dest, len, val, UNIT_WATTS, flags | PREC2);
     return dest;
   }
 #endif
 #if defined(INTERNAL_GPS)
-  else if (source == MIXSRC_TX_GPS) {
+  else if (source.is(SOURCE_TYPE_RADIO, RADIO_GPS)) {
     if (gpsData.fix) {
       std::string s = getGPSSensorValue(gpsData.longitude, gpsData.latitude, flags);
       strAppend(dest, s.c_str(), L);
@@ -907,8 +875,8 @@ char *getSourceCustomValueString(char (&dest)[L], mixsrc_t source, int32_t val,
   }
 #endif
 #if defined(GVARS)
-  else if (source >= MIXSRC_FIRST_GVAR && source <= MIXSRC_LAST_GVAR) {
-    uint8_t gvar_idx = source - MIXSRC_FIRST_GVAR;
+  else if (source.type == SOURCE_TYPE_GVAR) {
+    uint8_t gvar_idx = source.index;
     auto gvar = &g_model.gvars[gvar_idx];
     uint8_t prec = gvar->prec;
     if (prec > 0) {
@@ -919,14 +887,14 @@ char *getSourceCustomValueString(char (&dest)[L], mixsrc_t source, int32_t val,
   }
 #endif
 #if defined(LUA_INPUTS)
-  else if (source >= MIXSRC_FIRST_LUA && source <= MIXSRC_LAST_LUA) {
+  else if (source.type == SOURCE_TYPE_LUA) {
     formatNumberAsString(dest, len, val, flags);
   }
 #endif
-  else if (source < MIXSRC_FIRST_CH) {
+  else if (source.type < SOURCE_TYPE_CHANNEL) {
     val = calcRESXto100(val);
     formatNumberAsString(dest, len, val, flags);
-  } else if (source <= MIXSRC_LAST_CH) {
+  } else if (source.type == SOURCE_TYPE_CHANNEL) {
     if (g_eeGeneral.ppmunit == PPM_PERCENT_PREC1) {
       val = calcRESXto1000(val);
       formatNumberAsString(dest, len, val, flags | PREC1);
@@ -992,7 +960,7 @@ std::string formatNumberAsString(int32_t val, LcdFlags flags, uint8_t len,
   return std::string(s);
 }
 
-char *getSourceCustomValueString(mixsrc_t source, int32_t val, LcdFlags flags)
+char *getSourceCustomValueString(const SourceRef& source, int32_t val, LcdFlags flags)
 {
   return getSourceCustomValueString(_static_str_buffer, source, val, flags);
 }

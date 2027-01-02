@@ -141,7 +141,7 @@ void FunctionLineButton::refresh()
   switch (func) {
     case FUNC_OVERRIDE_CHANNEL:
       sprintf(s + strlen(s), "%s = %s",
-              getSourceString(MIXSRC_FIRST_CH + CFN_CH_INDEX(cfn)),
+              getSourceString(SourceRef_(SOURCE_TYPE_CHANNEL, CFN_CH_INDEX(cfn))),
               formatNumberAsString(CFN_PARAM(cfn)).c_str());
       break;
 
@@ -170,7 +170,7 @@ void FunctionLineButton::refresh()
     case FUNC_VOLUME:
     case FUNC_BACKLIGHT:
     case FUNC_PLAY_VALUE:
-      strcat(s, getSourceString(CFN_PARAM(cfn)));
+      strcat(s, getSourceString(CFN_PARAM_SRC(cfn)));
       break;
 
     case FUNC_PLAY_SOUND:
@@ -220,7 +220,7 @@ void FunctionLineButton::refresh()
       break;
 
     case FUNC_ADJUST_GVAR:
-      strcat(s, getSourceString(CFN_GVAR_INDEX(cfn) + MIXSRC_FIRST_GVAR));
+      strcat(s, getSourceString(SourceRef_(SOURCE_TYPE_GVAR, CFN_GVAR_INDEX(cfn))));
       switch (CFN_GVAR_MODE(cfn)) {
         case FUNC_ADJUST_GVAR_CONSTANT:
           sprintf(s + strlen(s), " = %s",
@@ -228,11 +228,11 @@ void FunctionLineButton::refresh()
           break;
         case FUNC_ADJUST_GVAR_SOURCE:
         case FUNC_ADJUST_GVAR_SOURCERAW:
-          sprintf(s + strlen(s), " = %s", getSourceString(CFN_PARAM(cfn)));
+          sprintf(s + strlen(s), " = %s", getSourceString(CFN_PARAM_SRC(cfn)));
           break;
         case FUNC_ADJUST_GVAR_GVAR:
           sprintf(s + strlen(s), " = %s",
-                  getSourceString(CFN_PARAM(cfn) + MIXSRC_FIRST_GVAR));
+                  getSourceString(SourceRef_(SOURCE_TYPE_GVAR, CFN_PARAM(cfn))));
           break;
         case FUNC_ADJUST_GVAR_INCDEC: {
           int16_t value = CFN_PARAM(cfn);
@@ -312,7 +312,7 @@ class FunctionEditPage : public Page
   bool saveKeyLockState;
 
   virtual bool isActive() const = 0;
-  virtual bool isSwitchAvailable(int value) const = 0;
+  virtual bool isSwitchAvailable(const SwitchRef& value) const = 0;
   virtual CustomFunctionData *customFunctionData() const = 0;
   virtual bool isAssignableFunctionAvailable(int function) const = 0;
   virtual void setDirty() const = 0;
@@ -331,10 +331,11 @@ class FunctionEditPage : public Page
   }
 
   void addSourceChoice(FormLine *line, const char *title,
-                       CustomFunctionData *cfn, int16_t vmax)
+                       CustomFunctionData *cfn, IsSourceAvailable isAvailable)
   {
     new StaticText(line, rect_t{}, title);
-    new SourceChoice(line, rect_t{}, 0, vmax, GET_SET_DEFAULT(CFN_PARAM(cfn)), true);
+    auto choice = new SourceChoice(line, rect_t{}, GET_SET_REF(CFN_PARAM_SRC(cfn)), true);
+    choice->setAvailableHandler(isAvailable);
   }
 
   NumberEdit *addNumberEdit(FormLine *line, const char *title,
@@ -406,11 +407,11 @@ class FunctionEditPage : public Page
         break;
 
       case FUNC_VOLUME:
-        addSourceChoice(line, STR_VOLUME, cfn, MIXSRC_LAST_CH);
+        addSourceChoice(line, STR_VOLUME, cfn, isControlSourceAvailable);
         break;
 
       case FUNC_BACKLIGHT:
-        addSourceChoice(line, STR_VALUE, cfn, MIXSRC_LAST_CH);
+        addSourceChoice(line, STR_VALUE, cfn, isControlSourceAvailable);
         break;
 
       case FUNC_PLAY_SOUND:
@@ -474,7 +475,7 @@ class FunctionEditPage : public Page
         break;
 
       case FUNC_PLAY_VALUE:
-        addSourceChoice(line, STR_VALUE, cfn, MIXSRC_LAST_TELEM);
+        addSourceChoice(line, STR_VALUE, cfn, isSourceAvailable);
         break;
 
       case FUNC_HAPTIC:
@@ -542,7 +543,7 @@ class FunctionEditPage : public Page
                                       updateSpecialFunctionOneWindow();
                                     });
         gvarchoice->setTextHandler([](int32_t value) {
-          return std::string(getSourceString(value + MIXSRC_FIRST_GVAR));
+          return std::string(getSourceString(SourceRef_(SOURCE_TYPE_GVAR, value)));
         });
         line = specialFunctionOneWindow->newLine(grid);
 
@@ -577,21 +578,21 @@ class FunctionEditPage : public Page
         switch (CFN_GVAR_MODE(cfn)) {
           case FUNC_ADJUST_GVAR_CONSTANT: {
             int16_t val_min, val_max;
-            getMixSrcRange(CFN_GVAR_INDEX(cfn) + MIXSRC_FIRST_GVAR, val_min,
+            getMixSrcRange(SourceRef_(SOURCE_TYPE_GVAR, CFN_GVAR_INDEX(cfn)), val_min,
                           val_max);
             addNumberEdit(line, STR_CONSTANT, cfn, val_min, val_max);
             break;
           }
           case FUNC_ADJUST_GVAR_SOURCE:
           case FUNC_ADJUST_GVAR_SOURCERAW:
-            addSourceChoice(line, STR_MIXSOURCE, cfn, MIXSRC_LAST_CH);
+            addSourceChoice(line, STR_MIXSOURCE, cfn, isControlSourceAvailable);
             break;
           case FUNC_ADJUST_GVAR_GVAR: {
             new StaticText(line, rect_t{}, STR_GLOBALVAR);
             auto gvarchoice = new Choice(line, rect_t{}, 0, MAX_GVARS - 1,
                                         GET_SET_DEFAULT(CFN_PARAM(cfn)));
             gvarchoice->setTextHandler([](int32_t value) {
-              return std::string(getSourceString(value + MIXSRC_FIRST_GVAR));
+              return std::string(getSourceString(SourceRef_(SOURCE_TYPE_GVAR, value)));
             });
             gvarchoice->setAvailableHandler(
                 [=](int value) { return CFN_GVAR_INDEX(cfn) != value; });
@@ -599,7 +600,7 @@ class FunctionEditPage : public Page
           }
           case FUNC_ADJUST_GVAR_INCDEC: {
             int16_t val_min, val_max;
-            getMixSrcRange(CFN_GVAR_INDEX(cfn) + MIXSRC_FIRST_GVAR, val_min,
+            getMixSrcRange(SourceRef_(SOURCE_TYPE_GVAR, CFN_GVAR_INDEX(cfn)), val_min,
                           val_max);
             getGVarIncDecRange(val_min, val_max);
             auto numedit = addNumberEdit(line, STR_INCDEC, cfn, val_min, val_max);
@@ -673,10 +674,9 @@ class FunctionEditPage : public Page
     // Switch
     auto line = form->newLine(grid);
     new StaticText(line, rect_t{}, STR_SF_SWITCH);
-    auto switchChoice = new SwitchChoice(line, rect_t{}, SWSRC_FIRST, SWSRC_LAST,
-                                        GET_SET_DEFAULT(CFN_SWITCH(cfn)));
+    auto switchChoice = new SwitchChoice(line, rect_t{}, GET_SET_REF(CFN_SWITCH(cfn)));
     switchChoice->setAvailableHandler(
-        [=](int value) { return isSwitchAvailable(value); });
+        [=](const SwitchRef& value) { return isSwitchAvailable(value); });
 
     // Patch function in case not available
     if (!isAssignableFunctionAvailable(CFN_FUNC(cfn))) {
@@ -740,7 +740,7 @@ void FunctionsPage::newSF(bool pasteSF)
   // search for unused switches
   for (uint8_t i = 0; i < MAX_SPECIAL_FUNCTIONS; i++) {
     CustomFunctionData *cfn = customFunctionData(i);
-    if (cfn->swtch == 0) {
+    if (cfn->swtch.isNone()) {
       menu->addLineBuffered(prefix + std::to_string(i + 1), [=]() {
         if (pasteSF) {
           pasteSpecialFunction(i, nullptr);
@@ -772,7 +772,7 @@ void FunctionsPage::editSpecialFunction(uint8_t index,
   auto edit = editPage(index);
   edit->onClosing([=]() {
     CustomFunctionData *cfn = customFunctionData(index);
-    if (cfn->swtch != 0) {
+    if (!cfn->swtch.isNone()) {
       focusIndex = index;
       if (button) {
         button->refresh();
@@ -806,7 +806,7 @@ void FunctionsPage::build()
   for (uint8_t i = 0; i < MAX_SPECIAL_FUNCTIONS; i++) {
     CustomFunctionData *cfn = customFunctionData(i);
 
-    bool isActive = (cfn->swtch != 0);
+    bool isActive = !cfn->swtch.isNone();
 
     if (isActive) {
       auto button = functionButton(
@@ -965,7 +965,7 @@ class SpecialFunctionEditPage : public FunctionEditPage
     return modelFunctionsContext.isFunctionSwitchActive(index);
   }
 
-  bool isSwitchAvailable(int value) const override
+  bool isSwitchAvailable(const SwitchRef& value) const override
   {
     return ::isSwitchAvailable(value, ModelCustomFunctionsContext);
   }
@@ -1045,7 +1045,7 @@ class GlobalFunctionEditPage : public FunctionEditPage
     return globalFunctionsContext.isFunctionSwitchActive(index);
   }
 
-  bool isSwitchAvailable(int value) const override
+  bool isSwitchAvailable(const SwitchRef& value) const override
   {
     return ::isSwitchAvailable(value, GeneralCustomFunctionsContext);
   }

@@ -153,42 +153,42 @@ void LuaWidgetFactory::translateOptions(WidgetOption * options)
   lua_pop(lsWidgets, 1);
 }
 
-static int switchValue()
+static uint32_t switchValue()
 {
-  int v = SWSRC_INVERT;
+  SwitchRef ref = {};
   if (lua_istable(lsWidgets, -1)) {
     // Find first available
     int t = lua_gettop(lsWidgets);
-    for (lua_pushnil(lsWidgets); v == SWSRC_INVERT && lua_next(lsWidgets, -2); lua_pop(lsWidgets, 1)) {
-      v = getSwitchIndex(luaL_checkstring(lsWidgets, -1), false);
+    bool found = false;
+    for (lua_pushnil(lsWidgets); !found && lua_next(lsWidgets, -2); lua_pop(lsWidgets, 1)) {
+      found = findSwitchByName(luaL_checkstring(lsWidgets, -1), false, ref);
     }
     lua_settop(lsWidgets, t);
   } else if (lua_type(lsWidgets, -1) == LUA_TSTRING) {
-    v = getSwitchIndex(lua_tostring(lsWidgets, -1), true);
+    findSwitchByName(lua_tostring(lsWidgets, -1), true, ref);
   } else {
-    v = luaL_checkinteger(lsWidgets, -1);
+    return luaL_checkinteger(lsWidgets, -1);
   }
-  if (v == SWSRC_INVERT) v = SWSRC_NONE;
-  return v;
+  return ref.toUint32();
 }
 
-static int sourceValue()
+static uint32_t sourceValue()
 {
-  int v = -1;
+  SourceRef ref = {};
   if (lua_istable(lsWidgets, -1)) {
     // Find first available
     int t = lua_gettop(lsWidgets);
-    for (lua_pushnil(lsWidgets); v < 0 && lua_next(lsWidgets, -2); lua_pop(lsWidgets, 1)) {
-      v = getSourceIndex(luaL_checkstring(lsWidgets, -1), false);
+    bool found = false;
+    for (lua_pushnil(lsWidgets); !found && lua_next(lsWidgets, -2); lua_pop(lsWidgets, 1)) {
+      found = findSourceByName(luaL_checkstring(lsWidgets, -1), false, ref);
     }
     lua_settop(lsWidgets, t);
   } else if (lua_type(lsWidgets, -1) == LUA_TSTRING) {
-    v = getSourceIndex(lua_tostring(lsWidgets, -1), true);
+    findSourceByName(lua_tostring(lsWidgets, -1), true, ref);
   } else {
-    v = luaL_checkunsigned(lsWidgets, -1);
+    return luaL_checkunsigned(lsWidgets, -1);
   }
-  if (v == -1) v = MIXSRC_NONE;
-  return v;
+  return ref.toUint32();
 }
 
 // Parse the options table to get the default, min and max values
@@ -231,11 +231,7 @@ const void LuaWidgetFactory::parseOptionDefaults() const
             }
             break;
           case 3:
-            if (option->type == WidgetOption::Switch) {
-              option->min.signedValue = switchValue();
-            } else if (option->type == WidgetOption::Source) {
-              option->min.unsignedValue = sourceValue();
-            } else if (option->type == WidgetOption::Integer || option->type == WidgetOption::Slider) {
+            if (option->type == WidgetOption::Integer || option->type == WidgetOption::Slider) {
               option->min.signedValue = luaL_checkinteger(lsWidgets, -1);
             } else if (option->type == WidgetOption::Choice) {
               luaL_checktype(lsWidgets, -1, LUA_TTABLE); // value is a table
@@ -248,11 +244,7 @@ const void LuaWidgetFactory::parseOptionDefaults() const
             }
             break;
           case 4:
-            if (option->type == WidgetOption::Switch) {
-              option->max.signedValue = switchValue();
-            } else if (option->type == WidgetOption::Source) {
-              option->max.unsignedValue = sourceValue();
-            } else if (option->type == WidgetOption::Integer || option->type == WidgetOption::Slider) {
+            if (option->type == WidgetOption::Integer || option->type == WidgetOption::Slider) {
               option->max.signedValue = luaL_checkinteger(lsWidgets, -1);
             }
             break;
@@ -324,9 +316,6 @@ WidgetOption* LuaWidgetFactory::parseOptionDefinitions(int reference)
             if (option->type == WidgetOption::Integer) {
               option->min.signedValue = -100;
               option->max.signedValue = 100;
-            } else if (option->type == WidgetOption::Switch) {
-              option->min.signedValue = SWSRC_FIRST;
-              option->max.signedValue = SWSRC_LAST;
             } else if (option->type == WidgetOption::Timer) {
               option->min.unsignedValue = 0;
               option->max.unsignedValue = MAX_TIMERS - 1;

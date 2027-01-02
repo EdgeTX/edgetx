@@ -462,8 +462,8 @@ void menuRadioSetup(event_t event)
         lcdDrawTextIndented(y, STR_CONTROL);
         drawSource(LCD_W-2, y, g_eeGeneral.volumeSrc, STREXPANDED|RIGHT|attr);
         if (attr)
-          g_eeGeneral.volumeSrc = checkIncDec(event, g_eeGeneral.volumeSrc,
-                MIXSRC_NONE, MIXSRC_LAST_SWITCH, EE_MODEL|INCDEC_SOURCE|INCDEC_SOURCE_INVERT|NO_INCDEC_MARKS,
+          g_eeGeneral.volumeSrc = checkIncDecSource(event, g_eeGeneral.volumeSrc,
+                EE_MODEL|INCDEC_SOURCE_INVERT,
                 isSourceAvailableForBacklightOrVolume);
         break;
 
@@ -639,8 +639,8 @@ void menuRadioSetup(event_t event)
         lcdDrawTextIndented(y, STR_CONTROL);
         drawSource(LCD_W-2, y, g_eeGeneral.backlightSrc, STREXPANDED|RIGHT|attr);
         if (attr)
-          g_eeGeneral.backlightSrc = checkIncDec(event, g_eeGeneral.backlightSrc,
-                MIXSRC_NONE, MIXSRC_LAST_SWITCH, EE_MODEL|INCDEC_SOURCE|INCDEC_SOURCE_INVERT|NO_INCDEC_MARKS,
+          g_eeGeneral.backlightSrc = checkIncDecSource(event, g_eeGeneral.backlightSrc,
+                EE_MODEL|INCDEC_SOURCE_INVERT,
                 isSourceAvailableForBacklightOrVolume);
         break;
 
@@ -911,7 +911,7 @@ void menuRadioSetup(event_t event)
           auto controls = adcGetMaxInputs(ADC_INPUT_MAIN);
           auto mode = reusableBuffer.generalSettings.stickMode;
           for (uint8_t i = 0; i < controls; i++) {
-            source_t src = MIXSRC_FIRST_STICK + inputMappingConvertMode(mode, i);
+            SourceRef src = SourceRef_(SOURCE_TYPE_STICK, inputMappingConvertMode(mode, i));
             drawSource((5 * FW - 3) + i * (4 * FW + 2), y, src, 0);
           }
         }

@@ -21,6 +21,8 @@
 
 #include "sourcechoice.h"
 
+#include <algorithm>
+
 #include "menu.h"
 #include "menutoolbar.h"
 #include "edgetx.h"
@@ -31,66 +33,37 @@ class SourceChoiceMenuToolbar : public MenuToolbar
   SourceChoiceMenuToolbar(SourceChoice* choice, Menu* menu) :
       MenuToolbar(choice, menu, FILTER_COLUMNS)
   {
-    addButton(CHAR_INPUT, MIXSRC_FIRST_INPUT, MIXSRC_LAST_INPUT, nullptr,
-              STR_MENU_INPUTS);
+    addTypes(CHAR_INPUT, bit(SOURCE_TYPE_INPUT), STR_MENU_INPUTS);
 #if defined(LUA_MODEL_SCRIPTS)
     if (modelCustomScriptsEnabled())
-      addButton(CHAR_LUA, MIXSRC_FIRST_LUA, MIXSRC_LAST_LUA, nullptr,
-                STR_MENU_LUA);
+      addTypes(CHAR_LUA, bit(SOURCE_TYPE_LUA), STR_MENU_LUA);
 #endif
-    auto lastSource = MIXSRC_MIN - 1;
-    addButton(
-        CHAR_STICK, MIXSRC_FIRST_STICK, lastSource,
-        [=](int16_t index) {
-          if (index >= MIXSRC_FIRST_POT && index <= MIXSRC_LAST_POT)
-            return false;
-          return index >= MIXSRC_FIRST_STICK && index <= lastSource;
-        },
-        STR_MENU_STICKS);
-    addButton(CHAR_POT, MIXSRC_FIRST_POT, MIXSRC_LAST_POT, nullptr,
-              STR_MENU_POTS);
-    addButton(
-        CHAR_FUNCTION, MIXSRC_MIN, MIXSRC_LAST_TIMER,
-        [=](int16_t index) {
-#if defined(LUMINOSITY_SENSOR)
-          if (index == MIXSRC_LIGHT) return true;
-#endif
-#if defined(VOICE_CONTROL_SENSOR)
-          if (index >= MIXSRC_VGR && index <= MIXSRC_LAST_VOICE) return true;
-#endif
-          return (index >= MIXSRC_MIN && index <= MIXSRC_MAX) ||
-                 (index >= MIXSRC_TX_VOLTAGE && index <= MIXSRC_LAST_TIMER);
-        },
-        STR_MENU_OTHER);
+    addTypes(CHAR_STICK,
+             bit(SOURCE_TYPE_STICK) | bit(SOURCE_TYPE_MOTION),
+             STR_MENU_STICKS);
+    addTypes(CHAR_POT, bit(SOURCE_TYPE_POT), STR_MENU_POTS);
+    addTypes(CHAR_FUNCTION,
+             bit(SOURCE_TYPE_CONSTANT) | bit(SOURCE_TYPE_ONBOARD) |
+                 bit(SOURCE_TYPE_RADIO) | bit(SOURCE_TYPE_TIMER),
+             STR_MENU_OTHER);
 #if defined(HELI)
     if (modelHeliEnabled())
-      addButton(CHAR_CYC, MIXSRC_FIRST_HELI, MIXSRC_LAST_HELI, nullptr,
-                STR_MENU_HELI);
+      addTypes(CHAR_CYC, bit(SOURCE_TYPE_HELI), STR_MENU_HELI);
 #endif
-    addButton(CHAR_TRIM, MIXSRC_FIRST_TRIM, MIXSRC_LAST_TRIM, nullptr,
-              STR_MENU_TRIMS);
-#if defined(FUNCTION_SWITCHES)
-    addButton(CHAR_SWITCH, MIXSRC_FIRST_SWITCH, MIXSRC_LAST_CUSTOMSWITCH_GROUP, nullptr,
-              STR_MENU_SWITCHES);
-#else
-    addButton(CHAR_SWITCH, MIXSRC_FIRST_SWITCH, MIXSRC_LAST_SWITCH, nullptr,
-              STR_MENU_SWITCHES);
-#endif
+    addTypes(CHAR_TRIM, bit(SOURCE_TYPE_TRIM), STR_MENU_TRIMS);
+    addTypes(CHAR_SWITCH,
+             bit(SOURCE_TYPE_SWITCH) | bit(SOURCE_TYPE_CUSTOM_SWITCH_GROUP),
+             STR_MENU_SWITCHES);
     if (modelLSEnabled())
-      addButton("LS", MIXSRC_FIRST_LOGICAL_SWITCH, MIXSRC_LAST_LOGICAL_SWITCH,
-                nullptr, STR_MENU_LOGICAL_SWITCHES);
-    addButton(CHAR_TRAINER, MIXSRC_FIRST_TRAINER, MIXSRC_LAST_TRAINER,
-              nullptr, STR_MENU_TRAINER);
-    addButton(CHAR_CHANNEL, MIXSRC_FIRST_CH, MIXSRC_LAST_CH, nullptr,
-              STR_MENU_CHANNELS);
+      addTypes("LS", bit(SOURCE_TYPE_LOGICAL_SWITCH), STR_MENU_LOGICAL_SWITCHES);
+    addTypes(CHAR_TRAINER, bit(SOURCE_TYPE_TRAINER), STR_MENU_TRAINER);
+    addTypes(CHAR_CHANNEL, bit(SOURCE_TYPE_CHANNEL), STR_MENU_CHANNELS);
 #if defined(GVARS)
     if (modelGVEnabled())
-      addButton(CHAR_SLIDER, MIXSRC_FIRST_GVAR, MIXSRC_LAST_GVAR, nullptr,
-                STR_MENU_GVARS);
+      addTypes(CHAR_SLIDER, bit(SOURCE_TYPE_GVAR), STR_MENU_GVARS);
 #endif
     if (modelTelemetryEnabled())
-      addButton(CHAR_TELEMETRY, MIXSRC_FIRST_TELEM, MIXSRC_LAST_TELEM,
-                nullptr, STR_MENU_TELEMETRY);
+      addTypes(CHAR_TELEMETRY, bit(SOURCE_TYPE_TELEMETRY), STR_MENU_TELEMETRY);
 
     if ((nxtBtnPos > filterColumns) && choice->isValueAvailable &&
         choice->isValueAvailable(0))
@@ -134,43 +107,67 @@ class SourceChoiceMenuToolbar : public MenuToolbar
 
  protected:
   MenuToolbarButton* invertBtn = nullptr;
+
+  static constexpr uint32_t bit(uint8_t type) { return 1u << type; }
+
+  // Button to show only some types of sources, and NONE
+  void addTypes(const char* picto, uint32_t types, const char* title)
+  {
+    SourceChoice* sourceChoice = (SourceChoice*)choice;
+    types |= bit(SOURCE_TYPE_NONE);
+    addButton(picto, 1, sourceChoice->getMax(), [=](int16_t index) {
+      return (types & bit(sourceChoice->sources[abs(index)].type)) != 0;
+    }, title);
+  }
 };
 
 bool SourceChoice::onLongPress()
 {
   if (canInvert) {
-    int16_t val = _getValue();
-    if (isValueAvailable && isValueAvailable(-val))
-      setValue(-val);
+    SourceRef source = getSource();
+    source.flags ^= SOURCE_FLAG_INVERTED;
+    if (!source.isNone() && isAvailable(source)) {
+      setSource(source);
+      update();
+    }
   }
   return true;
 }
 
+// Called by the menu
 void SourceChoice::setValue(int value)
 {
-  if (inMenu) {
-    if (inverted) value = -value;
-    inMenu = false;
-  }
-  Choice::setValue(value);
+  SourceRef source = sources[value];
+  if (inverted && !source.isNone()) source.flags = SOURCE_FLAG_INVERTED;
+  setSource(source);
+  update();
 }
 
 int SourceChoice::getIntValue() const
 {
-  int value = Choice::getIntValue();
-  if (inMenu) value = abs(value);
-  return value;
+  return getMenuIndex(getSource());
 }
 
-// defined in gui/gui_common.cpp
-uint8_t switchToMix(uint8_t source);
+int SourceChoice::getMenuIndex(const SourceRef& source) const
+{
+  SourceRef plain = source;
+  plain.flags = 0;
+  auto it = std::find(sources.begin(), sources.end(), plain);
+  return it != sources.end() ? it - sources.begin() : 0;
+}
 
 void SourceChoice::openMenu()
 {
   setEditMode(true);  // this needs to be done first before menu is created.
 
-  inverted = getIntValue() < 0;
-  inMenu = true;
+  sources.clear();
+  SourceRef source = {};
+  do {
+    sources.push_back(source);
+  } while (nextSource(source));
+  vmax = sources.size() - 1;
+
+  inverted = getSource().isInverted();
 
   auto menu = new Menu();
   if (menuTitle) menu->setTitle(menuTitle);
@@ -182,24 +179,25 @@ void SourceChoice::openMenu()
     menu->setLongPressHandler([=]() { tb->invertChoice(); });
 
 #if defined(AUTOSOURCE)
+  // Moving a stick moves its input too: only look at the inputs if they can be
+  // selected
+  const bool hasInputs =
+      std::any_of(sources.begin(), sources.end(), [=](const SourceRef& s) {
+        return s.type == SOURCE_TYPE_INPUT && isAvailable(s);
+      });
   menu->setWaitHandler([=]() {
-    int16_t val = getMovedSource(vmin);
-    if (val && (!isValueAvailable || isValueAvailable(val))) {
-      tb->resetFilter();
-      menu->select(getIndexFromValue(val));
-    }
+    SourceRef moved = getMovedSource(hasInputs ? SOURCE_TYPE_INPUT : SOURCE_TYPE_STICK);
 #if defined(AUTOSWITCH)
-    else {
-      swsrc_t swtch = abs(getMovedSwitch());
-      if (swtch && !IS_SWITCH_MULTIPOS(swtch)) {
-        val = switchToMix(swtch);
-        if (val && (val >= vmin) && (val <= vmax) && (!isValueAvailable || isValueAvailable(val))) {
-          tb->resetFilter();
-          menu->select(getIndexFromValue(val));
-        }
-      }
+    if (moved.isNone() || !isAvailable(moved)) {
+      SwitchRef swtch = getMovedSwitch();
+      if (swtch.type == SWITCH_TYPE_SWITCH)
+        moved = SourceRef_(SOURCE_TYPE_SWITCH, swtch.index);
     }
 #endif
+    if (!moved.isNone() && isAvailable(moved)) {
+      tb->resetFilter();
+      menu->select(getIndexFromValue(getMenuIndex(moved)));
+    }
   });
 #endif
 
@@ -208,19 +206,42 @@ void SourceChoice::openMenu()
   menu->onClosing([=]() { setEditMode(false); });
 }
 
-SourceChoice::SourceChoice(Window *parent, const rect_t &rect, int16_t vmin,
-                           int16_t vmax, std::function<int16_t()> getValue,
-                           std::function<void(int16_t)> setValue, bool allowInvert) :
-    Choice(parent, rect, vmin, vmax, getValue, setValue, STR_SOURCE), canInvert(allowInvert)
+std::string SourceChoice::getSourceText(const SourceRef& source) const
 {
-  setTextHandler([=](int value) {
-    if (inMenu && inverted) value = -value;
+  return getSourceString(source);
+}
 
-    if (isValueAvailable && !isValueAvailable(value))
-      return std::to_string(0);  // we will fix this later
+std::string SourceChoice::getLabelText()
+{
+  SourceRef source = getSource();
+  if (isAvailable && !isAvailable(source))
+    return std::to_string(0);  // we will fix this later
+  return getSourceText(source);
+}
 
-    return std::string(getSourceString(value));
-  });
+void SourceChoice::setAvailableHandler(std::function<bool(const SourceRef&)> handler)
+{
+  isAvailable = std::move(handler);
+}
 
-  setAvailableHandler([](int v) { return isSourceAvailable(v); });
+SourceChoice::SourceChoice(Window* parent, const rect_t& rect,
+                           std::function<SourceRef()> getValue,
+                           std::function<void(const SourceRef&)> setValue,
+                           bool allowInvert) :
+    Choice(parent, rect, 0, 0, [=]() { return (int)getValue().toUint32(); },
+           nullptr, STR_SOURCE),
+    canInvert(allowInvert),
+    getSource(getValue),
+    setSource(setValue)
+{
+  // Called with the position in the menu, negative to test the inverted source
+  auto menuSource = [=](int index, bool invert) {
+    SourceRef source = sources[abs(index)];
+    if (invert && !source.isNone()) source.flags = SOURCE_FLAG_INVERTED;
+    return source;
+  };
+  setTextHandler([=](int index) { return getSourceText(menuSource(index, inverted)); });
+  Choice::setAvailableHandler([=](int index) { return isAvailable(menuSource(index, index < 0)); });
+
+  setAvailableHandler(isSourceAvailable);
 }

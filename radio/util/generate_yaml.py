@@ -497,7 +497,7 @@ if not find_clang.initLibClang():
     sys.exit(-1)
 
 index = find_clang.index
-args = ['-x', 'c++', '-std=c++11', '-Wno-deprecated-register'] + sys.argv[4:]
+args = ['-x', 'c++', '-std=c++14', '-Wno-deprecated-register'] + sys.argv[4:]
 if find_clang.builtin_hdr_path:
     args.append("-I" + find_clang.builtin_hdr_path)
 

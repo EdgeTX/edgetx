@@ -427,7 +427,7 @@ void onMainViewMenu(const char * result)
 void displaySwitch(coord_t x, coord_t y, int width, unsigned int index)
 {
   if (SWITCH_EXISTS(index)) {
-    int val = getValue(MIXSRC_FIRST_SWITCH+index);
+    int val = getValue(SourceRef_(SOURCE_TYPE_SWITCH, index));
 
     if (val >= 0) {
       lcdDrawSolidHorizontalLine(x, y, width);
@@ -566,9 +566,10 @@ void menuMainView(event_t event)
                       (switch_display.row < 4 ? 0 : 20) +
                       (switch_display.col == 0 ? 0 : shiftright);
           coord_t y = 25 + (switch_display.row % 4) * FH;
-          getvalue_t val = getValue(MIXSRC_FIRST_SWITCH + i);
-          getvalue_t sw =
-              ((val < 0) ? 3 * i + 1 : ((val == 0) ? 3 * i + 2 : 3 * i + 3));
+          getvalue_t val = getValue(SourceRef_(SOURCE_TYPE_SWITCH, i));
+          SwitchRef sw = SwitchPosRef_(
+              i, (val < 0) ? SWITCH_HW_UP
+                           : ((val == 0) ? SWITCH_HW_MID : SWITCH_HW_DOWN));
           drawSwitch(x, y, sw, 0, false);
         }
         else {
@@ -604,7 +605,7 @@ void menuMainView(event_t event)
         lcdDrawSolidHorizontalLine(x, y+6, 4);
         lcdDrawSolidHorizontalLine(x, y+7, 4);
       }
-      else if (getSwitch(SWSRC_FIRST_LOGICAL_SWITCH+sw)) {
+      else if (getSwitch(SwitchRef_(SWITCH_TYPE_LOGICAL, sw))) {
         lcdDrawFilledRect(x, y, 4, 8);
       }
       else {

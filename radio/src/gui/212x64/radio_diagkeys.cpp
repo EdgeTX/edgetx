@@ -74,8 +74,8 @@ void menuRadioDiagKeys(event_t event)
       div_t qr = div(cnt++, 6);
       coord_t x = 4 * FH * qr.quot;
       coord_t y = MENU_HEADER_HEIGHT + 1 + FH * qr.rem;
-      getvalue_t val = getValue(MIXSRC_FIRST_SWITCH + i);
-      getvalue_t sw = ((val < 0) ? 3 * i + 1 : ((val == 0) ? 3 * i + 2 : 3 * i + 3));
+      getvalue_t val = getValue(SourceRef_(SOURCE_TYPE_SWITCH, i));
+      SwitchRef sw = SwitchPosRef_(i, (val < 0) ? SWITCH_HW_UP : ((val == 0) ? SWITCH_HW_MID : SWITCH_HW_DOWN));
       drawSwitch(8 * FW + x, y, sw, 0);
     }
   }

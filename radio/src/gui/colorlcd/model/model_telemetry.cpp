@@ -308,7 +308,7 @@ class SensorButton : public ListLineButton
       if (telemetryItem.isAvailable()) {
         isOld = telemetryItem.isOld();
         s = getSensorCustomValue(
-            index, getValue(MIXSRC_FIRST_TELEM + 3 * index), LEFT);
+            index, getValue(TelemetryRef_(index)), LEFT);
       } else {
         s = "---";
       }
@@ -326,27 +326,39 @@ class SensorButton : public ListLineButton
   }
 };
 
+// Sensor fields have 0 for none, and the number of the sensor + 1
+static SourceRef sensorSource(uint8_t sensor)
+{
+  return sensor ? TelemetryRef_(sensor - 1) : SourceRef{};
+}
+
+static uint8_t sourceSensor(const SourceRef& source)
+{
+  return source.type == SOURCE_TYPE_TELEMETRY ? source.index + 1 : 0;
+}
+
+// Only the sensors accepted by this function, and NONE
+static std::function<bool(const SourceRef&)> sensorFilter(IsValueAvailable isValueAvailable)
+{
+  return [=](const SourceRef& source) {
+    if (source.isNone()) return true;
+    return source.type == SOURCE_TYPE_TELEMETRY && source.modifier == TELEM_VALUE &&
+           isValueAvailable(source.index + 1);
+  };
+}
+
 class SensorSourceChoice : public SourceChoice
 {
  public:
   SensorSourceChoice(Window* window, const rect_t& rect, uint8_t* source,
                      IsValueAvailable isValueAvailable) :
-      SourceChoice(window, rect, MIXSRC_NONE, MIXSRC_LAST_TELEM,
-                   GET_DEFAULT(*source ? MIXSRC_FIRST_TELEM + 3 * (*source - 1)
-                                       : MIXSRC_NONE),
-                   [=](uint16_t newValue) {
-                     *source = newValue == MIXSRC_NONE
-                                   ? 0
-                                   : (newValue - MIXSRC_FIRST_TELEM) / 3 + 1;
+      SourceChoice(window, rect, GET_DEFAULT(sensorSource(*source)),
+                   [=](const SourceRef& newValue) {
+                     *source = sourceSensor(newValue);
                      SET_DIRTY();
                    })
   {
-    setAvailableHandler([=](int16_t value) {
-      if (value == MIXSRC_NONE) return true;
-      if (value < MIXSRC_FIRST_TELEM) return false;
-      auto qr = div(value - MIXSRC_FIRST_TELEM, 3);
-      return qr.rem == 0 && isValueAvailable(qr.quot + 1);
-    });
+    setAvailableHandler(sensorFilter(isValueAvailable));
   }
 };
 
@@ -358,58 +370,52 @@ class CalcSourceChoice : public SourceChoice
   CalcSourceChoice(Window* window, const rect_t& rect,
                    TelemetrySensor* sensor, uint8_t idx) :
       SourceChoice(
-          window, rect, MIXSRC_NONE, MIXSRC_LAST_TELEM,
-          [=]() { return toMixSrc(sensor->calc.sources[idx]); },
-          [=](int16_t newValue) {
-            sensor->calc.sources[idx] = fromMixSrc(newValue);
+          window, rect,
+          [=]() { return toSource(sensor->calc.sources[idx]); },
+          [=](const SourceRef& newValue) {
+            sensor->calc.sources[idx] = fromSource(newValue);
             SET_DIRTY();
           },
-          true)
+          true),
+      sensor(sensor)
   {
-    setAvailableHandler([=](int value) {
-      int src = abs(value);
-      if (src == MIXSRC_NONE) return true;
+    setAvailableHandler([=](const SourceRef& source) {
 #if defined(GVARS)
-      if (src >= MIXSRC_FIRST_GVAR && src <= MIXSRC_LAST_GVAR)
-        return modelGVEnabled();
+      if (source.type == SOURCE_TYPE_GVAR) return modelGVEnabled();
 #endif
-      if (src < MIXSRC_FIRST_TELEM || src > MIXSRC_LAST_TELEM) return false;
-      auto qr = div(src - MIXSRC_FIRST_TELEM, 3);
-      return qr.rem == 0 && isSensorAvailable(qr.quot + 1);
+      return sensorFilter(isSensorAvailable)(source);
     });
-
-    setTextHandler([=](int value) {
-      if (inMenu && inverted) value = -value;
-      if (value < 0 && sensor->formula == TELEM_FORMULA_MULTIPLY &&
-          -value >= MIXSRC_FIRST_GVAR && -value <= MIXSRC_LAST_GVAR)
-        return std::string("/") + getSourceString(-value);
-      return std::string(getSourceString(value));
-    });
+    // The text depends on the formula
+    currentValue = INT_MAX;
+    update();
   }
 
  protected:
-  static int16_t toMixSrc(int8_t source)
+  TelemetrySensor* sensor;
+
+  std::string getSourceText(const SourceRef& source) const override
   {
-    if (source == 0) return MIXSRC_NONE;
-    int16_t src;
-    if (calcSourceIsGVar(source))
-      src = MIXSRC_FIRST_GVAR + calcSourceGVarIndex(source);
-    else
-      src = MIXSRC_FIRST_TELEM + 3 * (abs(source) - 1);
-    return source < 0 ? -src : src;
+    if (source.type == SOURCE_TYPE_GVAR && source.isInverted() &&
+        sensor->formula == TELEM_FORMULA_MULTIPLY)
+      return std::string("/") + getSourceString(SourceRef_(SOURCE_TYPE_GVAR, source.index));
+    return SourceChoice::getSourceText(source);
   }
 
-  static int8_t fromMixSrc(int16_t value)
+  static SourceRef toSource(int8_t source)
   {
-    int16_t src = abs(value);
-    bool negative = value < 0;
-    if (src >= MIXSRC_FIRST_GVAR && src <= MIXSRC_LAST_GVAR)
-      return calcSourceFromGVar(src - MIXSRC_FIRST_GVAR, negative);
-    if (src >= MIXSRC_FIRST_TELEM && src <= MIXSRC_LAST_TELEM) {
-      int8_t sensor = (src - MIXSRC_FIRST_TELEM) / 3 + 1;
-      return negative ? -sensor : sensor;
-    }
-    return 0;
+    SourceRef ref = calcSourceIsGVar(source)
+                        ? SourceRef_(SOURCE_TYPE_GVAR, calcSourceGVarIndex(source))
+                        : sensorSource(abs(source));
+    if (source < 0) ref.flags = SOURCE_FLAG_INVERTED;
+    return ref;
+  }
+
+  static int8_t fromSource(const SourceRef& source)
+  {
+    if (source.type == SOURCE_TYPE_GVAR)
+      return calcSourceFromGVar(source.index, source.isInverted());
+    int8_t sensor = sourceSensor(source);
+    return source.isInverted() ? -sensor : sensor;
   }
 };
 
@@ -491,7 +497,7 @@ class SensorEditWindow : public SubPage
         std::string title2 =
             STR_SENSOR + std::to_string(index + 1) + " = " +
             getSensorCustomValue(
-                index, getValue(MIXSRC_FIRST_TELEM + 3 * index), LEFT);
+                index, getValue(TelemetryRef_(index)), LEFT);
         headerValue->setText(title2);
       } else {
         headerValue->setText(STR_SENSOR + std::to_string(index + 1) + " = " +
@@ -1031,20 +1037,12 @@ void ModelTelemetryPage::build()
   line->padLeft(PAD_LARGE);
   new StaticText(line, rect_t{}, STR_SOURCE);
   auto choice = new SourceChoice(
-      line, rect_t{}, MIXSRC_NONE, MIXSRC_LAST_TELEM,
-      GET_DEFAULT(g_model.varioData.source
-                      ? MIXSRC_FIRST_TELEM + 3 * (g_model.varioData.source - 1)
-                      : MIXSRC_NONE),
-      SET_VALUE(g_model.varioData.source,
-                newValue == MIXSRC_NONE
-                    ? 0
-                    : (newValue - MIXSRC_FIRST_TELEM) / 3 + 1));
-  choice->setAvailableHandler([=](int16_t value) {
-    if (value == MIXSRC_NONE) return true;
-    if (value < MIXSRC_FIRST_TELEM) return false;
-    auto qr = div(value - MIXSRC_FIRST_TELEM, 3);
-    return qr.rem == 0 && isVarioSensorAvailable(qr.quot + 1);
-  });
+      line, rect_t{}, GET_DEFAULT(sensorSource(g_model.varioData.source)),
+      [=](const SourceRef& newValue) {
+        g_model.varioData.source = sourceSensor(newValue);
+        SET_DIRTY();
+      });
+  choice->setAvailableHandler(sensorFilter(isVarioSensorAvailable));
 
   line = newLine(grid5);
   line->padLeft(PAD_LARGE);

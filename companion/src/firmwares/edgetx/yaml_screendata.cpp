@@ -21,6 +21,7 @@
 
 #include "yaml_screendata.h"
 #include "yaml_rawsource.h"
+#include "yaml_rawswitch.h"
 #include "yaml_ops.h"
 
 #include <sstream>
@@ -29,6 +30,7 @@
 static const YamlLookupTable zoneOptionValueEnum = {
     {ZOV_Unsigned, "Unsigned"}, {ZOV_Signed, "Signed"}, {ZOV_Bool, "Bool"},
     {ZOV_String, "String"},     {ZOV_Source, "Source"}, {ZOV_Color, "Color"},
+    {ZOV_Switch, "Switch"},
 };
 
 std::string color_to_hex( unsigned int i )
@@ -74,6 +76,9 @@ Node convert<ZoneOptionValueTyped>::encode(const ZoneOptionValueTyped& rhs)
         value["color"] = s;
       }
       break;
+    case ZOV_Switch:
+      value["swtch"] = rhs.value.switchValue;
+      break;
     default:
       break;
   }
@@ -93,6 +98,7 @@ bool convert<ZoneOptionValueTyped>::decode(const Node& node,
       value["boolValue"] >> rhs.value.boolValue;
       value["stringValue"] >> rhs.value.stringValue;
       value["source"] >> rhs.value.sourceValue;
+      value["swtch"] >> rhs.value.switchValue;
       std::string s;
       value["color"] >> s;
       if (s.substr(0, 6) == "COLIDX") {

@@ -36,7 +36,7 @@ static const lv_coord_t default_col_dsc[] = {LV_GRID_CONTENT,
 class CurveEdit : public Curve
 {
  public:
-  CurveEdit(Window* parent, const rect_t& rect, uint8_t index, mixsrc_t source) :
+  CurveEdit(Window* parent, const rect_t& rect, uint8_t index, const SourceRef& source) :
       Curve(parent, rect,
           [=](int x) -> int { return applyCustomCurve(x, index); },
           [=]() -> int { return getValue(currentSource); }),
@@ -46,7 +46,7 @@ class CurveEdit : public Curve
   {
     setWindowFlag(NO_FOCUS);
 
-    lockSource = currentSource;
+    lockSource = !currentSource.isNone();
 
     for (int i = 0; i < 17; i += 1) {
       auto p = lv_obj_create(lvobj);
@@ -95,7 +95,7 @@ class CurveEdit : public Curve
  protected:
   uint8_t index;
   uint8_t current;
-  mixsrc_t currentSource = 0;
+  SourceRef currentSource = {};
   bool lockSource = false;
   std::list<point_t> points;
   lv_obj_t* pointDots[17] = { nullptr };
@@ -104,8 +104,8 @@ class CurveEdit : public Curve
   void checkEvents() override
   {
     if (!lockSource) {
-      int16_t val = getMovedSource(MIXSRC_FIRST_STICK);
-      if (val > 0)
+      SourceRef val = getMovedSource(SOURCE_TYPE_STICK);
+      if (!val.isNone())
         currentSource = val;
     }
     Curve::checkEvents();
@@ -259,7 +259,7 @@ class CurveDataEdit : public Window
   }
 };
 
-CurveEditWindow::CurveEditWindow(uint8_t index, mixsrc_t source) :
+CurveEditWindow::CurveEditWindow(uint8_t index, const SourceRef& source) :
     Page(ICON_MODEL_CURVES, PAD_ZERO), index(index), source(source)
 {
   buildBody(body);

@@ -21,7 +21,7 @@
 
 #include "edgetx.h"
 
-extern int32_t getSourceNumFieldValue(int16_t val, int16_t min, int16_t max);
+extern int32_t getSourceNumFieldValue(const ValueOrSource& v, int16_t min, int16_t max);
 
 constexpr int DEFAULT_POINTS = 5;
 constexpr int STD_CURVE_POINTS(int p) { return p + DEFAULT_POINTS; }
@@ -317,8 +317,7 @@ int intpol(int x, uint8_t idx) // -100, -75, -50, -25, 0 ,25 ,50, 75, 100
 
 int applyCurve(int x, CurveRef & curve)
 {
-  SourceNumVal v;
-  v.rawValue = curve.value;
+  const ValueOrSource v = curve.value;
 
   switch (curve.type) {
     case CURVE_REF_DIFF:
@@ -425,10 +424,9 @@ char *getCurveRefString(char *dest, size_t len, const CurveRef& curve)
   if (!len) return dest;
   char *s = dest;
 
-  SourceNumVal v;
-  v.rawValue = curve.value;
+  const ValueOrSource v = curve.value;
 
-  if (v.value != 0) {
+  if (v.raw != 0) {
     switch (curve.type) {
       case CURVE_REF_DIFF:
         *(s++) = 'D'; if (--len == 0) return dest;
@@ -455,11 +453,11 @@ char *getCurveRefString(char *dest, size_t len, const CurveRef& curve)
 
 bool isCurveValid(const CurveRef& curve)
 {
-  SourceNumVal v;
-  v.rawValue = curve.value;
+  const ValueOrSource v = curve.value;
 
-  if (v.value != 0 && curve.type == CURVE_REF_CUSTOM)
-    return isCurveUsed(curve.value - 1);
+  // !CVn uses curve n reversed
+  if (!v.isSource && v.value != 0 && curve.type == CURVE_REF_CUSTOM)
+    return isCurveUsed(abs(v.value) - 1);
 
   return true;
 }

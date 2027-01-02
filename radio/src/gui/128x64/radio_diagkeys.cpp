@@ -155,9 +155,10 @@ void menuRadioDiagKeys(event_t event)
 
     if (i < switchGetMaxAllSwitches()) {
       if (SWITCH_EXISTS(i) && !switchIsCustomSwitch(i)) {
-        getvalue_t val = getValue(MIXSRC_FIRST_SWITCH + i);
-        getvalue_t sw =
-            ((val < 0) ? 3 * i + 1 : ((val == 0) ? 3 * i + 2 : 3 * i + 3));
+        getvalue_t val = getValue(SourceRef_(SOURCE_TYPE_SWITCH, i));
+        SwitchRef sw = SwitchPosRef_(
+            i, (val < 0) ? SWITCH_HW_UP
+                         : ((val == 0) ? SWITCH_HW_MID : SWITCH_HW_DOWN));
         drawSwitch(sw_x, sw_y, sw, 0, false);
         if (i == 5) {
           sw_x = 11 * FW - 5;

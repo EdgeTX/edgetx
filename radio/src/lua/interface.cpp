@@ -178,9 +178,6 @@ void luaGetInputs(ScriptInputsOutputs & sid)
               si->min = -100;
               si->max = 100;
             }
-            else {
-              si->max = MIXSRC_LAST_TELEM;
-            }
             break;
           case 2:
             luaL_checktype(lsScripts, -2, LUA_TNUMBER); // key is number
@@ -1025,7 +1022,7 @@ static void luaLoadScripts(bool init, const char * filename = nullptr)
 
 } // luaLoadScripts
 
-void luaGetValueAndPush(lua_State *L, int src);
+void luaGetValueAndPush(lua_State *L, SourceRef ref);
 
 #if !defined(COLORLCD)
 void luaExec(const char * filename)
@@ -1142,7 +1139,7 @@ static bool resumeLua(bool init, bool allowLcdUsage)
             functionsContext = &globalFunctionsContext;
           }
 
-          if (CFN_ACTIVE(fn) && CFN_SWITCH(fn)) {
+          if (CFN_ACTIVE(fn) && !CFN_EMPTY(fn)) {
             tmr10ms_t tmr10ms = get_tmr10ms();
             if (getSwitch(CFN_SWITCH(fn)) && (functionsContext->lastFunctionTime[idx] == 0 || CFN_PLAY_REPEAT(fn) == 0)) {
               lua_rawgeti(lsScripts, LUA_REGISTRYINDEX, sid.run);

@@ -47,7 +47,7 @@ class InputEditAdvanced : public Page
  public:
   InputEditAdvanced(uint8_t input_n, uint8_t index) : Page(ICON_MODEL_INPUTS)
   {
-    std::string title2(getSourceString(MIXSRC_FIRST_INPUT + input_n));
+    std::string title2(getSourceString(SourceRef_(SOURCE_TYPE_INPUT, input_n)));
     header->setTitle(STR_MENUINPUTS);
     header->setTitle2(title2);
 
@@ -76,9 +76,9 @@ class InputEditAdvanced : public Page
                         GET_VALUE(-input->trimSource),
                         SET_VALUE(input->trimSource, -newValue));
 
-    uint16_t srcRaw = input->srcRaw;
+    SourceRef srcRaw = input->srcRaw;
     c->setAvailableHandler([=](int value) {
-      return value != TRIM_ON || srcRaw <= MIXSRC_LAST_STICK;
+      return value != TRIM_ON || srcRaw.type <= SOURCE_TYPE_STICK;
     });
     c->setTextHandler([=](int value) -> std::string {
       return getTrimSourceLabel(srcRaw, -value);
@@ -143,7 +143,7 @@ InputEditWindow::InputEditWindow(int8_t input, uint8_t index) :
 
 void InputEditWindow::setTitle()
 {
-  headerSwitchName->setText(getSourceString(MIXSRC_FIRST_INPUT + input));
+  headerSwitchName->setText(getSourceString(SourceRef_(SOURCE_TYPE_INPUT, input)));
 }
 
 void InputEditWindow::buildBody(Window* form)
@@ -178,30 +178,29 @@ void InputEditWindow::buildBody(Window* form)
   new StaticText(line, rect_t{}, STR_WEIGHT);
   auto gvar =
       new SourceNumberEdit(line, -100, 100, GET_DEFAULT(input->weight),
-                           [=](int32_t newValue) {
+                           [=](const ValueOrSource& newValue) {
                              input->weight = newValue;
                              updatePreview = true;
                              SET_DIRTY();
-                           }, MIXSRC_FIRST);
+                           });
   gvar->setSuffix("%");
 
   // Offset
   line = form->newLine(grid);
   new StaticText(line, rect_t{}, STR_OFFSET);
   gvar = new SourceNumberEdit(line, -100, 100,
-                              GET_DEFAULT(input->offset), [=](int32_t newValue) {
+                              GET_DEFAULT(input->offset), [=](const ValueOrSource& newValue) {
                                 input->offset = newValue;
                                 updatePreview = true;
                                 SET_DIRTY();
-                              }, MIXSRC_FIRST);
+                              });
   gvar->setSuffix("%");
 
   // Switch
   line = form->newLine(grid);
   new StaticText(line, rect_t{}, STR_SWITCH);
-  new SwitchChoice(line, rect_t{}, SWSRC_FIRST_IN_MIXES, SWSRC_LAST_IN_MIXES,
-                   GET_DEFAULT(input->swtch),
-                   [=](int newValue) {
+  new SwitchChoice(line, rect_t{}, GET_DEFAULT(input->swtch),
+                   [=](const SwitchRef& newValue) {
                      input->swtch = newValue;
                      updatePreview = true;
                      SET_DIRTY();
@@ -212,11 +211,11 @@ void InputEditWindow::buildBody(Window* form)
   new StaticText(line, rect_t{}, STR_CURVE);
   auto param =
       new CurveParam(line, rect_t{}, &input->curve,
-        [=](int32_t newValue) {
+        [=](const ValueOrSource& newValue) {
           input->curve.value = newValue;
           updatePreview = true;
           SET_DIRTY();
-        }, MIXSRC_FIRST, input->srcRaw);
+        }, input->srcRaw);
   lv_obj_set_style_grid_cell_x_align(param->getLvObj(), LV_GRID_ALIGN_STRETCH,
                                      0);
 
@@ -237,29 +236,24 @@ void InputEditWindow::checkEvents()
   ExpoData* input = expoAddress(index);
 
   getvalue_t val;
-  SourceNumVal v;
-
-  v.rawValue = input->weight;
-  if (v.isSource) {
-    val = getValue(v.value);
+  if (input->weight.isSource) {
+    val = getValue(input->weight.toSourceRef());
     if (val != lastWeightVal) {
       lastWeightVal = val;
       updatePreview = true;
     }
   }
 
-  v.rawValue = input->offset;
-  if (v.isSource) {
-    val = getValue(v.value);
+  if (input->offset.isSource) {
+    val = getValue(input->offset.toSourceRef());
     if (val != lastOffsetVal) {
       lastOffsetVal = val;
       updatePreview = true;
     }
   }
 
-  v.rawValue = input->curve.value;
-  if (v.isSource) {
-    val = getValue(v.value);
+  if (input->curve.value.isSource) {
+    val = getValue(input->curve.value.toSourceRef());
     if (val != lastCurveVal) {
       lastCurveVal = val;
       updatePreview = true;

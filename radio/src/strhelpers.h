@@ -26,6 +26,7 @@
 
 #include "definitions.h"
 #include "edgetx_types.h"
+#include "sourceref.h"
 
 class TelemetryItem;
 
@@ -118,34 +119,35 @@ char *getCurveString(char *dest, int idx);
 char *getCurveString(int idx);
 char *getGVarString(char *dest, int idx);
 char *getGVarString(int idx);
-char *getLimitNumString(char *dest, size_t len, uint16_t value, LcdFlags flags = 0,
+char *getLimitNumString(char *dest, size_t len, const ValueOrSource& vos, LcdFlags flags = 0,
                         gvar_t offset = 0, bool usePPMUnit = false);
-char *getValueOrSrcVarString(char *dest, size_t len, gvar_t value, LcdFlags flags = 0,
+char *getValueOrSrcVarString(char *dest, size_t len, const ValueOrSource& vos, LcdFlags flags = 0,
                              const char *suffix = nullptr, gvar_t offset = 0, bool usePPMUnit = false);
 const char *getSwitchWarnSymbol(uint8_t pos);
 const char *getSwitchPositionSymbol(uint8_t pos);
-char *getSwitchPositionName(char *dest, swsrc_t idx, bool defaultOnly = false);
-char *getSwitchPositionName(swsrc_t idx, bool defaultOnly = false);
+char *getSwitchPositionName(char *dest, SwitchRef swtch, bool defaultOnly = false);
+char *getSwitchPositionName(const SwitchRef& swtch, bool defaultOnly = false);
 char *getSwitchName(char *dest, uint8_t idx, bool defaultOnly = false);
-int getSwitchIndex(const char* name, bool all);
-int getSourceIndex(const char* name, bool all);
+// Look up a switch or source by name, false if there is none
+bool findSwitchByName(const char* name, bool all, SwitchRef& swtch);
+bool findSourceByName(const char* name, bool all, SourceRef& source);
 
 const char *getAnalogLabel(uint8_t type, uint8_t idx, bool defaultOnly = false);
 const char *getAnalogShortLabel(uint8_t idx);
 const char *getMainControlLabel(uint8_t idx, bool defaultOnly = false);
 const char *getTrimLabel(uint8_t idx, bool defaultOnly = false);
-const char *getTrimSourceLabel(uint16_t src_raw, int8_t trim_src);
+const char *getTrimSourceLabel(const SourceRef& source, int8_t trim_src);
 const char *getPotLabel(uint8_t idx, bool defaultOnly = false);
 char *getCustomSwitchesGroupName(char *dest, uint8_t idx);
 
 template <size_t L>
-char *getSourceString(char (&dest)[L], mixsrc_t idx, bool defaultOnly = false);
-char *getSourceString(mixsrc_t idx, bool defaultOnly = false);
+char *getSourceString(char (&dest)[L], const SourceRef& source, bool defaultOnly = false);
+char *getSourceString(const SourceRef& source, bool defaultOnly = false);
 
 template <size_t L>
-char *getSourceCustomValueString(char (&dest)[L], mixsrc_t source, int32_t val,
+char *getSourceCustomValueString(char (&dest)[L], const SourceRef& source, int32_t val,
                                  LcdFlags flags);
-char *getSourceCustomValueString(mixsrc_t source, int32_t val, LcdFlags flags);
+char *getSourceCustomValueString(const SourceRef& source, int32_t val, LcdFlags flags);
 
 char *getFlightModeString(char *dest, int8_t idx);
 

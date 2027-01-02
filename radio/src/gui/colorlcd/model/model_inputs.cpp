@@ -87,15 +87,19 @@ void insertExpo(uint8_t idx, uint8_t input)
   ExpoData* expo = expoAddress(idx);
   memmove(expo + 1, expo, (MAX_EXPOS - (idx + 1)) * sizeof(ExpoData));
   memclear(expo, sizeof(ExpoData));
-  if (input >= adcGetMaxInputs(ADC_INPUT_MAIN)) {
-    expo->srcRaw = MIXSRC_FIRST_STICK + input;
+  // The sticks first, then the next source available
+  uint8_t sticks = adcGetMaxInputs(ADC_INPUT_MAIN);
+  if (input < sticks) {
+    expo->srcRaw = SourceRef_(SOURCE_TYPE_STICK, inputMappingChannelOrder(input));
   } else {
-    expo->srcRaw = MIXSRC_FIRST_STICK + inputMappingChannelOrder(input);
+    SourceRef source = SourceRef_(SOURCE_TYPE_POT, input - sticks);
+    while (!isSourceAvailable(source) && nextSource(source));
+    expo->srcRaw = source;
   }
   expo->curve.type = CURVE_REF_EXPO;
   expo->mode = 3;  // pos+neg
   expo->chn = input;
-  expo->weight = 100;
+  expo->weight.setNumeric(100);
   mixerTaskStart();
   storageDirty(EE_MODEL);
 }
@@ -134,7 +138,7 @@ class InputLineButton : public InputMixButtonBase
       }
     }
 
-    if (line.swtch) {
+    if (!line.swtch.isNone()) {
       char* sw_pos = getSwitchPositionName(line.swtch);
       int cnt = lv_snprintf(s, maxlen, "%s ", sw_pos);
       if ((size_t)cnt >= maxlen)
@@ -145,7 +149,7 @@ class InputLineButton : public InputMixButtonBase
       }
     }
 
-    if (line.curve.value != 0) {
+    if (line.curve.value.raw != 0) {
       warning(!isCurveValid(line.curve));
       getCurveRefString(s, maxlen, line.curve);
       int cnt = strnlen(s, maxlen);
@@ -176,8 +180,8 @@ class InputLineButton : public InputMixButtonBase
 class InputGroup : public InputMixGroupBase
 {
  public:
-  InputGroup(Window* parent, mixsrc_t idx) :
-    InputMixGroupBase(parent, idx)
+  InputGroup(Window* parent, const SourceRef& source) :
+    InputMixGroupBase(parent, source)
   {
     adjustHeight();
 
@@ -225,10 +229,10 @@ InputMixGroupBase* ModelInputsPage::getGroupByIndex(uint8_t index)
   if (!EXPO_VALID(expo)) return nullptr;
 
   int input = expo->chn;
-  return getGroupBySrc(MIXSRC_FIRST_INPUT + input);
+  return getGroupBySrc(SourceRef_(SOURCE_TYPE_INPUT, input));
 }
 
-InputMixGroupBase* ModelInputsPage::createGroup(Window* form, mixsrc_t src)
+InputMixGroupBase* ModelInputsPage::createGroup(Window* form, const SourceRef& src)
 {
   return new InputGroup(form, src);
 }
@@ -242,7 +246,7 @@ InputMixButtonBase* ModelInputsPage::createLineButton(InputMixGroupBase* group,
   lines.emplace_back(button);
   group->addLine(button);
 
-  uint8_t input = group->getMixSrc() - MIXSRC_FIRST_INPUT;
+  uint8_t input = group->getMixSrc().index;
   button->setPressHandler([=]() -> uint8_t {
     Menu* menu = new Menu();
     menu->addLine(STR_EDIT, [=]() {
@@ -293,7 +297,7 @@ void ModelInputsPage::addLineButton(uint8_t index)
   if (!EXPO_VALID(expo)) return;
   int input = expo->chn;
 
-  InputMixPageBase::addLineButton(MIXSRC_FIRST_INPUT + input, index);
+  InputMixPageBase::addLineButton(SourceRef_(SOURCE_TYPE_INPUT, input), index);
 }
 
 void ModelInputsPage::newInput()
@@ -310,7 +314,7 @@ void ModelInputsPage::newInput()
     if (!EXPO_VALID(line) || (line->chn > chn)) {
       uint8_t chnEnd = EXPO_VALID(line) ? line->chn : chn + 1;
       for (; chn < chnEnd; chn += 1) {
-        std::string name(getSourceString(chn + 1));
+        std::string name(getSourceString(SourceRef_(SOURCE_TYPE_INPUT, chn)));
         menu->addLineBuffered(name.c_str(), [=]() { insertInput(chn, index); });
       }
     }
@@ -328,7 +332,7 @@ void ModelInputsPage::editInput(uint8_t input, uint8_t index)
 {
   _copyMode = 0;
 
-  auto group = getGroupBySrc(MIXSRC_FIRST_INPUT + input);
+  auto group = getGroupBySrc(SourceRef_(SOURCE_TYPE_INPUT, input));
   if (!group) return;
 
   auto line = getLineByIndex(index);
@@ -345,7 +349,7 @@ void ModelInputsPage::editInput(uint8_t input, uint8_t index)
 void ModelInputsPage::insertInput(uint8_t input, uint8_t index)
 {
   ::insertExpo(index, input);
-  InputMixPageBase::addLineButton(MIXSRC_FIRST_INPUT + input, index);
+  InputMixPageBase::addLineButton(SourceRef_(SOURCE_TYPE_INPUT, input), index);
   editInput(input, index);
 }
 
@@ -447,7 +451,7 @@ void ModelInputsPage::build()
 
     if (line->chn == input && EXPO_VALID(line)) {
       // one group for the complete input channel
-      auto group = createGroup(form, MIXSRC_FIRST_INPUT + input);
+      auto group = createGroup(form, SourceRef_(SOURCE_TYPE_INPUT, input));
       groups.emplace_back(group);
       while (index < MAX_EXPOS && line->chn == input && EXPO_VALID(line)) {
         // one button per input line

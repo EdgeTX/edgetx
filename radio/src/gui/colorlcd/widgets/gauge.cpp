@@ -64,7 +64,7 @@ class GaugeWidget : public Widget
   {
     auto widgetData = getPersistentData();
 
-    mixsrc_t index = widgetData->options[0].value.unsignedValue;
+    auto index = SourceRef::fromUint32(widgetData->options[0].value.unsignedValue);
     int32_t min = widgetData->options[1].value.signedValue;
     int32_t max = widgetData->options[2].value.signedValue;
 
@@ -86,7 +86,7 @@ class GaugeWidget : public Widget
 
     auto widgetData = getPersistentData();
 
-    mixsrc_t index = widgetData->options[0].value.unsignedValue;
+    auto index = SourceRef::fromUint32(widgetData->options[0].value.unsignedValue);
     sourceText->setText(getSourceString(index));
 
     if (width() < ALIGN_MAX_W)
@@ -123,7 +123,7 @@ class GaugeWidget : public Widget
 };
 
 const WidgetOption GaugeWidget::options[] = {
-    {STR_SOURCE, WidgetOption::Source, 1},
+    {STR_SOURCE, WidgetOption::Source, SourceRef_(SOURCE_TYPE_INPUT, 0).toUint32()},
     {STR_MIN, WidgetOption::Integer, WIDGET_OPTION_VALUE_SIGNED(-RESX),
      WIDGET_OPTION_VALUE_SIGNED(-RESX), WIDGET_OPTION_VALUE_SIGNED(RESX)},
     {STR_MAX, WidgetOption::Integer, WIDGET_OPTION_VALUE_SIGNED(RESX),

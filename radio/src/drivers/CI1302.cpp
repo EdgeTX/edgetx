@@ -481,22 +481,9 @@ void CI1302_voiceSwitchSetDefaults()
   }
 }
 
-bool CI1302_voiceSwitchTryIsAvailable(int swtch, int context, bool* available)
+bool CI1302_voiceSwitchTryIsAvailable(const SwitchRef& swtch, int context, bool* available)
 {
-  int idx = swtch;
-
-  if (idx < 0) {
-    idx = -idx;
-  }
-
-  if (idx < SWSRC_FIRST_SWITCH || idx > SWSRC_LAST_SWITCH) {
-    return false;
-  }
-
-  idx -= SWSRC_FIRST_SWITCH;
-  div_t swinfo = div(idx, 3);
-
-  if (!CI1302_voiceSwitchIsIndex(swinfo.quot)) {
+  if (swtch.type != SWITCH_TYPE_SWITCH || !CI1302_voiceSwitchIsIndex(swtch.index)) {
     return false;
   }
 
@@ -505,18 +492,18 @@ bool CI1302_voiceSwitchTryIsAvailable(int swtch, int context, bool* available)
     return true;
   }
 
-  if (!voiceSwitchIsEnabled(voiceSwitchIdFromIndex(swinfo.quot))) {
+  if (!voiceSwitchIsEnabled(voiceSwitchIdFromIndex(swtch.index))) {
     *available = false;
     return true;
   }
 
-  *available = CI1302_voiceSwitchIsPositionAvailable(swinfo.quot, swinfo.rem);
+  *available = CI1302_voiceSwitchIsPositionAvailable(swtch.index, swtch.modifier);
   return true;
 }
 
 static bool voiceSwitchTryParseYamlTag(const char* val, uint8_t val_len,
                                        const char* tag, VoiceSwitchId id,
-                                       int32_t* ival)
+                                       SwitchRef* swtch)
 {
   const size_t tagLen = strlen(tag);
   if (val_len <= tagLen || strncmp(val, tag, tagLen) != 0) {
@@ -527,20 +514,20 @@ static bool voiceSwitchTryParseYamlTag(const char* val, uint8_t val_len,
     return false;
   }
 
-  int32_t sw = voiceSwitchIndex(id) * 3;
-  if (sw < 0) {
+  int8_t idx = voiceSwitchIndex(id);
+  if (idx < 0) {
     return false;
   }
 
-  *ival = sw + yaml_str2int(val + tagLen, val_len - tagLen) + SWSRC_FIRST_SWITCH;
+  *swtch = SwitchPosRef_(idx, val[tagLen] - '0');
   return true;
 }
 
-bool CI1302_voiceSwitchTryParseYamlSrc(const char* val, uint8_t val_len, int32_t* ival)
+bool CI1302_voiceSwitchTryParseYamlSrc(const char* val, uint8_t val_len, SwitchRef* swtch)
 {
   for (uint8_t i = 0; i < VOICE_SWITCH_COUNT; i++) {
     if (voiceSwitchTryParseYamlTag(val, val_len, voiceSwitchNames[i],
-                                   (VoiceSwitchId)i, ival)) {
+                                   (VoiceSwitchId)i, swtch)) {
       return true;
     }
   }
@@ -566,22 +553,13 @@ bool CI1302_voiceSwitchSuppressMovedAudio(uint8_t idx, bool startup)
   return startup || CI1302_voiceSwitchBootGuardActive();
 }
 
-bool CI1302_voiceSwitchIsSwitchSource(swsrc_t swtch)
+bool CI1302_voiceSwitchIsSwitchSource(const SwitchRef& swtch)
 {
-  int idx = swtch;
-  if (idx < 0) {
-    idx = -idx;
-  }
-
-  if (idx < SWSRC_FIRST_SWITCH || idx > SWSRC_LAST_SWITCH) {
-    return false;
-  }
-
-  div_t swinfo = div(idx - SWSRC_FIRST_SWITCH, 3);
-  return CI1302_voiceSwitchIsIndex(swinfo.quot);
+  return swtch.type == SWITCH_TYPE_SWITCH &&
+         CI1302_voiceSwitchIsIndex(swtch.index);
 }
 
-bool CI1302_voiceSwitchShouldSuppressFunctionAudio(swsrc_t swtch, bool risingEdge)
+bool CI1302_voiceSwitchShouldSuppressFunctionAudio(const SwitchRef& swtch, bool risingEdge)
 {
   if (!risingEdge || !CI1302_voiceSwitchBootGuardActive()) {
     return false;
@@ -686,12 +664,12 @@ void CI1302_voiceIntegrationOnFlightReset()
   CI1302_voiceSwitchInitBootGuard();
 }
 
-bool CI1302_voiceIntegrationMixSrcValue(mixsrc_t i, getvalue_t* val)
+bool CI1302_voiceIntegrationMixSrcValue(uint8_t source, getvalue_t* val)
 {
   VoiceSwitchId id;
-  if (i == MIXSRC_VGR) {
+  if (source == ONBOARD_VOICE_VGR) {
     id = VSW_GEAR;
-  } else if (i == MIXSRC_VFL) {
+  } else if (source == ONBOARD_VOICE_VFL) {
     id = VSW_FLAP;
   } else {
     return false;
@@ -713,69 +691,34 @@ bool CI1302_voiceIntegrationMixSrcValue(mixsrc_t i, getvalue_t* val)
   return true;
 }
 
-bool CI1302_voiceIntegrationSourceAvailable(mixsrc_t i)
+bool CI1302_voiceIntegrationSourceAvailable(uint8_t source)
 {
-  if (i == MIXSRC_VGR) return voiceSwitchIsEnabled(VSW_GEAR);
-  if (i == MIXSRC_VFL) return voiceSwitchIsEnabled(VSW_FLAP);
+  if (source == ONBOARD_VOICE_VGR) return voiceSwitchIsEnabled(VSW_GEAR);
+  if (source == ONBOARD_VOICE_VFL) return voiceSwitchIsEnabled(VSW_FLAP);
   return false;
 }
 
-const char* CI1302_voiceIntegrationMixSrcName(mixsrc_t idx)
+const char* CI1302_voiceIntegrationMixSrcName(uint8_t source)
 {
-  if (idx == MIXSRC_VGR) {
+  if (source == ONBOARD_VOICE_VGR) {
     return "VGR";
   }
 
-  if (idx == MIXSRC_VFL) {
+  if (source == ONBOARD_VOICE_VFL) {
     return "VFL";
   }
 
   return nullptr;
 }
 
-bool CI1302_voiceIntegrationMixSrcParseYaml(const char* val, uint8_t val_len, uint32_t* out)
+bool CI1302_voiceIntegrationSwitchSrcParseYaml(const char* val, uint8_t val_len, SwitchRef* swtch)
 {
-  if (val_len == 3 && val[0] == 'V' && val[1] == 'G' && val[2] == 'R') {
-    *out = MIXSRC_VGR;
-    return true;
-  }
-
-  if (val_len == 3 && val[0] == 'V' && val[1] == 'F' && val[2] == 'L') {
-    *out = MIXSRC_VFL;
-    return true;
-  }
-
-  return false;
+  return CI1302_voiceSwitchTryParseYamlSrc(val, val_len, swtch);
 }
 
-bool CI1302_voiceIntegrationMixSrcWriteYaml(uint32_t val, const char** str)
-{
-  if (val == MIXSRC_VGR) {
-    *str = "VGR";
-    return true;
-  }
-
-  if (val == MIXSRC_VFL) {
-    *str = "VFL";
-    return true;
-  }
-
-  return false;
-}
-
-bool CI1302_voiceIntegrationSwitchSrcParseYaml(const char* val, uint8_t val_len, int32_t* ival)
-{
-  return CI1302_voiceSwitchTryParseYamlSrc(val, val_len, ival);
-}
-
-bool CI1302_voiceIntegrationIsSwitchAvailable(int swtch, int context, bool* available)
+bool CI1302_voiceIntegrationIsSwitchAvailable(const SwitchRef& swtch, int context, bool* available)
 {
   return CI1302_voiceSwitchTryIsAvailable(swtch, context, available);
-}
-
-bool CI1302_voiceIntegrationIsSwitchSwitchAvailable(int swtch, bool* available)
-{
-  return CI1302_voiceSwitchTryIsAvailable(swtch + SWSRC_FIRST_SWITCH, 0, available);
 }
 
 #endif // VOICE_CONTROL_SENSOR

@@ -15,6 +15,7 @@
 #include "edgetx_constants.h"
 #include "edgetx_types.h"
 #include "hal/switch_driver.h"
+#include "sourceref.h"
 
 #define VOICE_SWITCH_COUNT 2
 
@@ -23,17 +24,14 @@
 void CI1302_voiceIntegrationPer10ms();
 void CI1302_voiceIntegrationOnFlightReset();
 
-bool CI1302_voiceIntegrationMixSrcValue(mixsrc_t i, getvalue_t* val);
-bool CI1302_voiceIntegrationSourceAvailable(mixsrc_t i);
-const char* CI1302_voiceIntegrationMixSrcName(mixsrc_t idx);
+// source: VoiceSource
+bool CI1302_voiceIntegrationMixSrcValue(uint8_t source, getvalue_t* val);
+bool CI1302_voiceIntegrationSourceAvailable(uint8_t source);
+const char* CI1302_voiceIntegrationMixSrcName(uint8_t source);
 
-bool CI1302_voiceIntegrationMixSrcParseYaml(const char* val, uint8_t val_len, uint32_t* out);
-bool CI1302_voiceIntegrationMixSrcWriteYaml(uint32_t val, const char** str);
+bool CI1302_voiceIntegrationSwitchSrcParseYaml(const char* val, uint8_t val_len, SwitchRef* swtch);
 
-bool CI1302_voiceIntegrationSwitchSrcParseYaml(const char* val, uint8_t val_len, int32_t* ival);
-
-bool CI1302_voiceIntegrationIsSwitchAvailable(int swtch, int context, bool* available);
-bool CI1302_voiceIntegrationIsSwitchSwitchAvailable(int swtch, bool* available);
+bool CI1302_voiceIntegrationIsSwitchAvailable(const SwitchRef& swtch, int context, bool* available);
 
 // --- virtual voice switches (VGR / VFL) ---
 
@@ -48,15 +46,15 @@ bool CI1302_voiceSwitchTryGetHwType(uint8_t idx, SwitchHwType* type);
 bool CI1302_voiceSwitchIsIndex(uint8_t idx);
 bool CI1302_voiceSwitchIsPositionAvailable(uint8_t idx, uint8_t position);
 
-bool CI1302_voiceSwitchTryIsAvailable(int swtch, int context, bool* available);
-bool CI1302_voiceSwitchTryParseYamlSrc(const char* val, uint8_t val_len, int32_t* ival);
+bool CI1302_voiceSwitchTryIsAvailable(const SwitchRef& swtch, int context, bool* available);
+bool CI1302_voiceSwitchTryParseYamlSrc(const char* val, uint8_t val_len, SwitchRef* swtch);
 
 void CI1302_voiceSwitchInitBootGuard();
 bool CI1302_voiceSwitchBootGuardActive();
 bool CI1302_voiceSwitchSuppressMovedAudio(uint8_t idx, bool startup);
 
-bool CI1302_voiceSwitchIsSwitchSource(swsrc_t swtch);
-bool CI1302_voiceSwitchShouldSuppressFunctionAudio(swsrc_t swtch, bool risingEdge);
+bool CI1302_voiceSwitchIsSwitchSource(const SwitchRef& swtch);
+bool CI1302_voiceSwitchShouldSuppressFunctionAudio(const SwitchRef& swtch, bool risingEdge);
 
 // --- motion control (mixer hook) ---
 

@@ -6,6 +6,7 @@ if(NOT GUI_DIR STREQUAL colorlcd)
     ${SRC}
     gui/navigation/common.cpp
     gui/navigation/navigation.cpp
+    gui/navigation/navigation_refs.cpp
     )
   include_directories(gui gui/common/stdlcd)
 endif()

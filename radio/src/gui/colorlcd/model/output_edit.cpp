@@ -59,7 +59,7 @@ class OutputEditStatusBar : public Window
 OutputEditWindow::OutputEditWindow(uint8_t channel) :
     Page(ICON_MODEL_OUTPUTS), channel(channel)
 {
-  std::string title2(getSourceString(MIXSRC_FIRST_CH + channel));
+  std::string title2(getSourceString(SourceRef_(SOURCE_TYPE_CHANNEL, channel)));
   header->setTitle(STR_MENULIMITS);
   header->setTitle2(title2);
 
@@ -128,10 +128,10 @@ void OutputEditWindow::buildBody(Window *form)
 
   // Offset
   new StaticText(line, rect_t{}, STR_LIMITS_HEADERS_SUBTRIM);
-  auto off = new LimitNumberEdit(line, -LIMIT_STD_MAX, +LIMIT_STD_MAX,
-                                  GET_SET_DEFAULT(output->offset),
-                                  MIXSRC_FIRST, PREC1, 0, 0);
-  off->setSourceDefault(MIXSRC_FIRST_GVAR);
+  auto off = new SourceNumberEdit(line, -LIMIT_STD_MAX, +LIMIT_STD_MAX,
+                                  GET_SET_REF(output->offset),
+                                  PREC1, 0, 0);
+  off->setSourceDefault(SourceRef_(SOURCE_TYPE_GVAR));
   off->setFastStep(20);
   off->setAccelFactor(16);
   off->setDisplayHandler([=](int value) {
@@ -145,10 +145,10 @@ void OutputEditWindow::buildBody(Window *form)
   minText = new StaticText(line, rect_t{}, STR_MIN);
   etx_solid_bg(minText->getLvObj(), COLOR_THEME_ACTIVE_INDEX, ETX_STATE_MINMAX_HIGHLIGHT);
   etx_font(minText->getLvObj(), FONT_BOLD_INDEX, ETX_STATE_MINMAX_HIGHLIGHT);
-  minEdit = new LimitNumberEdit(line, -limit, 0,
-                                 GET_SET_DEFAULT(output->min), MIXSRC_FIRST,
+  minEdit = new SourceNumberEdit(line, -limit, 0,
+                                 GET_SET_REF(output->min),
                                  PREC1, -LIMIT_STD_MAX, -limit);
-  minEdit->setSourceDefault(MIXSRC_FIRST_GVAR);
+  minEdit->setSourceDefault(SourceRef_(SOURCE_TYPE_GVAR));
   etx_font(minEdit->getLvObj(), FONT_BOLD_INDEX, ETX_STATE_MINMAX_HIGHLIGHT);
   minEdit->setFastStep(20);
   minEdit->setAccelFactor(16);
@@ -162,10 +162,10 @@ void OutputEditWindow::buildBody(Window *form)
   maxText = new StaticText(line, rect_t{}, STR_MAX);
   etx_solid_bg(maxText->getLvObj(), COLOR_THEME_ACTIVE_INDEX, ETX_STATE_MINMAX_HIGHLIGHT);
   etx_font(maxText->getLvObj(), FONT_BOLD_INDEX, ETX_STATE_MINMAX_HIGHLIGHT);
-  maxEdit = new LimitNumberEdit(line, 0, +limit,
-                                 GET_SET_DEFAULT(output->max), MIXSRC_FIRST,
+  maxEdit = new SourceNumberEdit(line, 0, +limit,
+                                 GET_SET_REF(output->max),
                                  PREC1, +LIMIT_STD_MAX, limit);
-  maxEdit->setSourceDefault(MIXSRC_FIRST_GVAR);
+  maxEdit->setSourceDefault(SourceRef_(SOURCE_TYPE_GVAR));
   etx_font(maxEdit->getLvObj(), FONT_BOLD_INDEX, ETX_STATE_MINMAX_HIGHLIGHT);
   maxEdit->setFastStep(20);
   maxEdit->setAccelFactor(16);
@@ -186,7 +186,7 @@ void OutputEditWindow::buildBody(Window *form)
 
   // Curve
   new StaticText(line, rect_t{}, STR_CURVE);
-  new CurveChoice(line, GET_SET_DEFAULT(output->curve), channel + MIXSRC_FIRST_CH);
+  new CurveChoice(line, GET_SET_DEFAULT(output->curve), SourceRef_(SOURCE_TYPE_CHANNEL, channel));
 
   // PPM center
   line = form->newLine(grid);

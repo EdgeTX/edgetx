@@ -966,7 +966,7 @@ void menuModelSetup(event_t event)
               CHECK_INCDEC_MODELVAR_ZERO(event, timer->mode, TMRMODE_MAX);
               break;
             case 1:
-              CHECK_INCDEC_MODELSWITCH(event, timer->swtch, SWSRC_FIRST_IN_MIXES, SWSRC_LAST_IN_MIXES, isSwitchAvailableInMixes);
+              CHECK_INCDEC_MODELSWITCH(event, timer->swtch, isSwitchAvailableInMixes);
               break;
           }
         }
@@ -1212,12 +1212,9 @@ void menuModelSetup(event_t event)
       {
         lcdDrawTextIndented(y, STR_TTRACE);
         if (attr)
-          CHECK_INCDEC_MODELVAR_ZERO_CHECK(
-              event, g_model.thrTraceSrc,
-              adcGetMaxInputs(ADC_INPUT_FLEX) + MAX_OUTPUT_CHANNELS,
-              isThrottleSourceAvailable);
+          g_model.thrTraceSrc = editThrottleSource(event, g_model.thrTraceSrc);
 
-        uint8_t idx = throttleSource2Source(g_model.thrTraceSrc);
+        SourceRef idx = throttleSource(g_model.thrTraceSrc);
         drawSource(MODEL_SETUP_2ND_COLUMN+20, y, idx, attr);
         break;
       }
@@ -1673,7 +1670,7 @@ void menuModelSetup(event_t event)
         lcdDrawTextIndented(y, STR_SWITCH);
         drawSwitch(MODEL_SETUP_2ND_COLUMN, y, g_model.moduleData[moduleIdx].crsf.crsfArmingTrigger, attr);
         if(attr)
-          CHECK_INCDEC_SWITCH(event, g_model.moduleData[moduleIdx].crsf.crsfArmingTrigger, SWSRC_FIRST, SWSRC_LAST, EE_MODEL, isSwitchAvailableForArming);
+          CHECK_INCDEC_SWITCH(event, g_model.moduleData[moduleIdx].crsf.crsfArmingTrigger, EE_MODEL, isSwitchAvailableForArming);
         break;
 #endif
 

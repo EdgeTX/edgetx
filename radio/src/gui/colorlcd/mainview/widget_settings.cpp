@@ -80,12 +80,12 @@ WidgetSettings::WidgetSettings(Widget* w) :
 
       case WidgetOption::Source:
         new SourceChoice(
-            line, rect_t{}, 0, MIXSRC_LAST_TELEM,
-            [=]() -> int16_t {
-              return widgetData->getUnsignedValue(optIdx);
+            line, rect_t{},
+            [=]() {
+              return SourceRef::fromUint32(widgetData->getUnsignedValue(optIdx));
             },
-            [=](int16_t newValue) {
-              widgetData->setUnsignedValue(optIdx, (uint32_t)newValue);
+            [=](const SourceRef& newValue) {
+              widgetData->setUnsignedValue(optIdx, newValue.toUint32());
               SET_DIRTY();
             });
         break;
@@ -153,13 +153,11 @@ WidgetSettings::WidgetSettings(Widget* w) :
       case WidgetOption::Switch:
         new SwitchChoice(
             line, rect_t{},
-            opt->min.signedValue,  // min
-            opt->max.signedValue,  // max
-            [=]() -> int16_t {       // getValue
-              return widgetData->getSignedValue(optIdx);
+            [=]() {  // getValue
+              return SwitchRef::fromUint32(widgetData->getUnsignedValue(optIdx));
             },
-            [=](int16_t newValue) {  // setValue
-              widgetData->setSignedValue(optIdx, newValue);
+            [=](const SwitchRef& newValue) {  // setValue
+              widgetData->setUnsignedValue(optIdx, newValue.toUint32());
               SET_DIRTY();
             });
         break;

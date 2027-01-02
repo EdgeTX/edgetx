@@ -198,9 +198,9 @@ class RadioKeyDiagsWindow : public Window
 
     for (i = 0; i < switchGetMaxAllSwitches(); i++) {
       if (SWITCH_EXISTS(i) && !switchIsCustomSwitch(i)) {
-        getvalue_t val = getValue(MIXSRC_FIRST_SWITCH + i);
-        getvalue_t sw =
-            ((val < 0) ? 3 * i + 1 : ((val == 0) ? 3 * i + 2 : 3 * i + 3));
+        getvalue_t val = getValue(SourceRef_(SOURCE_TYPE_SWITCH, i));
+        SwitchRef sw = SwitchRef_(
+            SWITCH_TYPE_SWITCH, 3 * i + ((val < 0) ? 0 : ((val == 0) ? 1 : 2)));
         lv_label_set_text(switchValues[i], getSwitchPositionName(sw));
       }
     }

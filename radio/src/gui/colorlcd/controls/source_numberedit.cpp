@@ -26,16 +26,14 @@
 
 SourceNumberEdit::SourceNumberEdit(Window* parent,
                                    int32_t vmin, int32_t vmax,
-                                   std::function<int32_t()> getValue,
-                                   std::function<void(int32_t)> setValue,
-                                   int16_t sourceMin,
+                                   std::function<ValueOrSource()> getValue,
+                                   std::function<void(const ValueOrSource&)> setValue,
                                    LcdFlags textFlags, int32_t voffset,
                                    int32_t vdefault) :
     Window(parent, {0, 0, EdgeTxStyles::EDIT_FLD_WIDTH_NARROW + SRC_BTN_W + PAD_TINY * 3, EdgeTxStyles::UI_ELEMENT_HEIGHT + PAD_TINY * 2}),
     vmin(vmin),
     vmax(vmax),
-    sourceMin(sourceMin),
-    sourceDefault(sourceMin),
+    sourceDefault(SourceRef_(SOURCE_TYPE_INPUT)),
     getValue(getValue),
     setValue(setValue),
     voffset(voffset)
@@ -49,14 +47,15 @@ SourceNumberEdit::SourceNumberEdit(Window* parent,
 
   // Source field
   source_field = new SourceChoice(
-      this, {0, 0, EdgeTxStyles::EDIT_FLD_WIDTH_NARROW, 0}, sourceMin, INPUTSRC_LAST,
-      [=]() { return decode(); },
-      [=](int newValue) { setValue(encode(newValue, true)); }, true);
+      this, {0, 0, EdgeTxStyles::EDIT_FLD_WIDTH_NARROW, 0},
+      [=]() { return getValue().toSourceRef(); },
+      [=](const SourceRef& source) { setSource(source); }, true);
+  source_field->setAvailableHandler(isValueSourceAvailable);
 
   num_field = new NumberEdit(
       this, {0, 0, EdgeTxStyles::EDIT_FLD_WIDTH_NARROW, 0}, vmin, vmax,
-      [=]() { return decode() + voffset; },
-      [=](int newValue) { setValue(encode(newValue - voffset, false)); },
+      [=]() { return getValue().numericValue() + voffset; },
+      [=](int newValue) { setNumber(newValue - voffset); },
       textFlags);
   num_field->setDefault(vdefault);
 
@@ -79,27 +78,30 @@ void SourceNumberEdit::delayedInit()
 
 bool SourceNumberEdit::isSource()
 {
-  SourceNumVal v;
-  v.rawValue = getValue();
-  return v.isSource;
+  return getValue().isSource;
 }
 
-int16_t SourceNumberEdit::decode()
+void SourceNumberEdit::setNumber(int32_t value)
 {
-  SourceNumVal v;
-  v.rawValue = getValue();
-  return v.value;
+  ValueOrSource newValue;
+  newValue.setNumeric(value);
+  setValue(newValue);
 }
 
-int32_t SourceNumberEdit::encode(int16_t value, bool isSource)
+void SourceNumberEdit::setSource(const SourceRef& source)
 {
-  return makeSourceNumVal(value, isSource);
+  ValueOrSource newValue;
+  newValue.setSource(source);
+  setValue(newValue);
 }
 
 void SourceNumberEdit::switchSourceMode()
 {
   // TODO: convert value???
-  setValue(encode(isSource() ? 0 : sourceDefault, !isSource()));
+  if (isSource())
+    setNumber(0);
+  else
+    setSource(sourceDefault);
 
   // update field type based on value
   update();
@@ -140,23 +142,4 @@ void SourceNumberEdit::update()
   if (has_focus) {
     lv_group_focus_obj(act_field->getLvObj());
   }
-}
-
-bool LimitNumberEdit::isSource()
-{
-  LimitNumVal v;
-  v.rawValue = getValue();
-  return v.isSource;
-}
-
-int16_t LimitNumberEdit::decode()
-{
-  LimitNumVal v;
-  v.rawValue = getValue();
-  return v.value;
-}
-
-int32_t LimitNumberEdit::encode(int16_t value, bool isSource)
-{
-  return makeLimitNumVal(value, isSource);
 }

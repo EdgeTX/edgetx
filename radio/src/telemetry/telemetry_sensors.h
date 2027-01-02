@@ -159,4 +159,4 @@ class TelemetryItem
 
 extern TelemetryItem telemetryItems[MAX_TELEMETRY_SENSORS];
 extern bool allowNewSensors;
-bool isFaiForbidden(source_t idx);
+bool isFaiForbidden(const SourceRef& src);

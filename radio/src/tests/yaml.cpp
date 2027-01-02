@@ -22,6 +22,7 @@
 #include "gtests.h"
 
 #include <storage/yaml/yaml_node.h>
+#include <storage/yaml/yaml_datastructs.h>
 #include <storage/yaml/yaml_parser.h>
 #include <storage/yaml/yaml_tree_walker.h>
 
@@ -124,4 +125,33 @@ TEST(Yaml, UnsignedReadsLegacyNegativeValues)
   EXPECT_EQ(0, f.flag);
   EXPECT_EQ(1, f.other);
   EXPECT_EQ(0, f.small);
+}
+
+// "OFF" is never on. It must not become "no switch": a mix or a function
+// without a switch is always active.
+TEST(Yaml, SwitchOffIsNotNone)
+{
+  const struct { const char* name; SwitchRef ref; } cases[] = {
+    {"OFF", SwitchRef_(SWITCH_TYPE_STATE, STATE_ON, SWITCH_FLAG_INVERTED)},
+    {"!ON", SwitchRef_(SWITCH_TYPE_STATE, STATE_ON, SWITCH_FLAG_INVERTED)},
+    {"!OFF", SwitchRef_(SWITCH_TYPE_STATE, STATE_ON)},
+    {"ON", SwitchRef_(SWITCH_TYPE_STATE, STATE_ON)},
+    {"NONE", SwitchRef_(SWITCH_TYPE_NONE, 0)},
+  };
+
+  for (const auto& c : cases) {
+    SCOPED_TRACE(c.name);
+    MODEL_RESET();
+
+    std::string yaml = "timers: \r\n   0: \r\n      swtch: \"" +
+                       std::string(c.name) + "\"\r\n";
+    YamlTreeWalker tree;
+    tree.reset(get_modeldata_nodes(), (uint8_t*)&g_model);
+    YamlParser yp;
+    yp.init(YamlTreeWalker::get_parser_calls(), &tree);
+    yp.parse(yaml.c_str(), yaml.size());
+
+    EXPECT_EQ(c.ref.type, g_model.timers[0].swtch.type);
+    EXPECT_EQ(c.ref.flags, g_model.timers[0].swtch.flags);
+  }
 }

@@ -196,12 +196,12 @@ void menuSpecialFunctions(event_t event, CustomFunctionData * functions, CustomF
       uint8_t active = (attr && s_editMode>0);
       switch (j) {
         case ITEM_CUSTOM_FUNCTIONS_SWITCH:
-          if(CFN_SWITCH(cfn) == SWSRC_NONE) CFN_ACTIVE(cfn) = 0; // Disable new function by default
+          if(CFN_SWITCH(cfn).isNone()) CFN_ACTIVE(cfn) = 0; // Disable new function by default
           drawSwitch(MODEL_SPECIAL_FUNC_1ST_COLUMN, y, CFN_SWITCH(cfn), attr | (functionsContext->isFunctionSwitchActive(k) ? BOLD : 0));
           if (active || AUTOSWITCH_ENTER_LONG()) {
             if (event == EVT_KEY_LONG(KEY_ENTER))
               killEvents(event);
-            CHECK_INCDEC_SWITCH(event, CFN_SWITCH(cfn), SWSRC_FIRST, SWSRC_LAST, eeFlags, isSwitchAvailableInCustomFunctions);
+            CHECK_INCDEC_SWITCH(event, CFN_SWITCH(cfn), eeFlags, isSwitchAvailableInCustomFunctions);
           }
           if (func == FUNC_OVERRIDE_CHANNEL && functions != g_model.customFn) {
             func = CFN_FUNC(cfn) = func+1;
@@ -209,7 +209,7 @@ void menuSpecialFunctions(event_t event, CustomFunctionData * functions, CustomF
           break;
 
         case ITEM_CUSTOM_FUNCTIONS_FUNCTION:
-          if (CFN_SWITCH(cfn)) {
+          if (!CFN_SWITCH(cfn).isNone()) {
             lcdDrawText(MODEL_SPECIAL_FUNC_2ND_COLUMN, y, funcGetLabel(func), attr);
             if (active) {
               Functions newFunc = cfn_sorted[checkIncDec(event, getFuncSortIdx(CFN_FUNC(cfn)), 0, FUNC_MAX-1, eeFlags, isAssignableFunctionAvailableSorted)];
@@ -245,7 +245,7 @@ void menuSpecialFunctions(event_t event, CustomFunctionData * functions, CustomF
             else if (param == MAX_STICKS + 1)
               lcdDrawText(MODEL_SPECIAL_FUNC_3RD_COLUMN, y, STR_CHANS, attr);
             else
-              drawSource(MODEL_SPECIAL_FUNC_3RD_COLUMN, y, MIXSRC_FIRST_STICK + param - 1, attr);
+              drawSource(MODEL_SPECIAL_FUNC_3RD_COLUMN, y, SourceRef_(SOURCE_TYPE_STICK, param - 1), attr);
           }
 #if defined(GVARS)
           else if (func == FUNC_ADJUST_GVAR) {
@@ -281,6 +281,7 @@ void menuSpecialFunctions(event_t event, CustomFunctionData * functions, CustomF
           int16_t val_displayed = CFN_PARAM(cfn);
           int16_t val_min = 0;
           int16_t val_max = 255;
+          IsSourceAvailable isAvailable = nullptr;  // set when the parameter is a source
           if (func == FUNC_RESET) {
             val_max = FUNC_RESET_PARAM_FIRST_TELEM+lastUsedTelemetryIndex();
             int param = CFN_PARAM(cfn);
@@ -295,7 +296,7 @@ void menuSpecialFunctions(event_t event, CustomFunctionData * functions, CustomF
           }
 #if defined(OVERRIDE_CHANNEL_FUNCTION)
           else if (func == FUNC_OVERRIDE_CHANNEL) {
-            getMixSrcRange(MIXSRC_FIRST_CH, val_min, val_max);
+            getMixSrcRange(SourceRef_(SOURCE_TYPE_CHANNEL, 0), val_min, val_max);
             lcdDrawNumber(MODEL_SPECIAL_FUNC_3RD_COLUMN, y, val_displayed, attr|LEFT);
           }
 #endif
@@ -308,7 +309,7 @@ void menuSpecialFunctions(event_t event, CustomFunctionData * functions, CustomF
 #endif
           else if (func == FUNC_SET_TIMER) {
             if (timersSetupCount() > 0) {
-              getMixSrcRange(MIXSRC_FIRST_TIMER, val_min, val_max);
+              getMixSrcRange(SourceRef_(SOURCE_TYPE_TIMER, 0), val_min, val_max);
               drawTimer(MODEL_SPECIAL_FUNC_3RD_COLUMN, y, val_displayed, attr|LEFT|TIMEHOUR, attr);
             } else if (attr) {
               repeatLastCursorHorMove(event);
@@ -355,20 +356,12 @@ void menuSpecialFunctions(event_t event, CustomFunctionData * functions, CustomF
             break;
           }
           else if (func == FUNC_PLAY_VALUE) {
-            val_max = MIXSRC_LAST_TELEM;
-            drawSource(MODEL_SPECIAL_FUNC_3RD_COLUMN, y, val_displayed, attr);
-            if (active) {
-              INCDEC_SET_FLAG(eeFlags | INCDEC_SOURCE | INCDEC_SOURCE_INVERT);
-              INCDEC_ENABLE_CHECK(isSourceAvailable);
-            }
+            drawSource(MODEL_SPECIAL_FUNC_3RD_COLUMN, y, CFN_PARAM_SRC(cfn), attr);
+            if (active) isAvailable = isSourceAvailable;
           }
           else if (func == FUNC_VOLUME) {
-            val_max = MIXSRC_LAST_CH;
-            drawSource(MODEL_SPECIAL_FUNC_3RD_COLUMN, y, val_displayed, attr);
-            if (active) {
-              INCDEC_SET_FLAG(eeFlags | INCDEC_SOURCE | INCDEC_SOURCE_INVERT);
-              INCDEC_ENABLE_CHECK(isSourceAvailable);
-            }
+            drawSource(MODEL_SPECIAL_FUNC_3RD_COLUMN, y, CFN_PARAM_SRC(cfn), attr);
+            if (active) isAvailable = isControlSourceAvailable;
           }
           else if (func == FUNC_LOGS) {
             val_min = SD_LOGS_PERIOD_MIN; 
@@ -382,12 +375,8 @@ void menuSpecialFunctions(event_t event, CustomFunctionData * functions, CustomF
             lcdDrawChar(lcdLastRightPos, y, 's');
           }
           else if (func == FUNC_BACKLIGHT) {
-            val_max = MIXSRC_LAST_CH;
-            drawSource(MODEL_SPECIAL_FUNC_3RD_COLUMN, y, val_displayed, attr);
-            if (active) {
-              INCDEC_SET_FLAG(eeFlags | INCDEC_SOURCE | INCDEC_SOURCE_INVERT);
-              INCDEC_ENABLE_CHECK(isSourceAvailable);
-            }
+            drawSource(MODEL_SPECIAL_FUNC_3RD_COLUMN, y, CFN_PARAM_SRC(cfn), attr);
+            if (active) isAvailable = isControlSourceAvailable;
           }
 #if defined(GVARS)
           else if (func == FUNC_ADJUST_GVAR) {
@@ -395,25 +384,21 @@ void menuSpecialFunctions(event_t event, CustomFunctionData * functions, CustomF
               case FUNC_ADJUST_GVAR_CONSTANT:
               {
                 val_displayed = (int16_t)CFN_PARAM(cfn);
-                getMixSrcRange(CFN_GVAR_INDEX(cfn) + MIXSRC_FIRST_GVAR, val_min, val_max);
+                getMixSrcRange(SourceRef_(SOURCE_TYPE_GVAR, CFN_GVAR_INDEX(cfn)), val_min, val_max);
                 drawGVarValue(MODEL_SPECIAL_FUNC_3RD_COLUMN, y, CFN_GVAR_INDEX(cfn), val_displayed, attr|LEFT);
                 break;
               }
               case FUNC_ADJUST_GVAR_SOURCE:
               case FUNC_ADJUST_GVAR_SOURCERAW:
-                val_max = MIXSRC_LAST_CH;
-                drawSource(MODEL_SPECIAL_FUNC_3RD_COLUMN, y, val_displayed, attr);
-                if (active) {
-                  INCDEC_SET_FLAG(eeFlags | INCDEC_SOURCE | INCDEC_SOURCE_INVERT);
-                  INCDEC_ENABLE_CHECK(isSourceAvailable);
-                }
+                drawSource(MODEL_SPECIAL_FUNC_3RD_COLUMN, y, CFN_PARAM_SRC(cfn), attr);
+                if (active) isAvailable = isControlSourceAvailable;
                 break;
               case FUNC_ADJUST_GVAR_GVAR:
                 val_max = MAX_GVARS-1;
                 drawStringWithIndex(MODEL_SPECIAL_FUNC_3RD_COLUMN, y, STR_GV, val_displayed+1, attr);
                 break;
               default: // FUNC_ADJUST_GVAR_INC
-                getMixSrcRange(CFN_GVAR_INDEX(cfn) + MIXSRC_FIRST_GVAR, val_min, val_max);
+                getMixSrcRange(SourceRef_(SOURCE_TYPE_GVAR, CFN_GVAR_INDEX(cfn)), val_min, val_max);
                 getGVarIncDecRange(val_min, val_max);
                 lcdDrawText(MODEL_SPECIAL_FUNC_3RD_COLUMN, y, (val_displayed < 0 ? "-= " : "+= "), attr);
                 drawGVarValue(lcdNextPos, y, CFN_GVAR_INDEX(cfn), abs(val_displayed), attr|LEFT);
@@ -426,7 +411,10 @@ void menuSpecialFunctions(event_t event, CustomFunctionData * functions, CustomF
           }
 
           if (active || event==EVT_KEY_LONG(KEY_ENTER)) {
-            CFN_PARAM(cfn) = CHECK_INCDEC_PARAM(event, val_displayed, val_min, val_max);
+            if (isAvailable)
+              CFN_PARAM_SRC(cfn) = checkIncDecSource(event, CFN_PARAM_SRC(cfn), eeFlags | INCDEC_SOURCE_INVERT, isAvailable);
+            else
+              CFN_PARAM(cfn) = CHECK_INCDEC_PARAM(event, val_displayed, val_min, val_max);
             if (func == FUNC_ADJUST_GVAR && attr && event==EVT_KEY_LONG(KEY_ENTER)) {
               if (CFN_GVAR_MODE(cfn) != FUNC_ADJUST_GVAR_CONSTANT)
                 POPUP_MENU_ADD_ITEM(STR_CONSTANT);

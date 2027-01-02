@@ -59,11 +59,11 @@
 TelemetryItem telemetryItems[MAX_TELEMETRY_SENSORS];
 bool allowNewSensors;
 
-bool isFaiForbidden(source_t idx)
+bool isFaiForbidden(const SourceRef& src)
 {
-  if (idx < MIXSRC_FIRST_TELEM) return false;
+  if (src.type != SOURCE_TYPE_TELEMETRY) return false;
 
-  auto unit = g_model.telemetrySensors[(idx - MIXSRC_FIRST_TELEM) / 3].unit;
+  auto unit = g_model.telemetrySensors[src.index].unit;
   if (unit == UNIT_VOLTS || unit == UNIT_DB) return false;
 
   return true;

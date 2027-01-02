@@ -37,7 +37,7 @@ void menuRadioSpecialFunctions(event_t event)
 {
 #if defined(NAVIGATION_X7)
   const CustomFunctionData * cfn = &g_eeGeneral.customFn[menuVerticalPosition];
-  if (!CFN_SWITCH(cfn) && menuHorizontalPosition < 0 && event==EVT_KEY_BREAK(KEY_ENTER)) {
+  if (CFN_SWITCH(cfn).isNone() && menuHorizontalPosition < 0 && event==EVT_KEY_BREAK(KEY_ENTER)) {
     menuHorizontalPosition = 0;
   }
 #endif
@@ -47,7 +47,7 @@ void menuRadioSpecialFunctions(event_t event)
   menuSpecialFunctions(event, g_eeGeneral.customFn, &globalFunctionsContext);
 
 #if defined(NAVIGATION_X7)
-  if (!CFN_SWITCH(cfn) && menuHorizontalPosition == 0 && s_editMode <= 0) {
+  if (CFN_SWITCH(cfn).isNone() && menuHorizontalPosition == 0 && s_editMode <= 0) {
     menuHorizontalPosition = -1;
   }
 #endif
