@@ -123,26 +123,26 @@ static inline void check_struct()
   CHKSIZE(ModelData, 6521);
 #elif defined(PCBPL18)
   #if defined(RADIO_NB4P) || defined(RADIO_NV14_FAMILY)
-    CHKSIZE(ModelData, 7067);
+    CHKSIZE(ModelData, 7079);
   #else
-    CHKSIZE(ModelData, 7069);
+    CHKSIZE(ModelData, 7081);
   #endif
 #elif defined(PCBST16) || defined(RADIO_T15PRO) || defined(RADIO_T15H7) || defined(RADIO_T18H7) || defined(RADIO_TX15) || defined(RADIO_GX15) || defined(RADIO_V15) || defined(RADIO_T22)
-  CHKSIZE(ModelData, 7833);
+  CHKSIZE(ModelData, 7845);
 #elif defined(RADIO_V12) || defined(RADIO_GX10)
-  CHKSIZE(ModelData, 7832);
+  CHKSIZE(ModelData, 7844);
 #elif defined(PCBC14) || defined(RADIO_H17)
-  CHKSIZE(ModelData, 7765);
+  CHKSIZE(ModelData, 7777);
 #elif defined(PCBPA01)
-  CHKSIZE(ModelData, 7774);
+  CHKSIZE(ModelData, 7786);
 #elif defined(RADIO_T15)
-  CHKSIZE(ModelData, 7059);
+  CHKSIZE(ModelData, 7071);
 #elif defined(RADIO_TX16SMK3)
-  CHKSIZE(ModelData, 7834);
+  CHKSIZE(ModelData, 7846);
 #elif defined(RADIO_H7RS)
   // CHKSIZE()
 #elif defined(PCBHORUS)
-  CHKSIZE(ModelData, 7033);
+  CHKSIZE(ModelData, 7045);
 #else
   #error CHKSIZE not set up
 #endif

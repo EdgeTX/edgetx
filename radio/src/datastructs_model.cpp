@@ -270,6 +270,8 @@ void ModelData::resetScreenData()
     if (_screenData[i]) delete _screenData[i];
     _screenData[i] = nullptr;
   }
+
+  clearFavorites();
 }
 #endif
 
@@ -398,3 +400,23 @@ int ModelData::getUserDataCount()
 {
   return userData.size();
 }
+
+#if defined(COLORLCD)
+static std::string _favoriteToolNames[MAX_QM_FAVORITES];
+
+void ModelData::setFavoriteToolName(int fav, const std::string name)
+{
+  _favoriteToolNames[fav] = name;
+}
+
+const std::string ModelData::getFavoriteToolName(int fav)
+{
+  return _favoriteToolNames[fav];
+}
+
+void ModelData::clearFavorites()
+{
+  for (int i = 0; i < MAX_QM_FAVORITES; i += 1)
+    _favoriteToolNames[i].clear();
+}
+#endif
