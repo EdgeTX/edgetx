@@ -229,7 +229,7 @@ static uint32_t r_mixSrcRaw(const YamlNode* node, const char* val, uint8_t val_l
                val[0] == 'G' &&
                val[1] == 'R' &&
                val[2] >= '1' &&
-               val[2] <= '3') {
+               val[2] <= '0' + NUM_FUNCTIONS_GROUPS) {
 
       return MIXSRC_FIRST_CUSTOMSWITCH_GROUP + (val[2] - '1');
 #endif
