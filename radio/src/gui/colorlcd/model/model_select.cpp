@@ -25,6 +25,7 @@
 #include "dialog.h"
 #include "edgetx.h"
 #include "etx_lv_theme.h"
+#include "mainwindow.h"
 #include "menu.h"
 #include "model_templates.h"
 #include "screen_setup.h"

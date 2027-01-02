@@ -19,6 +19,8 @@
  * GNU General Public License for more details.
  */
 
+#include <stdarg.h>
+
 #include "edgetx.h"
 
 const char * warningText = nullptr;

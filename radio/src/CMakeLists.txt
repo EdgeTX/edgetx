@@ -695,7 +695,7 @@ if(SDRAM)
   # Target with SDRAM do not need a custom allocator for now
   # as the custom allocator has alignement issues
   message("Target has SDRAM, do not use BIN_ALLOCATOR")
-else()
+elseif(LUA)
   # Nano's malloc does work well with lua, use our own
   add_definitions(-DUSE_CUSTOM_ALLOCATOR)
   set(SRC ${SRC} lua/custom_allocator.cpp)

@@ -23,7 +23,9 @@
 
 #include "button.h"
 #include "edgetx.h"
+#if defined(LUA)
 #include "lua/lua_states.h"
+#endif
 #include "mixer_scheduler.h"
 #include "os/task.h"
 #include "quick_menu.h"

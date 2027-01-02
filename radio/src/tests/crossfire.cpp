@@ -120,7 +120,8 @@ TEST(Crossfire, crc8)
   ASSERT_EQ(frame[frame[1]+1], crc);
 }
 
-#if defined(HARDWARE_EXTERNAL_MODULE)
+// The frame parser tests read back what was queued for Lua scripts
+#if defined(HARDWARE_EXTERNAL_MODULE) && defined(LUA)
 #include "pulses/crossfire.h"
 
 struct crsf_frame_test {
@@ -413,6 +414,6 @@ TEST(Crossfire, frameParser_droppedBytes)
   EXPECT_EQ(luaInputTelemetryFifo->size(), (size_t)13);
 }
 
-#endif // HARDWARE_EXTERNAL_MODULE
+#endif // HARDWARE_EXTERNAL_MODULE && LUA
 #endif
 
