@@ -1011,8 +1011,8 @@ bool AppData::findPreviousVersionSettings(QString * version) const
 {
   // make sure we do not try to import from ourselves otherwise settings WILL get corrupted
   const int vmax = 30; //abitary maximum minor version
-  int vmaj = VERSION_MINOR > 1 ? VERSION_MAJOR : VERSION_MAJOR - 1;
-  int vmin = VERSION_MINOR > 1 ? VERSION_MINOR - 1 : vmax;
+  int vmaj = VERSION_MINOR > 0 ? VERSION_MAJOR : VERSION_MAJOR - 1;
+  int vmin = VERSION_MINOR > 0 ? VERSION_MINOR - 1 : vmax;
 
   // qDebug() << "Search start version:" << vmaj << vmin;
 
