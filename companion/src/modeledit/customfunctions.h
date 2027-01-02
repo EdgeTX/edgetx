@@ -26,8 +26,9 @@
 #include "compounditemmodels.h"
 #include "filtereditemmodels.h"
 
-#include <QMediaPlayer>
-#include <QAudioOutput>
+#include <QAudioDecoder>
+#include <QAudioSink>
+#include <QBuffer>
 
 class TimerEdit;
 
@@ -54,8 +55,9 @@ class CustomFunctionsPanel : public GenericPanel
     bool playSound(int index);
     void stopSound(int index);
     void toggleSound(bool play);
-    void onMediaPlayerPlaybackStateChanged(QMediaPlayer::PlaybackState state);
-    void onMediaPlayerErrorOccurred(QMediaPlayer::Error error, const QString &errorString);
+    void onSoundDecoderError();
+    void onSoundDecoderFinished();
+    void onSoundSinkStateChanged(QAudio::State state);
 
     void cmDelete();
     void cmCopy();
@@ -78,6 +80,7 @@ class CustomFunctionsPanel : public GenericPanel
     void swapData(int idx1, int idx2);
     void resetCBsAndRefresh(int idx);
     void connectItemModelEvents(FilteredItemModel * itemModel);
+    void showSoundError(const QString & errorString, int error);
 
     CompoundItemModelFactory * tabModelFactory;
     FilteredItemModelFactory * tabFilterFactory;
@@ -97,7 +100,7 @@ class CustomFunctionsPanel : public GenericPanel
     QSet<QString> tracksSet;
     QSet<QString> scriptsSet;
     QSet<QString> scriptsSetRGB;
-    int mediaPlayerCurrent;
+    int soundCurrent;
     QComboBox * fswtchSwtch[CPN_MAX_SPECIAL_FUNCTIONS];
     QComboBox * fswtchFunc[CPN_MAX_SPECIAL_FUNCTIONS];
     QCheckBox * fswtchParamGV[CPN_MAX_SPECIAL_FUNCTIONS];
@@ -109,7 +112,9 @@ class CustomFunctionsPanel : public GenericPanel
     QCheckBox * fswtchEnable[CPN_MAX_SPECIAL_FUNCTIONS];
     QComboBox * fswtchRepeat[CPN_MAX_SPECIAL_FUNCTIONS];
     QComboBox * fswtchGVmode[CPN_MAX_SPECIAL_FUNCTIONS];
-    QMediaPlayer * mediaPlayer;
+    QAudioDecoder * soundDecoder;
+    QAudioSink * soundSink;
+    QBuffer soundBuffer;
 
     int selectedIndex;
     int fswCapability;
