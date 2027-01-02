@@ -32,12 +32,12 @@ class ThemeColorPreview;
 class ThemeFile;
 class ThemePersistance;
 
-class ThemeSetupPage : public PageGroupItem
+class ThemeSetupPage : public PageGroupContent
 {
  public:
-  ThemeSetupPage(const PageDef& pageDef);
+  ThemeSetupPage(Window* parent);
 
-  void build(Window *window) override;
+  void build() override;
   void checkEvents() override;
 
   static LAYOUT_VAL_SCALED(COLOR_PREVIEW_SIZE, 18)
@@ -54,8 +54,8 @@ class ThemeSetupPage : public PageGroupItem
   int currentTheme = 0;
   bool started = false;
 
-  void setupListbox(Window *window, rect_t r, ThemePersistance *tp);
-  void displayThemeMenu(Window *window, ThemePersistance *tp);
+  void setupListbox(rect_t r, ThemePersistance *tp);
+  void displayThemeMenu(ThemePersistance *tp);
   void setAuthor(ThemeFile *theme);
   void setName(ThemeFile *theme);
   void setSelected(ThemePersistance *tp);

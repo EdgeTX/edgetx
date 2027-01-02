@@ -27,12 +27,13 @@
 class ModelMixesPage : public InputMixPageBase
 {
  public:
-  ModelMixesPage(const PageDef& pageDef);
+  ModelMixesPage(Window* parent);
 
-  void build(Window* window) override;
+  void build() override;
 
  protected:
   bool showMonitors = false;
+  TextButton* addNewButton = nullptr;
 
   InputMixGroupBase* getGroupByIndex(uint8_t index) override;
 
@@ -52,4 +53,7 @@ class ModelMixesPage : public InputMixPageBase
   void enableMonitors(bool enabled);
 
   bool reachMixesLimit();
+  bool hasFreeMix();
+
+  void checkEvents() override;
 };

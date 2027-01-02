@@ -509,45 +509,40 @@ class GVarEditWindow : public Page
   }
 };
 
-ModelGVarsPage::ModelGVarsPage(const PageDef& pageDef) :
-    PageGroupItem(pageDef)
+ModelGVarsPage::ModelGVarsPage(Window* parent) :
+    PageGroupContent(parent)
 {
 }
 
-void ModelGVarsPage::cleanup()
+void ModelGVarsPage::rebuild()
 {
-  if (hdr)
-    hdr->closeWindow();
-  hdr = nullptr;
+  auto scroll_y = lv_obj_get_scroll_y(lvobj);
+  clear();
+  build();
+  lv_obj_scroll_to_y(lvobj, scroll_y, LV_ANIM_OFF);
 }
 
-void ModelGVarsPage::rebuild(Window* window)
+void ModelGVarsPage::build()
 {
-  auto scroll_y = lv_obj_get_scroll_y(window->getLvObj());
-  window->clear();
-  cleanup();
-  build(window);
-  lv_obj_scroll_to_y(window->getLvObj(), scroll_y, LV_ANIM_OFF);
-}
+  padAll(PAD_ZERO);
 
-void ModelGVarsPage::build(Window* window)
-{
+  Window* w = new Window(this, {0, 0, width(), height()});
+  w->padAll(PAD_SMALL);
+
   coord_t yo = 0;
   if (modelFMEnabled()) {
-    window->padTop(PAD_OUTLINE);
-    hdr = new GVarHeader(window->getParent());
-    lv_obj_set_pos(hdr->getLvObj(), 0, PageGroup::PAGE_GROUP_BODY_Y);
+    new GVarHeader(this);
     yo = GVarHeader::HDR_H;
   }
 
   for (uint8_t index = 0; index < MAX_GVARS; index++) {
-    auto button = new GVarButton(window, index);
+    auto button = new GVarButton(w, index);
     lv_obj_set_pos(button->getLvObj(), 0, yo + index * (GVarButton::BTN_H + PAD_OUTLINE));
     button->setPressHandler([=]() {
       Menu* menu = new Menu();
       menu->addLine(STR_EDIT, [=]() {
         Window* editWindow = new GVarEditWindow(index);
-        editWindow->onClosing([=]() { rebuild(window); });
+        editWindow->onClosing([=]() { rebuild(); });
       });
       menu->addLine(STR_CLEAR, [=]() {
         for (auto& flightMode : g_model.flightModeData)

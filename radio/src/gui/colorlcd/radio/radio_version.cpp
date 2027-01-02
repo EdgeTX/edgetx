@@ -339,8 +339,8 @@ class VersionDialog : public BaseDialog
 const std::string copyright_str = "Copyright (C) " BUILD_YEAR " EdgeTX";
 const std::string edgetx_url = "https://edgetx.org";
 
-RadioVersionPage::RadioVersionPage(const PageDef& pageDef) :
-    PageGroupItem(pageDef)
+RadioVersionPage::RadioVersionPage(Window* parent) :
+    PageGroupContent(parent)
 {
 }
 
@@ -355,29 +355,29 @@ extern const char* boardTouchType;
 #endif
 #endif
 
-void RadioVersionPage::build(Window* window)
+void RadioVersionPage::build()
 {
-  window->padAll(PAD_ZERO);
+  padAll(PAD_ZERO);
 
   coord_t qw, qh, iw, ih, ix, iy;
 
 #if LANDSCAPE
   qw = QR_SZ + PAD_LARGE * 2;
-  qh = window->height();
-  iw = window->width() - qw;
+  qh = height();
+  iw = width() - qw;
   ih = qh;
   ix = qw;
   iy = 0;
 #else
-  qw = window->width();
+  qw = width();
   qh = QR_SZ + EdgeTxStyles::STD_FONT_HEIGHT * 2 + PAD_LARGE + PAD_SMALL;
   iw = qw;
-  ih = window->height() - qh;
+  ih = height() - qh;
   ix = 0;
   iy = qh;
 #endif
 
-  auto qrBox = new Window(window, {0, 0, qw, qh});
+  auto qrBox = new Window(this, {0, 0, qw, qh});
   qrBox->padAll(PAD_ZERO);
 
   new StaticText(qrBox, {0, PAD_SMALL, LV_PCT(100), 0}, copyright_str,
@@ -391,7 +391,7 @@ void RadioVersionPage::build(Window* window)
   // Version text in its own scrolling area above a fixed button, so the
   // button can't cover the text when it doesn't fit (e.g. PL18 family on
   // portrait LCD) and stays visible when the text is scrolled.
-  auto infoBox = new Window(window, {ix, iy, iw, ih});
+  auto infoBox = new Window(this, {ix, iy, iw, ih});
   infoBox->padAll(PAD_SMALL);
   infoBox->padLeft(PAD_LARGE);
   infoBox->padRight(PAD_LARGE);

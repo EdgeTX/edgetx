@@ -24,15 +24,15 @@
 #include "edgetx.h"
 #include "pagegroup.h"
 
-class ModelMixerScriptsPage : public PageGroupItem
+class ModelMixerScriptsPage : public PageGroupContent
 {
  public:
-  ModelMixerScriptsPage(const PageDef& pageDef);
+  ModelMixerScriptsPage(Window* parent);
 
-  virtual void build(Window* window) override { build(window, 0); }
+  virtual void build() override { build(0); }
 
  protected:
-  void build(Window* window, int8_t focusIdx);
-  void rebuild(Window* window, int8_t focusIdx);
-  void editLine(Window* window, uint8_t idx);
+  void build(int8_t focusIdx);
+  void rebuild(int8_t focusIdx);
+  void editLine(uint8_t idx);
 };

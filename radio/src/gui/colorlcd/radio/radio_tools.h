@@ -37,15 +37,14 @@ extern const ToolEntry* getLuaTool(int n);
 extern int getLuaToolId(const std::string nm);
 extern void runLuaTool(const std::string nm);
 
-class RadioToolsPage : public PageGroupItem
+class RadioToolsPage : public PageGroupContent
 {
  public:
-  RadioToolsPage(const PageDef& pageDefageDef);
+  RadioToolsPage(Window* parentageDef);
 
-  void build(Window* window) override;
+  void build() override;
 
  protected:
-  void rebuild(Window* window);
-  Window* window = nullptr;
+  void rebuild();
   uint8_t linesCount = 0;
 };

@@ -528,23 +528,23 @@ class LogicalSwitchButton : public ListLineButton
   lv_obj_t* lsDelay = nullptr;
 };
 
-ModelLogicalSwitchesPage::ModelLogicalSwitchesPage(const PageDef& pageDef) :
-    PageGroupItem(pageDef)
+ModelLogicalSwitchesPage::ModelLogicalSwitchesPage(Window* parent) :
+    PageGroupContent(parent)
 {
 }
 
-void ModelLogicalSwitchesPage::rebuild(Window* window)
+void ModelLogicalSwitchesPage::rebuild()
 {
   // When window.clear() is called the last button on screen is given focus
   // (???) This causes the page to jump to the end when rebuilt. Set flag to
   // bypass the button focus handler and reset focusIndex when rebuilding
   isRebuilding = true;
-  window->clear();
-  build(window);
+  clear();
+  build();
   isRebuilding = false;
 }
 
-void ModelLogicalSwitchesPage::newLS(Window* window, bool pasteLS)
+void ModelLogicalSwitchesPage::newLS(bool pasteLS)
 {
   Menu* menu = new Menu();
   menu->setTitle(STR_MENU_LOGICAL_SWITCHES);
@@ -560,13 +560,13 @@ void ModelLogicalSwitchesPage::newLS(Window* window, bool pasteLS)
           *ls = clipboard.data.csw;
           storageDirty(EE_MODEL);
           focusIndex = i;
-          rebuild(window);
+          rebuild();
         } else {
           Window* lsWindow = new LogicalSwitchEditPage(i);
           lsWindow->onClosing([=]() {
             if (ls->func != LS_FUNC_NONE) {
               focusIndex = i;
-              rebuild(window);
+              rebuild();
             }
           });
         }
@@ -576,20 +576,20 @@ void ModelLogicalSwitchesPage::newLS(Window* window, bool pasteLS)
   menu->updateLines();
 }
 
-void ModelLogicalSwitchesPage::plusPopup(Window* window)
+void ModelLogicalSwitchesPage::plusPopup()
 {
   if (clipboard.type == CLIPBOARD_TYPE_CUSTOM_SWITCH) {
     Menu* menu = new Menu();
-    menu->addLine(STR_NEW, [=]() { newLS(window, false); });
-    menu->addLine(STR_PASTE, [=]() { newLS(window, true); });
+    menu->addLine(STR_NEW, [=]() { newLS(false); });
+    menu->addLine(STR_PASTE, [=]() { newLS(true); });
   } else {
-    newLS(window, false);
+    newLS(false);
   }
 }
 
-void ModelLogicalSwitchesPage::build(Window* window)
+void ModelLogicalSwitchesPage::build()
 {
-  window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_OUTLINE);
+  setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_OUTLINE);
 
   bool hasEmptySwitch = false;
 
@@ -602,7 +602,7 @@ void ModelLogicalSwitchesPage::build(Window* window)
     bool isActive = (ls->func != LS_FUNC_NONE);
 
     if (isActive) {
-      auto button = new LogicalSwitchButton(window, i);
+      auto button = new LogicalSwitchButton(this, i);
 
       button->setPressHandler([=]() {
         Menu* menu = new Menu();
@@ -610,7 +610,7 @@ void ModelLogicalSwitchesPage::build(Window* window)
           Window* lsWindow = new LogicalSwitchEditPage(i);
           lsWindow->onClosing([=]() {
             if (ls->func == LS_FUNC_NONE)
-              rebuild(window);
+              rebuild();
             else
               button->refresh();
           });
@@ -623,12 +623,12 @@ void ModelLogicalSwitchesPage::build(Window* window)
           menu->addLine(STR_PASTE, [=]() {
             *ls = clipboard.data.csw;
             storageDirty(EE_MODEL);
-            rebuild(window);
+            rebuild();
           });
         menu->addLine(STR_CLEAR, [=]() {
           memset(ls, 0, sizeof(LogicalSwitchData));
           storageDirty(EE_MODEL);
-          rebuild(window);
+          rebuild();
         });
         return button->isActive();
       });
@@ -640,7 +640,7 @@ void ModelLogicalSwitchesPage::build(Window* window)
       button->setLongPressHandler([=]() -> uint8_t {
         if (addButton) {
           lv_group_focus_obj(addButton->getLvObj());
-          plusPopup(window);
+          plusPopup();
         }
         return 0;
       });
@@ -658,14 +658,14 @@ void ModelLogicalSwitchesPage::build(Window* window)
 
   if (hasEmptySwitch) {
     addButton =
-        new TextButton(window, rect_t{0, 0, window->width() - PAD_SMALL * 2, LogicalSwitchButton::LS_BUTTON_H},
+        new TextButton(this, rect_t{0, 0, width() - PAD_SMALL * 2, LogicalSwitchButton::LS_BUTTON_H},
                        LV_SYMBOL_PLUS, [=]() {
-                         plusPopup(window);
+                         plusPopup();
                          return 0;
                        });
 
     addButton->setLongPressHandler([=]() -> uint8_t {
-      plusPopup(window);
+      plusPopup();
       return 0;
     });
 

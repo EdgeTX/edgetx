@@ -187,7 +187,7 @@ class InputGroup : public InputMixGroupBase
   }
 };
 
-ModelInputsPage::ModelInputsPage(const PageDef& pageDef) : InputMixPageBase(pageDef)
+ModelInputsPage::ModelInputsPage(Window* parent) : InputMixPageBase(parent)
 {
 }
 
@@ -197,6 +197,25 @@ bool ModelInputsPage::reachExposLimit()
     new MessageDialog(STR_WARNING, STR_NOFREEEXPO);
     return true;
   }
+  return false;
+}
+
+bool ModelInputsPage::hasFreeInput()
+{
+  if (getExposCount() >= MAX_EXPOS) return false;
+
+  uint8_t chn = 0;
+  ExpoData* line = g_model.expoData;
+
+  // search for unused channels
+  for (uint8_t i = 0; i < MAX_EXPOS && chn < MAX_INPUTS; i++) {
+    if (!EXPO_VALID(line) || (line->chn > chn))
+      return true;
+    if (EXPO_VALID(line))
+      chn = line->chn + 1;
+    ++line;
+  }
+  
   return false;
 }
 
@@ -399,21 +418,21 @@ void ModelInputsPage::pasteInputAfter(uint8_t dst_idx)
   pasteInput(dst_idx + 1, input);
 }
 
-void ModelInputsPage::build(Window* window)
+void ModelInputsPage::build()
 {
   // reset clipboard
   _copyMode = 0;
 
-  window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
+  setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
 
-  form = new Window(window, rect_t{});
+  form = new Window(this, rect_t{});
   form->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
 
-  auto btn = new TextButton(window, rect_t{}, LV_SYMBOL_PLUS, [=]() {
+  addNewButton = new TextButton(this, rect_t{}, LV_SYMBOL_PLUS, [=]() {
     newInput();
     return 0;
   });
-  auto btn_obj = btn->getLvObj();
+  auto btn_obj = addNewButton->getLvObj();
   lv_obj_set_width(btn_obj, lv_pct(100));
   lv_group_focus_obj(btn_obj);
 
@@ -445,4 +464,10 @@ void ModelInputsPage::build(Window* window)
       break;
     }
   }
+}
+
+void ModelInputsPage::checkEvents()
+{
+  PageGroupContent::checkEvents();
+  addNewButton->show(hasFreeInput());
 }

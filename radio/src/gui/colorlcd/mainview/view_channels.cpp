@@ -25,9 +25,6 @@
 #include "model_select.h"
 #include "edgetx.h"
 
-// TODO: find better way to detect only used channels!
-#define ALL_CHANNELS true
-
 //-----------------------------------------------------------------------------
 
 class ChannelsViewFooter : public Window
@@ -68,97 +65,87 @@ class ChannelsViewFooter : public Window
 
 //-----------------------------------------------------------------------------
 
-class ChannelsViewPage : public PageGroupItem
+static constexpr coord_t CHANS_H = 3 * ChannelBar::BAR_HEIGHT + PAD_THREE;
+
+#if PORTRAIT
+static constexpr int CHAN_COLS = 1;
+static constexpr int CHAN_ROWS = 8;
+#else
+static constexpr int CHAN_COLS = 2;
+static constexpr int CHAN_ROWS = (LCD_H - EdgeTxStyles::MENU_HEADER_HEIGHT - ChannelsViewFooter::FOOTER_H) / CHANS_H;
+#endif
+
+//-----------------------------------------------------------------------------
+
+class ChannelsViewPage : public PageGroupContent
 {
  public:
-  explicit ChannelsViewPage(uint8_t startChan, int rows, int cols, const char* title) :
-      PageGroupItem(title), startChan(startChan), rows(rows), cols(cols)
+  explicit ChannelsViewPage(Window* parent, int page) :
+      PageGroupContent(parent)
   {
-    icon = ICON_MONITOR;
+    first = page * CHAN_COLS * CHAN_ROWS;
+    last = first + CHAN_COLS * CHAN_ROWS - 1;
+    if (last > MAX_OUTPUT_CHANNELS)
+      last = MAX_OUTPUT_CHANNELS - 1;
+
+    sprintf(title, STR_MONITOR_CHANNELS, first + 1, last + 1);
   }
 
-  static constexpr coord_t CHANS_H = 3 * ChannelBar::BAR_HEIGHT + PAD_THREE;
+  const char* getTitle() override
+  {
+    return title;
+  }
 
  protected:
-  uint8_t startChan;
-  int rows;
-  int cols;
+  char title[50];
+  int first;
+  int last;
 
-  void build(Window* window) override
+  void build() override
   {
-    window->padAll(PAD_ZERO);
+    padAll(PAD_ZERO);
 
-#if PORTRAIT
-    coord_t w = window->width() - (PAD_SMALL * 2);
-#else
-    coord_t w = window->width() / 2 - (PAD_SMALL * 2);
-#endif
+    coord_t w = width() / CHAN_COLS - (PAD_SMALL * 2);
 
     // Channels bars
-    for (uint8_t i = 0, j = 0; j < rows * cols; i += 1) {
-      uint8_t chan = startChan + i;
-      if (chan >= MAX_OUTPUT_CHANNELS) break;
-      if (ALL_CHANNELS || isChannelUsed(chan)) {
+    for (uint8_t chan = first; chan <= last; chan += 1) {
+      uint8_t i = chan - first;
 #if PORTRAIT
-        coord_t xPos = PAD_SMALL;
-        coord_t yPos = j * ((window->height() - PAD_LARGE * 3) / rows);
+      coord_t xPos = PAD_SMALL;
+      coord_t yPos = i * ((height() - PAD_LARGE * 3) / CHAN_ROWS);
 #else
-        coord_t xPos = (j & 1) ? w + (PAD_SMALL * 2) : PAD_SMALL;
-        coord_t yPos = (j / cols) * ((window->height() - ChannelsViewFooter::FOOTER_H) / rows);
+      coord_t xPos = (i & 1) ? w + (PAD_SMALL * 2) : PAD_SMALL;
+      coord_t yPos = (i / CHAN_COLS) * ((height() - ChannelsViewFooter::FOOTER_H) / CHAN_ROWS);
 #endif
-        new ComboChannelBar(window, {xPos, yPos, w, CHANS_H}, chan);
-
-        j += 1;
-      }
+      new ComboChannelBar(this, {xPos, yPos, w, CHANS_H}, chan);
     }
 
     // Footer
-    new ChannelsViewFooter(window);
+    new ChannelsViewFooter(this);
   }
 };
 
 //-----------------------------------------------------------------------------
 
+static bool isChanViewEnabled(int page)
+{
+  return page * CHAN_COLS * CHAN_ROWS < MAX_OUTPUT_CHANNELS;
+}
+
+static const PageDef channelsPages[] = {
+  { ICON_MONITOR, nullptr, STR_DEF(STR_MONITOR_CHANNELS), PAGE_CREATE, QM_NONE, [](Window* parent) { return new ChannelsViewPage(parent, 0); }, []() { return isChanViewEnabled(0); }},
+  { ICON_MONITOR, nullptr, STR_DEF(STR_MONITOR_CHANNELS), PAGE_CREATE, QM_NONE, [](Window* parent) { return new ChannelsViewPage(parent, 1); }, []() { return isChanViewEnabled(1); }},
+  { ICON_MONITOR, nullptr, STR_DEF(STR_MONITOR_CHANNELS), PAGE_CREATE, QM_NONE, [](Window* parent) { return new ChannelsViewPage(parent, 2); }, []() { return isChanViewEnabled(2); }},
+  { ICON_MONITOR, nullptr, STR_DEF(STR_MONITOR_CHANNELS), PAGE_CREATE, QM_NONE, [](Window* parent) { return new ChannelsViewPage(parent, 3); }, []() { return isChanViewEnabled(3); }},
+  { EDGETX_ICONS_COUNT }
+};
+
 ChannelsViewMenu::ChannelsViewMenu() :
     TabsGroup(ICON_MONITOR, STR_MAIN_MENU_CHANNEL_MONITOR)
 {
-#if PORTRAIT
-    int cols = 1;
-    int rows = 8;
-#else
-    int cols = 2;
-    int rows = (LCD_H - EdgeTxStyles::MENU_HEADER_HEIGHT - ChannelsViewFooter::FOOTER_H) / ChannelsViewPage::CHANS_H;
-#endif
-
-  int pages = 0;
-  int chansPerPage = rows * cols;
-
-  char s[50];
-
-  for (int i = 0; i < MAX_OUTPUT_CHANNELS;) {
-    int start = i;
-    while (!ALL_CHANNELS && !isChannelUsed(start)) {
-      start += 1;
-      if (start >= MAX_OUTPUT_CHANNELS) break;
-    }
-    if (start >= MAX_OUTPUT_CHANNELS) break;
-    int count = 1;
-    int last = start;
-    int end = start + 1;
-    while (end < MAX_OUTPUT_CHANNELS && count < chansPerPage) {
-      if (ALL_CHANNELS || isChannelUsed(end)) {
-        count += 1;
-        last = end;
-      }
-      end += 1;
-    }
-    sprintf(s, STR_MONITOR_CHANNELS, start + 1, last + 1);
-    addTab(new ChannelsViewPage(start, rows, cols, s));
-    pages += 1;
-    i = end;
+  for (int i = 0; channelsPages[i].icon != EDGETX_ICONS_COUNT; i += 1) {
+    if (channelsPages[i].enabled())
+      addPage(&channelsPages[i]);
   }
-
-  setCurrentTab(0);
-
-  if (pages < 2) hidePageButtons();
+  setCurrentPage(0);
 }

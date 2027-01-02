@@ -54,17 +54,20 @@ static const lv_coord_t col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(2),
                                      LV_GRID_TEMPLATE_LAST};
 #endif
 
-RadioHardwarePage::RadioHardwarePage(const PageDef& pageDef) :
-    PageGroupItem(pageDef, PAD_TINY)
+RadioHardwarePage::RadioHardwarePage(Window* parent) :
+    PageGroupContent(parent, PAD_TINY)
 {
   enableVBatBridge();
+
+  onClosing([]() {
+    disableVBatBridge();
+  });
 }
 
-void RadioHardwarePage::checkEvents() { enableVBatBridge(); }
-
-void RadioHardwarePage::cleanup()
+void RadioHardwarePage::checkEvents()
 {
-  disableVBatBridge();
+  enableVBatBridge();
+  PageGroupContent::checkEvents();
 }
 
 class BatCalEdit : public NumberEdit
@@ -203,38 +206,38 @@ const static PageButtonDef debugButtons[] = {
   {nullptr},
 };
 
-void RadioHardwarePage::build(Window* window)
+void RadioHardwarePage::build()
 {
-  window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
-  window->padBottom(PAD_LARGE);
+  setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
+  padBottom(PAD_LARGE);
 
-  SetupLine::showLines(window, 0, SubPage::EDT_X, padding, setupLines);
+  SetupLine::showLines(this, 0, SubPage::EDT_X, PAD_TINY, setupLines);
 
   FlexGridLayout grid(col_dsc, PAD_TINY);
 
 #if defined(HARDWARE_INTERNAL_MODULE)
-  new Subtitle(window, STR_INTERNALRF);
-  new InternalModuleWindow(window, grid);
+  new Subtitle(this, STR_INTERNALRF);
+  new InternalModuleWindow(this, grid);
 #endif
 
 #if defined(HARDWARE_EXTERNAL_MODULE) && defined(STM32F4)
-  new Subtitle(window, STR_EXTERNALRF);
-  new ExternalModuleWindow(window, grid);
+  new Subtitle(this, STR_EXTERNALRF);
+  new ExternalModuleWindow(this, grid);
 #endif
 
 #if defined(BLUETOOTH)
-  new Subtitle(window, STR_BLUETOOTH);
-  new BluetoothConfigWindow(window, grid);
+  new Subtitle(this, STR_BLUETOOTH);
+  new BluetoothConfigWindow(this, grid);
 #endif
 
-  new Subtitle(window, STR_AUX_SERIAL_MODE);
-  new SerialConfigWindow(window, grid);
+  new Subtitle(this, STR_AUX_SERIAL_MODE);
+  new SerialConfigWindow(this, grid);
 
   // Calibration
-  new Subtitle(window, STR_INPUTS);
-  new SetupButtonGroup(window, {0, 0, LCD_W - padding * 2, 0}, BTN_COLS, calibrationButtons);
+  new Subtitle(this, STR_INPUTS);
+  new SetupButtonGroup(this, {0, 0, LCD_W - PAD_TINY * 2, 0}, BTN_COLS, calibrationButtons);
 
   // Debugs
-  new Subtitle(window, STR_DEBUG);
-  new SetupButtonGroup(window, {0, 0, LCD_W - padding * 2, 0}, FS_BTN_COLS, debugButtons);
+  new Subtitle(this, STR_DEBUG);
+  new SetupButtonGroup(this, {0, 0, LCD_W - PAD_TINY * 2, 0}, FS_BTN_COLS, debugButtons);
 }

@@ -23,12 +23,12 @@
 
 #include "pagegroup.h"
 
-class RadioSetupPage: public PageGroupItem
+class RadioSetupPage: public PageGroupContent
 {
  public:
-  RadioSetupPage(const PageDef& pageDef);
+  RadioSetupPage(Window* parent);
 
-  void build(Window * window) override;
+  void build() override;
 
   static LAYOUT_ORIENTATION(BTN_COLS, 3, 2)
   static LAYOUT_VAL_SCALED(BTN_H, 62)

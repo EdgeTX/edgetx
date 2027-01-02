@@ -160,7 +160,7 @@ class MixGroup : public InputMixGroupBase
   bool monitorVisible = false;
 };
 
-ModelMixesPage::ModelMixesPage(const PageDef& pageDef) : InputMixPageBase(pageDef)
+ModelMixesPage::ModelMixesPage(Window* parent) : InputMixPageBase(parent)
 {
 }
 
@@ -170,6 +170,31 @@ bool ModelMixesPage::reachMixesLimit()
     new MessageDialog(STR_WARNING, STR_NOFREEMIXER);
     return true;
   }
+  return false;
+}
+
+bool ModelMixesPage::hasFreeMix()
+{
+  if (getMixCount() >= MAX_MIXERS) return false;
+
+  uint8_t index = 0;
+  MixData* line = mixAddress(0);
+
+  // search for unused channels
+  for (uint8_t ch = 0; ch < MAX_OUTPUT_CHANNELS; ch++) {
+    if (index >= MAX_MIXERS) break;
+    bool skip_mix = (ch == 0 && is_memclear(line, sizeof(MixData)));
+    if (line->destCh == ch && !skip_mix) {
+      while (index < MAX_MIXERS && (line->destCh == ch) && !skip_mix) {
+        ++index;
+        ++line;
+        skip_mix = (ch == 0 && is_memclear(line, sizeof(MixData)));
+      }
+    } else {
+      return true;
+    }
+  }
+  
   return false;
 }
 
@@ -373,14 +398,14 @@ void ModelMixesPage::pasteMixAfter(uint8_t dst_idx)
   pasteMix(dst_idx + 1, channel);
 }
 
-void ModelMixesPage::build(Window * window)
+void ModelMixesPage::build()
 {
-  window->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
+  setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
 
-  form = new Window(window, rect_t{0, 0, ListLineButton::GRP_W, LV_SIZE_CONTENT});
+  form = new Window(this, rect_t{0, 0, ListLineButton::GRP_W, LV_SIZE_CONTENT});
   form->setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_TINY);
 
-  auto box = new Window(window, rect_t{});
+  auto box = new Window(this, rect_t{});
   box->padAll(PAD_TINY);
   box->setFlexLayout(LV_FLEX_FLOW_ROW, PAD_SMALL);
   box->padLeft(PAD_MEDIUM);
@@ -393,11 +418,11 @@ void ModelMixesPage::build(Window * window)
       box, rect_t{}, [=]() { return showMonitors; },
       [=](uint8_t val) { enableMonitors(val); });
 
-  auto btn = new TextButton(window, rect_t{}, LV_SYMBOL_PLUS, [=]() {
+  addNewButton = new TextButton(this, rect_t{}, LV_SYMBOL_PLUS, [=]() {
     newMix();
     return 0;
   });
-  auto btn_obj = btn->getLvObj();
+  auto btn_obj = addNewButton->getLvObj();
   lv_obj_set_width(btn_obj, lv_pct(100));
   lv_group_focus_obj(btn_obj);
 
@@ -443,4 +468,10 @@ void ModelMixesPage::enableMonitors(bool enabled)
       group->disableMixerMonitor();
     }
   }
+}
+
+void ModelMixesPage::checkEvents()
+{
+  PageGroupContent::checkEvents();
+  addNewButton->show(hasFreeMix());
 }

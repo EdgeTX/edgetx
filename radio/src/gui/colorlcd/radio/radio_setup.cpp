@@ -1136,7 +1136,7 @@ const static SetupLineDef setupLines[] = {
   {nullptr, nullptr},
 };
 
-RadioSetupPage::RadioSetupPage(const PageDef& pageDef) : PageGroupItem(pageDef, PAD_TINY) {}
+RadioSetupPage::RadioSetupPage(Window* parent) : PageGroupContent(parent, PAD_TINY) {}
 
 static bool hasShortcutKeys()
 {
@@ -1173,17 +1173,17 @@ const static PageButtonDef radioSetupButtons[] = {
 // Radio specific setup lines, added after the common ones
 __attribute__((weak)) void customRadioSetupLines(Window* window, PaddingSize padding) {}
 
-void RadioSetupPage::build(Window* window)
+void RadioSetupPage::build()
 {
-  window->setFlexLayout(LV_FLEX_FLOW_COLUMN, padding);
-  window->padBottom(PAD_LARGE);
+  setFlexLayout(LV_FLEX_FLOW_COLUMN, PAD_SMALL);
+  padBottom(PAD_LARGE);
 
   // Date & time picker including labels
-  new DateTimeWindow(window, {0, 0, LCD_W - padding * 2, EdgeTxStyles::UI_ELEMENT_HEIGHT * 2 + PAD_TINY * 2 + PAD_MEDIUM});
+  new DateTimeWindow(this, {0, 0, LCD_W - PAD_SMALL * 2, EdgeTxStyles::UI_ELEMENT_HEIGHT * 2 + PAD_TINY * 2 + PAD_MEDIUM});
 
   // Sub-pages
-  new SetupButtonGroup(window, {0, 0, LCD_W - padding * 2, 0}, BTN_COLS, radioSetupButtons, BTN_H);
+  new SetupButtonGroup(this, {0, 0, LCD_W - PAD_SMALL * 2, 0}, BTN_COLS, radioSetupButtons, BTN_H);
 
-  SetupLine::showLines(window, 0, SubPage::EDT_X, padding, setupLines);
-  customRadioSetupLines(window, padding);
+  SetupLine::showLines(this, 0, SubPage::EDT_X, PAD_SMALL, setupLines);
+  customRadioSetupLines(this, PAD_SMALL);
 }

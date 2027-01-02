@@ -27,12 +27,12 @@
 class ThemeView;
 class Choice;
 
-class ScreenUserInterfacePage : public PageGroupItem
+class ScreenUserInterfacePage : public PageGroupContent
 {
  public:
-  ScreenUserInterfacePage(const PageDef& pageDef);
+  ScreenUserInterfacePage(Window* parent);
 
-  void build(Window* window) override;
+  void build() override;
 
   static LAYOUT_VAL_SCALED(WWBTN_W, 60)
 

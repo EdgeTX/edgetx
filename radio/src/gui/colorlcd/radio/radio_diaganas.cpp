@@ -501,76 +501,66 @@ class AnaMinMaxViewWindow : public AnaViewWindow
   static LAYOUT_SIZE(GRIDCOLS, 10, 5)
 };
 
-class AnaCalibratedViewPage : public PageGroupItem
+class AnaCalibratedViewPage : public PageGroupContent
 {
  public:
-  AnaCalibratedViewPage() :
-    PageGroupItem(STR_ANADIAGS_CALIB)
-  {
-    icon = ICON_STATS;
-  }
+  AnaCalibratedViewPage(Window* parent) : PageGroupContent(parent) {}
 
  protected:
-  void build(Window* window) override
+  void build() override
   {
-    (new AnaCalibratedViewWindow(window))->build();
+    (new AnaCalibratedViewWindow(this))->build();
   }
 };
 
-class AnaFilteredDevViewPage : public PageGroupItem
+class AnaFilteredDevViewPage : public PageGroupContent
 {
  public:
-  AnaFilteredDevViewPage() :
-      PageGroupItem(STR_ANADIAGS_FILTRAWDEV)
-  {
-    icon = ICON_STATS;
-  }
+  AnaFilteredDevViewPage(Window* parent) : PageGroupContent(parent) {}
 
  protected:
-  void build(Window* window) override
+  void build() override
   {
-    (new AnaFilteredDevViewWindow(window))->build();
+    (new AnaFilteredDevViewWindow(this))->build();
   }
 };
 
-class AnaUnfilteredRawViewPage : public PageGroupItem
+class AnaUnfilteredRawViewPage : public PageGroupContent
 {
  public:
-  AnaUnfilteredRawViewPage() :
-      PageGroupItem(STR_ANADIAGS_UNFILTRAW)
-  {
-    icon = ICON_STATS;
-  }
+  AnaUnfilteredRawViewPage(Window* parent) : PageGroupContent(parent) {}
 
  protected:
-  void build(Window* window) override
+  void build() override
   {
-    (new AnaUnfilteredRawViewWindow(window))->build();
+    (new AnaUnfilteredRawViewWindow(this))->build();
   }
 };
 
-class AnaMinMaxViewPage : public PageGroupItem
+class AnaMinMaxViewPage : public PageGroupContent
 {
  public:
-  AnaMinMaxViewPage() :
-      PageGroupItem(STR_ANADIAGS_MINMAX)
-  {
-    icon = ICON_STATS;
-  }
+  AnaMinMaxViewPage(Window* parent) : PageGroupContent(parent) {}
 
  protected:
-  void build(Window* window) override
+  void build() override
   {
-    (new AnaMinMaxViewWindow(window))->build();
+    (new AnaMinMaxViewWindow(this))->build();
   }
+};
+
+static const PageDef diagPages[] = {
+  { ICON_STATS, nullptr, STR_DEF(STR_ANADIAGS_CALIB), PAGE_CREATE, QM_NONE, [](Window* parent) { return new AnaCalibratedViewPage(parent); }},
+  { ICON_STATS, nullptr, STR_DEF(STR_ANADIAGS_FILTRAWDEV), PAGE_CREATE, QM_NONE, [](Window* parent) { return new AnaFilteredDevViewPage(parent); }},
+  { ICON_STATS, nullptr, STR_DEF(STR_ANADIAGS_UNFILTRAW), PAGE_CREATE, QM_NONE, [](Window* parent) { return new AnaUnfilteredRawViewPage(parent); }},
+  { ICON_STATS, nullptr, STR_DEF(STR_ANADIAGS_MINMAX), PAGE_CREATE, QM_NONE, [](Window* parent) { return new AnaMinMaxViewPage(parent); }},
+  { EDGETX_ICONS_COUNT }
 };
 
 RadioAnalogsDiagsViewPageGroup::RadioAnalogsDiagsViewPageGroup() :
     TabsGroup(ICON_STATS, STR_ANALOGS_BTN)
 {
-  addTab(new AnaCalibratedViewPage());
-  addTab(new AnaFilteredDevViewPage());
-  addTab(new AnaUnfilteredRawViewPage());
-  addTab(new AnaMinMaxViewPage());
-  setCurrentTab(0);
+  for (int i = 0; diagPages[i].icon != EDGETX_ICONS_COUNT; i += 1)
+    addPage(&diagPages[i]);
+  setCurrentPage(0);
 }

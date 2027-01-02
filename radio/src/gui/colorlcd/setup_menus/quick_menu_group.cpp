@@ -21,7 +21,6 @@
 
 #include "quick_menu_group.h"
 
-#include "bitmaps.h"
 #include "button.h"
 #include "static.h"
 #include "quick_menu.h"
