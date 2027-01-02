@@ -217,7 +217,7 @@ class LogicalSwitchEditPage : public Page
       default:
         int16_t v2_min = 0, v2_max = 0;
         if (validateLSV2Range(cs, v2_min, v2_max, nullptr)) SET_DIRTY();
-        v2Edit = new NumberEdit(line, numRect, v2_min, v2_max,
+        v2Edit = new NumberEdit(line, rect_t{}, v2_min, v2_max,
                                 GET_SET_DEFAULT(cs->v2));
 
         v2Edit->setDisplayHandler([=](int value) -> std::string {
