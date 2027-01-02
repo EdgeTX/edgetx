@@ -21,10 +21,23 @@
 
 #include "updatenetwork.h"
 #include "constants.h"
+#include "version.h"
 
 #include <QMessageBox>
 #include <QtNetwork/QNetworkProxyFactory>
 
+#if defined(Q_OS_WIN)
+  #define USER_AGENT_OS " (Windows)"
+#elif defined(Q_OS_MACOS)
+  #define USER_AGENT_OS " (macOS)"
+#elif defined(Q_OS_LINUX)
+  #define USER_AGENT_OS " (Linux)"
+#else
+  #define USER_AGENT_OS ""
+#endif
+
+// Without this Qt sends a bare "Mozilla/5.0", so servers cannot recognise Companion
+constexpr char USER_AGENT[]                   {"EdgeTX-Companion/" VERSION USER_AGENT_OS};
 constexpr char GH_API_VERSION[]               {"2022-11-28"};
 constexpr char GH_ACCEPT_HEADER_CONTENT[]     {"application/octet-stream"};
 constexpr char GH_ACCEPT_HEADER_METADATA[]    {"application/vnd.github+json"};
@@ -275,6 +288,7 @@ bool UpdateNetwork::init(const QString & urlStr)
     m_status->reportProgress(tr("URL: %1").arg(urlStr), QtDebugMsg);
 
   m_request.setUrl(m_url);
+  m_request.setHeader(QNetworkRequest::UserAgentHeader, USER_AGENT);
   m_request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::PreferNetwork);
   m_request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
   return true;
