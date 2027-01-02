@@ -23,20 +23,30 @@
 
 #include "choice.h"
 #include "form.h"
+#include "sourceref.h"
 
 class SwitchChoiceMenuToolbar;
 
 class SwitchChoice : public Choice
 {
  public:
-  SwitchChoice(Window* parent, const rect_t& rect, int vmin, int vmax,
-               std::function<int16_t()> getValue,
-               std::function<void(int16_t)> setValue);
+  SwitchChoice(Window* parent, const rect_t& rect,
+               std::function<SwitchRef()> getValue,
+               std::function<void(const SwitchRef&)> setValue);
+
+  void setAvailableHandler(std::function<bool(const SwitchRef&)> handler);
 
  protected:
   friend SwitchChoiceMenuToolbar;
 
-  bool inMenu = false;
+  std::function<SwitchRef()> getSwitchRef;
+  std::function<void(const SwitchRef&)> setSwitchRef;
+  std::function<bool(const SwitchRef&)> isAvailable;
+  // All switches of this radio, the menu works with the position in this list
+  std::vector<SwitchRef> switches;
+
+  std::string getLabelText() override;
+  int getMenuIndex(const SwitchRef& swtch) const;
 
   void setValue(int value) override;
   int getIntValue() const override;

@@ -26,6 +26,7 @@
 
 #include "edgetx_types.h"
 #include "edgetx_constants.h"
+#include "sourceref.h"
 
 enum LogicalSwitchFamilies {
   LS_FAMILY_OFS,
@@ -58,13 +59,22 @@ uint8_t getSwitchCount();
 uint8_t switchGetMaxRow(uint8_t col);
 
 extern swarnstate_t switches_states;
-swsrc_t getMovedSwitch();
+SwitchRef getMovedSwitch();
 
 #define GETSWITCH_MIDPOS_DELAY   1
-bool getSwitch(swsrc_t swtch, uint8_t flags=0);
-uint8_t getXPotPosition(uint8_t idx);
+bool getSwitch(const SwitchRef& ref, uint8_t flags=0);
 
-div_t switchInfo(int switchPosition);
+// Number of indexes of a switch type, 0 if this radio does not have it
+uint16_t switchTypeMaxCount(uint8_t type);
+// True when the reference is a switch this radio can have
+bool isSwitchRefInRange(const SwitchRef& ref);
+// Step through all switches of this radio in the order of the menus: type,
+// index, modifier. The inverted switches come before NONE, mirrored. False at
+// the end, the reference is then unchanged.
+bool nextSwitch(SwitchRef& ref);
+bool prevSwitch(SwitchRef& ref);
+
+uint8_t getXPotPosition(uint8_t idx);
 
 // Lookup switch index by letter ('A' to 'Z')
 // note: no customizable switches

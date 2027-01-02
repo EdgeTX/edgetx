@@ -83,7 +83,6 @@ int8_t switchGetFlexConfig_raw(uint8_t idx);
 bool switchIsFlexValid_raw(uint8_t idx);
 
 // returns state (0 / 1) of a specific switch position
-uint32_t switchState(uint8_t pos_idx);
 
 // returns a position for a switch index
 SwitchHwPos switchGetPosition(uint8_t idx);

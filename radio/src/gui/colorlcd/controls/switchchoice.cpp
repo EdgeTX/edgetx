@@ -20,6 +20,8 @@
  */
 #include "switchchoice.h"
 
+#include <algorithm>
+
 #include "menu.h"
 #include "menutoolbar.h"
 #include "edgetx.h"
@@ -30,31 +32,20 @@ class SwitchChoiceMenuToolbar : public MenuToolbar
   SwitchChoiceMenuToolbar(SwitchChoice* choice, Menu* menu) :
       MenuToolbar(choice, menu, 2)
   {
-    addButton(CHAR_SWITCH, SWSRC_FIRST_SWITCH, SWSRC_LAST_MULTIPOS_SWITCH,
-              nullptr, STR_MENU_SWITCHES);
-    addButton(CHAR_TRIM, SWSRC_FIRST_TRIM, SWSRC_LAST_TRIM, nullptr,
-              STR_MENU_TRIMS);
-    addButton("LS", SWSRC_FIRST_LOGICAL_SWITCH, SWSRC_LAST_LOGICAL_SWITCH,
-              nullptr, STR_MENU_LOGICAL_SWITCHES);
-    addButton("FM", SWSRC_FIRST_FLIGHT_MODE, SWSRC_LAST_FLIGHT_MODE, nullptr,
-              STR_FLIGHT_MODE);
-    addButton(CHAR_TELEMETRY, SWSRC_FIRST_SENSOR, SWSRC_LAST_SENSOR,
-              nullptr, STR_MENU_TELEMETRY);
+    addTypes(CHAR_SWITCH, bit(SWITCH_TYPE_SWITCH) | bit(SWITCH_TYPE_MULTIPOS),
+             STR_MENU_SWITCHES);
+    addTypes(CHAR_TRIM, bit(SWITCH_TYPE_TRIM), STR_MENU_TRIMS);
+    addTypes("LS", bit(SWITCH_TYPE_LOGICAL), STR_MENU_LOGICAL_SWITCHES);
+    addTypes("FM", bit(SWITCH_TYPE_FLIGHT_MODE), STR_FLIGHT_MODE);
+    addTypes(CHAR_TELEMETRY, bit(SWITCH_TYPE_SENSOR), STR_MENU_TELEMETRY);
+    addTypes(CHAR_FUNCTION,
+             bit(SWITCH_TYPE_ON) | bit(SWITCH_TYPE_ONE) |
+                 bit(SWITCH_TYPE_TELEMETRY) | bit(SWITCH_TYPE_RADIO_ACTIVITY) |
 #if defined(DEBUG_LATENCY)
-    auto lastSource = SWSRC_LATENCY_TOGGLE;
-#else
-    auto lastSource = SWSRC_TRAINER_CONNECTED;
+                 bit(SWITCH_TYPE_LATENCY_TOGGLE) |
 #endif
-    addButton(
-        CHAR_FUNCTION, SWSRC_ON, lastSource,
-        [=](int16_t index) {
-          index = abs(index);
-          return index == 0 || index == SWSRC_ON || index == SWSRC_ONE ||
-                 index == SWSRC_TRAINER_CONNECTED ||
-                 (index >= SWSRC_TELEMETRY_STREAMING && index <= lastSource &&
-                  !(index >= SWSRC_FIRST_SENSOR && index <= SWSRC_LAST_SENSOR));
-        },
-        STR_MENU_OTHER);
+                 bit(SWITCH_TYPE_TRAINER),
+             STR_MENU_OTHER);
 
     if ((nxtBtnPos > filterColumns) && choice->isValueAvailable &&
         choice->isValueAvailable(0))
@@ -92,41 +83,68 @@ class SwitchChoiceMenuToolbar : public MenuToolbar
 
  protected:
   MenuToolbarButton* invertBtn = nullptr;
+
+  static constexpr uint32_t bit(uint8_t type) { return 1u << type; }
+
+  // Button to show only some types of switches, and NONE
+  void addTypes(const char* picto, uint32_t types, const char* title)
+  {
+    SwitchChoice* switchChoice = (SwitchChoice*)choice;
+    types |= bit(SWITCH_TYPE_NONE);
+    addButton(picto, 1, switchChoice->getMax(), [=](int16_t index) {
+      return (types & bit(switchChoice->switches[abs(index)].type)) != 0;
+    }, title);
+  }
 };
 
 bool SwitchChoice::onLongPress()
 {
-  int16_t val = _getValue();
-  if (isValueAvailable && isValueAvailable(-val))
-    setValue(-val);
+  SwitchRef swtch = getSwitchRef();
+  swtch.flags ^= SWITCH_FLAG_INVERTED;
+  if (!swtch.isNone() && isAvailable(swtch)) {
+    setSwitchRef(swtch);
+    update();
+  }
   return true;
 }
 
+// Called by the menu
 void SwitchChoice::setValue(int value)
 {
-  if (inMenu) {
-    if (inverted) value = -value;
-    inMenu = false;
-  }
-  Choice::setValue(value);
+  SwitchRef swtch = switches[value];
+  if (inverted && !swtch.isNone()) swtch.flags = SWITCH_FLAG_INVERTED;
+  setSwitchRef(swtch);
+  update();
 }
 
 int SwitchChoice::getIntValue() const
 {
-  int value = Choice::getIntValue();
-  if (inMenu) value = abs(value);
-  return value;
+  return getMenuIndex(getSwitchRef());
+}
+
+int SwitchChoice::getMenuIndex(const SwitchRef& swtch) const
+{
+  SwitchRef plain = swtch;
+  plain.flags = 0;
+  auto it = std::find(switches.begin(), switches.end(), plain);
+  return it != switches.end() ? it - switches.begin() : 0;
 }
 
 void SwitchChoice::openMenu()
 {
   setEditMode(true);  // this needs to be done first before menu is created.
 
+  switches.clear();
+  SwitchRef swtch = {};
+  do {
+    switches.push_back(swtch);
+  } while (nextSwitch(swtch));
+  vmax = switches.size() - 1;
+
   auto menu = new Menu();
   if (menuTitle) menu->setTitle(menuTitle);
 
-  inverted = _getValue() < 0;
-  inMenu = true;
+  inverted = getSwitchRef().isInverted();
 
   auto tb = new SwitchChoiceMenuToolbar(this, menu);
   menu->setToolbar(tb);
@@ -135,21 +153,14 @@ void SwitchChoice::openMenu()
 
 #if defined(AUTOSWITCH)
   menu->setWaitHandler([=]() {
-    swsrc_t val = 0;
-    swsrc_t swtch = getMovedSwitch();
-    if (swtch) {
-      div_t info = switchInfo(swtch);
-      if (IS_CONFIG_TOGGLE(info.quot)) {
-        if (info.rem != 0) {
-          val = (val == swtch ? swtch - 2 : swtch);
-        }
-      } else {
-        val = swtch;
-      }
-      if (val && (!isValueAvailable || isValueAvailable(val))) {
-        tb->resetFilter();
-        menu->select(getIndexFromValue(val));
-      }
+    SwitchRef moved = getMovedSwitch();
+    // Releasing a toggle switch does not count
+    if (moved.type == SWITCH_TYPE_SWITCH && moved.modifier == SWITCH_HW_UP &&
+        IS_CONFIG_TOGGLE(moved.index))
+      return;
+    if (!moved.isNone() && isAvailable(moved)) {
+      tb->resetFilter();
+      menu->select(getIndexFromValue(getMenuIndex(moved)));
     }
   });
 #endif
@@ -159,19 +170,37 @@ void SwitchChoice::openMenu()
   menu->onClosing([=]() { setEditMode(false); });
 }
 
-SwitchChoice::SwitchChoice(Window* parent, const rect_t& rect, int vmin,
-                           int vmax, std::function<int16_t()> getValue,
-                           std::function<void(int16_t)> setValue) :
-    Choice(parent, rect, 0, vmax, getValue, setValue, STR_SWITCH)
+std::string SwitchChoice::getLabelText()
 {
-  setTextHandler([=](int value) {
-    if (inMenu && inverted) value = -value;
+  SwitchRef swtch = getSwitchRef();
+  if (isAvailable && !isAvailable(swtch))
+    return std::to_string(0);  // we will fix this later
+  return getSwitchPositionName(swtch);
+}
 
-    if (isValueAvailable && !isValueAvailable(value))
-      return std::to_string(0);  // we will fix this later
+void SwitchChoice::setAvailableHandler(std::function<bool(const SwitchRef&)> handler)
+{
+  isAvailable = std::move(handler);
+}
 
-    return std::string(getSwitchPositionName(value));
+SwitchChoice::SwitchChoice(Window* parent, const rect_t& rect,
+                           std::function<SwitchRef()> getValue,
+                           std::function<void(const SwitchRef&)> setValue) :
+    Choice(parent, rect, 0, 0, [=]() { return (int)getValue().toUint32(); },
+           nullptr, STR_SWITCH),
+    getSwitchRef(getValue),
+    setSwitchRef(setValue)
+{
+  // Called with the position in the menu, negative to test the inverted switch
+  auto menuSwitch = [=](int index, bool invert) {
+    SwitchRef swtch = switches[abs(index)];
+    if (invert && !swtch.isNone()) swtch.flags = SWITCH_FLAG_INVERTED;
+    return swtch;
+  };
+  setTextHandler([=](int index) {
+    return std::string(getSwitchPositionName(menuSwitch(index, inverted)));
   });
+  Choice::setAvailableHandler([=](int index) { return isAvailable(menuSwitch(index, index < 0)); });
 
   setAvailableHandler(isSwitchAvailableInMixes);
 }

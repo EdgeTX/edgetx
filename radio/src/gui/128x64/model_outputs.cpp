@@ -87,17 +87,15 @@ int32_t gvValDisplay(int32_t val)
   return val;
 }
 
-uint16_t gvValEdit(const char* title, uint16_t val, int32_t offset, int min, int max, coord_t y, uint8_t attr, event_t event, bool active, LcdFlags flags)
+ValueOrSource gvValEdit(const char* title, ValueOrSource val, int32_t offset, int min, int max, coord_t y, uint8_t attr, event_t event, bool active, LcdFlags flags)
 {
   lcdDrawText(0, y, title, flags);
   if (editLimitNumSource(LIMITS_ONE_2ND_COLUMN, y, val, attr | flags, event))
     return val;
 
-  LimitNumVal v;
-  v.rawValue = val;
-  lcdDrawNumber(LIMITS_ONE_2ND_COLUMN, y, gvValDisplay(v.value - offset), attr|PREC1|flags);
+  lcdDrawNumber(LIMITS_ONE_2ND_COLUMN, y, gvValDisplay(val.value - offset), attr|PREC1|flags);
   if (active) {
-    return makeLimitNumVal(offset + checkIncDec(event, v.value - offset, min, max, EE_MODEL, nullptr, stops1000));
+    val.setNumeric(offset + checkIncDec(event, val.value - offset, min, max, EE_MODEL, nullptr, stops1000));
   }
   return val;
 }
@@ -188,9 +186,9 @@ void onLimitsMenu(const char *result)
   s_currIdx = menuVerticalPosition - HEADER_LINE;
   if (result == STR_RESET) {
     LimitData *ld = limitAddress(s_currIdx);
-    ld->min = 0;
-    ld->max = 0;
-    ld->offset = 0;
+    ld->min.clear();
+    ld->max.clear();
+    ld->offset.clear();
     ld->ppmCenter = 0;
     ld->revert = false;
     ld->curve = 0;
@@ -271,10 +269,9 @@ void menuModelLimits(event_t event)
     for (uint8_t j=0; j<ITEM_OUTPUTS_COUNT; j++) {
       switch (j) {
         case ITEM_OUTPUTS_OFFSET: {
-          LimitNumVal v;
-          v.rawValue = ld->offset;
+          ValueOrSource v = ld->offset;
           if (v.isSource) {
-            drawSource(LIMITS_OFFSET_POS, y, v.value, RIGHT);
+            drawSource(LIMITS_OFFSET_POS, y, v.toSourceRef(), RIGHT);
             break;
           }
           lcdDrawNumber(LIMITS_OFFSET_POS, y, gvValDisplay(v.value), PREC1|RIGHT);
@@ -282,10 +279,9 @@ void menuModelLimits(event_t event)
         }
 
         case ITEM_OUTPUTS_MIN: {
-          LimitNumVal v;
-          v.rawValue = ld->min;
+          ValueOrSource v = ld->min;
           if (v.isSource) {
-            drawSource(limitsMinPos, y, v.value, RIGHT);
+            drawSource(limitsMinPos, y, v.toSourceRef(), RIGHT);
             break;
           }
           if (v.value <= precThreshold) {
@@ -298,10 +294,9 @@ void menuModelLimits(event_t event)
         }
 
         case ITEM_OUTPUTS_MAX: {
-          LimitNumVal v;
-          v.rawValue = ld->max;
+          ValueOrSource v = ld->max;
           if (v.isSource) {
-            drawSource(LIMITS_MAX_POS, y, v.value, RIGHT);
+            drawSource(LIMITS_MAX_POS, y, v.toSourceRef(), RIGHT);
             break;
           }
           if (v.value >= -precThreshold) {

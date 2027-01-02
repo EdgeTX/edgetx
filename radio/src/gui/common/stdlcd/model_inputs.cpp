@@ -58,20 +58,20 @@ void insertExpo(uint8_t idx)
   ExpoData * expo = expoAddress(idx);
   memmove(expo+1, expo, (MAX_EXPOS-(idx+1))*sizeof(ExpoData));
   memclear(expo, sizeof(ExpoData));
-  for (int i = s_currCh; i < INPUTSRC_LAST; i++) {
-    if (i > adcGetMaxInputs(ADC_INPUT_MAIN)) {
-      expo->srcRaw = MIXSRC_FIRST_STICK - 1 + i;
-    } else {
-      expo->srcRaw = MIXSRC_FIRST_STICK + inputMappingChannelOrder(i - 1);
-    }
-    if (isSourceAvailable(expo->srcRaw)) {
-      break;
-    }
+  // The sticks first, then the next source available
+  uint8_t input = s_currCh - 1;
+  uint8_t sticks = adcGetMaxInputs(ADC_INPUT_MAIN);
+  if (input < sticks) {
+    expo->srcRaw = SourceRef_(SOURCE_TYPE_STICK, inputMappingChannelOrder(input));
+  } else {
+    SourceRef source = SourceRef_(SOURCE_TYPE_POT, input - sticks);
+    while (!isSourceAvailable(source) && nextSource(source));
+    expo->srcRaw = source;
   }
   expo->curve.type = CURVE_REF_EXPO;
   expo->mode = 3; // pos+neg
   expo->chn = s_currCh - 1;
-  expo->weight = 100;
+  expo->weight.setNumeric(100);
   mixerTaskStart();
   storageDirty(EE_MODEL);
 }
@@ -203,7 +203,7 @@ void displayExpoLine(coord_t y, ExpoData * ed, LcdFlags attr)
     }
   }
 
-  if (!ed->flightModes || ((ed->curve.value || ed->swtch) && ((get_tmr10ms() / 200) & 1)))
+  if (!ed->flightModes || ((ed->curve.value.raw || !ed->swtch.isNone()) && ((get_tmr10ms() / 200) & 1)))
     displayExpoInfos(y, ed);
   else
     displayFlightModes(EXPO_LINE_FM_POS, y, ed->flightModes);
@@ -242,7 +242,7 @@ void displayExpoLine(coord_t y, ExpoData * ed, LcdFlags attr)
   
   if (ed->name[0])
     lcdDrawSizedText(EXPO_LINE_INFOS_POS, y, ed->name, LEN_EXPOMIX_NAME, attr);
-  else if (!ed->flightModes || ((ed->curve.value || ed->swtch) && ((get_tmr10ms() / 200) & 1)))
+  else if (!ed->flightModes || ((ed->curve.value.raw || !ed->swtch.isNone()) && ((get_tmr10ms() / 200) & 1)))
     displayExpoInfos(y, ed);
   else
     displayFlightModes(EXPO_LINE_INFOS_POS+9*FWNUM, y, ed->flightModes);
@@ -400,7 +400,7 @@ void menuModelExposAll(event_t event)
     coord_t y = MENU_HEADER_HEIGHT+1+(cur-menuVerticalOffset)*FH;
     if (i<MAX_EXPOS && (ed=expoAddress(i))->chn+1 == ch && EXPO_VALID(ed)) {
       if (cur-menuVerticalOffset >= 0 && cur-menuVerticalOffset < NUM_BODY_LINES) {
-        drawSource(0, y, ch, ((s_copyMode || sub != cur) ? 0 : INVERS));
+        drawSource(0, y, SourceRef_(SOURCE_TYPE_INPUT, ch - 1), ((s_copyMode || sub != cur) ? 0 : INVERS));
       }
       uint8_t mixCnt = 0;
       do {
@@ -421,7 +421,7 @@ void menuModelExposAll(event_t event)
         if (cur-menuVerticalOffset >= 0 && cur-menuVerticalOffset < NUM_BODY_LINES) {
           editSrcVarFieldValue(EXPO_LINE_WEIGHT_POS, y, nullptr, ed->weight,
                         -100, 100, RIGHT | (isExpoActive(i) ? BOLD : 0),
-                        0, 0, MIXSRC_FIRST, INPUTSRC_LAST);
+                        0);
           displayExpoLine(y, ed, 0);
           
           if (s_copyMode) {
@@ -455,7 +455,7 @@ void menuModelExposAll(event_t event)
         }
       }
       if (cur-menuVerticalOffset >= 0 && cur-menuVerticalOffset < NUM_BODY_LINES) {
-        drawSource(0, y, ch, attr);
+        drawSource(0, y, SourceRef_(SOURCE_TYPE_INPUT, ch - 1), attr);
         if (s_copyMode == MOVE_MODE && s_copySrcCh == ch) {
           lcdDrawRect(EXPO_LINE_SELECT_POS, y-1, LCD_W-EXPO_LINE_SELECT_POS, 9, DOTTED);
         }

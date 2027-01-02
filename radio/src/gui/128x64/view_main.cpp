@@ -337,7 +337,7 @@ void onMainViewMenu(const char * result)
 void drawSmallSwitch(coord_t x, coord_t y, int width, unsigned int index)
 {
   if (SWITCH_EXISTS(index)) {
-    int val = getValue(MIXSRC_FIRST_SWITCH + index);
+    int val = getValue(SourceRef_(SOURCE_TYPE_SWITCH, index));
 
     if (val >= 0) {
       lcdDrawSolidHorizontalLine(x, y, width);
@@ -540,11 +540,11 @@ void menuMainView(event_t event)
               auto switch_display = switchGetDisplayPosition(i);
               coord_t x = switch_display.col == 0 ? 3 * FW + 3 : 18 * FW + 1;
               coord_t y = 33 + switch_display.row * FH;
-              getvalue_t val = getValue(MIXSRC_FIRST_SWITCH + i);
+              getvalue_t val = getValue(SourceRef_(SOURCE_TYPE_SWITCH, i));
               if (val == 0) x -= 1;
-              getvalue_t sw =
-                  ((val < 0) ? 3 * i + 1
-                              : ((val == 0) ? 3 * i + 2 : 3 * i + 3));
+              SwitchRef sw = SwitchPosRef_(
+                  i, (val < 0) ? SWITCH_HW_UP
+                               : ((val == 0) ? SWITCH_HW_MID : SWITCH_HW_DOWN));
               drawSwitch(x, y, sw, CENTERED, false);
             }
           }
@@ -566,7 +566,7 @@ void menuMainView(event_t event)
         uint8_t y = LCD_H - 20;
         for (uint8_t line = 0; line < 2; line++) {
           for (uint8_t column = 0; column < MAX_LOGICAL_SWITCHES / 2; column++) {
-            int8_t len = getSwitch(SWSRC_FIRST_LOGICAL_SWITCH + index) ? 10 : 1;
+            int8_t len = getSwitch(SwitchRef_(SWITCH_TYPE_LOGICAL, index)) ? 10 : 1;
             uint8_t x = (16 + 3 * column);
             lcdDrawSolidVerticalLine(x - 1, y - len, len);
             lcdDrawSolidVerticalLine(x, y - len, len);

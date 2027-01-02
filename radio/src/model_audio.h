@@ -26,7 +26,7 @@
 char* getModelAudioPath(char* path, bool trailingSlash = true);
 
 void getFlightmodeAudioFile(char* path, int index, unsigned int event);
-bool getSwitchAudioFile(char* path, swsrc_t index);
+bool getSwitchAudioFile(char* path, int index);
 void getLogicalSwitchAudioFile(char* path, int index, unsigned int event);
 
 bool matchModeAudioFile(const char* filename, int& index, int& event);

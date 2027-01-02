@@ -468,8 +468,8 @@ void menuRadioSetup(event_t event)
         lcdDrawTextIndented(y, STR_CONTROL);
         drawSource(RADIO_SETUP_2ND_COLUMN, y, g_eeGeneral.volumeSrc, STREXPANDED|attr);
         if (attr)
-          g_eeGeneral.volumeSrc = checkIncDec(event, g_eeGeneral.volumeSrc,
-                MIXSRC_NONE, MIXSRC_LAST_SWITCH, EE_MODEL|INCDEC_SOURCE|INCDEC_SOURCE_INVERT|NO_INCDEC_MARKS,
+          g_eeGeneral.volumeSrc = checkIncDecSource(event, g_eeGeneral.volumeSrc,
+                EE_MODEL|INCDEC_SOURCE_INVERT,
                 isSourceAvailableForBacklightOrVolume);
         break;
 
@@ -622,8 +622,8 @@ void menuRadioSetup(event_t event)
         lcdDrawTextIndented(y, STR_CONTROL);
         drawSource(RADIO_SETUP_2ND_COLUMN, y, g_eeGeneral.backlightSrc, STREXPANDED|attr);
         if (attr)
-          g_eeGeneral.backlightSrc = checkIncDec(event, g_eeGeneral.backlightSrc,
-                MIXSRC_NONE, MIXSRC_LAST_SWITCH, EE_MODEL|INCDEC_SOURCE|INCDEC_SOURCE_INVERT|NO_INCDEC_MARKS,
+          g_eeGeneral.backlightSrc = checkIncDecSource(event, g_eeGeneral.backlightSrc,
+                EE_MODEL|INCDEC_SOURCE_INVERT,
                 isSourceAvailableForBacklightOrVolume);
         break;
 

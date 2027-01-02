@@ -37,6 +37,13 @@ static const lv_coord_t col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1),
                                      LV_GRID_TEMPLATE_LAST};
 #endif
 
+static void newHeliSource(Window* line, std::function<SourceRef()> getValue,
+                          std::function<void(const SourceRef&)> setValue)
+{
+  auto choice = new SourceChoice(line, rect_t{}, getValue, setValue);
+  choice->setAvailableHandler(isControlSourceAvailable);
+}
+
 ModelHeliPage::ModelHeliPage():
   SubPage(ICON_MODEL_HELI, STR_MAIN_MODEL_SETTINGS, STR_MENUHELISETUP)
 {
@@ -57,8 +64,7 @@ ModelHeliPage::ModelHeliPage():
   // Elevator source
   line = body->newLine(grid);
   new StaticText(line, rect_t{}, STR_ELEVATOR);
-  new SourceChoice(line, rect_t{}, 0, MIXSRC_LAST_CH,
-                   GET_SET_DEFAULT(g_model.swashR.elevatorSource));
+  newHeliSource(line, GET_SET_REF(g_model.swashR.elevatorSource));
 
   // Elevator weight
   auto w = new StaticText(line, rect_t{}, STR_WEIGHT, COLOR_THEME_PRIMARY1_INDEX, RIGHT);
@@ -69,8 +75,7 @@ ModelHeliPage::ModelHeliPage():
   // Aileron source
   line = body->newLine(grid);
   new StaticText(line, rect_t{}, STR_AILERON);
-  new SourceChoice(line, rect_t{}, 0, MIXSRC_LAST_CH,
-                   GET_SET_DEFAULT(g_model.swashR.aileronSource));
+  newHeliSource(line, GET_SET_REF(g_model.swashR.aileronSource));
 
   // Aileron weight
   w = new StaticText(line, rect_t{}, STR_WEIGHT, COLOR_THEME_PRIMARY1_INDEX, RIGHT);
@@ -81,8 +86,7 @@ ModelHeliPage::ModelHeliPage():
   // Collective source
   line = body->newLine(grid);
   new StaticText(line, rect_t{}, STR_COLLECTIVE);
-  new SourceChoice(line, rect_t{}, 0, MIXSRC_LAST_CH,
-                   GET_SET_DEFAULT(g_model.swashR.collectiveSource));
+  newHeliSource(line, GET_SET_REF(g_model.swashR.collectiveSource));
 
   // Collective weight
   w = new StaticText(line, rect_t{}, STR_WEIGHT, COLOR_THEME_PRIMARY1_INDEX, RIGHT);

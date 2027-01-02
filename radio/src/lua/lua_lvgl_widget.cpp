@@ -3127,10 +3127,9 @@ void LvglWidgetSwitchPicker::build(lua_State *L)
   if (h == LV_SIZE_CONTENT) h = 0;
   auto c = new SwitchChoice(
       lvglManager->getCurrentParent(), {x, y, w, h},
-      SWSRC_FIRST, SWSRC_LAST,
-      [=]() { return pcallGetIntVal(L, getFunction); },
-      [=](uint32_t val) { pcallSetIntVal(L, setFunction, val); });
-  c->setAvailableHandler([=](int value) {
+      [=]() { return SwitchRef::fromUint32(pcallGetIntVal(L, getFunction)); },
+      [=](const SwitchRef& val) { pcallSetIntVal(L, setFunction, val.toUint32()); });
+  c->setAvailableHandler([=](const SwitchRef& value) {
     return checkSwitchAvailable(value, filter);
   });
   window = c;
@@ -3152,11 +3151,10 @@ void LvglWidgetSourcePicker::build(lua_State *L)
   if (h == LV_SIZE_CONTENT) h = 0;
   auto c = new SourceChoice(
       lvglManager->getCurrentParent(), {x, y, w, h},
-      0, MIXSRC_LAST_TELEM,
-      [=]() { return pcallGetIntVal(L, getFunction); },
-      [=](uint32_t val) { pcallSetIntVal(L, setFunction, val); },
+      [=]() { return SourceRef::fromUint32(pcallGetIntVal(L, getFunction)); },
+      [=](const SourceRef& val) { pcallSetIntVal(L, setFunction, val.toUint32()); },
       filter & SRC_INVERT);
-  c->setAvailableHandler([=](int value) {
+  c->setAvailableHandler([=](const SourceRef& value) {
     return checkSourceAvailable(value, filter);
   });
   window = c;

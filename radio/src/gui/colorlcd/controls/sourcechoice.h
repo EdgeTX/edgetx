@@ -23,21 +23,33 @@
 
 #include "choice.h"
 #include "form.h"
+#include "sourceref.h"
 
 class SourceChoiceMenuToolbar;
 
 class SourceChoice : public Choice
 {
  public:
-  SourceChoice(Window* parent, const rect_t& rect, int16_t vmin, int16_t vmax,
-               std::function<int16_t()> getValue,
-               std::function<void(int16_t)> setValue, bool allowInvert = false);
+  SourceChoice(Window* parent, const rect_t& rect,
+               std::function<SourceRef()> getValue,
+               std::function<void(const SourceRef&)> setValue,
+               bool allowInvert = false);
+
+  void setAvailableHandler(std::function<bool(const SourceRef&)> handler);
 
  protected:
   friend SourceChoiceMenuToolbar;
 
-  bool inMenu = false;
   bool canInvert = false;
+  std::function<SourceRef()> getSource;
+  std::function<void(const SourceRef&)> setSource;
+  std::function<bool(const SourceRef&)> isAvailable;
+  // All sources of this radio, the menu works with the position in this list
+  std::vector<SourceRef> sources;
+
+  virtual std::string getSourceText(const SourceRef& source) const;
+  std::string getLabelText() override;
+  int getMenuIndex(const SourceRef& source) const;
 
   void setValue(int value) override;
   int getIntValue() const override;

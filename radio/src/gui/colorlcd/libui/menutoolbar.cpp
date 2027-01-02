@@ -173,9 +173,9 @@ void MenuToolbar::addButton(const char* picto, int16_t filtermin,
   if (choice->isValueAvailable) {
     bool found = false;
     for (int i = filtermin; i <= filtermax; i += 1) {
+      if (filterFunc && !filterFunc(i))
+        continue;
       if (choice->isValueAvailable(i)) {
-        if (filterFunc && !filterFunc(i))
-          continue;
         found = true;
         break;
       }

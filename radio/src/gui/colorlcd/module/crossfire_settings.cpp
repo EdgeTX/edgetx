@@ -73,8 +73,8 @@ CrossfireSettings::CrossfireSettings(Window* parent, const FlexGridLayout& g,
   box->padAll(PAD_TINY);
   box->setFlexLayout(LV_FLEX_FLOW_ROW, PAD_SMALL);
   choArmMode = new Choice(box, rect_t{}, STR_CRSF_ARMING_MODES, 0, 1, GET_SET_DEFAULT(md->crsf.crsfArmingMode));
-  choArmSwitch = new SwitchChoice(box, rect_t{}, SWSRC_FIRST, SWSRC_LAST, GET_SET_DEFAULT(md->crsf.crsfArmingTrigger));
-  choArmSwitch->setAvailableHandler([=](int sw) { return isSwitchAvailableForArming(sw); });
+  choArmSwitch = new SwitchChoice(box, rect_t{}, GET_SET_REF(md->crsf.crsfArmingTrigger));
+  choArmSwitch->setAvailableHandler(isSwitchAvailableForArming);
 
   update();
 }

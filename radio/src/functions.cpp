@@ -56,19 +56,18 @@ void testFunc()
 }
 #endif
 
-PLAY_FUNCTION(playValue, mixsrc_t idx)
+PLAY_FUNCTION(playValue, const SourceRef& src)
 {
-  if (IS_FAI_FORBIDDEN(idx))
+  if (IS_FAI_FORBIDDEN(src))
     return;
 
-  if (idx == MIXSRC_NONE)
+  if (src.isNone() || !isSourceRefInRange(src))
     return;
 
-  getvalue_t val = getValue(idx);
-  idx = abs(idx); // Don't need negative form any longer
+  getvalue_t val = getValue(src);
 
-  if (idx >= MIXSRC_FIRST_TELEM) {
-    TelemetrySensor & telemetrySensor = g_model.telemetrySensors[(idx-MIXSRC_FIRST_TELEM) / 3];
+  if (src.type == SOURCE_TYPE_TELEMETRY) {
+    TelemetrySensor & telemetrySensor = g_model.telemetrySensors[src.index];
     uint8_t attr = 0;
 
     // Preserve the sign
@@ -99,29 +98,29 @@ PLAY_FUNCTION(playValue, mixsrc_t idx)
 
     PLAY_NUMBER(val, telemetrySensor.unit == UNIT_CELLS ? UNIT_VOLTS : telemetrySensor.unit, attr);
   }
-  else if (idx >= MIXSRC_FIRST_TIMER && idx <= MIXSRC_LAST_TIMER) {
+  else if (src.type == SOURCE_TYPE_TIMER) {
     int flag = 0;
     if (abs(val) > LONG_TIMER_DURATION) {
       flag = PLAY_LONG_TIMER;
     }
     PLAY_DURATION(val, flag);
-  } else if (idx == MIXSRC_TX_TIME) {
+  } else if (src.type == SOURCE_TYPE_TX_TIME) {
     PLAY_DURATION(val * 60, PLAY_TIME);
-  } else if (idx == MIXSRC_TX_VOLTAGE) {
+  } else if (src.type == SOURCE_TYPE_TX_VOLTAGE) {
     PLAY_NUMBER(val, UNIT_VOLTS, PREC1);
 #if defined(MODULE_BATTERY_SENSOR)
-  } else if (idx == MIXSRC_TX_BAT_CURRENT) {
+  } else if (src.type == SOURCE_TYPE_TX_BATTERY && src.index == TX_BATTERY_CURRENT) {
     PLAY_NUMBER(val, UNIT_AMPS, PREC1);
-  } else if (idx == MIXSRC_TX_BAT_POWER) {
+  } else if (src.type == SOURCE_TYPE_TX_BATTERY) {
     int32_t wattsDeci = (val >= 0) ? (val + 5) / 10 : (val - 5) / 10;
     PLAY_NUMBER(wattsDeci, UNIT_WATTS, PREC1);
 #endif
 #if defined(LUMINOSITY_SENSOR)
-  } else if (idx == MIXSRC_LIGHT) {
+  } else if (src.type == SOURCE_TYPE_LIGHT) {
     PLAY_NUMBER(val, UNIT_RAW, 0);
 #endif
   } else {
-    if (idx <= MIXSRC_LAST_CH) {
+    if (src.type <= SOURCE_TYPE_CHANNEL) {
       val = calcRESXto100(val);
     }
     PLAY_NUMBER(val, 0, 0);
@@ -228,8 +227,8 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
     if (isUITaskFunction(CFN_FUNC(cfn), CFN_PARAM(cfn))) {
       continue;
     }
-    swsrc_t swtch = CFN_SWITCH(cfn);
-    if (swtch) {
+    SwitchRef swtch = CFN_SWITCH(cfn);
+    if (!swtch.isNone()) {
       bool active = getSwitch(swtch, IS_PLAY_FUNC(CFN_FUNC(cfn)) ? GETSWITCH_MIDPOS_DELAY : 0);
       // Handle case where function is disabled while active
       if (CFN_ACTIVE(cfn) == 0)
@@ -335,21 +334,21 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
                                         MODEL_GVAR_MAX(CFN_GVAR_INDEX(cfn))),
                          mixerCurrentFlightMode);
               }
-            } else if (CFN_PARAM(cfn) >= MIXSRC_FIRST_TRIM &&
-                       CFN_PARAM(cfn) <= MIXSRC_LAST_TRIM) {
-              trimGvar[CFN_PARAM(cfn) - MIXSRC_FIRST_TRIM] =
+            } else if (CFN_PARAM_SRC(cfn).type == SOURCE_TYPE_TRIM &&
+                       !CFN_PARAM_SRC(cfn).isInverted()) {
+              trimGvar[CFN_PARAM_SRC(cfn).index] =
                   CFN_GVAR_INDEX(cfn);
             } else {
               if (CFN_GVAR_MODE(cfn) == FUNC_ADJUST_GVAR_SOURCE)
                 SET_GVAR(CFN_GVAR_INDEX(cfn),
                         limit<int16_t>(MODEL_GVAR_MIN(CFN_GVAR_INDEX(cfn)),
-                                        calcRESXto100(getValue(CFN_PARAM(cfn))),
+                                        calcRESXto100(getValue(CFN_PARAM_SRC(cfn))),
                                         MODEL_GVAR_MAX(CFN_GVAR_INDEX(cfn))),
                         mixerCurrentFlightMode);
               else
                 SET_GVAR(CFN_GVAR_INDEX(cfn),
                         limit<int16_t>(MODEL_GVAR_MIN(CFN_GVAR_INDEX(cfn)),
-                                        getValue(CFN_PARAM(cfn)),
+                                        getValue(CFN_PARAM_SRC(cfn)),
                                         MODEL_GVAR_MAX(CFN_GVAR_INDEX(cfn))),
                         mixerCurrentFlightMode);
             }
@@ -374,7 +373,7 @@ void evalFunctions(CustomFunctionData * functions, CustomFunctionsContext & func
                 if (CFN_FUNC(cfn) == FUNC_PLAY_SOUND) {
                   AUDIO_PLAY(AU_SPECIAL_SOUND_FIRST + CFN_PARAM(cfn));
                 } else if (CFN_FUNC(cfn) == FUNC_PLAY_VALUE) {
-                  PLAY_VALUE(CFN_PARAM(cfn), PLAY_INDEX);
+                  PLAY_VALUE(CFN_PARAM_SRC(cfn), PLAY_INDEX);
                 }
 #if defined(HAPTIC)
                 else if (CFN_FUNC(cfn) == FUNC_HAPTIC) {
@@ -516,8 +515,8 @@ static void evalUIStateFunctions(CustomFunctionData * functions, CustomFunctions
       continue;
     }
 
-    swsrc_t swtch = CFN_SWITCH(cfn);
-    if (swtch) {
+    SwitchRef swtch = CFN_SWITCH(cfn);
+    if (!swtch.isNone()) {
 
       bool active = getSwitch(swtch, 0);
       // Handle case where function is disabled while active
@@ -554,19 +553,19 @@ static void evalUIStateFunctions(CustomFunctionData * functions, CustomFunctions
 
           case FUNC_BACKLIGHT:
             newActiveFunctions |= (1u << FUNCTION_BACKLIGHT);
-            if (!CFN_PARAM(cfn)) {  // When no source is set, backlight works
+            if (CFN_PARAM_SRC(cfn).isNone()) {  // When no source is set, backlight works
                                     // like original backlight and turn on
                                     // regardless of backlight settings
               requiredBacklightBright = BACKLIGHT_FORCED_ON;
             } else {
-              calcBacklightValue(CFN_PARAM(cfn));
+              calcBacklightValue(CFN_PARAM_SRC(cfn));
             }
             break;
 
 #if defined(AUDIO)
           case FUNC_VOLUME:
             newActiveFunctions |= (1u << FUNCTION_VOLUME);
-            calcVolumeValue(CFN_PARAM(cfn));
+            calcVolumeValue(CFN_PARAM_SRC(cfn));
             break;
 #endif
 
@@ -597,8 +596,8 @@ static void evalUIActionFunctions(CustomFunctionData * functions, CustomFunction
       continue;
     }
 
-    swsrc_t swtch = CFN_SWITCH(cfn);
-    if (swtch) {
+    SwitchRef swtch = CFN_SWITCH(cfn);
+    if (!swtch.isNone()) {
 
       bool active = getSwitch(swtch, 0);
       // Handle case where function is disabled while active
@@ -675,7 +674,7 @@ void evalUISpecialFunctions(bool runActions)
   }
 
   if (!isFunctionActive(FUNCTION_BACKLIGHT)) {
-    if (g_eeGeneral.backlightSrc) {
+    if (!g_eeGeneral.backlightSrc.isNone()) {
       calcBacklightValue(g_eeGeneral.backlightSrc);
     } else {
       requiredBacklightBright = g_eeGeneral.getBrightness();
@@ -684,7 +683,7 @@ void evalUISpecialFunctions(bool runActions)
 
 #if defined(AUDIO)
   if (!isFunctionActive(FUNCTION_VOLUME)) {
-    if (g_eeGeneral.volumeSrc) {
+    if (!g_eeGeneral.volumeSrc.isNone()) {
       calcVolumeValue(g_eeGeneral.volumeSrc);
     } else {
       requiredSpeakerVolume =
@@ -694,7 +693,7 @@ void evalUISpecialFunctions(bool runActions)
 #endif
 
 #if defined(STATUS_LED_PWM)
-  if (g_eeGeneral.statusLedSrc) {
+  if (!g_eeGeneral.statusLedSrc.isNone()) {
     calcStatusLedBright(g_eeGeneral.statusLedSrc);
   } else {
     requiredStatusLedBright =

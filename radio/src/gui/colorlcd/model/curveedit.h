@@ -31,12 +31,12 @@ class CurveEditWindow : public Page
 {
  public:
   CurveEditWindow(uint8_t index,
-                  mixsrc_t source = 0);
+                  const SourceRef& source = {});
 
  protected:
   uint8_t index;
   CurveDataEdit* curveDataEdit = nullptr;
-  mixsrc_t source = 0;
+  SourceRef source = {};
 
   void buildHeader(Window* window);
   void buildBody(Window* window);

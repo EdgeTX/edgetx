@@ -26,7 +26,28 @@
 #include "hal/adc_driver.h"
 #include "hal/switch_driver.h"
 
-void setLogicalSwitch(int index, uint16_t _func, int16_t _v1, int16_t _v2, int16_t _v3 = 0, uint8_t _delay = 0, uint8_t _duration = 0, int8_t _andsw = 0)
+static LSValue lsNumber(int16_t value)
+{
+  LSValue v;
+  v.value = value;
+  return v;
+}
+
+static LSValue lsSwitch(const SwitchRef& swtch)
+{
+  LSValue v;
+  v.swtch = swtch;
+  return v;
+}
+
+static LSValue lsSource(const SourceRef& source)
+{
+  LSValue v;
+  v.source = source;
+  return v;
+}
+
+void setLogicalSwitch(int index, uint16_t _func, LSValue _v1, LSValue _v2, int16_t _v3 = 0, uint8_t _delay = 0, uint8_t _duration = 0, const SwitchRef& _andsw = {})
 {
   g_model.logicalSw[index].func = _func;
   g_model.logicalSw[index].v1 = _v1;
@@ -37,8 +58,8 @@ void setLogicalSwitch(int index, uint16_t _func, int16_t _v1, int16_t _v2, int16
   g_model.logicalSw[index].andsw = _andsw;
 }
 
-#define SWSRC_SW1 (SWSRC_FIRST_LOGICAL_SWITCH)
-#define SWSRC_SW2 (SWSRC_FIRST_LOGICAL_SWITCH + 1)
+#define SWSRC_SW1 SwitchRef_(SWITCH_TYPE_LOGICAL, 0)
+#define SWSRC_SW2 SwitchRef_(SWITCH_TYPE_LOGICAL, 1)
 
 TEST(getSwitch, OldTypeStickyCSW)
 {
@@ -48,10 +69,10 @@ TEST(getSwitch, OldTypeStickyCSW)
 
   int sw = findHwSwitch(SWITCH_3POS);
   if (sw < 0) return;  // no 3-pos switch on this target
-  int swPos = (sw * 3) + SWSRC_FIRST_SWITCH;
+  SwitchRef swPos = SwitchPosRef_(sw, SWITCH_HW_UP);
 
-  setLogicalSwitch(0, LS_FUNC_AND, swPos, SWSRC_NONE);
-  setLogicalSwitch(1, LS_FUNC_OR, SWSRC_SW1, SWSRC_SW2);
+  setLogicalSwitch(0, LS_FUNC_AND, lsSwitch(swPos), lsSwitch(SwitchRef{}));
+  setLogicalSwitch(1, LS_FUNC_OR, lsSwitch(SWSRC_SW1), lsSwitch(SWSRC_SW2));
 
   simuSetSwitch(sw, 0);
   evalLogicalSwitches();
@@ -98,13 +119,13 @@ TEST(getSwitch, StickyLatchesAtStartupWhenSetConditionTrue)
 
   int sw = findHwSwitch(SWITCH_3POS);
   if (sw < 0) return;  // no 3-pos switch on this target
-  int swUp = (sw * 3) + SWSRC_FIRST_SWITCH;
-  int swDn = swUp + 2;
+  SwitchRef swUp = SwitchPosRef_(sw, SWITCH_HW_UP);
+  SwitchRef swDn = SwitchPosRef_(sw, SWITCH_HW_DOWN);
 
   // Pre-set the switch to the "set" position BEFORE creating the LS
   simuSetSwitch(sw, -1);
 
-  setLogicalSwitch(0, LS_FUNC_STICKY, swUp, swDn);
+  setLogicalSwitch(0, LS_FUNC_STICKY, lsSwitch(swUp), lsSwitch(swDn));
 
   // Simulate power-on
   logicalSwitchesReset();
@@ -129,13 +150,13 @@ TEST(getSwitch, StickyFalseAtStartupWhenSetConditionFalse)
 
   int sw = findHwSwitch(SWITCH_3POS);
   if (sw < 0) return;  // no 3-pos switch on this target
-  int swUp = (sw * 3) + SWSRC_FIRST_SWITCH;
-  int swDn = swUp + 2;
+  SwitchRef swUp = SwitchPosRef_(sw, SWITCH_HW_UP);
+  SwitchRef swDn = SwitchPosRef_(sw, SWITCH_HW_DOWN);
 
   // Switch in mid position - set-condition is false
   simuSetSwitch(sw, 0);
 
-  setLogicalSwitch(0, LS_FUNC_STICKY, swUp, swDn);
+  setLogicalSwitch(0, LS_FUNC_STICKY, lsSwitch(swUp), lsSwitch(swDn));
 
   logicalSwitchesReset();
   tickLogicalSwitches(10);
@@ -150,7 +171,7 @@ TEST(getSwitch, StickyFalseAtStartupWhenSetConditionFalse)
 TEST(getSwitch, nullSW)
 {
   MODEL_RESET();
-  EXPECT_TRUE(getSwitch(0));
+  EXPECT_TRUE(getSwitch(SwitchRef{}));
 }
 
 TEST(getSwitch, sensorSwitches)
@@ -161,8 +182,8 @@ TEST(getSwitch, sensorSwitches)
 
   for (int i = 0; i < MAX_TELEMETRY_SENSORS; i++) {
     bool expected = !telemetryItems[i].isOld();
-    EXPECT_EQ(expected, getSwitch(SWSRC_FIRST_SENSOR + i)) << "sensor " << i;
-    EXPECT_EQ(!expected, getSwitch(-(SWSRC_FIRST_SENSOR + i))) << "sensor " << i;
+    EXPECT_EQ(expected, getSwitch(SwitchRef_(SWITCH_TYPE_SENSOR, i))) << "sensor " << i;
+    EXPECT_EQ(!expected, getSwitch(SwitchRef_(SWITCH_TYPE_SENSOR, i, SWITCH_FLAG_INVERTED))) << "sensor " << i;
   }
 }
 
@@ -171,9 +192,15 @@ TEST(getSwitch, outOfRange)
   MODEL_RESET();
 
   // Out of range switches behave like a switch that doesn't exist
-  for (swsrc_t sw : {SWSRC_LAST + 1, SWSRC_LAST + 100, 511}) {
-    EXPECT_FALSE(getSwitch(sw)) << "switch " << sw;
-    EXPECT_TRUE(getSwitch(-sw)) << "switch " << -sw;
+  SwitchRef refs[] = {
+      SwitchRef_(SWITCH_TYPE_SENSOR, MAX_TELEMETRY_SENSORS),
+      SwitchRef_(SWITCH_TYPE_LOGICAL, MAX_LOGICAL_SWITCHES),
+      SwitchRef_(SWITCH_TYPE_LAST),
+  };
+  for (auto ref : refs) {
+    EXPECT_FALSE(getSwitch(ref)) << (int)ref.type << ":" << (int)ref.index;
+    ref.flags = SWITCH_FLAG_INVERTED;
+    EXPECT_TRUE(getSwitch(ref)) << "!" << (int)ref.type << ":" << (int)ref.index;
   }
 }
 
@@ -184,7 +211,7 @@ TEST(getSwitch, inputWithTrim)
   setModelDefaults();
   MIXER_RESET();
 
-  setLogicalSwitch(0, LS_FUNC_VPOS, MIXSRC_FIRST_INPUT, 0, 0);
+  setLogicalSwitch(0, LS_FUNC_VPOS, lsSource(SourceRef_(SOURCE_TYPE_INPUT, 0)), lsNumber(0), 0);
   anaSetFiltered(0, 0);
 
   evalMixes(1);
@@ -197,7 +224,7 @@ TEST(getSwitch, inputWithTrim)
   EXPECT_TRUE(getSwitch(SWSRC_SW1));
 
   // a negative input weight reverses the trim along with the stick
-  expoAddress(0)->weight = makeSourceNumVal(-100);
+  expoAddress(0)->weight = vosNumber(-100);
   evalMixes(1);
   evalLogicalSwitches();
   EXPECT_FALSE(getSwitch(SWSRC_SW1));
@@ -240,15 +267,13 @@ TEST(getSwitch, edgeInstant)
   int sw1 = findHwSwitch(SWITCH_3POS);
   int sw2 = findHwSwitch(SWITCH_3POS, sw1);
   if (sw1 < 0 || sw2 < 0) return;  // needs two distinct 3-pos switches
-  int sw1Pos = (sw1 * 3) + SWSRC_FIRST_SWITCH;
-  int sw2Pos = (sw2 * 3) + SWSRC_FIRST_SWITCH;
   
   MODEL_RESET();
   MIXER_RESET();
   // LS1 setup: EDGE SD down (0:instant)
   // LS2 setup: (EDGE SD down (0:instant)) AND SA down
-  setLogicalSwitch(0, LS_FUNC_EDGE, sw2Pos + 2, -129, -1);
-  setLogicalSwitch(1, LS_FUNC_EDGE, sw2Pos + 2, -129, -1, 0, 0, sw1Pos + 2);
+  setLogicalSwitch(0, LS_FUNC_EDGE, lsSwitch(SwitchPosRef_(sw2, SWITCH_HW_DOWN)), lsNumber(-129), -1);
+  setLogicalSwitch(1, LS_FUNC_EDGE, lsSwitch(SwitchPosRef_(sw2, SWITCH_HW_DOWN)), lsNumber(-129), -1, 0, 0, SwitchPosRef_(sw1, SWITCH_HW_DOWN));
 
   simuSetSwitch(sw1, -1);  //SA up
   simuSetSwitch(sw2, 0);   //SD mid
@@ -358,16 +383,14 @@ TEST(getSwitch, edgeRelease)
   int sw1 = findHwSwitch(SWITCH_3POS);
   int sw2 = findHwSwitch(SWITCH_3POS, sw1);
   if (sw1 < 0 || sw2 < 0) return;  // needs two distinct 3-pos switches
-  int sw1Pos = (sw1 * 3) + SWSRC_FIRST_SWITCH;
-  int sw2Pos = (sw2 * 3) + SWSRC_FIRST_SWITCH;
   
   MODEL_RESET();
   MIXER_RESET();
   // test for issue #2728
   // LS1 setup: EDGE SDup  (0:release)
   // LS2 setup: (EDGE SDup  (0:release)) AND SAup
-  setLogicalSwitch(0, LS_FUNC_EDGE, sw2Pos + 2, -129, 0);
-  setLogicalSwitch(1, LS_FUNC_EDGE, sw2Pos + 2, -129, 0, 0, 0, sw1Pos + 2 );
+  setLogicalSwitch(0, LS_FUNC_EDGE, lsSwitch(SwitchPosRef_(sw2, SWITCH_HW_DOWN)), lsNumber(-129), 0);
+  setLogicalSwitch(1, LS_FUNC_EDGE, lsSwitch(SwitchPosRef_(sw2, SWITCH_HW_DOWN)), lsNumber(-129), 0, 0, 0, SwitchPosRef_(sw1, SWITCH_HW_DOWN));
 
   simuSetSwitch(sw1, -1);   //SA down
   simuSetSwitch(sw2, 0);   //SD down
@@ -463,25 +486,25 @@ TEST(FlexSwitches, getValue)
 
   auto offset = adcGetInputOffset(ADC_INPUT_FLEX);
   anaSetFiltered(offset, -1024);
-  EXPECT_EQ(-1024, getValue(MIXSRC_FIRST_SWITCH + sw_idx));
+  EXPECT_EQ(-1024, getValue(SourceRef_(SOURCE_TYPE_SWITCH, sw_idx)));
 
   anaSetFiltered(offset, 0);
-  EXPECT_EQ(0, getValue(MIXSRC_FIRST_SWITCH + sw_idx));
+  EXPECT_EQ(0, getValue(SourceRef_(SOURCE_TYPE_SWITCH, sw_idx)));
 
   anaSetFiltered(offset, +1024);
-  EXPECT_EQ(+1024, getValue(MIXSRC_FIRST_SWITCH + sw_idx));
+  EXPECT_EQ(+1024, getValue(SourceRef_(SOURCE_TYPE_SWITCH, sw_idx)));
 
   g_eeGeneral.switchSetType(sw_idx, SWITCH_2POS);
   EXPECT_EQ(SWITCH_2POS, g_model.getSwitchType(sw_idx));
 
   anaSetFiltered(offset, -1024);
-  EXPECT_EQ(-1024, getValue(MIXSRC_FIRST_SWITCH + sw_idx));
+  EXPECT_EQ(-1024, getValue(SourceRef_(SOURCE_TYPE_SWITCH, sw_idx)));
 
   anaSetFiltered(offset, 0);
-  EXPECT_EQ(+1024, getValue(MIXSRC_FIRST_SWITCH + sw_idx));
+  EXPECT_EQ(+1024, getValue(SourceRef_(SOURCE_TYPE_SWITCH, sw_idx)));
 
   anaSetFiltered(offset, +1024);
-  EXPECT_EQ(+1024, getValue(MIXSRC_FIRST_SWITCH + sw_idx));
+  EXPECT_EQ(+1024, getValue(SourceRef_(SOURCE_TYPE_SWITCH, sw_idx)));
 }
 
 TEST(FlexSwitches, getSwitch)
@@ -500,19 +523,19 @@ TEST(FlexSwitches, getSwitch)
 
   auto offset = adcGetInputOffset(ADC_INPUT_FLEX);
   anaSetFiltered(offset, -1024);
-  EXPECT_TRUE(getSwitch(SWSRC_FIRST_SWITCH + sw_idx * 3));
-  EXPECT_FALSE(getSwitch(SWSRC_FIRST_SWITCH + sw_idx * 3 + 1));
-  EXPECT_FALSE(getSwitch(SWSRC_FIRST_SWITCH + sw_idx * 3 + 2));
+  EXPECT_TRUE(getSwitch(SwitchPosRef_(sw_idx, SWITCH_HW_UP)));
+  EXPECT_FALSE(getSwitch(SwitchPosRef_(sw_idx, SWITCH_HW_MID)));
+  EXPECT_FALSE(getSwitch(SwitchPosRef_(sw_idx, SWITCH_HW_DOWN)));
 
   anaSetFiltered(offset, 0);
-  EXPECT_FALSE(getSwitch(SWSRC_FIRST_SWITCH + sw_idx * 3));
-  EXPECT_TRUE(getSwitch(SWSRC_FIRST_SWITCH + sw_idx * 3 + 1));
-  EXPECT_FALSE(getSwitch(SWSRC_FIRST_SWITCH + sw_idx * 3 + 2));
+  EXPECT_FALSE(getSwitch(SwitchPosRef_(sw_idx, SWITCH_HW_UP)));
+  EXPECT_TRUE(getSwitch(SwitchPosRef_(sw_idx, SWITCH_HW_MID)));
+  EXPECT_FALSE(getSwitch(SwitchPosRef_(sw_idx, SWITCH_HW_DOWN)));
 
   anaSetFiltered(offset, +1024);
-  EXPECT_FALSE(getSwitch(SWSRC_FIRST_SWITCH + sw_idx * 3));
-  EXPECT_FALSE(getSwitch(SWSRC_FIRST_SWITCH + sw_idx * 3 + 1));
-  EXPECT_TRUE(getSwitch(SWSRC_FIRST_SWITCH + sw_idx * 3 + 2));
+  EXPECT_FALSE(getSwitch(SwitchPosRef_(sw_idx, SWITCH_HW_UP)));
+  EXPECT_FALSE(getSwitch(SwitchPosRef_(sw_idx, SWITCH_HW_MID)));
+  EXPECT_TRUE(getSwitch(SwitchPosRef_(sw_idx, SWITCH_HW_DOWN)));
 }
 
 #if defined(FUNCTION_SWITCHES)

@@ -42,18 +42,8 @@ static uint8_t MENU_FIRST_LINE_EDIT(const uint8_t * horTab, uint8_t horTabMax)
   }
 }
 
-int checkIncDec(event_t event, int val, int i_min, int i_max,
-                unsigned int i_flags, IsValueAvailable isValueAvailable,
-                const CheckIncDecStops &stops)
+int getIncDecSteps(event_t event)
 {
-  return checkIncDec(event, val, i_min, i_max, i_min, i_max, i_flags, isValueAvailable, stops);
-}
-
-int checkIncDec(event_t event, int val, int i_min, int i_max, int srcMin, int srcMax,
-                unsigned int i_flags, IsValueAvailable isValueAvailable,
-                const CheckIncDecStops &stops)
-{
-  int newval = val;
   event_t evt_rot_inc = EVT_ROTARY_RIGHT;
   event_t evt_rot_dec = EVT_ROTARY_LEFT;
 #if defined(ROTARY_ENCODER_NAVIGATION)
@@ -63,86 +53,60 @@ int checkIncDec(event_t event, int val, int i_min, int i_max, int srcMin, int sr
   }
 #endif
 
-  bool isSource = false;
-  if (i_flags & INCDEC_SOURCE_VALUE) {
-    SourceNumVal v;
-    v.rawValue = val;
-    // Save isSource flag;
-    isSource = v.isSource;
-    // Remove isSource flag;
-    val = v.value;
-    newval = v.value;
-  }
+  if (event == evt_rot_inc || event == EVT_KEY_FIRST(KEY_PLUS) ||
+      event == EVT_KEY_REPT(KEY_PLUS))
+    return rotaryEncoderGetAccel();
+  if (event == evt_rot_dec || event == EVT_KEY_FIRST(KEY_MINUS) ||
+      event == EVT_KEY_REPT(KEY_MINUS))
+    return -rotaryEncoderGetAccel();
+  return 0;
+}
+
+int checkIncDec(event_t event, int val, int i_min, int i_max,
+                unsigned int i_flags, IsValueAvailable isValueAvailable,
+                const CheckIncDecStops &stops)
+{
+  int newval = val;
 
   if (s_editMode > 0) {
-    bool invert = false;
-    if ((i_flags & INCDEC_SOURCE_INVERT) && (newval < 0)) {
-      invert = true;
-      newval = -newval;
-      val = -val;
-    }
+    const int steps = getIncDecSteps(event);
 
-    int vmin = isSource ? srcMin : i_min;
-    int vmax = isSource ? srcMax : i_max;
-
-    if (event == evt_rot_inc || event == EVT_KEY_FIRST(KEY_PLUS) ||
-        event == EVT_KEY_REPT(KEY_PLUS)) {
-
+    if (steps > 0) {
       if (IS_KEY_REPT(event) && (i_flags & INCDEC_REP10)) {
-        newval += min(10, vmax - val);
+        newval += min(10, i_max - val);
       } else {
-        newval += min<int>(rotaryEncoderGetAccel(), vmax - val);
+        newval += min<int>(steps, i_max - val);
       }
 
-      while (!(i_flags & INCDEC_SKIP_VAL_CHECK_FUNC) && isValueAvailable && !isValueAvailable(newval) && newval <= vmax) {
+      while (isValueAvailable && !isValueAvailable(newval) && newval <= i_max) {
         newval++;
       }
 
-      if (newval > vmax) {
+      if (newval > i_max) {
         newval = val;
         AUDIO_KEY_ERROR();
       }
-    } else if (event == evt_rot_dec || event == EVT_KEY_FIRST(KEY_MINUS) ||
-               event == EVT_KEY_REPT(KEY_MINUS)) {
-
+    } else if (steps < 0) {
       if (IS_KEY_REPT(event) && (i_flags & INCDEC_REP10)) {
-        newval -= min(10, val - vmin);
+        newval -= min(10, val - i_min);
       } else {
-        newval -= min<int>(rotaryEncoderGetAccel(), val - vmin);
+        newval -= min<int>(-steps, val - i_min);
       }
 
-      while (!(i_flags & INCDEC_SKIP_VAL_CHECK_FUNC) && isValueAvailable && !isValueAvailable(newval) && newval >= vmin) {
+      while (isValueAvailable && !isValueAvailable(newval) && newval >= i_min) {
         newval--;
       }
 
-      if (newval < vmin) {
+      if (newval < i_min) {
         newval = val;
         AUDIO_KEY_ERROR();
       }
-    }
-
-    auto moved = checkMovedInput(newval, i_flags, isSource);
-    if (!isValueAvailable || isValueAvailable(moved))
-      newval = moved;
-
-    if (invert) {
-      newval = -newval;
-      val = -val;
     }
   }
 
   newval = checkBoolean(event, i_min, i_max, newval, val);
 
-  newval = showPopupMenus(event, newval, srcMin, srcMax, i_flags, isValueAvailable, isSource);
-
   finishCheckIncDec(event, i_min, i_max, i_flags, newval, val, stops);
-
-  if (i_flags & INCDEC_SOURCE_VALUE) {
-    SourceNumVal v;
-    v.isSource = isSource;
-    v.value = newval;
-    newval = v.rawValue;
-  }
 
   return newval;
 }

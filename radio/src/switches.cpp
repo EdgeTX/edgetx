@@ -84,16 +84,15 @@ static_assert(sizeof(uint64_t) * 8 >= ((MAX_SWITCHES - 1) / 2) + 1,
 tmr10ms_t potsLastposStart[MAX_POTS];
 uint8_t   potsPos[MAX_POTS];
 
-#define SWITCH_POSITION(sw) (switchesPos & ((MASK_CFN_TYPE)1 << (sw)))
-#define POT_POSITION(sw)                            \
-  ((potsPos[(sw) / XPOTS_MULTIPOS_COUNT] & 0x0f) == \
-   ((sw) % XPOTS_MULTIPOS_COUNT))
+#define SWITCH_POSITION(sw, pos) \
+  (switchesPos & ((MASK_CFN_TYPE)1 << (3 * (sw) + (pos))))
+#define POT_POSITION(pot, pos) ((potsPos[pot] & 0x0f) == (pos))
 
 #if defined(FUNCTION_SWITCHES)
 // Customizable switches
 //
-// Non pushed : SWSRC_Sx0 = -1024 = Sx(up) = state 0
-// Pushed : SWSRC_Sx2 = +1024 = Sx(down) = state 1
+// Non pushed : Sx0 = -1024 = Sx(up) = state 0
+// Pushed : Sx2 = +1024 = Sx(down) = state 1
 
 uint32_t fsPreviousState = 0;
 
@@ -282,11 +281,6 @@ void setGroupSwitchState(uint8_t group)
 }
 #endif // FUNCTION_SWITCHES
 
-div_t switchInfo(int switchPosition)
-{
-  return div(switchPosition - SWSRC_FIRST_SWITCH, 3);
-}
-
 int switchLookupIdx(char c)
 {
   uint8_t idx = 1; // Sx
@@ -379,7 +373,7 @@ static uint64_t checkSwitchPosition(uint8_t idx, bool startup)
     break;
 
   case SWITCH_HW_MID:
-    if (startup || SWITCH_POSITION(index + 1) ||
+    if (startup || SWITCH_POSITION(idx, SWITCH_HW_MID) ||
         g_eeGeneral.switchesDelay == SWITCHES_DELAY_NONE ||
         (switchesMidposStart[idx] &&
          (tmr10ms_t)(timersGet10msTick() - switchesMidposStart[idx]) >
@@ -445,7 +439,7 @@ void getSwitchesPosition(bool startup)
           potsLastposStart[i] = 0;
           potsPos[i] = (pos << 4) | pos;
           if (previousStoredPos != pos) {
-            PLAY_SWITCH_MOVED(SWSRC_LAST_SWITCH + i * XPOTS_MULTIPOS_COUNT + pos);
+            PLAY_SWITCH_MOVED(MAX_SWITCHES * 3 + i * XPOTS_MULTIPOS_COUNT + pos);
           }
         }
       }
@@ -479,16 +473,16 @@ uint8_t switchGetMaxRow(uint8_t col)
 }
 #endif
 
-getvalue_t getValueForLogicalSwitch(mixsrc_t i)
+getvalue_t getValueForLogicalSwitch(const SourceRef& src)
 {
-  getvalue_t result = getValue(i);
-  if (i>=MIXSRC_FIRST_INPUT && i<=MIXSRC_LAST_INPUT) {
-    int8_t trimIdx = virtualInputsTrims[i-MIXSRC_FIRST_INPUT];
+  getvalue_t result = getValue(src);
+  if (src.type == SOURCE_TYPE_INPUT && !src.isInverted() && src.index < MAX_INPUTS) {
+    int8_t trimIdx = virtualInputsTrims[src.index];
     if (trimIdx >= 0) {
       int16_t trim = trims[trimIdx];
       if (trimIdx == inputMappingConvertMode(inputMappingGetThrottle()) && g_model.throttleReversed)
         trim = -trim;
-      if (virtualInputsTrimsReversed[i-MIXSRC_FIRST_INPUT])
+      if (virtualInputsTrimsReversed[src.index])
         trim = -trim;
       result += trim;
     }
@@ -527,9 +521,9 @@ bool getLogicalSwitch(uint8_t idx)
   LogicalSwitchContext &context = lswFm[mixerCurrentFlightMode].lsw[idx];
   bool result;
 
-  swsrc_t s = ls->andsw;
+  uint8_t s;
 
-  if (ls->func == LS_FUNC_NONE || (s && !getSwitch(s))) {
+  if (ls->func == LS_FUNC_NONE || !getSwitch(ls->andsw)) {
     if (ls->func != LS_FUNC_STICKY && ls->func != LS_FUNC_EDGE ) {
       // AND switch must not affect STICKY and EDGE processing
       context.lastValue = CS_LAST_VALUE_INIT;
@@ -537,8 +531,8 @@ bool getLogicalSwitch(uint8_t idx)
     result = false;
   }
   else if ((s=lswFamily(ls->func)) == LS_FAMILY_BOOL) {
-    bool res1 = getSwitch(ls->v1);
-    bool res2 = getSwitch(ls->v2);
+    bool res1 = getSwitch(ls->v1.swtch);
+    bool res2 = getSwitch(ls->v2.swtch);
     switch (ls->func) {
       case LS_FUNC_AND:
         result = (res1 && res2);
@@ -562,10 +556,10 @@ bool getLogicalSwitch(uint8_t idx)
     result = (context.lastValue & (1<<0));
   }
   else {
-    getvalue_t x = getValueForLogicalSwitch(ls->v1);
+    getvalue_t x = getValueForLogicalSwitch(ls->v1.source);
     getvalue_t y;
     if (s == LS_FAMILY_COMP) {
-      y = getValueForLogicalSwitch(ls->v2);
+      y = getValueForLogicalSwitch(ls->v2.source);
 
       switch (ls->func) {
         case LS_FUNC_EQUAL:
@@ -580,10 +574,10 @@ bool getLogicalSwitch(uint8_t idx)
       }
     }
     else {
-      mixsrc_t v1 = ls->v1;
+      const SourceRef v1 = ls->v1.source;
       // Telemetry
-      if (v1 >= MIXSRC_FIRST_TELEM) {
-        if (!TELEMETRY_STREAMING() || IS_FAI_FORBIDDEN(v1-1)) {
+      if (v1.type == SOURCE_TYPE_TELEMETRY) {
+        if (!TELEMETRY_STREAMING() || IS_FAI_FORBIDDEN(v1)) {
           result = false;
           goto DurationAndDelayProcessing;
         }
@@ -592,11 +586,11 @@ bool getLogicalSwitch(uint8_t idx)
 
 
       }
-      else if (v1 >= MIXSRC_FIRST_GVAR) {
-        y = ls->v2;
+      else if (v1.type > SOURCE_TYPE_CHANNEL) {
+        y = ls->v2.value;
       }
       else {
-        y = calc100toRESX(ls->v2);
+        y = calc100toRESX(ls->v2.value);
       }
 
       switch (ls->func) {
@@ -605,7 +599,7 @@ bool getLogicalSwitch(uint8_t idx)
           break;
         case LS_FUNC_VALMOSTEQUAL:
 #if defined(GVARS)
-          if (v1 >= MIXSRC_FIRST_GVAR && v1 <= MIXSRC_LAST_GVAR)
+          if (v1.type == SOURCE_TYPE_GVAR)
             result = (x==y);
           else
 #endif
@@ -702,80 +696,168 @@ DurationAndDelayProcessing:
   return result;
 }
 
-bool getSwitch(swsrc_t swtch, uint8_t flags)
+uint16_t switchTypeMaxCount(uint8_t type)
+{
+  switch (type) {
+    case SWITCH_TYPE_SWITCH:
+      return MAX_SWITCHES;
+    case SWITCH_TYPE_MULTIPOS:
+      return MAX_POTS;
+    case SWITCH_TYPE_TRIM:
+      return MAX_TRIMS;
+    case SWITCH_TYPE_LOGICAL:
+      return MAX_LOGICAL_SWITCHES;
+    case SWITCH_TYPE_FLIGHT_MODE:
+      return MAX_FLIGHT_MODES;
+    case SWITCH_TYPE_SENSOR:
+      return MAX_TELEMETRY_SENSORS;
+    case SWITCH_TYPE_NONE:
+    case SWITCH_TYPE_ON:
+    case SWITCH_TYPE_ONE:
+    case SWITCH_TYPE_TELEMETRY:
+    case SWITCH_TYPE_RADIO_ACTIVITY:
+    case SWITCH_TYPE_TRAINER:
+#if defined(DEBUG_LATENCY)
+    case SWITCH_TYPE_LATENCY_TOGGLE:
+#endif
+      return 1;
+    default:
+      return 0;
+  }
+}
+
+bool isSwitchRefInRange(const SwitchRef& ref)
+{
+  return ref.index < switchTypeMaxCount(ref.type) &&
+         ref.modifier < switchModifierCount(ref.type);
+}
+
+// The next switch away from NONE
+static bool stepSwitchUp(SwitchRef& ref)
+{
+  if (ref.modifier + 1 < switchModifierCount(ref.type)) {
+    ref.modifier += 1;
+    return true;
+  }
+  if (ref.index + 1 < switchTypeMaxCount(ref.type)) {
+    ref.index += 1;
+    ref.modifier = 0;
+    return true;
+  }
+  for (uint8_t type = ref.type + 1; type < SWITCH_TYPE_LAST; type++) {
+    if (switchTypeMaxCount(type) > 0) {
+      ref = SwitchRef_(type, 0, ref.flags);
+      return true;
+    }
+  }
+  return false;
+}
+
+// The next switch towards NONE
+static bool stepSwitchDown(SwitchRef& ref)
+{
+  if (ref.modifier > 0) {
+    ref.modifier -= 1;
+    return true;
+  }
+  if (ref.index > 0) {
+    ref.index -= 1;
+    ref.modifier = switchModifierCount(ref.type) - 1;
+    return true;
+  }
+  for (uint8_t type = ref.type; type-- > 0;) {
+    uint16_t count = switchTypeMaxCount(type);
+    if (count > 0) {
+      ref = SwitchRef_(type, count - 1, ref.flags, switchModifierCount(type) - 1);
+      if (ref.isNone()) ref.clear();  // there is no inverted NONE
+      return true;
+    }
+  }
+  return false;
+}
+
+bool nextSwitch(SwitchRef& ref)
+{
+  return ref.isInverted() ? stepSwitchDown(ref) : stepSwitchUp(ref);
+}
+
+bool prevSwitch(SwitchRef& ref)
+{
+  if (ref.isNone()) ref.flags = SWITCH_FLAG_INVERTED;
+  return ref.isInverted() ? stepSwitchUp(ref) : stepSwitchDown(ref);
+}
+
+bool getSwitch(const SwitchRef& swtch, uint8_t flags)
 {
   bool result;
 
-  if (swtch == SWSRC_NONE)
+  if (swtch.isNone())
     return true;
 
-  uint16_t cs_idx = abs(swtch);
+  const uint8_t idx = swtch.index;
+  const uint8_t pos = swtch.modifier;
 
-  if (cs_idx == SWSRC_ONE) {
+  if (!isSwitchRefInRange(swtch)) {
+    // Out of range switches behave like a switch that doesn't exist
+    result = false;
+  }
+  else if (swtch.type == SWITCH_TYPE_ONE) {
     result = !s_mixer_first_run_done;
   }
-  else if (cs_idx == SWSRC_ON) {
+  else if (swtch.type == SWITCH_TYPE_ON) {
     result = true;
   }
 #if defined(DEBUG_LATENCY)
-  else if (cs_idx == SWSRC_LATENCY_TOGGLE) {
+  else if (swtch.type == SWITCH_TYPE_LATENCY_TOGGLE) {
     result = latencyToggleSwitch;
   }
 #endif
-  else if (cs_idx <= SWSRC_LAST_SWITCH) {
-    cs_idx -= SWSRC_FIRST_SWITCH;
+  else if (swtch.type == SWITCH_TYPE_SWITCH) {
 #if defined(FUNCTION_SWITCHES)
-    div_t qr = div(cs_idx, 3);
-    if (switchIsCustomSwitch(qr.quot)) {
-      auto value = g_model.cfsState(qr.quot);
-      result = qr.rem == 0 ? !value : (qr.rem == 2 ? value : false);
+    if (switchIsCustomSwitch(idx)) {
+      auto value = g_model.cfsState(idx);
+      result = pos == SWITCH_HW_UP ? !value : (pos == SWITCH_HW_DOWN ? value : false);
     } else
 #endif
     {
-      div_t qr = div(cs_idx, 3);
-      if (SWITCH_EXISTS(qr.quot)) {
-        auto sw_cfg = g_model.getSwitchType(qr.quot);
+      if (SWITCH_EXISTS(idx)) {
+        auto sw_cfg = g_model.getSwitchType(idx);
         if (flags & GETSWITCH_MIDPOS_DELAY) {
-          result = SWITCH_POSITION(cs_idx);
+          result = SWITCH_POSITION(idx, pos);
           // Handle 2POS switch installed in 3POS slot
-          if (!result && qr.rem == SWITCH_HW_DOWN && (sw_cfg == SWITCH_2POS || sw_cfg == SWITCH_TOGGLE))
-            result = SWITCH_POSITION(cs_idx - 1);
+          if (!result && pos == SWITCH_HW_DOWN && (sw_cfg == SWITCH_2POS || sw_cfg == SWITCH_TOGGLE))
+            result = SWITCH_POSITION(idx, SWITCH_HW_MID);
         } else {
-          result = switchState(cs_idx);
+          result = (switchGetPosition(idx) == pos);
           // Handle 2POS switch installed in 3POS slot
-          if (!result && qr.rem == SWITCH_HW_DOWN && (sw_cfg == SWITCH_2POS || sw_cfg == SWITCH_TOGGLE))
-            result = switchState(cs_idx - 1);
+          if (!result && pos == SWITCH_HW_DOWN && (sw_cfg == SWITCH_2POS || sw_cfg == SWITCH_TOGGLE))
+            result = (switchGetPosition(idx) == SWITCH_HW_MID);
         }
       } else {
          result = false;
       }
     }
   }
-  else if (cs_idx <= SWSRC_LAST_MULTIPOS_SWITCH) {
-    result = POT_POSITION(cs_idx - SWSRC_FIRST_MULTIPOS_SWITCH);
+  else if (swtch.type == SWITCH_TYPE_MULTIPOS) {
+    result = POT_POSITION(idx, pos);
   }
-  else if (cs_idx <= SWSRC_LAST_TRIM) {
-    uint8_t idx = cs_idx - SWSRC_FIRST_TRIM;
-    idx = (inputMappingConvertMode(idx/2) << 1) + (idx & 1);
-    result = trimDown(idx);
+  else if (swtch.type == SWITCH_TYPE_TRIM) {
+    result = trimDown((inputMappingConvertMode(idx) << 1) + pos);
   }
-  else if (cs_idx == SWSRC_RADIO_ACTIVITY) {
+  else if (swtch.type == SWITCH_TYPE_RADIO_ACTIVITY) {
     result = (inactivity.counter < 2);
   }
-  else if (cs_idx == SWSRC_TRAINER_CONNECTED) {
+  else if (swtch.type == SWITCH_TYPE_TRAINER) {
     result = isTrainerConnected();
   }
-  else if (cs_idx >= SWSRC_FIRST_SENSOR) {
-    // Out of range switches behave like a switch that doesn't exist
-    result = cs_idx <= SWSRC_LAST_SENSOR &&
-             !telemetryItems[cs_idx - SWSRC_FIRST_SENSOR].isOld();
+  else if (swtch.type == SWITCH_TYPE_SENSOR) {
+    result = !telemetryItems[idx].isOld();
   }
-  else if (cs_idx == SWSRC_TELEMETRY_STREAMING) {
+  else if (swtch.type == SWITCH_TYPE_TELEMETRY) {
     result = TELEMETRY_STREAMING();
   }
-  else if (cs_idx >= SWSRC_FIRST_FLIGHT_MODE) {
+  else if (swtch.type == SWITCH_TYPE_FLIGHT_MODE) {
 #if defined(FLIGHT_MODES)
-    uint8_t idx = cs_idx - SWSRC_FIRST_FLIGHT_MODE;
     if (flags & GETSWITCH_MIDPOS_DELAY)
       result = (idx == flightModeTransitionLast);
     else
@@ -785,11 +867,10 @@ bool getSwitch(swsrc_t swtch, uint8_t flags)
 #endif
   }
   else {
-    cs_idx -= SWSRC_FIRST_LOGICAL_SWITCH;
-    result = lswFm[mixerCurrentFlightMode].lsw[cs_idx].state;
+    result = lswFm[mixerCurrentFlightMode].lsw[idx].state;
   }
 
-  return swtch > 0 ? result : !result;
+  return swtch.isInverted() ? !result : result;
 }
 
 uint8_t getXPotPosition(uint8_t idx)
@@ -836,10 +917,10 @@ static inline uint8_t _bits_set(uint8_t val, uint8_t bits)
 
 swarnstate_t switches_states = 0;
 
-swsrc_t getMovedSwitch()
+SwitchRef getMovedSwitch()
 {
   static tmr10ms_t s_move_last_time = 0;
-  swsrc_t result = 0;
+  SwitchRef result = {};
 
   // Switches
   auto max_switches = switchGetMaxAllSwitches();
@@ -852,14 +933,14 @@ swsrc_t getMovedSwitch()
       if (switchIsCustomSwitch(i))
         next = g_model.cfsState(i) ? 3 : 1;
       else
-        next = (1024 + getValue(MIXSRC_FIRST_SWITCH + i)) / 1024 + 1;
+        next = (1024 + getValue(SourceRef_(SOURCE_TYPE_SWITCH, i))) / 1024 + 1;
 #else
-      next = (1024 + getValue(MIXSRC_FIRST_SWITCH + i)) / 1024 + 1;
+      next = (1024 + getValue(SourceRef_(SOURCE_TYPE_SWITCH, i))) / 1024 + 1;
 #endif
       if (prev != next) {
         switches_states =
             (switches_states & (~mask)) | ((swarnstate_t)(next) << (i * 2));
-        result = (3 * i) + next;
+        result = SwitchPosRef_(i, next - 1);
       }
     }
   }
@@ -878,7 +959,7 @@ swsrc_t getMovedSwitch()
         uint8_t prev = potsPos[i] & 0x0F;
         uint8_t next = anaIn(MAX_STICKS + i) / (2 * RESX / count);
         if (prev != next) {
-          result = SWSRC_FIRST_MULTIPOS_SWITCH + i * XPOTS_MULTIPOS_COUNT + next;
+          result = MultiposRef_(i, next);
         }
       }
     }
@@ -888,13 +969,13 @@ swsrc_t getMovedSwitch()
   for (int i = 0; i < keysGetMaxTrims(); i++) {
     if (getRawTrimValue(mixerCurrentFlightMode, i).mode == TRIM_MODE_3POS) {
       uint8_t tidx = inputMappingConvertMode(i) * 2;
-      if (trimDown(tidx)) result = SWSRC_FIRST_TRIM + i * 2;
-      else if (trimDown(tidx+1)) result = SWSRC_FIRST_TRIM + i * 2 + 1;
+      if (trimDown(tidx)) result = TrimRef_(i, 0);
+      else if (trimDown(tidx+1)) result = TrimRef_(i, 1);
     }
   }
 
   if ((tmr10ms_t)(get_tmr10ms() - s_move_last_time) > 100)
-    result = 0;
+    result.clear();
 
   s_move_last_time = get_tmr10ms();
   return result;
@@ -988,7 +1069,7 @@ void checkSwitches()
             if (warnState != swState) {
               if (++numWarnings < 6) {
                 const char* s = getSwitchWarnSymbol(warnState);
-                drawSource(x, y, MIXSRC_FIRST_SWITCH + i, INVERS);
+                drawSource(x, y, SourceRef_(SOURCE_TYPE_SWITCH, i), INVERS);
                 lcdDrawText(lcdNextPos, y, s, INVERS);
                 x = lcdNextPos + 3;
               }
@@ -1003,7 +1084,7 @@ void checkSwitches()
           if (g_model.potsWarnEnabled & (1 << i)) {
             if (abs(g_model.potsWarnPosition[i] - GET_LOWRES_POT_POSITION(i)) > 1) {
               if (++numWarnings < 6) {
-                drawSource(x, y, MIXSRC_FIRST_POT + i, INVERS);
+                drawSource(x, y, SourceRef_(SOURCE_TYPE_POT, i), INVERS);
                 const char* symbol;
                 auto warn_pos = g_model.potsWarnPosition[i];
                 if (IS_SLIDER(i)) {
@@ -1087,9 +1168,9 @@ void logicalSwitchesTimerTick()
         lastValue.state = s;
         bool now;
         if (s)
-          now = getSwitch(ls->v2);
+          now = getSwitch(ls->v2.swtch);
         else
-          now = getSwitch(ls->v1);
+          now = getSwitch(ls->v1.swtch);
         if (now)
           lastValue.last |= 1;
         else
@@ -1106,18 +1187,18 @@ void logicalSwitchesTimerTick()
       if (ls->func == LS_FUNC_TIMER) {
         int16_t *lastValue = &LS_LAST_VALUE(fm, i);
         if (*lastValue == 0 || *lastValue == CS_LAST_VALUE_INIT) {
-          *lastValue = -lswTimerValue(ls->v1);
+          *lastValue = -lswTimerValue(ls->v1.value);
         } else if (*lastValue < 0) {
-          if (++(*lastValue) == 0) *lastValue = lswTimerValue(ls->v2);
+          if (++(*lastValue) == 0) *lastValue = lswTimerValue(ls->v2.value);
         } else {  // if (*lastValue > 0)
-          if (--(*lastValue) == 0) *lastValue = -lswTimerValue(ls->v1);
+          if (--(*lastValue) == 0) *lastValue = -lswTimerValue(ls->v1.value);
         }
       } else if (ls->func == LS_FUNC_STICKY) {
         ls_sticky_struct & lastValue = (ls_sticky_struct &)LS_LAST_VALUE(fm, i);
         bool before = lastValue.last & 0x01;
         if (lastValue.state) {
-            if (ls->v2 != SWSRC_NONE) { // only if used / source set
-                bool now = getSwitch(ls->v2);
+            if (!ls->v2.swtch.isNone()) { // only if used / source set
+                bool now = getSwitch(ls->v2.swtch);
                 if (now != before) {
                   lastValue.last ^= 1;
                   if (!before) {
@@ -1127,8 +1208,8 @@ void logicalSwitchesTimerTick()
             }
         }
         else {
-            if (ls->v1 != SWSRC_NONE) { // only if used / source set
-                bool now = getSwitch(ls->v1);
+            if (!ls->v1.swtch.isNone()) { // only if used / source set
+                bool now = getSwitch(ls->v1.swtch);
                 if (before != now) {
                   lastValue.last ^= 1;
                   if (!before) {
@@ -1147,15 +1228,15 @@ void logicalSwitchesTimerTick()
           lastValue.duration = 0;
         }
         lastValue.state = false;
-        bool state = getSwitch(ls->v1);
+        bool state = getSwitch(ls->v1.swtch);
         if (state) {
-          if (ls->v3 == -1 && lastValue.duration == lswTimerValue(ls->v2))
+          if (ls->v3 == -1 && lastValue.duration == lswTimerValue(ls->v2.value))
             lastValue.state = true;
           if (lastValue.duration < 1000)
             lastValue.duration++;
         }
         else {
-          if (lastValue.duration > lswTimerValue(ls->v2) && (ls->v3 == 0 || lastValue.duration <= lswTimerValue(ls->v2+ls->v3)))
+          if (lastValue.duration > lswTimerValue(ls->v2.value) && (ls->v3 == 0 || lastValue.duration <= lswTimerValue(ls->v2.value+ls->v3)))
             lastValue.state = true;
           lastValue.duration = 0;
         }
@@ -1216,7 +1297,7 @@ void logicalSwitchesReset()
 getvalue_t convertLswTelemValue(LogicalSwitchData * ls)
 {
   getvalue_t val;
-  val = convert16bitsTelemValue(ls->v1 - MIXSRC_FIRST_TELEM + 1, ls->v2);
+  val = convert16bitsTelemValue(ls->v1.source, ls->v2.value);
   return val;
 }
 

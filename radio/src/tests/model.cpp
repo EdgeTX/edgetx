@@ -127,26 +127,13 @@ TEST(Model, limitGVarLegacyParse)
       "    max: 120\n"
       "    offset: GV2\n");
 
-  LimitNumVal v;
-  v.rawValue = g_model.limitData[0].min;
-  EXPECT_TRUE(v.isSource);
-  EXPECT_EQ(v.value, MIXSRC_FIRST_GVAR);
-  v.rawValue = g_model.limitData[0].max;
-  EXPECT_TRUE(v.isSource);
-  EXPECT_EQ(v.value, -(MIXSRC_FIRST_GVAR + 9));
-  v.rawValue = g_model.limitData[0].offset;
-  EXPECT_FALSE(v.isSource);
-  EXPECT_EQ(v.value, -15);
+  EXPECT_EQ(g_model.limitData[0].min, vosSource(SourceRef_(SOURCE_TYPE_GVAR, 0)));
+  EXPECT_EQ(g_model.limitData[0].max, vosSource(SourceRef_(SOURCE_TYPE_GVAR, 9, SOURCE_FLAG_INVERTED)));
+  EXPECT_EQ(g_model.limitData[0].offset, vosNumber(-15));
 
-  v.rawValue = g_model.limitData[1].min;
-  EXPECT_FALSE(v.isSource);
-  EXPECT_EQ(v.value, -250);
-  v.rawValue = g_model.limitData[1].max;
-  EXPECT_FALSE(v.isSource);
-  EXPECT_EQ(v.value, 120);
-  v.rawValue = g_model.limitData[1].offset;
-  EXPECT_TRUE(v.isSource);
-  EXPECT_EQ(v.value, MIXSRC_FIRST_GVAR + 1);
+  EXPECT_EQ(g_model.limitData[1].min, vosNumber(-250));
+  EXPECT_EQ(g_model.limitData[1].max, vosNumber(120));
+  EXPECT_EQ(g_model.limitData[1].offset, vosSource(SourceRef_(SOURCE_TYPE_GVAR, 1)));
 }
 
 static bool stringWriter(void* opaque, const char* str, size_t len)
@@ -160,12 +147,12 @@ TEST(Model, limitSourcesRoundTrip)
   memclear(&g_model, sizeof(g_model));
   ModelData src;
   memclear(&src, sizeof(src));
-  src.limitData[0].min = makeLimitNumVal(MIXSRC_FIRST_GVAR + 2, true);
-  src.limitData[0].max = makeLimitNumVal(-(MIXSRC_FIRST_GVAR + 1), true);
-  src.limitData[0].offset = makeLimitNumVal(MIXSRC_FIRST_CH + 3, true);
-  src.limitData[1].min = makeLimitNumVal(-250);
-  src.limitData[1].max = makeLimitNumVal(499);
-  src.limitData[1].offset = makeLimitNumVal(-1000);
+  src.limitData[0].min = vosSource(SourceRef_(SOURCE_TYPE_GVAR, 2));
+  src.limitData[0].max = vosSource(SourceRef_(SOURCE_TYPE_GVAR, 1, SOURCE_FLAG_INVERTED));
+  src.limitData[0].offset = vosSource(SourceRef_(SOURCE_TYPE_CHANNEL, 3));
+  src.limitData[1].min = vosNumber(-250);
+  src.limitData[1].max = vosNumber(499);
+  src.limitData[1].offset = vosNumber(-1000);
 
   std::string yaml;
   YamlTreeWalker tree;
@@ -194,13 +181,8 @@ TEST(Model, legacyGVarWeightsKeepTheirIndex)
       "    destCh: 0\n"
       "    srcRaw: Rud\n");
 
-  SourceNumVal v;
-  v.rawValue = g_model.mixData[0].weight;
-  EXPECT_TRUE(v.isSource);
-  EXPECT_EQ(v.value, MIXSRC_FIRST_GVAR + 9);
-  v.rawValue = g_model.mixData[0].offset;
-  EXPECT_TRUE(v.isSource);
-  EXPECT_EQ(v.value, -(MIXSRC_FIRST_GVAR + 14));
+  EXPECT_EQ(g_model.mixData[0].weight, vosSource(SourceRef_(SOURCE_TYPE_GVAR, 9)));
+  EXPECT_EQ(g_model.mixData[0].offset, vosSource(SourceRef_(SOURCE_TYPE_GVAR, 14, SOURCE_FLAG_INVERTED)));
 }
 
 TEST(Model, limitNumberBoundariesRoundTrip)
@@ -210,9 +192,9 @@ TEST(Model, limitNumberBoundariesRoundTrip)
   memclear(&src, sizeof(src));
   const int vals[] = {-1000, -500, -1, 0, 1, 500, 1000};
   for (int i = 0; i < 7; i++) {
-    src.limitData[i].min = makeLimitNumVal(vals[i]);
-    src.limitData[i].max = makeLimitNumVal(-vals[i]);
-    src.limitData[i].offset = makeLimitNumVal(vals[i]);
+    src.limitData[i].min = vosNumber(vals[i]);
+    src.limitData[i].max = vosNumber(-vals[i]);
+    src.limitData[i].offset = vosNumber(vals[i]);
   }
 
   std::string yaml;
@@ -233,9 +215,9 @@ TEST(Model, limitInvertedSourceRoundTrip)
   memclear(&g_model, sizeof(g_model));
   ModelData src;
   memclear(&src, sizeof(src));
-  src.limitData[0].min = makeLimitNumVal(-MIXSRC_MAX, true);
-  src.limitData[0].max = makeLimitNumVal(-(MIXSRC_FIRST_GVAR + MAX_GVARS - 1), true);
-  src.limitData[0].offset = makeLimitNumVal(MIXSRC_FIRST_GVAR + MAX_GVARS - 1, true);
+  src.limitData[0].min = vosSource(SourceRef_(SOURCE_TYPE_MAX, 0, SOURCE_FLAG_INVERTED));
+  src.limitData[0].max = vosSource(SourceRef_(SOURCE_TYPE_GVAR, MAX_GVARS - 1, SOURCE_FLAG_INVERTED));
+  src.limitData[0].offset = vosSource(SourceRef_(SOURCE_TYPE_GVAR, MAX_GVARS - 1));
 
   std::string yaml;
   YamlTreeWalker tree;
@@ -264,25 +246,32 @@ TEST(Model, limitCompanionFormatParses)
       "    max: 200\n"
       "    offset: -35\n");
 
-  EXPECT_EQ(g_model.limitData[0].min, makeLimitNumVal(MIXSRC_FIRST_GVAR + 2, true));
-  EXPECT_EQ(g_model.limitData[0].max, makeLimitNumVal(-(MIXSRC_FIRST_GVAR + 8), true));
-  EXPECT_EQ(g_model.limitData[0].offset, makeLimitNumVal(MIXSRC_FIRST_CH + 3, true));
-  EXPECT_EQ(g_model.limitData[1].min, makeLimitNumVal(200));
-  EXPECT_EQ(g_model.limitData[1].max, makeLimitNumVal(200));
-  EXPECT_EQ(g_model.limitData[1].offset, makeLimitNumVal(-35));
+  EXPECT_EQ(g_model.limitData[0].min, vosSource(SourceRef_(SOURCE_TYPE_GVAR, 2)));
+  EXPECT_EQ(g_model.limitData[0].max, vosSource(SourceRef_(SOURCE_TYPE_GVAR, 8, SOURCE_FLAG_INVERTED)));
+  EXPECT_EQ(g_model.limitData[0].offset, vosSource(SourceRef_(SOURCE_TYPE_CHANNEL, 3)));
+  EXPECT_EQ(g_model.limitData[1].min, vosNumber(200));
+  EXPECT_EQ(g_model.limitData[1].max, vosNumber(200));
+  EXPECT_EQ(g_model.limitData[1].offset, vosNumber(-35));
 }
 
 // The highest valid sources, plain and inverted, must survive the YAML text
 TEST(Model, limitSourceExtremesRoundTrip)
 {
-  const int srcs[] = {1, MIXSRC_FIRST_CH, MIXSRC_LAST_CH, MIXSRC_FIRST_GVAR,
-                      MIXSRC_LAST_GVAR, MIXSRC_TX_VOLTAGE, MIXSRC_FIRST_TELEM,
-                      MIXSRC_LAST_TELEM};
-  for (int s : srcs) {
-    for (int sign : {1, -1}) {
+  const SourceRef srcs[] = {
+      SourceRef_(SOURCE_TYPE_INPUT, 0),
+      SourceRef_(SOURCE_TYPE_CHANNEL, 0),
+      SourceRef_(SOURCE_TYPE_CHANNEL, MAX_OUTPUT_CHANNELS - 1),
+      SourceRef_(SOURCE_TYPE_GVAR, 0),
+      SourceRef_(SOURCE_TYPE_GVAR, MAX_GVARS - 1),
+      SourceRef_(SOURCE_TYPE_TX_VOLTAGE),
+      TelemetryRef_(0),
+      TelemetryRef_(MAX_TELEMETRY_SENSORS - 1, TELEM_MAX)};
+  for (SourceRef s : srcs) {
+    for (uint8_t flags : {SOURCE_FLAG_NONE, SOURCE_FLAG_INVERTED}) {
+      s.flags = flags;
       ModelData src;
       memclear(&src, sizeof(src));
-      src.limitData[0].max = makeLimitNumVal(sign * s, true);
+      src.limitData[0].max = vosSource(s);
 
       std::string yaml;
       YamlTreeWalker tree;
@@ -291,7 +280,7 @@ TEST(Model, limitSourceExtremesRoundTrip)
 
       memclear(&g_model, sizeof(g_model));
       loadModelYamlStr(yaml.c_str());
-      EXPECT_EQ(g_model.limitData[0].max, src.limitData[0].max) << sign * s;
+      EXPECT_EQ(g_model.limitData[0].max, src.limitData[0].max) << s.toUint32();
     }
   }
 }
@@ -301,12 +290,12 @@ TEST(Model, limitExtendedRangeRoundTrip)
 {
   ModelData src;
   memclear(&src, sizeof(src));
-  src.limitData[0].min = makeLimitNumVal(-LIMIT_EXT_MAX + LIMIT_STD_MAX);  // -150%
-  src.limitData[0].max = makeLimitNumVal(LIMIT_EXT_MAX - LIMIT_STD_MAX);   // +150%
-  src.limitData[0].offset = makeLimitNumVal(-LIMIT_STD_MAX);
-  src.limitData[1].min = makeLimitNumVal(LIMIT_STD_MAX);                   // 0%
-  src.limitData[1].max = makeLimitNumVal(-LIMIT_STD_MAX);
-  src.limitData[1].offset = makeLimitNumVal(LIMIT_STD_MAX);
+  src.limitData[0].min = vosNumber(-LIMIT_EXT_MAX + LIMIT_STD_MAX);  // -150%
+  src.limitData[0].max = vosNumber(LIMIT_EXT_MAX - LIMIT_STD_MAX);   // +150%
+  src.limitData[0].offset = vosNumber(-LIMIT_STD_MAX);
+  src.limitData[1].min = vosNumber(LIMIT_STD_MAX);                   // 0%
+  src.limitData[1].max = vosNumber(-LIMIT_STD_MAX);
+  src.limitData[1].offset = vosNumber(LIMIT_STD_MAX);
 
   std::string yaml;
   YamlTreeWalker tree;
@@ -324,58 +313,49 @@ TEST(Model, limitExtendedRangeRoundTrip)
   EXPECT_EQ(LIMIT_MAX(&g_model.limitData[0]), LIMIT_EXT_MAX);
 }
 
-static void expectSource(uint16_t rawValue, int source)
-{
-  SourceNumVal v;
-  v.rawValue = rawValue;
-  EXPECT_TRUE(v.isSource) << source;
-  EXPECT_EQ(v.value, source);
-}
-
-static void expectNumber(uint16_t rawValue, int number)
-{
-  SourceNumVal v;
-  v.rawValue = rawValue;
-  EXPECT_FALSE(v.isSource) << number;
-  EXPECT_EQ(v.value, number);
-}
-
 // Every source, including the last telemetry sensor (581 on TX16S MK3 with 99
 // sensors), must survive a YAML round trip in each field that can hold one
 TEST(Model, sourceFieldsRoundTripAllSources)
 {
-  const int srcs[] = {1, MIXSRC_FIRST_GVAR, MIXSRC_LAST_GVAR,
-                      MIXSRC_FIRST_TELEM, MIXSRC_LAST_TELEM - 1,
-                      MIXSRC_LAST_TELEM};
-  for (int s : srcs) {
-    for (int sign : {1, -1}) {
-      const int v = sign * s;
+  const SourceRef srcs[] = {
+      SourceRef_(SOURCE_TYPE_INPUT, 0),
+      SourceRef_(SOURCE_TYPE_GVAR, 0),
+      SourceRef_(SOURCE_TYPE_GVAR, MAX_GVARS - 1),
+      TelemetryRef_(0),
+      TelemetryRef_(MAX_TELEMETRY_SENSORS - 1, TELEM_MIN),
+      TelemetryRef_(MAX_TELEMETRY_SENSORS - 1, TELEM_MAX)};
+  for (const SourceRef& s : srcs) {
+    for (uint8_t flags : {SOURCE_FLAG_NONE, SOURCE_FLAG_INVERTED}) {
+      SourceRef v = s;
+      v.flags = flags;
+      SourceRef inv = s;
+      inv.flags = flags ^ SOURCE_FLAG_INVERTED;
       ModelData src;
       memclear(&src, sizeof(src));
 
       ExpoData& expo = src.expoData[0];
       expo.mode = 3;
       expo.srcRaw = v;
-      expo.weight = makeSourceNumVal(v, true);
-      expo.offset = makeSourceNumVal(-v, true);
-      expo.curve.value = makeSourceNumVal(v, true);
+      expo.weight = vosSource(v);
+      expo.offset = vosSource(inv);
+      expo.curve.value = vosSource(v);
 
       MixData& mix = src.mixData[0];
-      mix.srcRaw = 1;
-      mix.weight = makeSourceNumVal(v, true);
-      mix.offset = makeSourceNumVal(-v, true);
-      mix.curve.value = makeSourceNumVal(v, true);
+      mix.srcRaw = SourceRef_(SOURCE_TYPE_INPUT, 0);
+      mix.weight = vosSource(v);
+      mix.offset = vosSource(inv);
+      mix.curve.value = vosSource(v);
 
       src.logicalSw[0].func = LS_FUNC_VPOS;
-      src.logicalSw[0].v1 = v;
-      src.logicalSw[0].v2 = 10;
+      src.logicalSw[0].v1.source = v;
+      src.logicalSw[0].v2.value = 10;
       src.logicalSw[1].func = LS_FUNC_GREATER;
-      src.logicalSw[1].v1 = v;
-      src.logicalSw[1].v2 = -v;
+      src.logicalSw[1].v1.source = v;
+      src.logicalSw[1].v2.source = inv;
 
-      src.customFn[0].swtch = SWSRC_ON;
+      src.customFn[0].swtch = SwitchRef_(SWITCH_TYPE_ON);
       src.customFn[0].func = FUNC_PLAY_VALUE;
-      CFN_PARAM(&src.customFn[0]) = v;
+      CFN_PARAM_SRC(&src.customFn[0]) = v;
 
       std::string yaml;
       YamlTreeWalker tree;
@@ -388,31 +368,18 @@ TEST(Model, sourceFieldsRoundTripAllSources)
       // Compare with the intended source, a too narrow field truncates the
       // original and the reloaded copy alike
       EXPECT_EQ(g_model.expoData[0].srcRaw, v);
-      expectSource(g_model.expoData[0].weight, v);
-      expectSource(g_model.expoData[0].offset, -v);
-      expectSource(g_model.expoData[0].curve.value, v);
-      expectSource(g_model.mixData[0].weight, v);
-      expectSource(g_model.mixData[0].offset, -v);
-      expectSource(g_model.mixData[0].curve.value, v);
-      EXPECT_EQ(g_model.logicalSw[0].v1, v);
-      EXPECT_EQ(g_model.logicalSw[0].v2, 10) << v;
-      EXPECT_EQ(g_model.logicalSw[1].v1, v);
-      EXPECT_EQ(g_model.logicalSw[1].v2, -v);
-      EXPECT_EQ(CFN_PARAM(&g_model.customFn[0]), v);
+      EXPECT_EQ(g_model.expoData[0].weight, vosSource(v));
+      EXPECT_EQ(g_model.expoData[0].offset, vosSource(inv));
+      EXPECT_EQ(g_model.expoData[0].curve.value, vosSource(v));
+      EXPECT_EQ(g_model.mixData[0].weight, vosSource(v));
+      EXPECT_EQ(g_model.mixData[0].offset, vosSource(inv));
+      EXPECT_EQ(g_model.mixData[0].curve.value, vosSource(v));
+      EXPECT_EQ(g_model.logicalSw[0].v1.source, v);
+      EXPECT_EQ(g_model.logicalSw[0].v2.value, 10) << v.toUint32();
+      EXPECT_EQ(g_model.logicalSw[1].v1.source, v);
+      EXPECT_EQ(g_model.logicalSw[1].v2.source, inv);
+      EXPECT_EQ(CFN_PARAM_SRC(&g_model.customFn[0]), v);
     }
-  }
-}
-
-// Numbers and sources share SourceNumVal, the Lua conversion must keep them apart
-TEST(Model, sourceNumValLuaConversion)
-{
-  for (int n : {-1023, -500, -1, 0, 1, 500, 1023})
-    EXPECT_EQ(sourceNumValToLuaInt(luaIntToSourceNumval(n)), n);
-  for (int s : {1, (int)MIXSRC_LAST_TELEM}) {
-    EXPECT_EQ(sourceNumValToLuaInt(makeSourceNumVal(s, true)), s + 1024);
-    EXPECT_EQ(sourceNumValToLuaInt(makeSourceNumVal(-s, true)), -s - 1024);
-    EXPECT_EQ(luaIntToSourceNumval(s + 1024), makeSourceNumVal(s, true));
-    EXPECT_EQ(luaIntToSourceNumval(-s - 1024), makeSourceNumVal(-s, true));
   }
 }
 
@@ -431,9 +398,9 @@ TEST(Model, expoLegacyCarryTrim)
 
   const ExpoData& expo = g_model.expoData[0];
   EXPECT_EQ(expo.trimSource, -2);
-  expectNumber(expo.weight, 100);
-  expectNumber(expo.offset, -7);
-  EXPECT_EQ(expo.srcRaw, (int)MIXSRC_FIRST_INPUT);
+  EXPECT_EQ(expo.weight, vosNumber(100));
+  EXPECT_EQ(expo.offset, vosNumber(-7));
+  EXPECT_EQ(expo.srcRaw, SourceRef_(SOURCE_TYPE_INPUT, 0));
 }
 
 // Fill every field so a field overlapping another, or a YAML node out of step
@@ -445,19 +412,19 @@ TEST(Model, mixExpoAllFieldsRoundTrip)
 
   MixData& mix = src.mixData[0];
   mix.destCh = 31;
-  mix.srcRaw = MIXSRC_LAST;
+  mix.srcRaw = SourceRef_(SOURCE_TYPE_GVAR, MAX_GVARS - 1);
   mix.carryTrim = 1;
   mix.mixWarn = 3;
   mix.mltpx = MLTPX_REPL;
   mix.delayPrec = 1;
   mix.speedPrec = 1;
   mix.flightModes = 0x155;
-  mix.weight = makeSourceNumVal(-(int)MIXSRC_LAST_TELEM, true);
-  mix.offset = makeSourceNumVal(-1023);
+  mix.weight = vosSource(TelemetryRef_(MAX_TELEMETRY_SENSORS - 1, TELEM_MAX, SOURCE_FLAG_INVERTED));
+  mix.offset = vosNumber(-1023);
   mix.delayUp = 201;
-  mix.swtch = SWSRC_OFF;
+  mix.swtch = SwitchRef_(SWITCH_TYPE_ON, 0, SWITCH_FLAG_INVERTED);
   mix.curve.type = 3;
-  mix.curve.value = makeSourceNumVal(MIXSRC_LAST_TELEM, true);
+  mix.curve.value = vosSource(TelemetryRef_(MAX_TELEMETRY_SENSORS - 1, TELEM_MAX));
   mix.delayDown = 202;
   mix.speedUp = 203;
   mix.speedDown = 204;
@@ -467,13 +434,13 @@ TEST(Model, mixExpoAllFieldsRoundTrip)
   expo.mode = 3;
   expo.scale = 0x3FFF;
   expo.flightModes = 0x0AA;
-  expo.srcRaw = -(int)MIXSRC_LAST_TELEM;
-  expo.weight = makeSourceNumVal(1023);
+  expo.srcRaw = TelemetryRef_(MAX_TELEMETRY_SENSORS - 1, TELEM_MAX, SOURCE_FLAG_INVERTED);
+  expo.weight = vosNumber(1023);
   expo.trimSource = -32;
-  expo.offset = makeSourceNumVal(-(int)MIXSRC_LAST_TELEM, true);
-  expo.swtch = SWSRC_OFF;
+  expo.offset = vosSource(TelemetryRef_(MAX_TELEMETRY_SENSORS - 1, TELEM_MAX, SOURCE_FLAG_INVERTED));
+  expo.swtch = SwitchRef_(SWITCH_TYPE_ON, 0, SWITCH_FLAG_INVERTED);
   expo.curve.type = 3;
-  expo.curve.value = makeSourceNumVal(-1023);
+  expo.curve.value = vosNumber(-1023);
   expo.chn = 31;
   strncpy(expo.name, "ExpNm", LEN_EXPOMIX_NAME);
 

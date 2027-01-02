@@ -326,16 +326,19 @@ TEST_F(YamlStringTest, ReadsLegacyUnquotedValues)
 // Switch options are saved by name: the numbers may change between versions
 TEST_F(YamlStringTest, WidgetOptionSwitch)
 {
-  const struct { int32_t value; const char* name; } cases[] = {
-    {SWSRC_NONE, "\"NONE\""},
-    {SWSRC_FIRST_SWITCH, "\"SA0\""},
-    {-(SWSRC_FIRST_SWITCH + 2), "\"!SA2\""},
-    {SWSRC_FIRST_MULTIPOS_SWITCH + 1, "\"6P01\""},
-    {SWSRC_FIRST_LOGICAL_SWITCH + 11, "\"L12\""},
-    {-SWSRC_LAST_LOGICAL_SWITCH, "\"!L64\""},
-    {SWSRC_FIRST_FLIGHT_MODE + 1, "\"FM1\""},
-    {SWSRC_LAST_SENSOR, "\"T" },
-    {SWSRC_ON, "\"ON\""},
+  const uint8_t INV = SWITCH_FLAG_INVERTED;
+  const struct { SwitchRef value; const char* name; } cases[] = {
+    {SwitchRef_(SWITCH_TYPE_NONE, 0), "\"NONE\""},
+    {SwitchPosRef_(0, SWITCH_HW_UP), "\"SA0\""},
+    {SwitchPosRef_(0, SWITCH_HW_DOWN, INV), "\"!SA2\""},
+    {MultiposRef_(0, 1), "\"6P01\""},
+    {TrimRef_(0, 1), "\"TrimRudRight\""},
+    {SwitchRef_(SWITCH_TYPE_LOGICAL, 11), "\"L12\""},
+    {SwitchRef_(SWITCH_TYPE_LOGICAL, 63, INV), "\"!L64\""},
+    {SwitchRef_(SWITCH_TYPE_FLIGHT_MODE, 1), "\"FM1\""},
+    {SwitchRef_(SWITCH_TYPE_SENSOR, 59), "\"T60\""},
+    {SwitchRef_(SWITCH_TYPE_ON, 0), "\"ON\""},
+    {SwitchRef_(SWITCH_TYPE_TRAINER, 0, INV), "\"!TRAINER_CONNECTED\""},
   };
 
   for (const auto& c : cases) {
@@ -355,51 +358,88 @@ TEST_F(YamlStringTest, WidgetOptionSwitch)
       else
         g_model.getScreenLayoutData(0)->setWidgetName(0, "Text");
       data()->setType(0, WOV_Switch);
-      data()->setSignedValue(0, c.value);
+      data()->setUnsignedValue(0, c.value.toUint32());
 
       auto yaml = writeModel();
-      auto name = yamlValue(yaml, topbar ? "topbarData:" : "screenData:", "swtch");
-      EXPECT_EQ(0u, name.find(c.name)) << name;
+      EXPECT_EQ(c.name,
+                yamlValue(yaml, topbar ? "topbarData:" : "screenData:", "swtch"));
 
       readModel(yaml);
       EXPECT_EQ(WOV_Switch, data()->getType(0));
-      EXPECT_EQ(c.value, data()->getSignedValue(0));
+      EXPECT_EQ(c.value.toUint32(), data()->getUnsignedValue(0));
     }
   }
 }
 
-// Files with a plain number keep their switch, and are saved by name afterwards
+// Files up to EdgeTX 3.0 have a plain number, in the numbering of that time.
+// The numbers here are fixed: they must not follow changes of the limits.
 TEST_F(YamlStringTest, ReadsLegacyWidgetOptionSwitch)
 {
   WidgetOption opt = {};
   opt.type = WidgetOption::Switch;
-  opt.deflt.signedValue = SWSRC_ON;
+  opt.deflt.unsignedValue = SwitchRef_(SWITCH_TYPE_ON, 0).toUint32();
 
-  for (int32_t value : {(int32_t)SWSRC_NONE, SWSRC_FIRST_SWITCH + 1,
-                        -(SWSRC_FIRST_LOGICAL_SWITCH + 3)}) {
-    SCOPED_TRACE(value);
+  const int ls = NUM_TRIMS > 6 ? 173 : 169;  // number of L1
+#if defined(STM32H7)
+  const int sensors = 99;
+#else
+  const int sensors = 60;
+#endif
+
+  const struct { int32_t value; const char* name; } cases[] = {
+    {0, "NONE"},
+    {1, "SA0"},
+    {-3, "!SA2"},
+    {61, "6P00"},
+    {156, "6P155"},
+    {157, "TrimRudLeft"},
+    {ls - 1, NUM_TRIMS > 6 ? "TrimT8Up" : "TrimT6Up"},
+    {ls, "L1"},
+    {-(ls + 63), "!L64"},
+    {ls + 64, "ON"},
+    {-(ls + 64), "!ON"},
+    {ls + 65, "ONE"},
+    {ls + 66, "FM0"},
+    {ls + 74, "FM8"},
+    {ls + 75, "TELEMETRY_STREAMING"},
+    {ls + 76, "T1"},
+    {ls + 75 + sensors, sensors == 99 ? "T99" : "T60"},
+    {ls + 76 + sensors, "RADIO_ACTIVITY"},
+    {-(ls + 77 + sensors), "!TRAINER_CONNECTED"},
+    // never used
+    {ls + 78 + sensors, "NONE"},
+    {100000, "NONE"},
+    {INT32_MIN, "NONE"},
+  };
+
+  for (const auto& c : cases) {
+    SCOPED_TRACE(c.name);
+    SCOPED_TRACE(c.value);
     resetStorage();
 
     g_model.setScreenLayoutId(0, "Layout1x1");
     g_model.getScreenLayoutData(0)->setWidgetName(0, "Text");
     auto wd = g_model.getWidgetData(0, 0);
     wd->setType(0, WOV_Unsigned);
-    wd->setSignedValue(0, value);
+    wd->setSignedValue(0, c.value);
 
     auto yaml = writeModel();
-    EXPECT_EQ(std::to_string((uint32_t)value),
+    EXPECT_EQ(std::to_string((uint32_t)c.value),
               yamlValue(yaml, "screenData:", "unsignedValue"));
 
     readModel(yaml);
     wd = g_model.getWidgetData(0, 0);
     wd->setDefault(0, &opt, false);
     EXPECT_EQ(WOV_Switch, wd->getType(0));
-    EXPECT_EQ(value, wd->getSignedValue(0));
+    auto value = wd->getUnsignedValue(0);
 
-    readModel(writeModel());
-    wd = g_model.getWidgetData(0, 0);
+    // a second time, the value is not converted again
     wd->setDefault(0, &opt, false);
-    EXPECT_EQ(value, wd->getSignedValue(0));
+    EXPECT_EQ(value, wd->getUnsignedValue(0));
+
+    yaml = writeModel();
+    EXPECT_EQ("\"" + std::string(c.name) + "\"",
+              yamlValue(yaml, "screenData:", "swtch"));
   }
 
   // any other type is replaced by the default, as before
@@ -407,7 +447,7 @@ TEST_F(YamlStringTest, ReadsLegacyWidgetOptionSwitch)
   wd->setType(0, WOV_Color);
   wd->setDefault(0, &opt, false);
   EXPECT_EQ(WOV_Switch, wd->getType(0));
-  EXPECT_EQ(SWSRC_ON, wd->getSignedValue(0));
+  EXPECT_EQ(opt.deflt.unsignedValue, wd->getUnsignedValue(0));
 }
 
 #endif

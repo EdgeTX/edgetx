@@ -93,7 +93,7 @@ class SwitchWarnMatrix : public ButtonMatrix
 
   void setTextAndState(uint8_t btn_id)
   {
-    swsrc_t index = sw_idx[btn_id];
+    uint8_t index = sw_idx[btn_id];
     auto warn_pos = g_model.getSwitchWarning(index);
     std::string s = std::string(switchGetDefaultName(index)) +
                     std::string(getSwitchWarnSymbol(warn_pos));

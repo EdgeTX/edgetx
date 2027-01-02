@@ -26,6 +26,7 @@
 #include "board.h"
 #include "dataconstants.h"
 #include "hal/led_driver.h"
+#include "sourceref.h"
 #include "definitions.h"
 #include "edgetx_types.h"
 #include "globals.h"
@@ -74,122 +75,29 @@
 
 #include "storage/yaml/yaml_defs.h"
 
-PACK(union SourceNumVal {
-  struct {
-    int16_t value:11;
-    uint16_t isSource:1;
-  };
-  uint16_t rawValue:12;
-});
-
-// Inverted sources are stored negated, so every source must fit the signed
-// 11-bit value. This also covers ExpoData::srcRaw and LogicalSwitchData::v1,
-// and B&W edits output limit sources through this field.
-static_assert(INPUTSRC_LAST <= (1 << 10) - 1,
-              "Sources no longer fit in SourceNumVal");
-
-// MixData::srcRaw and the radio settings sources are signed 10-bit fields,
-// which only hold sources up to MIXSRC_LAST
-static_assert(MIXSRC_LAST <= (1 << 9) - 1,
-              "Mix sources no longer fit in 10-bit source fields");
-
-inline uint16_t makeSourceNumVal(int16_t val, bool isSource = false)
-{
-  SourceNumVal v;
-  v.value = val;
-  v.isSource = isSource;
-  return v.rawValue;
-}
-
-// Value or source for output limits (0.1% units, range does not fit SourceNumVal)
-PACK(union LimitNumVal {
-  struct {
-    int16_t value:11;
-    uint16_t isSource:1;
-  };
-  uint16_t rawValue:12;
-});
-
-static_assert(INPUTSRC_LAST <= (1 << 10) - 1,
-              "Sources no longer fit in LimitNumVal");
-
-inline uint16_t makeLimitNumVal(int16_t val, bool isSource = false)
-{
-  LimitNumVal v;
-  v.value = val;
-  v.isSource = isSource;
-  return v.rawValue;
-}
-
-// Conversion for Lua API, numeric limits reach +/-1500 so sources start at 2048
-constexpr int LIMIT_LUA_SRC_BASE = 2048;
-
-inline int limitNumValToLuaInt(uint16_t val, int numOffset)
-{
-  LimitNumVal v;
-  v.rawValue = val;
-  if (!v.isSource) return v.value + numOffset;
-  return v.value + ((v.value < 0) ? -LIMIT_LUA_SRC_BASE : LIMIT_LUA_SRC_BASE);
-}
-
-inline uint16_t luaIntToLimitNumVal(int val, int numOffset)
-{
-  if (val >= LIMIT_LUA_SRC_BASE)
-    return makeLimitNumVal(val - LIMIT_LUA_SRC_BASE, true);
-  if (val <= -LIMIT_LUA_SRC_BASE)
-    return makeLimitNumVal(val + LIMIT_LUA_SRC_BASE, true);
-  return makeLimitNumVal(val - numOffset);
-}
-
-// Conversion for Lua API
-inline int sourceNumValToLuaInt(uint16_t val)
-{
-  SourceNumVal v;
-  v.rawValue = val;
-  return v.value + ((v.isSource) ? ((v.value < 0) ? -1024 : 1024) : 0);
-}
-
-inline uint16_t luaIntToSourceNumval(int val)
-{
-  SourceNumVal v;
-  if (val >= 1024) {
-    v.isSource = true;
-    v.value = val - 1024;
-  } else if (val <= -1024) {
-    v.isSource = true;
-    v.value = val + 1024;
-  } else {
-    v.isSource = false;
-    v.value = val;
-  }
-  return v.rawValue;
-}
-
 /*
  * Mixer structure
  */
 
 PACK(struct CurveRef {
-  uint16_t type:4;
-  uint16_t value:12 CUST(r_sourceNumVal,w_sourceNumVal);
+  uint8_t type;
+  ValueOrSource value;
 });
 
 PACK(struct MixData {
-  uint16_t destCh:5;
-  int16_t  srcRaw:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx); // srcRaw=0 means not used
+  SourceRef srcRaw CUST(r_sourceRefEx,w_sourceRefEx); // NONE means not used
+  SwitchRef swtch;
+  ValueOrSource weight;
+  ValueOrSource offset;
+  CurveRef curve;
+  uint16_t flightModes:9 CUST(r_flightModes, w_flightModes);
+  uint16_t mltpx:2 ENUM(MixerMultiplex);
   uint16_t carryTrim:1;
   uint16_t mixWarn:2;       // mixer warning
-  uint16_t mltpx:2 ENUM(MixerMultiplex);
   uint16_t delayPrec:1;
   uint16_t speedPrec:1;
-  uint16_t flightModes:9 CUST(r_flightModes, w_flightModes);
-  uint16_t spare:1 SKIP;
-  uint32_t weight:12 CUST(r_sourceNumVal,w_sourceNumVal);
-  uint32_t offset:12 CUST(r_sourceNumVal,w_sourceNumVal);
-  uint32_t delayUp:8;
-  int16_t  swtch:10 CUST(r_swtchSrc,w_swtchSrc);
-  uint16_t spare3:6 SKIP;
-  CurveRef curve;
+  uint8_t  destCh;
+  uint8_t  delayUp;
   uint8_t  delayDown;
   uint8_t  speedUp;
   uint8_t  speedDown;
@@ -201,20 +109,18 @@ PACK(struct MixData {
  */
 
 PACK(struct ExpoData {
+  SourceRef srcRaw CUST(r_sourceRefEx,w_sourceRefEx);
+  SwitchRef swtch;
+  ValueOrSource weight;
+  ValueOrSource offset;
+  CurveRef curve;
+  uint16_t flightModes:9 CUST(r_flightModes, w_flightModes);
   uint16_t mode:2;
-  uint16_t scale:14;
-  uint32_t flightModes:9 CUST(r_flightModes, w_flightModes);
-  int32_t  srcRaw:11 ENUM(MixSources) CUST(r_mixSrcRawEx,w_mixSrcRawEx);
-  uint32_t weight:12 CUST(r_sourceNumVal,w_sourceNumVal);
+  uint16_t chn:5;
+  uint16_t scale;
   // r_carryTrim writes at its own offset, keep it just before trimSource
   CUST_ATTR(carryTrim, r_carryTrim, nullptr); //pre 2.9
-  int32_t  trimSource:6;
-  uint32_t offset:12 CUST(r_sourceNumVal,w_sourceNumVal);
-  int32_t  swtch:10 CUST(r_swtchSrc,w_swtchSrc);
-  uint32_t spare3:4 SKIP;
-  CurveRef curve;
-  uint8_t  chn:5;
-  uint8_t  spare:3 SKIP;
+  int8_t   trimSource;
   NOBACKUP(char name[LEN_EXPOMIX_NAME]);
 });
 
@@ -223,12 +129,13 @@ PACK(struct ExpoData {
  */
 
 PACK(struct LimitData {
-  uint32_t min:12 CUST(r_limitNumVal,w_limitNumVal);
-  uint32_t max:12 CUST(r_limitNumVal,w_limitNumVal);
-  int32_t ppmCenter:10; // TODO can be reduced to 8 bits
-  uint16_t offset:12 CUST(r_limitNumVal,w_limitNumVal);
+  ValueOrSource min;         // 0.1% units, relative to -100%
+  ValueOrSource max;         // 0.1% units, relative to +100%
+  ValueOrSource offset;      // 0.1% units
+  int16_t ppmCenter:12;      // TODO can be reduced to 8 bits
   uint16_t symetrical:1;
   uint16_t revert:1;
+  uint16_t spare:2 SKIP;
   int8_t curve;
   NOBACKUP(char name[LEN_CHANNEL_NAME]);
 });
@@ -240,13 +147,13 @@ PACK(struct LimitData {
 PACK(struct LogicalSwitchData {
   uint8_t  func ENUM(LogicalSwitchesFunctions);
   CUST_ATTR(def,r_logicSw,w_logicSw);
-  int32_t  v1:11 SKIP;
-  int32_t  v3:10 SKIP;
-  int32_t  andsw:10 CUST(r_swtchSrc,w_swtchSrc);
-  uint32_t lsPersist:1;
+  LSValue  v1 SKIP;
+  LSValue  v2 SKIP;
+  int16_t  v3 SKIP;
+  SwitchRef andsw;
+  uint8_t  lsPersist:1;
   uint8_t  lsState:1;
-  uint8_t  spare:7 SKIP;
-  int16_t  v2 SKIP;
+  uint8_t  spare:6 SKIP;
   uint8_t  delay;
   uint8_t  duration;
 });
@@ -256,8 +163,8 @@ PACK(struct LogicalSwitchData {
  */
 
 PACK(struct CustomFunctionData {
-  int16_t  swtch:10 CUST(r_swtchSrc,w_swtchSrc);
-  uint16_t func:6 ENUM(Functions); // TODO: 6 bits for Functions?
+  SwitchRef swtch;
+  uint8_t  func ENUM(Functions);
   CUST_ATTR(def,r_customFn,w_customFn);
   PACK(union {
     NOBACKUP(PACK(struct {
@@ -265,7 +172,7 @@ PACK(struct CustomFunctionData {
     }) play);
 
     PACK(struct {
-      int16_t val;
+      LSValue val;
       uint8_t mode;
       uint8_t param;
       int32_t val2;
@@ -281,7 +188,7 @@ PACK(struct CustomFunctionData {
 
   bool isEmpty() const
   {
-    return swtch == 0;
+    return swtch.isNone();
   }
 });
 
@@ -298,8 +205,7 @@ PACK(struct FlightModeData {
   trim_t trim[MAX_TRIMS];
   NOBACKUP(char name[LEN_FLIGHT_MODE_NAME]);
   // swtch of phase[0] is not used
-  int16_t swtch:10 ENUM(SwitchSources) CUST(r_swtchSrc,w_swtchSrc);
-  int16_t spare:6 SKIP;
+  SwitchRef swtch;
   uint8_t fadeIn;
   uint8_t fadeOut;
   gvar_t gvars[MAX_GVARS] FUNC(gvar_is_active);
@@ -335,14 +241,14 @@ PACK(struct GVarData {
  */
 
 PACK(struct TimerData {
+  SwitchRef swtch;
   uint32_t start:22;
-  int32_t  swtch:10 CUST(r_swtchSrc,w_swtchSrc);
-  int32_t  value:22;
   uint32_t mode:3 ENUM(TimerModes);
   uint32_t countdownBeep:2;
   uint32_t minuteBeep:1;
   uint32_t persistent:2;
   int32_t  countdownStart:2;
+  int32_t  value:22;
   uint8_t  showElapsed:1;
   uint8_t  extraHaptic:1;
   uint8_t  spare:6 SKIP;
@@ -356,9 +262,9 @@ PACK(struct TimerData {
 PACK(struct SwashRingData {
   uint8_t   type ENUM(SwashType);
   uint8_t   value;
-  uint8_t   collectiveSource CUST(r_mixSrcRaw,w_mixSrcRaw);
-  uint8_t   aileronSource CUST(r_mixSrcRaw,w_mixSrcRaw);
-  uint8_t   elevatorSource CUST(r_mixSrcRaw,w_mixSrcRaw);
+  SourceRef collectiveSource;
+  SourceRef aileronSource;
+  SourceRef elevatorSource;
   int8_t    collectiveWeight;
   int8_t    aileronWeight;
   int8_t    elevatorWeight;
@@ -367,7 +273,7 @@ PACK(struct SwashRingData {
 #if MAX_SCRIPTS > 0
 union ScriptDataInput {
   int16_t value;
-  source_t source CUST(r_mixSrcRaw,w_mixSrcRaw);
+  SourceRef source;
 } FUNC(select_script_input);
 
 PACK(struct ScriptData {
@@ -398,7 +304,7 @@ typedef int16_t ls_telemetry_value_t;
 
 #if !defined(COLORLCD)
 PACK(struct FrSkyBarData {
-  source_t source CUST(r_mixSrcRaw,w_mixSrcRaw);
+  SourceRef source;
   ls_telemetry_value_t barMin;           // minimum for bar display
   ls_telemetry_value_t barMax;           // ditto for max display (would usually = ratio)
 });
@@ -409,7 +315,7 @@ PACK(struct FrSkyBarData {
 // (YAML generator)
 #if defined(YAML_GENERATOR)
 PACK(struct LineDataSource {
-  source_t val CUST(r_mixSrcRaw,w_mixSrcRaw);
+  SourceRef val;
 });
 PACK(struct FrSkyLineData {
   LineDataSource sources[NUM_LINE_ITEMS];
@@ -417,7 +323,7 @@ PACK(struct FrSkyLineData {
 #else
 // This here is the real structure used at run-time
 PACK(struct FrSkyLineData {
-  source_t sources[NUM_LINE_ITEMS];
+  SourceRef sources[NUM_LINE_ITEMS];
 });
 #endif
 
@@ -645,8 +551,7 @@ PACK(struct ModuleData {
       uint8_t telemetryBaudrate:3;
       uint8_t crsfArmingMode:1;
       uint8_t spare2:4 SKIP;
-      int16_t crsfArmingTrigger:10 CUST(r_swtchSrc,w_swtchSrc);
-      int16_t spare3:6;
+      SwitchRef crsfArmingTrigger;
     }) crsf);
     NOBACKUP(struct {
       uint8_t flags;
@@ -892,7 +797,7 @@ PACK(struct ModelData {
   SwashRingData swashR FUNC(swash_is_active);
   FlightModeData flightModeData[MAX_FLIGHT_MODES] FUNC(fmd_is_active);
 
-  NOBACKUP(uint8_t thrTraceSrc CUST(r_thrSrc,w_thrSrc));
+  NOBACKUP(SourceRef thrTraceSrc CUST(r_thrSrc,w_thrSrc));  // NONE: throttle stick
   CUST_ATTR(switchWarningState, r_swtchWarn, nullptr);
   NOBACKUP(swarnstate_t switchWarning ARRAY(2, struct_swtchWarn, nullptr));
 
@@ -949,28 +854,29 @@ PACK(struct ModelData {
 
   FUNCTION_SWITCHS_FIELDS
 
-  uint8_t getThrottleStickTrimSource() const
+  SourceRef getThrottleStickTrimSource() const
   {
     // Makes Throttle the default (=0)
     auto thr = inputMappingGetThrottle();
     if (thrTrimSw == 0) {
-      return MIXSRC_FIRST_TRIM + thr;
+      return SourceRef_(SOURCE_TYPE_TRIM, thr);
     } else if (thrTrimSw == thr) {
-      return MIXSRC_FIRST_TRIM;
+      return SourceRef_(SOURCE_TYPE_TRIM, 0);
     } else {
-      return MIXSRC_FIRST_TRIM + thrTrimSw;
+      return SourceRef_(SOURCE_TYPE_TRIM, thrTrimSw);
     }
   }
 
-  void setThrottleStickTrimSource(int16_t src)
+  void setThrottleStickTrimSource(const SourceRef& src)
   {
+    if (src.type != SOURCE_TYPE_TRIM) return;
     auto thr = inputMappingGetThrottle();
-    if (src == MIXSRC_FIRST_TRIM + thr) {
+    if (src.index == thr) {
       thrTrimSw = 0;
-    } else if (src == MIXSRC_FIRST_TRIM) {
+    } else if (src.index == 0) {
       thrTrimSw = thr;
     } else {
-      thrTrimSw = src - MIXSRC_FIRST_TRIM;
+      thrTrimSw = src.index;
     }
   }
 
@@ -1257,23 +1163,25 @@ PACK(struct RadioData {
   NOBACKUP(char selectedTheme[SELECTED_THEME_NAME_LEN]);
 #endif
 
-  NOBACKUP(int16_t backlightSrc:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx));
+  NOBACKUP(SourceRef backlightSrc CUST(r_sourceRefEx,w_sourceRefEx));
 
-  NOBACKUP(uint16_t radioGFDisabled:1);
-  NOBACKUP(uint16_t radioTrainerDisabled:1);
-  NOBACKUP(uint16_t modelHeliDisabled:1);
-  NOBACKUP(uint16_t modelFMDisabled:1);
-  NOBACKUP(uint16_t modelCurvesDisabled:1);
-  NOBACKUP(uint16_t modelGVDisabled:1);
+  NOBACKUP(uint8_t radioGFDisabled:1);
+  NOBACKUP(uint8_t radioTrainerDisabled:1);
+  NOBACKUP(uint8_t modelHeliDisabled:1);
+  NOBACKUP(uint8_t modelFMDisabled:1);
+  NOBACKUP(uint8_t modelCurvesDisabled:1);
+  NOBACKUP(uint8_t modelGVDisabled:1);
+  NOBACKUP(uint8_t disableFlags1Spare:2 SKIP);
 
-  NOBACKUP(int16_t volumeSrc:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx));
+  NOBACKUP(SourceRef volumeSrc CUST(r_sourceRefEx,w_sourceRefEx));
 
-  NOBACKUP(uint16_t modelLSDisabled:1);
-  NOBACKUP(uint16_t modelSFDisabled:1);
-  NOBACKUP(uint16_t modelCustomScriptsDisabled:1);
-  NOBACKUP(uint16_t modelTelemetryDisabled:1);
-  NOBACKUP(uint16_t disableTrainerPoweroffAlarm:1);
-  NOBACKUP(uint16_t disablePwrOnOffHaptic:1);
+  NOBACKUP(uint8_t modelLSDisabled:1);
+  NOBACKUP(uint8_t modelSFDisabled:1);
+  NOBACKUP(uint8_t modelCustomScriptsDisabled:1);
+  NOBACKUP(uint8_t modelTelemetryDisabled:1);
+  NOBACKUP(uint8_t disableTrainerPoweroffAlarm:1);
+  NOBACKUP(uint8_t disablePwrOnOffHaptic:1);
+  NOBACKUP(uint8_t disableFlags2Spare:2 SKIP);
 
   NOBACKUP(uint8_t modelQuickSelect:1);
   NOBACKUP(uint8_t oneLogPerDay:1);
@@ -1328,8 +1236,7 @@ PACK(struct RadioData {
 #if defined(STATUS_LED_PWM)
   // dimming, so that 0 (what older settings load as) is full brightness
   NOBACKUP(uint8_t statusLedDim);
-  NOBACKUP(int16_t statusLedSrc:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx));
-  NOBACKUP(int16_t statusLedPwmSpare:6 SKIP);
+  NOBACKUP(SourceRef statusLedSrc CUST(r_sourceRefEx,w_sourceRefEx));
 #endif
 
 #if defined(COLORLCD)

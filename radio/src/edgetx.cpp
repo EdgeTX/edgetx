@@ -481,7 +481,7 @@ bool isInputRecursive(int index)
       break;
     else if (line->chn < index)
       continue;
-    else if (line->srcRaw >= MIXSRC_FIRST_LOGICAL_SWITCH)
+    else if (line->srcRaw.type >= SOURCE_TYPE_LOGICAL_SWITCH)
       return true;
   }
   return false;
@@ -490,17 +490,17 @@ bool isInputRecursive(int index)
 #if defined(AUTOSOURCE)
 constexpr int MULTIPOS_STEP_SIZE = (2 * RESX) / XPOTS_MULTIPOS_COUNT;
 
-int8_t getMovedSource(uint8_t min)
+SourceRef getMovedSource(uint8_t minType)
 {
-  int8_t result = 0;
+  SourceRef result = {};
   static tmr10ms_t s_move_last_time = 0;
 
   static int16_t inputsStates[MAX_INPUTS];
-  if (min <= MIXSRC_FIRST_INPUT) {
+  if (minType <= SOURCE_TYPE_INPUT) {
     for (uint8_t i = 0; i < MAX_INPUTS; i++) {
       if (abs(anas[i] - inputsStates[i]) > MULTIPOS_STEP_SIZE) {
         if (!isInputRecursive(i)) {
-          result = MIXSRC_FIRST_INPUT + i;
+          result = SourceRef_(SOURCE_TYPE_INPUT, i);
           break;
         }
       }
@@ -508,25 +508,25 @@ int8_t getMovedSource(uint8_t min)
   }
 
   static int16_t trimStates[MAX_TRIMS];
-  if (result == 0) {
+  if (result.isNone()) {
     for (uint8_t i = 0; i < MAX_TRIMS; i++) {
       if (abs(getTrimValue(mixerCurrentFlightMode, i) - trimStates[i]) > 0) {
-        result = MIXSRC_FIRST_TRIM + i;
+        result = SourceRef_(SOURCE_TYPE_TRIM, i);
         break;
       }
     }
   }
 
   static int16_t sourcesStates[MAX_ANALOG_INPUTS];
-  if (result == 0) {
+  if (result.isNone()) {
     for (uint8_t i = 0; i < MAX_ANALOG_INPUTS; i++) {
       if (abs(calibratedAnalogs[i] - sourcesStates[i]) > MULTIPOS_STEP_SIZE) {
         auto offset = adcGetInputOffset(ADC_INPUT_FLEX);
         if (i >= offset) {
-          result = MIXSRC_FIRST_POT + i - offset;
+          result = SourceRef_(SOURCE_TYPE_POT, i - offset);
           break;
         }
-        result = MIXSRC_FIRST_STICK + inputMappingConvertMode(i);
+        result = SourceRef_(SOURCE_TYPE_STICK, inputMappingConvertMode(i));
         break;
       }
     }
@@ -534,10 +534,10 @@ int8_t getMovedSource(uint8_t min)
 
   bool recent = ((tmr10ms_t)(get_tmr10ms() - s_move_last_time) > 10);
   if (recent) {
-    result = 0;
+    result.clear();
   }
 
-  if (result || recent) {
+  if (!result.isNone() || recent) {
     memcpy(inputsStates, anas, sizeof(inputsStates));
     memcpy(sourcesStates, calibratedAnalogs, sizeof(sourcesStates));
 	for (uint8_t i = 0; i < MAX_TRIMS; i++) trimStates[i] = getTrimValue(mixerCurrentFlightMode, i);
@@ -554,7 +554,7 @@ uint8_t getFlightMode()
 {
   for (uint8_t i=1; i<MAX_FLIGHT_MODES; i++) {
     FlightModeData *phase = &g_model.flightModeData[i];
-    if (phase->swtch && getSwitch(phase->swtch)) {
+    if (!phase->swtch.isNone() && getSwitch(phase->swtch)) {
       return i;
     }
   }
@@ -615,17 +615,17 @@ bool setTrimValue(uint8_t phase, uint8_t idx, int trim)
   return true;
 }
 
-getvalue_t convert16bitsTelemValue(source_t channel, ls_telemetry_value_t value)
+getvalue_t convert16bitsTelemValue(const SourceRef& source, ls_telemetry_value_t value)
 {
   return value;
 }
 
-ls_telemetry_value_t maxTelemValue(source_t channel)
+ls_telemetry_value_t maxTelemValue(const SourceRef& source)
 {
   return MIXSRC_MAX_VALUE;
 }
 
-void calcBacklightValue(int16_t source)
+void calcBacklightValue(const SourceRef& source)
 {
   getvalue_t raw = getValue(source);
 #if defined(COLORLCD)
@@ -640,7 +640,7 @@ void calcBacklightValue(int16_t source)
 
 #define VOLUME_SOURCE_DEADZONE 10       // how much must a input value change to actually be considered for new volume setting
 
-void calcVolumeValue(int16_t source)
+void calcVolumeValue(const SourceRef& source)
 {
   int32_t shifted = 1024 + getValue(source);
   int32_t v;
@@ -655,7 +655,7 @@ void calcVolumeValue(int16_t source)
 }
 
 #if defined(STATUS_LED_PWM)
-void calcStatusLedBright(int16_t source)
+void calcStatusLedBright(const SourceRef& source)
 {
   int32_t v = (1024 + getValue(source)) * STATUS_LED_BRIGHT_MAX / 2048;
   requiredStatusLedBright = limit<int32_t>(0, v, STATUS_LED_BRIGHT_MAX);
@@ -927,12 +927,12 @@ bool isThrottleWarningAlertNeeded()
     return false;
   }
 
-  uint8_t thr_src = throttleSource2Source(g_model.thrTraceSrc);
+  SourceRef thr_src = throttleSource(g_model.thrTraceSrc);
 
   // in case an output channel is choosen as throttle source
   // we assume the throttle stick is the input (no computed channels yet)
-  if (thr_src >= MIXSRC_FIRST_CH) {
-    thr_src = throttleSource2Source(0);
+  if (thr_src.type == SOURCE_TYPE_CHANNEL) {
+    thr_src = throttleSource({});
   }
 
   if (!mixerTaskRunning()) getADC();
@@ -941,7 +941,7 @@ bool isThrottleWarningAlertNeeded()
   int16_t v = getValue(thr_src);
 
   // TODO: this looks fishy....
-  if (g_model.thrTraceSrc && g_model.throttleReversed) {
+  if (!g_model.thrTraceSrc.isNone() && g_model.throttleReversed) {
     v = -v;
   }
 
@@ -1125,7 +1125,7 @@ void checkTrims()
     else {
       phase = getTrimFlightMode(mixerCurrentFlightMode, idx);
       before = getTrimValue(phase, idx);
-      thro = (idx == (g_model.getThrottleStickTrimSource() - MIXSRC_FIRST_TRIM) && g_model.thrTrim);
+      thro = (idx == g_model.getThrottleStickTrimSource().index && g_model.thrTrim);
     }
 #else
     phase = getTrimFlightMode(mixerCurrentFlightMode, idx);
@@ -1386,7 +1386,7 @@ void instantTrim()
         ExpoData * expo = expoAddress(i);
         if (!EXPO_VALID(expo))
           break; // end of list
-        if (stick == expo->srcRaw - MIXSRC_FIRST_STICK) {
+        if (expo->srcRaw == SourceRef_(SOURCE_TYPE_STICK, stick)) {
           if (expo->trimSource < 0) {
             // only default trims will be taken into account
             continue;
@@ -1429,7 +1429,7 @@ void copySticksToOffset(uint8_t ch)
     lim = LIMIT_MIN(ld);
   }
   zero = (zero*256000 - val*lim) / (1024*256-val);
-  ld->offset = makeLimitNumVal(ld->revert ? -zero : zero);
+  ld->offset.setNumeric(ld->revert ? -zero : zero);
 
   mixerTaskStart();
   storageDirty(EE_MODEL);
@@ -1448,14 +1448,13 @@ void copyTrimsToOffset(uint8_t ch)
 
   int16_t output = applyLimits(ch, chans[ch]) - zero;
   LimitData* ld = limitAddress(ch);
-  LimitNumVal ofs;
-  ofs.rawValue = ld->offset;
+  ValueOrSource ofs = ld->offset;
   if (!ofs.isSource) {
     int16_t v = ofs.value;
     if (ld->revert)
       output = -output;
     v += (output * 125) / 128;
-    ld->offset = makeLimitNumVal(limit((int16_t)-1000, (int16_t)v, (int16_t)1000)); // make sure the offset doesn't go haywire
+    ld->offset.setNumeric(limit((int16_t)-1000, (int16_t)v, (int16_t)1000)); // make sure the offset doesn't go haywire
   }
 
   mixerTaskStart();
@@ -1465,8 +1464,8 @@ void copyTrimsToOffset(uint8_t ch)
 void copyMinMaxToOutputs(uint8_t ch)
 {
   LimitData *ld = limitAddress(ch);
-  int16_t min = ld->min;
-  int16_t max = ld->max;
+  ValueOrSource min = ld->min;
+  ValueOrSource max = ld->max;
   int16_t center = ld->ppmCenter;
 
   mixerTaskStop();
@@ -1560,20 +1559,19 @@ void moveTrimsToOffsets() // copy state of 3 primary to subtrim
   for (uint8_t i = 0; i < MAX_OUTPUT_CHANNELS; i++) {
     int16_t diff = applyLimits(i, chans[i]) - zeros[i];
     LimitData* ld = limitAddress(i);
-    LimitNumVal ofs;
-    ofs.rawValue = ld->offset;
+    ValueOrSource ofs = ld->offset;
     if (ofs.isSource) continue;
     int16_t v = ofs.value;
     if (ld->revert)
       diff = -diff;
     v += (diff * 125) / 128;
 
-    ld->offset = makeLimitNumVal(limit((int16_t) -1000, (int16_t) v, (int16_t) 1000)); // make sure the offset doesn't go haywire
+    ld->offset.setNumeric(limit((int16_t) -1000, (int16_t) v, (int16_t) 1000)); // make sure the offset doesn't go haywire
   }
 
   // reset all trims, except throttle (if throttle trim)
   for (uint8_t i = 0; i < keysGetMaxTrims(); i++) {
-    auto thrStick = g_model.getThrottleStickTrimSource() - MIXSRC_FIRST_TRIM;
+    auto thrStick = g_model.getThrottleStickTrimSource().index;
     if (i != thrStick || !g_model.thrTrim) {
       int16_t original_trim = getTrimValue(mixerCurrentFlightMode, i);
       for (uint8_t fm=0; fm<MAX_FLIGHT_MODES; fm++) {
@@ -2223,50 +2221,48 @@ bool modelTelemetryEnabled() {
   return FEATURE_ENABLED(modelTelemetryDisabled);
 }
 
-void getMixSrcRange(const int source, int16_t & valMin, int16_t & valMax, LcdFlags * flags)
+void getMixSrcRange(const SourceRef& source, int16_t & valMin, int16_t & valMax, LcdFlags * flags)
 {
-  int asrc = abs(source);
-
-  if (asrc >= MIXSRC_FIRST_TRIM && asrc <= MIXSRC_LAST_TRIM) {
+  if (source.type == SOURCE_TYPE_TRIM) {
     valMax = g_model.extendedTrims ? TRIM_EXTENDED_MAX : TRIM_MAX;
     valMin = -valMax;
   }
 #if defined(LUA_INPUTS)
-  else if (asrc >= MIXSRC_FIRST_LUA && asrc <= MIXSRC_LAST_LUA) {
+  else if (source.type == SOURCE_TYPE_LUA) {
     valMax = MIXSRC_MAX_VALUE;
     valMin = -valMax;
   }
 #endif
-  else if (asrc < MIXSRC_FIRST_CH) {
+  else if (source.type < SOURCE_TYPE_CHANNEL) {
     valMax = 100;
     valMin = -valMax;
   }
-  else if (asrc <= MIXSRC_LAST_CH) {
+  else if (source.type == SOURCE_TYPE_CHANNEL) {
     valMax = g_model.extendedLimits ? LIMIT_EXT_PERCENT : 100;
     valMin = -valMax;
   }
 #if defined(GVARS)
-  else if (asrc >= MIXSRC_FIRST_GVAR && asrc <= MIXSRC_LAST_GVAR) {
-    valMax = min<int>(CFN_GVAR_CST_MAX, MODEL_GVAR_MAX(asrc-MIXSRC_FIRST_GVAR));
-    valMin = max<int>(CFN_GVAR_CST_MIN, MODEL_GVAR_MIN(asrc-MIXSRC_FIRST_GVAR));
-    if (flags && g_model.gvars[asrc-MIXSRC_FIRST_GVAR].prec)
+  else if (source.type == SOURCE_TYPE_GVAR) {
+    valMax = min<int>(CFN_GVAR_CST_MAX, MODEL_GVAR_MAX(source.index));
+    valMin = max<int>(CFN_GVAR_CST_MIN, MODEL_GVAR_MIN(source.index));
+    if (flags && g_model.gvars[source.index].prec)
       *flags |= PREC1;
   }
 #endif
-  else if (asrc == MIXSRC_TX_VOLTAGE) {
+  else if (source.type == SOURCE_TYPE_TX_VOLTAGE) {
     valMax =  255;
     valMin = 0;
     if (flags)
       *flags |= PREC1;
   }
 #if defined(MODULE_BATTERY_SENSOR)
-  else if (asrc == MIXSRC_TX_BAT_CURRENT) {
+  else if (source.type == SOURCE_TYPE_TX_BATTERY && source.index == TX_BATTERY_CURRENT) {
     valMax = 330;
     valMin = -valMax;
     if (flags)
       *flags |= PREC1;
   }
-  else if (asrc == MIXSRC_TX_BAT_POWER) {
+  else if (source.type == SOURCE_TYPE_TX_BATTERY) {
     valMax = 30000;
     valMin = -valMax;
     if (flags)
@@ -2274,16 +2270,16 @@ void getMixSrcRange(const int source, int16_t & valMin, int16_t & valMax, LcdFla
   }
 #endif
 #if defined(LUMINOSITY_SENSOR)
-  else if (asrc == MIXSRC_LIGHT) {
+  else if (source.type == SOURCE_TYPE_LIGHT) {
     valMax = 100;
     valMin = -valMax;
   }
 #endif
-  else if (asrc == MIXSRC_TX_TIME) {
+  else if (source.type == SOURCE_TYPE_TX_TIME) {
     valMax =  23 * 60 + 59;
     valMin = 0;
   }
-  else if (asrc >= MIXSRC_FIRST_TIMER && asrc <= MIXSRC_LAST_TIMER) {
+  else if (source.type == SOURCE_TYPE_TIMER) {
     valMax =  9 * 60 * 60 - 1;
     valMin = -valMax;
     if (flags)
@@ -2297,7 +2293,7 @@ void getMixSrcRange(const int source, int16_t & valMin, int16_t & valMax, LcdFla
 
 bool validateLSV2Range(LogicalSwitchData* cs, int16_t& v2_min, int16_t& v2_max, LcdFlags* lf)
 {
-  getMixSrcRange(cs->v1, v2_min, v2_max, lf);
+  getMixSrcRange(cs->v1.source, v2_min, v2_max, lf);
   if ((cs->func == LS_FUNC_APOS) || (cs->func == LS_FUNC_ANEG)) {
     if (v2_min >= 0) {
       // min >= 0 && max >= 0
@@ -2326,8 +2322,8 @@ bool validateLSV2Range(LogicalSwitchData* cs, int16_t& v2_min, int16_t& v2_max, 
 
   bool rv = false;
 
-  if (cs->v2 < v2_min) { cs->v2 = v2_min; rv = true; }
-  else if (cs->v2 > v2_max) { cs->v2 = v2_max; rv = true; }
+  if (cs->v2.value < v2_min) { cs->v2.value = v2_min; rv = true; }
+  else if (cs->v2.value > v2_max) { cs->v2.value = v2_max; rv = true; }
 
   return rv;
 }
@@ -2339,7 +2335,7 @@ bool validateSFGV(CustomFunctionData* cfn)
   if (CFN_FUNC(cfn) == FUNC_ADJUST_GVAR && CFN_GVAR_MODE(cfn) == FUNC_ADJUST_GVAR_CONSTANT) {
     int16_t v = CFN_PARAM(cfn);
     int16_t vmin, vmax;
-    getMixSrcRange(CFN_GVAR_INDEX(cfn) + MIXSRC_FIRST_GVAR, vmin, vmax);
+    getMixSrcRange(SourceRef_(SOURCE_TYPE_GVAR, CFN_GVAR_INDEX(cfn)), vmin, vmax);
     if (v < vmin) v = vmin;
     else if (v > vmax) v = vmax;
     if (CFN_PARAM(cfn) != v) rv = true;

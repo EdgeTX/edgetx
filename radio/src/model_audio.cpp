@@ -52,19 +52,18 @@ void getFlightmodeAudioFile(char* path, int index, unsigned int event)
 
 static const char* const _sw_positions[] = {"-up", "-mid", "-down"};
 
-bool getSwitchAudioFile(char* path, swsrc_t index)
+bool getSwitchAudioFile(char* path, int index)
 {
   char* str = getModelAudioPath(path);
 
-  if (index <= SWSRC_LAST_SWITCH) {
-    div_t swinfo = switchInfo(index);
+  if (index < MAX_SWITCHES * 3) {
+    div_t swinfo = div(index, 3);
     auto sw_name = switchGetDefaultName(swinfo.quot);
     if (!sw_name) return false;
     str = strAppend(str, sw_name);
     str = strAppend(str, _sw_positions[swinfo.rem]);
   } else {
-    div_t swinfo =
-        div((int)(index - SWSRC_FIRST_MULTIPOS_SWITCH), XPOTS_MULTIPOS_COUNT);
+    div_t swinfo = div(index - MAX_SWITCHES * 3, XPOTS_MULTIPOS_COUNT);
     *str++ = 'S';
     *str++ = '1' + swinfo.quot;
     *str++ = '1' + swinfo.rem;

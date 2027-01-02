@@ -49,7 +49,7 @@
 
 #define HAS_REPEAT_PARAM(func)         (IS_PLAY_FUNC(func) || IS_HAPTIC_FUNC(func) || func == FUNC_PLAY_SCRIPT || func == FUNC_RGB_LED || func == FUNC_SET_SCREEN)
 
-#define CFN_EMPTY(p)                   (!(p)->swtch)
+#define CFN_EMPTY(p)                   ((p)->swtch.isNone())
 #define CFN_SWITCH(p)                  ((p)->swtch)
 #define CFN_FUNC(p)                    ((p)->func)
 #define CFN_ACTIVE(p)                  ((p)->active)
@@ -61,7 +61,8 @@
 #define CFN_PLAY_REPEAT_MUL            1
 #define CFN_PLAY_REPEAT_NOSTART        -1
 #define CFN_GVAR_MODE(p)               ((p)->all.mode)
-#define CFN_PARAM(p)                   ((p)->all.val)
+#define CFN_PARAM(p)                   ((p)->all.val.value)
+#define CFN_PARAM_SRC(p)               ((p)->all.val.source)
 #define CFN_VAL2(p)                    ((p)->all.val2)
 #define CFN_RESET(p)                   ((p)->active=0, (p)->clear.val1=0, (p)->clear.val2=0)
 #define CFN_GVAR_CST_MIN               -GVAR_MAX
@@ -112,7 +113,7 @@ enum CurveRefType {
 #define LIMIT_EXT_MAX       (LIMIT_EXT_PERCENT*10)
 #define LIMIT_STD_MAX       (LIMIT_STD_PERCENT*10)
 #define PPM_CENTER_MAX      500
-int32_t getLimitNumFieldValue(uint16_t val, int32_t numOffset, int32_t min,
+int32_t getLimitNumFieldValue(const ValueOrSource& v, int32_t numOffset, int32_t min,
                               int32_t max);
 #define LIMIT_MAX(lim)                                              \
   getLimitNumFieldValue((lim)->max, LIMIT_STD_MAX, -LIMIT_EXT_MAX, \
@@ -180,7 +181,6 @@ enum LogicalSwitchesFunctions {
 
 #define MAX_LS_DURATION 250 /*25s*/
 #define MAX_LS_DELAY    250 /*25s*/
-#define MAX_LS_ANDSW    SWSRC_LAST
 
 enum TelemetrySensorType
 {

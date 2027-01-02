@@ -187,7 +187,7 @@ void mixerTask()
 
       // nothing to send while the mixer primes after a boot or model load;
       // periodic updates wait too: s_mixer_first_run_done must stay false
-      // until the first real pass (startup special functions, SWSRC_ONE)
+      // until the first real pass (startup special functions, SWITCH_TYPE_ONE)
       if (outputs) {
         pulsesSendChannels();
         doMixerPeriodicUpdates();

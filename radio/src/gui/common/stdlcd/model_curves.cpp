@@ -46,7 +46,7 @@ void menuModelCurvesAll(event_t event)
       CURVE_SELECTED()) {
 
     s_currIdxSubMenu = sub;
-    s_currSrcRaw = MIXSRC_NONE;
+    s_currSrcRaw.clear();
     pushMenu(menuModelCurveOne);
   }
 
@@ -73,8 +73,7 @@ void menuModelCurvesAll(event_t event)
   }
 }
 
-void editCurveRef(coord_t x, coord_t y, CurveRef & curve, event_t event, LcdFlags flags,
-                  IsValueAvailable isValueAvailable, int16_t sourceMin, int16_t sourceMax)
+void editCurveRef(coord_t x, coord_t y, CurveRef & curve, event_t event, LcdFlags flags)
 {
   coord_t x1 = x;
   LcdFlags flags1 = flags;
@@ -100,38 +99,36 @@ void editCurveRef(coord_t x, coord_t y, CurveRef & curve, event_t event, LcdFlag
 
   if (active && menuHorizontalPosition==0) {
     CHECK_INCDEC_MODELVAR_ZERO(event, curve.type, modelCurvesEnabled() ? CURVE_REF_CUSTOM : CURVE_REF_FUNC);
-    if (checkIncDec_Ret) curve.value = 0;
+    if (checkIncDec_Ret) curve.value.clear();
   }
   switch (curve.type) {
     case CURVE_REF_DIFF:
     case CURVE_REF_EXPO:
-      curve.value = editSrcVarFieldValue(x, y, nullptr, curve.value, -100, 100, flags, event, isValueAvailable, sourceMin, sourceMax);
+      curve.value = editSrcVarFieldValue(x, y, nullptr, curve.value, -100, 100, flags, event);
       break;
     case CURVE_REF_FUNC:
     {
-      SourceNumVal v;
-      v.rawValue = curve.value;
-      if (v.value >= 0 && v.value < CURVE_BASE)
-        lcdDrawTextAtIndex(x, y, STR_VCURVEFUNC, v.value, flags);
+      int8_t v = curve.value.value;
+      if (v >= 0 && v < CURVE_BASE)
+        lcdDrawTextAtIndex(x, y, STR_VCURVEFUNC, v, flags);
       if (active && menuHorizontalPosition==1) {
-        CHECK_INCDEC_MODELVAR_ZERO(event, v.value, CURVE_BASE-1);
-        curve.value = v.rawValue;
+        CHECK_INCDEC_MODELVAR_ZERO(event, v, CURVE_BASE-1);
+        curve.value.setNumeric(v);
       }
       break;
     }
     case CURVE_REF_CUSTOM:
     {
-      SourceNumVal v;
-      v.rawValue = curve.value;
-      drawCurveName(x, y, v.value, flags);
+      int8_t v = curve.value.value;
+      drawCurveName(x, y, v, flags);
       if (active && menuHorizontalPosition == 1) {
-        if (event == EVT_KEY_LONG(KEY_ENTER) && v.value != 0) {
-          s_currIdxSubMenu = abs(v.value) - 1;
+        if (event == EVT_KEY_LONG(KEY_ENTER) && v != 0) {
+          s_currIdxSubMenu = abs(v) - 1;
           pushMenu(menuModelCurveOne);
         }
         else {
-          CHECK_INCDEC_MODELVAR(event, v.value, -MAX_CURVES, MAX_CURVES);
-          curve.value = v.rawValue;
+          CHECK_INCDEC_MODELVAR(event, v, -MAX_CURVES, MAX_CURVES);
+          curve.value.setNumeric(v);
         }
       }
       break;
@@ -167,13 +164,11 @@ void drawFunction(FnFuncP fn, uint8_t offset)
 
 void drawCursor(FnFuncP fn, uint8_t offset)
 {
-  int16_t src = abs(s_currSrcRaw);
-
   int x512 = getValue(s_currSrcRaw);
-  if (src >= MIXSRC_FIRST_TELEM) {
+  if (s_currSrcRaw.type == SOURCE_TYPE_TELEMETRY) {
     if (s_currScale > 0)
-      x512 = (x512 * 1024) / convertTelemValue(src - MIXSRC_FIRST_TELEM + 1, s_currScale);
-    drawSensorCustomValue(LCD_W - FW - offset, 6 * FH, (src - MIXSRC_FIRST_TELEM) / 3, x512, 0);
+      x512 = (x512 * 1024) / convertTelemValue(s_currSrcRaw, s_currScale);
+    drawSensorCustomValue(LCD_W - FW - offset, 6 * FH, s_currSrcRaw.index, x512, 0);
   }
   else {
     lcdDrawNumber(LCD_W - FW - offset, 6*FH, calcRESXto1000(x512), RIGHT | PREC1);

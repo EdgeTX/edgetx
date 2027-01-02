@@ -175,7 +175,7 @@ extern int8_t s_copySrcRow;
 extern int8_t s_copyTgtOfs;
 extern uint8_t s_currIdx;
 extern uint8_t s_currIdxSubMenu;
-extern mixsrc_t s_currSrcRaw;
+extern SourceRef s_currSrcRaw;
 extern uint16_t s_currScale;
 extern uint8_t s_copySrcIdx;
 extern uint8_t s_copySrcCh;
@@ -196,7 +196,6 @@ uint8_t getExposCount();
 void insertExpo(uint8_t idx);
 void deleteExpo(uint8_t idx);
 
-uint8_t switchToMix(uint8_t source);
 
 void drawSplash();
 void doMainScreenGraphics();

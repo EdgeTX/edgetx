@@ -25,15 +25,12 @@ class SpecialFunctionsTest : public EdgeTxTest {};
 
 TEST_F(SpecialFunctionsTest, SwitchFiledSize)
 {
-  // test the size of swtch member
-  g_model.customFn[0].swtch = SWSRC_LAST;
-  EXPECT_EQ(g_model.customFn[0].swtch, SWSRC_LAST)
-      << "CustomFunctionData.swtch member is too small to hold all possible "
-         "values";
-  g_model.customFn[0].swtch = -SWSRC_LAST;
-  EXPECT_EQ(g_model.customFn[0].swtch, -SWSRC_LAST)
-      << "CustomFunctionData.swtch member is too small to hold all possible "
-         "values";
+  // the highest switch must fit, plain and inverted
+  for (uint8_t flags : {SWITCH_FLAG_NONE, SWITCH_FLAG_INVERTED}) {
+    SwitchRef last = SwitchRef_(SWITCH_TYPE_SENSOR, MAX_TELEMETRY_SENSORS - 1, flags);
+    g_model.customFn[0].swtch = last;
+    EXPECT_EQ(g_model.customFn[0].swtch, last);
+  }
 }
 
 TEST_F(SpecialFunctionsTest, FlightReset)
@@ -44,11 +41,11 @@ TEST_F(SpecialFunctionsTest, FlightReset)
   // for (sw = 0; sw < switchGetMaxAllSwitches(); sw += 1)
   //   if (g_model.getSwitchType(sw) == SWITCH_3POS)
   //     break;
-  // int swPos = (sw * 3) + SWSRC_FIRST_SWITCH;
+  // SwitchRef swPos = SwitchPosRef_(sw, SWITCH_HW_UP);
 
   // g_model.customFn[0].swtch = swPos;
   // g_model.customFn[0].func = FUNC_RESET;
-  // g_model.customFn[0].all.val = FUNC_RESET_FLIGHT;
+  // g_model.customFn[0].all.val.value = FUNC_RESET_FLIGHT;
   // g_model.customFn[0].active = true;
 
   // mainRequestFlags = 0;
@@ -77,7 +74,7 @@ TEST_F(SpecialFunctionsTest, GvarsInc)
 {
   int sw = findHwSwitch(SWITCH_3POS);
   if (sw < 0) return;
-  int swPos = (sw * 3) + SWSRC_FIRST_SWITCH;
+  SwitchRef swPos = SwitchPosRef_(sw, SWITCH_HW_UP);
 
   simuSetSwitch(sw, 0);    // SA-
 
@@ -85,7 +82,7 @@ TEST_F(SpecialFunctionsTest, GvarsInc)
   g_model.customFn[0].func = FUNC_ADJUST_GVAR;
   g_model.customFn[0].all.mode = FUNC_ADJUST_GVAR_INCDEC;
   g_model.customFn[0].all.param = 0; // GV1
-  g_model.customFn[0].all.val = -1;   // inc/dec value
+  g_model.customFn[0].all.val.value = -1;   // inc/dec value
   g_model.customFn[0].active = true;
 
   g_model.flightModeData[0].gvars[0] = 10;  // GV1 = 10;
@@ -113,7 +110,7 @@ TEST_F(SpecialFunctionsTest, GvarsInc)
   evalFunctions(g_model.customFn, modelFunctionsContext);
   EXPECT_EQ(g_model.flightModeData[0].gvars[0], 8);
 
-  g_model.customFn[0].all.val = 10;   // inc/dec value
+  g_model.customFn[0].all.val.value = 10;   // inc/dec value
  
   simuSetSwitch(sw, -1);  // SAdown
   evalFunctions(g_model.customFn, modelFunctionsContext);

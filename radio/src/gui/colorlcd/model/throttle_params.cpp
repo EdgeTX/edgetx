@@ -41,14 +41,12 @@ static SetupLineDef setupLines[] = {
     // Throttle source
     STR_DEF(STR_TTRACE),
     [](Window* parent, coord_t x, coord_t y) {
-      auto sc = new SourceChoice(parent, {x, y, 0, 0}, 0, MIXSRC_LAST_CH,
-                                []() {return throttleSource2Source(g_model.thrTraceSrc); },
-                                [](int16_t src) {
-                                  int16_t val = source2ThrottleSource(src);
-                                  if (val >= 0) {
-                                    g_model.thrTraceSrc = val;
-                                    SET_DIRTY();
-                                  }
+      auto sc = new SourceChoice(parent, {x, y, 0, 0},
+                                []() { return throttleSource(g_model.thrTraceSrc); },
+                                [](const SourceRef& src) {
+                                  // NONE is the throttle stick
+                                  g_model.thrTraceSrc = src.type == SOURCE_TYPE_STICK ? SourceRef{} : src;
+                                  SET_DIRTY();
                                 });
       sc->setAvailableHandler(isThrottleSourceAvailable);
     }
@@ -64,13 +62,16 @@ static SetupLineDef setupLines[] = {
     // Throttle trim source
     STR_DEF(STR_TTRIM_SW),
     [](Window* parent, coord_t x, coord_t y) {
-      new SourceChoice(
-          parent, {x, y, 0, 0}, MIXSRC_FIRST_TRIM, MIXSRC_LAST_TRIM,
+      auto sc = new SourceChoice(
+          parent, {x, y, 0, 0},
           []() { return g_model.getThrottleStickTrimSource(); },
-          [](int16_t src) {
+          [](const SourceRef& src) {
             g_model.setThrottleStickTrimSource(src);
             SET_DIRTY();
           });
+      sc->setAvailableHandler([](const SourceRef& src) {
+        return src.type == SOURCE_TYPE_TRIM && isSourceAvailable(src);
+      });
     }
   },
 };

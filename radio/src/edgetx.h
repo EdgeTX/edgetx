@@ -116,10 +116,7 @@ void memswap(void * a, void * b, uint8_t size);
 #define IS_MULTIPOS_CALIBRATED(cal)			\
   (cal->count > 0 && cal->count < XPOTS_MULTIPOS_COUNT)
 
-#define IS_SWITCH_MULTIPOS(x) \
-  (SWSRC_FIRST_MULTIPOS_SWITCH <= (x) && (x) <= SWSRC_LAST_MULTIPOS_SWITCH)
-
-#define GET_LOWRES_POT_POSITION(i) (getValue(MIXSRC_FIRST_POT + (i)) >> 4)
+#define GET_LOWRES_POT_POSITION(i) (getValue(SourceRef_(SOURCE_TYPE_POT, i)) >> 4)
 
 #define SAVE_POT_POSITION(i) \
   g_model.potsWarnPosition[i] = GET_LOWRES_POT_POSITION(i)
@@ -288,9 +285,17 @@ void checkTrims();
 extern uint8_t currentBacklightBright;
 void perMain();
 
-getvalue_t getValue(mixsrc_t i, bool* valid = nullptr);
+getvalue_t getValue(const SourceRef& ref, bool* valid = nullptr);
+// Number of indexes of a source type, 0 if this radio does not have it
+uint16_t sourceTypeMaxCount(uint8_t type);
+// True when the reference is a source this radio can have
+bool isSourceRefInRange(const SourceRef& ref);
+// Step through all sources of this radio in the order of the menus: type,
+// index, modifier. False at the end, the reference is then unchanged.
+bool nextSource(SourceRef& ref);
+bool prevSource(SourceRef& ref);
 
-int8_t getMovedSource(uint8_t min);
+SourceRef getMovedSource(uint8_t minType);
 
 #if defined(FLIGHT_MODES)
   extern uint8_t getFlightMode();
@@ -347,7 +352,7 @@ void getADC();
 void resetBacklightTimeout();
 void checkBacklight();
 #if defined(STATUS_LED_PWM)
-void calcStatusLedBright(int16_t source);
+void calcStatusLedBright(const SourceRef& source);
 #endif
 #if defined(STATUS_LED_COLORS)
 void checkStatusLed();
@@ -401,11 +406,11 @@ inline int calcRESXto100(int x)
 
 int expo(int x, int k);
 
-extern void getMixSrcRange(const int source, int16_t & valMin, int16_t & valMax, LcdFlags * flags = nullptr);
+extern void getMixSrcRange(const SourceRef& source, int16_t & valMin, int16_t & valMax, LcdFlags * flags = nullptr);
 extern bool validateLSV2Range(LogicalSwitchData* cs, int16_t& v2_min, int16_t& v2_max, LcdFlags* lf);
 extern bool validateSFGV(CustomFunctionData* cfn);
 
-void applyExpos(int16_t * anas, uint8_t mode, int16_t ovwrIdx=0, int16_t ovwrValue=0);
+void applyExpos(int16_t * anas, uint8_t mode, const SourceRef& ovwrSrc={}, int16_t ovwrValue=0);
 int16_t applyLimits(uint8_t channel, int32_t value);
 
 void evalInputs(uint8_t mode);
@@ -765,14 +770,14 @@ extern ReusableBuffer reusableBuffer;
 // Stick tolerance varies between transmitters, Higher is better
 #define STICK_TOLERANCE 64
 
-ls_telemetry_value_t maxTelemValue(source_t channel);
+ls_telemetry_value_t maxTelemValue(const SourceRef& source);
 
-getvalue_t convert16bitsTelemValue(source_t channel, ls_telemetry_value_t value);
+getvalue_t convert16bitsTelemValue(const SourceRef& source, ls_telemetry_value_t value);
 getvalue_t convertLswTelemValue(LogicalSwitchData * cs);
 
-inline getvalue_t convertTelemValue(source_t channel, ls_telemetry_value_t value)
+inline getvalue_t convertTelemValue(const SourceRef& source, ls_telemetry_value_t value)
 {
-  return convert16bitsTelemValue(channel, value);
+  return convert16bitsTelemValue(source, value);
 }
 
 extern uint8_t g_vbat100mV;
@@ -885,5 +890,5 @@ extern bool modelTelemetryEnabled();
 int pwrDelayFromYaml(int delay);
 int pwrDelayToYaml(int delay);
 
-void calcBacklightValue(int16_t source);
-void calcVolumeValue(int16_t source);
+void calcBacklightValue(const SourceRef& source);
+void calcVolumeValue(const SourceRef& source);

@@ -149,17 +149,12 @@ struct CheckIncDecStops
 
 extern const CheckIncDecStops &stops100;
 extern const CheckIncDecStops &stops1000;
-extern const CheckIncDecStops &stopsSwitch;
 
 #define INIT_STOPS(var, ...)                                        \
   const int _ ## var[] = { __VA_ARGS__ };                           \
   const CheckIncDecStops &var  = (const CheckIncDecStops&)_ ## var;
 
-#define CATEGORY_END(val)                       \
-  (val), (val+1)
-
 extern int8_t checkIncDec_Ret;  // global helper vars
-extern int checkIncDecSelection;  // pending source/switch popup choice
 
 #define CURSOR_ON_LINE() (menuHorizontalPosition < 0)
 
@@ -171,21 +166,31 @@ extern int8_t s_editMode; // global editmode
 // checkIncDec flags
 // we leave room for EE_MODEL and EE_GENERAL
 #define NO_INCDEC_MARKS                0x04
-#define INCDEC_SWITCH                  0x08
-#define INCDEC_SOURCE                  0x10
 #define INCDEC_REP10                   0x40
 #define NO_DBLKEYS                     0x80
-#define INCDEC_SOURCE_INVERT           0x100
+#define INCDEC_SOURCE_INVERT           0x100  // Source can be inverted
 #define INCDEC_SOURCE_VALUE            0x200  // Field can be source or value
-#define INCDEC_SKIP_VAL_CHECK_FUNC     0x400  // Skip isValueAvailable function when changing value (only used for popup)
 
 int checkIncDec(event_t event, int val, int i_min, int i_max,
                 unsigned int i_flags = 0, IsValueAvailable isValueAvailable = nullptr,
                 const CheckIncDecStops &stops = stops100);
 
-int checkIncDec(event_t event, int val, int i_min, int i_max, int srcMin, int srcMax,
-                unsigned int i_flags = 0, IsValueAvailable isValueAvailable = nullptr,
-                const CheckIncDecStops &stops = stops100);
+// Number of steps asked for by the event: 0 if none, negative to go back
+int getIncDecSteps(event_t event);
+
+// Same for a source or a switch: goes to the next one that is available. A
+// long press on ENTER opens a popup to jump to a category.
+SourceRef checkIncDecSource(event_t event, const SourceRef& source,
+                            unsigned int flags, IsSourceAvailable isAvailable);
+SwitchRef checkIncDecSwitch(event_t event, const SwitchRef& swtch,
+                            unsigned int flags, IsSwitchAvailable isAvailable);
+
+// Same for a value or a source
+ValueOrSource checkIncDecValueOrSource(event_t event, const ValueOrSource& value,
+                                       int i_min, int i_max, unsigned int flags);
+
+// The popup of a field with a number: true when a source replaces the number
+bool checkValueSourcePopup(event_t event, ValueOrSource& value, unsigned int flags);
 
 #define checkIncDecModel(event, i_val, i_min, i_max) \
   checkIncDec(event, i_val, i_min, i_max, EE_MODEL)
@@ -208,8 +213,6 @@ void check(event_t event, uint8_t curr, const MenuHandler *menuTab,
   uint16_t incdecFlag = (f);    \
   IsValueAvailable isValueAvailable = nullptr
 
-#define INCDEC_SET_FLAG(f) incdecFlag = (f)
-
 #define INCDEC_ENABLE_CHECK(fn) isValueAvailable = fn
 
 #define CHECK_INCDEC_PARAM(event, var, min, max) \
@@ -228,20 +231,16 @@ void check(event_t event, uint8_t curr, const MenuHandler *menuTab,
   var = checkIncDec(event, var, 0, max, EE_MODEL, check)
 
 #define AUTOSWITCH_ENTER_LONG() (attr && event==EVT_KEY_LONG(KEY_ENTER))
-#define CHECK_INCDEC_SWITCH(event, var, min, max, flags, available) \
-  var = checkIncDec(event, var, min, max, (flags)|INCDEC_SWITCH, available)
-#define CHECK_INCDEC_MODELSWITCH(event, var, min, max, available) \
-  CHECK_INCDEC_SWITCH(event, var, min, max, EE_MODEL, available)
+#define CHECK_INCDEC_SWITCH(event, var, flags, available) \
+  var = checkIncDecSwitch(event, var, flags, available)
+#define CHECK_INCDEC_MODELSWITCH(event, var, available) \
+  CHECK_INCDEC_SWITCH(event, var, EE_MODEL, available)
 
-#define CHECK_INCDEC_MODELSOURCE(event, var, min, max) \
-  var = checkIncDec(event, var, min, max, EE_MODEL|INCDEC_SOURCE|NO_INCDEC_MARKS, isSourceAvailable)
+#define CHECK_INCDEC_MODELSOURCE(event, var, available) \
+  var = checkIncDecSource(event, var, EE_MODEL, available)
 
 #define CHECK_INCDEC_GENVAR(event, var, min, max) \
   var = checkIncDecGen(event, var, min, max)
-
-#if defined(AUTOSWITCH)
-swsrc_t checkIncDecMovedSwitch(swsrc_t val);
-#endif
 
 void repeatLastCursorMove(event_t event);
 #if defined(NAVIGATION_9X) || defined(NAVIGATION_XLITE)
@@ -250,7 +249,6 @@ void repeatLastCursorHorMove(event_t event);
 #define repeatLastCursorHorMove(event) repeatLastCursorMove(event)
 #endif
 
-void onSwitchLongEnterPress(const char * result);
 void onSourceLongEnterPress(const char * result);
 
 void check_submenu_simple(event_t event, uint8_t rowcount);
