@@ -50,33 +50,42 @@ class DateNumberEdit : public NumberEdit
   DateNumberEdit(Window* parent, coord_t x, coord_t y, int vmin, int vmax, bool leading0,
                   std::function<int()> getValue,
                   std::function<void(int)> setValue) :
-      NumberEdit(parent, {x, y, DT_EDT_W, 0}, vmin, vmax,
-                [=]() {
-                  if (isEditing) return editValue;
-                  return getValue();
-                },
-                [=](int newValue) {
-                  if (isEditing)
-                    editValue = newValue;
-                })
+      NumberEdit(parent, {x, y, DT_EDT_W, 0}, vmin, vmax, nullptr, nullptr)
   {
+    isEditing = false;
+
+    setGetValueHandler([=]() {
+      if (isEditing) return editValue;
+      return getValue();
+    });
+
+    setSetValueHandler([=](int newValue) {
+      if (isEditing)
+        editValue = newValue;
+    });
+
     if (leading0)
       setDisplayHandler([](int32_t value) { return formatNumberAsString(value, LEADING0, 2); });
+
     setOnEditStartHandler([=]() {
       isEditing = true;
       editValue = getValue();
     });
+
     setOnEditedHandler([=](int newValue) {
       isEditing = false;
       setValue(newValue);
     });
-}
+
+    // The get handler was not available to the NumberEdit constructor
+    update();
+  }
 
   static LAYOUT_ORIENTATION(DT_EDT_W, EdgeTxStyles::EDIT_FLD_WIDTH_NARROW, LAYOUT_SCALE(52))
 
  protected:
   int editValue;
-  bool isEditing = false;
+  bool isEditing;
 
   void checkEvents() override
   {
