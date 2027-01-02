@@ -126,6 +126,8 @@ void FunctionLineButton::refresh()
 {
   if (!loaded) return;
 
+  warning(!isAssignableFunctionAvailable(CFN_FUNC(cfn)));
+
   check(isActive());
 
   uint8_t func = CFN_FUNC(cfn);
@@ -308,6 +310,7 @@ class FunctionEditPage : public Page
   uint8_t index;
   Window *specialFunctionOneWindow = nullptr;
   StaticText *headerSF = nullptr;
+  Choice* functionChoice = nullptr;
   bool active = false;
   bool saveKeyLockState;
 
@@ -675,21 +678,10 @@ class FunctionEditPage : public Page
     switchChoice->setAvailableHandler(
         [=](int value) { return isSwitchAvailable(value); });
 
-    // Patch function in case not available
-    if (!isAssignableFunctionAvailable(CFN_FUNC(cfn))) {
-      auto func = 0;
-      while (!isAssignableFunctionAvailable(func) && (func < FUNC_MAX - 1)) {
-        func++;
-      }
-      if (func < FUNC_MAX - 1) {
-        CFN_FUNC(cfn) = func;
-      }
-    }
-
     // Function
     line = form->newLine(grid);
     new StaticText(line, rect_t{}, STR_FUNC);
-    auto functionChoice =
+    functionChoice =
         new Choice(line, rect_t{}, 0, FUNC_MAX - 1, GET_DEFAULT(getFuncSortIdx(CFN_FUNC(cfn))),
                     [=](int32_t newValue) {
                       Functions newFunc = cfn_sorted[newValue];
@@ -699,11 +691,13 @@ class FunctionEditPage : public Page
                       CFN_FUNC(cfn) = newFunc;
                       CFN_RESET(cfn);
                       SET_DIRTY();
+                      functionChoice->warning(false);
                       updateSpecialFunctionOneWindow();
                     });
     functionChoice->setTextHandler([=](int val) { return funcGetLabel(cfn_sorted[val]); });
     functionChoice->setAvailableHandler(
         [=](int value) { return isAssignableFunctionAvailable(cfn_sorted[value]); });
+    functionChoice->warning(!isAssignableFunctionAvailable(CFN_FUNC(cfn)));
 
     specialFunctionOneWindow = new Window(form, rect_t{});
     updateSpecialFunctionOneWindow();
@@ -943,6 +937,11 @@ class SpecialFunctionLineButton : public FunctionLineButton
   {
     return modelFunctionsContext.isFunctionSwitchActive(index);
   }
+
+  bool isAssignableFunctionAvailable(int function) const override
+  {
+    return ::isAssignableFunctionAvailable(function, true);
+  }
 };
 
 //-----------------------------------------------------------------------------
@@ -1022,6 +1021,11 @@ class GlobalFunctionLineButton : public FunctionLineButton
   bool isActive() const override
   {
     return globalFunctionsContext.isFunctionSwitchActive(index);
+  }
+
+  bool isAssignableFunctionAvailable(int function) const override
+  {
+    return ::isAssignableFunctionAvailable(function, false);
   }
 };
 

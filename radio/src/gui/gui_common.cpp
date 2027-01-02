@@ -700,7 +700,7 @@ bool isAssignableFunctionAvailable(int function, bool modelFunctions)
     case FUNC_TEST:
       return false;
 #endif
-#if defined(FUNCTION_SWITCHES) || defined(CFN_ONLY)
+#if defined(FUNCTION_SWITCHES)
     case FUNC_PUSH_CUST_SWITCH:
       return modelFunctions;
 #endif
