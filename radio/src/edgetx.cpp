@@ -1641,7 +1641,11 @@ void edgeTxInit()
   lcdSetContrast();
 #endif
 
-  currentBacklightBright = requiredBacklightBright = g_eeGeneral.getBrightness();
+  currentBacklightBright = g_eeGeneral.getBrightness();
+  if (UNEXPECTED_SHUTDOWN())
+    requiredBacklightBright = BACKLIGHT_FORCED_ON;
+  else
+    requiredBacklightBright = currentBacklightBright;
   BACKLIGHT_ENABLE(); // we start the backlight during the startup animation
 
 #if defined(STARTUP_ANIMATION)
