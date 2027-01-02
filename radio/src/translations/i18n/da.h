@@ -1305,6 +1305,7 @@
 #define TR_USBJOYSTICK_EXTMODE         "Tilstand"
 #define TR_VUSBJOYSTICK_EXTMODE_1      "Klassisk"
 #define TR_VUSBJOYSTICK_EXTMODE_2      "Advanceret"
+#define TR_VUSBJOYSTICK_EXTMODE_3      "Gamepad"
 #define TR_USBJOYSTICK_SETTINGS        BUTTON("Kanal indstillinger")
 #define TR_USBJOYSTICK_IF_MODE         TR("Intf. tils.","Interface tilstand")
 #define TR_VUSBJOYSTICK_IF_MODE_1      "Joystik"

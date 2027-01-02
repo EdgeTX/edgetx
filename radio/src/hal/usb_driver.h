@@ -67,10 +67,12 @@ uint32_t usbSerialBreakCount();
 extern const etx_serial_port_t UsbSerialPort;
 
 // USB HID
-#if defined(USBJ_EX)
 void usbJoystickRestart();
-#endif
 void usbJoystickUpdate();
+
+// In joystick mode: true if USB was started as gamepad (wired Xbox 360
+// controller / XInput protocol) instead of HID joystick
+EXTERN_C(bool usbGamepadActive());
 
 // USB DFU
 int usbRegisterDFUMedia(const void* dfu_media);

@@ -500,9 +500,15 @@ ModelUSBJoystickPage::ModelUSBJoystickPage() : Page(ICON_MODEL_USB, PAD_BORDER)
   // Extended mode
   auto line = body->newLine(grid);
   new StaticText(line, rect_t{}, STR_USBJOYSTICK_EXTMODE);
-  new Choice(line, rect_t{}, STR_VUSBJOYSTICK_EXTMODE, 0, 1,
-             GET_DEFAULT(g_model.usbJoystickExtMode),
-             SET_VALUE_WUPDATE(g_model.usbJoystickExtMode));
+  new Choice(line, rect_t{}, STR_VUSBJOYSTICK_EXTMODE, 0,
+             USBJOYS_EXTMODE_LAST, GET_DEFAULT(g_model.usbJoystickExtMode),
+             [=](int32_t newValue) {
+               g_model.usbJoystickExtMode = newValue;
+               SET_DIRTY();
+               // advanced mode is applied by the user, once it is set up
+               if (!usbJoystickAdvancedMode()) onUSBJoystickModelChanged();
+               update();
+             });
 
 #if NARROW_LAYOUT
   line = body->newLine(grid);
@@ -567,7 +573,7 @@ void ModelUSBJoystickPage::update()
                                _CircCoutout, _ApplyBtn, _ChannelsGroup};
 
   for (uint8_t i = 0; i < usbj_ctrls; i++) {
-    ctrls[i]->show(usbJoystickExtMode());
+    ctrls[i]->show(usbJoystickAdvancedMode());
   }
 
   _ApplyBtn->enable(usbJoystickSettingsChanged());

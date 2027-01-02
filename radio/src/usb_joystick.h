@@ -21,9 +21,18 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "storage/yaml/yaml_defs.h"
+
+// Stored as a number in the model file: do not reorder
+enum USBJoystickExtMode {
+  USBJOYS_EXTMODE_CLASSIC,
+  USBJOYS_EXTMODE_ADVANCED,  // only with USBJ_EX, otherwise same as classic
+  USBJOYS_EXTMODE_GAMEPAD,   // XInput gamepad instead of HID joystick
+  USBJOYS_EXTMODE_LAST SKIP = USBJOYS_EXTMODE_GAMEPAD
+};
 
 enum USBJoystickIfMode {
   USBJOYS_JOYSTICK,
@@ -96,7 +105,10 @@ struct usbReport_t {
 }
 #endif
 
-int usbJoystickExtMode();
+// Mode selected in the model. The mode in use while connected only follows when
+// USB is (re)started, see onUSBJoystickModelChanged()
+bool usbJoystickAdvancedMode();
+bool usbJoystickGamepadMode();
 int usbJoystickActive();
 int usbJoystickSettingsChanged();
 
@@ -116,6 +128,7 @@ uint8_t usbReportSize();
 #endif
 
 struct usbReport_t usbReport();
+struct usbReport_t usbGamepadReport();
 
 int isUSBAxisCollision(uint8_t chIdx);
 int isUSBSimCollision(uint8_t chIdx);

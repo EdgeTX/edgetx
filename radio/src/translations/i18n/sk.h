@@ -1305,6 +1305,7 @@
 #define TR_USBJOYSTICK_EXTMODE         "Mód"
 #define TR_VUSBJOYSTICK_EXTMODE_1      "Základný"
 #define TR_VUSBJOYSTICK_EXTMODE_2      "Rozšírený"
+#define TR_VUSBJOYSTICK_EXTMODE_3      "Gamepad"
 #define TR_USBJOYSTICK_SETTINGS        BUTTON("Nastavenie kanálov")
 #define TR_USBJOYSTICK_IF_MODE         TR("If. mode","Interface mód")
 #define TR_VUSBJOYSTICK_IF_MODE_1      "Joystick"

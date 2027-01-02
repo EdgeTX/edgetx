@@ -26,6 +26,7 @@
 /* USER CODE BEGIN INCLUDE */
 #include "hal/usb_driver.h"
 #include "usb_descriptor.h"
+#include "usbd_gamepad.h"
 #include "stamp.h"
 /* USER CODE END INCLUDE */
 
@@ -91,6 +92,8 @@
 #define USBD_HID_PRODUCT_FS_STRING          USB_NAME " Joystick"
 #define USBD_HID_CONFIGURATION_FS_STRING    "HID Config"
 #define USBD_HID_INTERFACE_FS_STRING        "HID Interface"
+
+#define USBD_GAMEPAD_PRODUCT_FS_STRING         USB_NAME " Gamepad"
 
 #define USBD_CDC_VID                        USBD_VID_STM
 #define USBD_CDC_PID                        0x5740     // do not change, this ID is used by the ST USB driver for Windows
@@ -299,6 +302,7 @@ uint8_t * USBD_FS_DeviceDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
   // 0x00: class defined per interface (HID, MSC, DFU)
   uint8_t device_class = 0x00;
   uint8_t device_subclass = 0x00;
+  uint8_t device_protocol = 0x00;
 
   /* version has to be bcd coded */
   uint8_t version_minor = ((VERSION_MINOR / 10) << 4) | (VERSION_MINOR % 10);
@@ -306,6 +310,19 @@ uint8_t * USBD_FS_DeviceDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
 
   switch (getSelectedUsbMode()) {
     case USB_JOYSTICK_MODE:
+#if !defined(BOOT)
+      if (usbGamepadActive()) {
+        vid = GAMEPAD_VID;
+        pid = GAMEPAD_PID;
+        // vendor-specific at device level, as on a wired Xbox 360 controller
+        device_class = 0xFF;
+        device_subclass = 0xFF;
+        device_protocol = 0xFF;
+        version_major = 0x02;
+        version_minor = 0x00;
+        break;
+      }
+#endif
       vid = USBD_HID_VID;
       pid = USBD_HID_PID;
       break;
@@ -348,7 +365,7 @@ uint8_t * USBD_FS_DeviceDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
       0x02,
       device_class,               /*bDeviceClass*/
       device_subclass,            /*bDeviceSubClass*/
-      0x00,                       /*bDeviceProtocol*/
+      device_protocol,            /*bDeviceProtocol*/
       USB_MAX_EP0_SIZE,           /*bMaxPacketSize*/
       LOBYTE(vid),                /*idVendor*/
       HIBYTE(vid),                /*idVendor*/
@@ -391,6 +408,12 @@ uint8_t * USBD_FS_ProductStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length
 {
   switch (getSelectedUsbMode()) {
     case USB_JOYSTICK_MODE:
+#if !defined(BOOT)
+      if (usbGamepadActive()) {
+        USBD_GetString ((uint8_t*)USBD_GAMEPAD_PRODUCT_FS_STRING, USBD_StrDesc, length);
+        break;
+      }
+#endif
       USBD_GetString ((uint8_t*)USBD_HID_PRODUCT_FS_STRING, USBD_StrDesc, length);
       break;
     case USB_SERIAL_MODE:

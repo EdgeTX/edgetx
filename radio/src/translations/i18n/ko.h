@@ -1339,6 +1339,7 @@
 #define TR_USBJOYSTICK_EXTMODE              "모드"
 #define TR_VUSBJOYSTICK_EXTMODE_1           "클래식"
 #define TR_VUSBJOYSTICK_EXTMODE_2           "고급"
+#define TR_VUSBJOYSTICK_EXTMODE_3           "게임패드"
 #define TR_USBJOYSTICK_SETTINGS             BUTTON("채널 설정")
 #define TR_USBJOYSTICK_IF_MODE              TR("인터페이스 모드", "입력 방식")
 #define TR_VUSBJOYSTICK_IF_MODE_1           "조이스틱"

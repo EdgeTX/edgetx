@@ -1040,7 +1040,7 @@ static const struct YamlNode struct_ModelData[] = {
   YAML_ARRAY("customSwitches", 88, 6, struct_customSwitch, isAlwaysActive),
   YAML_ARRAY("cfsGroupOn", 1, 8, struct_cfsGroupOn, cfsGroupIsActive),
   YAML_PADDING( 8 ),
-  YAML_UNSIGNED( "usbJoystickExtMode", 1 ),
+  YAML_PADDING( 1 ),
   YAML_ENUM("usbJoystickIfMode", 3, enum_USBJoystickIfMode, NULL),
   YAML_UNSIGNED( "usbJoystickCircularCut", 4 ),
   YAML_ARRAY("usbJoystickCh", 16, 26, struct_USBJoystickChData, NULL),
@@ -1055,7 +1055,7 @@ static const struct YamlNode struct_ModelData[] = {
   YAML_ENUM("modelSFDisabled", 2, enum_ModelOverridableEnable, NULL),
   YAML_ENUM("modelCustomScriptsDisabled", 2, enum_ModelOverridableEnable, NULL),
   YAML_ENUM("modelTelemetryDisabled", 2, enum_ModelOverridableEnable, NULL),
-  YAML_PADDING( 2 ),
+  YAML_UNSIGNED( "usbJoystickExtMode", 2 ),
   YAML_ARRAY("userData", 0, 50, struct_UserData, userdata_is_active),
   YAML_END
 };

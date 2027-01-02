@@ -1306,6 +1306,7 @@
 #define TR_USBJOYSTICK_EXTMODE         "الوضع"
 #define TR_VUSBJOYSTICK_EXTMODE_1      "كلاسيكي"
 #define TR_VUSBJOYSTICK_EXTMODE_2      "متقدم"
+#define TR_VUSBJOYSTICK_EXTMODE_3      "Gamepad"
 #define TR_USBJOYSTICK_SETTINGS        BUTTON("إعدادات القنوات")
 #define TR_USBJOYSTICK_IF_MODE         TR("الواجهة","وضع الواجهة")
 #define TR_VUSBJOYSTICK_IF_MODE_1      "Joystick"

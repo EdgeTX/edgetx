@@ -1297,6 +1297,7 @@
 #define TR_USBJOYSTICK_EXTMODE         "Modus"
 #define TR_VUSBJOYSTICK_EXTMODE_1      "Klassisch"
 #define TR_VUSBJOYSTICK_EXTMODE_2      "Erweitert"
+#define TR_VUSBJOYSTICK_EXTMODE_3      "Gamepad"
 #define TR_USBJOYSTICK_SETTINGS        BUTTON("Kanal Einstellungen")
 #define TR_USBJOYSTICK_IF_MODE         TR("If.Modus","Interface Modus")
 #define TR_VUSBJOYSTICK_IF_MODE_1      "Joystick"

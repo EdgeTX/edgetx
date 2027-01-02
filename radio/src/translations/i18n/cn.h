@@ -1298,6 +1298,7 @@
 #define TR_USBJOYSTICK_EXTMODE         "模式"
 #define TR_VUSBJOYSTICK_EXTMODE_1      "常规"
 #define TR_VUSBJOYSTICK_EXTMODE_2      "高级"
+#define TR_VUSBJOYSTICK_EXTMODE_3      "游戏手柄"
 #define TR_USBJOYSTICK_SETTINGS        BUTTON("通道设置")
 #define TR_USBJOYSTICK_IF_MODE         TR("接口模式","接口模式")
 #define TR_VUSBJOYSTICK_IF_MODE_1      "操纵杆"
