@@ -238,8 +238,9 @@ bool switchIsFlex(uint8_t idx)
 #endif
 }
 
-void switchConfigFlex_raw(uint8_t idx, int8_t channel)
+void switchConfigFlex_raw(uint8_t sw_idx, int8_t channel)
 {
+  auto idx = (int)sw_idx;
   if (!MAX_FLEX_SWITCHES || idx >= MAX_FLEX_SWITCHES) return;
   if ((int)channel >= (int)adcGetMaxInputs(ADC_INPUT_FLEX)) return;
   
@@ -264,8 +265,9 @@ void switchConfigFlex(uint8_t idx, int8_t channel)
   switchConfigFlex_raw(idx, channel);
 }
 
-int8_t switchGetFlexConfig_raw(uint8_t idx)
+int8_t switchGetFlexConfig_raw(uint8_t sw_idx)
 {
+  auto idx = (int)sw_idx;
   if (!MAX_FLEX_SWITCHES || idx >= MAX_FLEX_SWITCHES) return _INVALID_ADC_CH;
   return (int8_t)_flex_switches[idx];
 }
