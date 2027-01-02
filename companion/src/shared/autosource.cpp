@@ -71,8 +71,8 @@ void AutoSource::setField(RawSource & src, AbstractItemModel * itemModel,
                           AbstractPanel * panel)
 {
   const AutoSelectSignFilter signFilter = {
-    { RawSource::PositiveGroup,    tr("Positive") },
-    { RawSource::NegativeGroup,    tr("Negative") }
+    { RawSource::PositiveGroup,    tr("Normal") },
+    { RawSource::NegativeGroup,    tr("Invert") }
   };
 
   // order sets button sequence in picker dialog

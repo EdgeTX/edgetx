@@ -24,6 +24,8 @@
 
 #include <QMessageBox>
 
+constexpr char BTNSIGNFILTER_PROPERTY[] { "sign" };
+
 ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
                                  const int value,
                                  FilteredItemModel * baseModel,
@@ -36,7 +38,6 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
   m_signModel(nullptr),
   m_initialValue(value),
   m_group(-1),
-  m_signNormal(true),
   m_valueChanged(nullptr)
 {
   ui->setupUi(this);
@@ -62,19 +63,19 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
       savedvalue = index.data(AbstractItemModel::IMDR_Id).toInt();
     }
 
-    this->m_signNormal = savedvalue >= 0;
+    this->ui->btnSignFilter->setProperty(BTNSIGNFILTER_PROPERTY, (savedvalue >= 0));
     this->ui->btnGroupTitle->setText(title);
     this->m_groupModel->setFilterFlags(0);
-    this->m_signModel->setFilterFlags(this->m_signNormal ? signFilter.normal.first : signFilter.inverted.first);
+    this->m_signModel->setFilterFlags(savedvalue >= 0 ? signFilter.normal.first : signFilter.inverted.first);
     this->updateView(savedvalue);
 
-    if (this->ui->btnPosNeg->isVisible())
-      this->ui->btnPosNeg->setText(this->m_signNormal ? signFilter.inverted.second : signFilter.normal.second);
+    if (this->ui->btnSignFilter->isVisible())
+      this->ui->btnSignFilter->setText(savedvalue >= 0 ? signFilter.inverted.second : signFilter.normal.second);
   });
 
   connect(ui->btnDefault, &QPushButton::clicked, this, [this, signFilter] ()
   {
-    this->m_signNormal = true;
+    this->ui->btnSignFilter->setProperty(BTNSIGNFILTER_PROPERTY, true);
     this->m_groupModel->setFilterFlags(0);
     this->m_signModel->setFilterFlags(signFilter.normal.first);
 
@@ -86,9 +87,9 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
   });
 
   if (signFilter.normal.first) {
-    ui->btnPosNeg->setText(signFilter.inverted.second);
+    ui->btnSignFilter->setText(signFilter.inverted.second);
 
-    connect(ui->btnPosNeg, &QPushButton::clicked, [this, title, signFilter, groupFilters] () {
+    connect(ui->btnSignFilter, &QPushButton::clicked, [this, title, signFilter, groupFilters] () {
       // save currently selected index
       QModelIndex index = this->ui->listView->currentIndex();
       int savedvalue = 0;
@@ -97,16 +98,18 @@ ItemModelPicker::ItemModelPicker(QWidget * parent, const QString title,
         savedvalue = index.data(AbstractItemModel::IMDR_Id).toInt();
       }
 
-      this->m_signNormal = !this->m_signNormal;
-      this->m_signModel->setFilterFlags(m_signNormal ? signFilter.normal.first : signFilter.inverted.first);
+      bool sign = !(this->ui->btnSignFilter->property(BTNSIGNFILTER_PROPERTY).toBool());
+      this->ui->btnSignFilter->setProperty(BTNSIGNFILTER_PROPERTY, sign);
+
+      this->m_signModel->setFilterFlags(sign ? signFilter.normal.first : signFilter.inverted.first);
       // button text is opposite to filter
-      ui->btnPosNeg->setText(m_signNormal ? signFilter.inverted.second : signFilter.normal.second);
+      ui->btnSignFilter->setText(sign ? signFilter.inverted.second : signFilter.normal.second);
 
       // opposite value
       this->updateView(-savedvalue);
     });
   } else
-    ui->btnPosNeg->setVisible(false);
+    ui->btnSignFilter->setVisible(false);
 
   // find all group buttons with name in format btnxx where xx is 01 to ...
   QList<QPushButton *> buttons = findChildren<QPushButton *>();
@@ -194,8 +197,8 @@ void ItemModelPicker::setBindValueChanged(std::function<void(int)> pred)
 void ItemModelPicker::updateView(const int value)
 {
   QModelIndexList list = m_signModel->match(m_signModel->index(0, 0),
-                                               AbstractItemModel::IMDR_Id,
-                                               value, 1, Qt::MatchExactly);
+                                            AbstractItemModel::IMDR_Id,
+                                            value, 1, Qt::MatchExactly);
 
   if (list.count() > 0) {
     this->ui->listView->setCurrentIndex(list.at(0));

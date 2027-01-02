@@ -63,7 +63,6 @@ class ItemModelPicker : public QDialog, public AutoWidget
     FilteredItemModel *m_signModel;
     const int m_initialValue;
     int m_group;
-    bool m_signNormal;
 
     std::function<void(int value)> m_valueChanged;
 
