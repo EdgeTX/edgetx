@@ -108,6 +108,32 @@ TEST(Lua, testPanicProtection)
   EXPECT_EQ(passed, true);
 }
 
+TEST(Lua, testSwitchWarningByName)
+{
+  RADIO_RESET();
+  MODEL_RESET();
+  ASSERT_TRUE(SWITCH_WARNING_ALLOWED(0));
+
+  // first switch, by name and by number
+  char cmd[128];
+  snprintf(cmd, sizeof(cmd),
+           "assert(model.setSwitchWarning('%s', 3) == true)",
+           switchGetDefaultName(0));
+  luaExecStr(cmd);
+  EXPECT_EQ(g_model.getSwitchWarning(0), 3);
+  luaExecStr("assert(model.getSwitchWarning(0) == 3)");
+
+  // an unknown name must not fall back to the first switch
+  luaExecStr("assert(model.getSwitchWarning('nosuchsw') == nil)");
+  luaExecStr("assert(model.setSwitchWarning('nosuchsw', 1) == nil)");
+  EXPECT_EQ(g_model.getSwitchWarning(0), 3);
+
+  // neither must the name of a field which is not a switch
+  luaExecStr("assert(model.getSwitchWarning('clock') == nil)");
+  luaExecStr("assert(model.setSwitchWarning('clock', 1) == nil)");
+  EXPECT_EQ(g_model.getSwitchWarning(0), 3);
+}
+
 TEST(Lua, testModelInputs)
 {
   MODEL_RESET();
