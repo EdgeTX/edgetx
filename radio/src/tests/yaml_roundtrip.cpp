@@ -383,6 +383,9 @@ TEST_F(YamlRoundTrip, AllSources)
     while (nextSource(ref) && !HasFailure()) {
       const bool hasNames = ref.type == SOURCE_TYPE_STICK ||
                             ref.type == SOURCE_TYPE_POT ||
+                            ref.type == SOURCE_TYPE_MOTION ||
+                            ref.type == SOURCE_TYPE_ONBOARD ||
+                            ref.type == SOURCE_TYPE_RADIO ||
                             ref.type == SOURCE_TYPE_SWITCH;
       if (!hasNames && isMiddle(ref.index, sourceTypeMaxCount(ref.type))) continue;
 #if defined(VOICE_CONTROL_SENSOR)
@@ -475,7 +478,9 @@ TEST_F(YamlRoundTrip, AllSwitches)
 {
   SwitchRef ref = {};
   while (nextSwitch(ref) && !HasFailure()) {
-    const bool hasNames = ref.type == SWITCH_TYPE_SWITCH || ref.type == SWITCH_TYPE_TRIM;
+    const bool hasNames = ref.type == SWITCH_TYPE_SWITCH ||
+                          ref.type == SWITCH_TYPE_TRIM ||
+                          ref.type == SWITCH_TYPE_STATE;
     if (!hasNames && isMiddle(ref.index, switchTypeMaxCount(ref.type))) continue;
     // The format has one digit for the pot, no radio has that many
     if (ref.type == SWITCH_TYPE_MULTIPOS && ref.index > 9) {

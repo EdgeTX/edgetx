@@ -44,6 +44,7 @@ static IsSwitchAvailable popupSwitchAvailable;
 struct PopupCategory {
   uint8_t type;
   const char* title;
+  uint8_t index;  // starts here
 };
 
 static const PopupCategory sourceCategories[] = {
@@ -53,8 +54,8 @@ static const PopupCategory sourceCategories[] = {
 #endif
   { SOURCE_TYPE_STICK, STR_MENU_STICKS },
   { SOURCE_TYPE_POT, STR_MENU_POTS },
-  { SOURCE_TYPE_MIN, STR_MENU_MIN },
-  { SOURCE_TYPE_MAX, STR_MENU_MAX },
+  { SOURCE_TYPE_CONSTANT, STR_MENU_MIN, CONSTANT_MIN },
+  { SOURCE_TYPE_CONSTANT, STR_MENU_MAX, CONSTANT_MAX },
 #if defined(HELI)
   { SOURCE_TYPE_HELI, STR_MENU_HELI },
 #endif
@@ -70,25 +71,25 @@ static const PopupCategory switchCategories[] = {
   { SWITCH_TYPE_SWITCH, STR_MENU_SWITCHES },
   { SWITCH_TYPE_TRIM, STR_MENU_TRIMS },
   { SWITCH_TYPE_LOGICAL, STR_MENU_LOGICAL_SWITCHES },
-  { SWITCH_TYPE_ON, STR_MENU_OTHER },
+  { SWITCH_TYPE_STATE, STR_MENU_OTHER, STATE_ON },
 };
 
-// The first source of this type that can be selected, NONE if there is none
-static SourceRef firstSource(uint8_t type, IsSourceAvailable isAvailable)
+// The first source of this category that can be selected, NONE if there is none
+static SourceRef firstSource(const PopupCategory& category, IsSourceAvailable isAvailable)
 {
-  SourceRef source = SourceRef_(type);
+  SourceRef source = SourceRef_(category.type, category.index);
   do {
     if (isAvailable(source)) return source;
-  } while (nextSource(source) && source.type == type);
+  } while (nextSource(source) && source.type == category.type);
   return {};
 }
 
-static SwitchRef firstSwitch(uint8_t type, IsSwitchAvailable isAvailable)
+static SwitchRef firstSwitch(const PopupCategory& category, IsSwitchAvailable isAvailable)
 {
-  SwitchRef swtch = SwitchRef_(type);
+  SwitchRef swtch = SwitchRef_(category.type, category.index);
   do {
     if (isAvailable(swtch)) return swtch;
-  } while (nextSwitch(swtch) && swtch.type == type);
+  } while (nextSwitch(swtch) && swtch.type == category.type);
   return {};
 }
 
@@ -140,7 +141,7 @@ void onSourceLongEnterPress(const char * result)
   } else {
     for (const auto& category : sourceCategories) {
       if (result == category.title) {
-        popupSource = firstSource(category.type, popupSourceAvailable);
+        popupSource = firstSource(category, popupSourceAvailable);
         popupChoice = POPUP_CHOICE_REF;
       }
     }
@@ -154,7 +155,7 @@ static void openSourcePopup(unsigned int flags, IsSourceAvailable isAvailable)
 
   if (flags & INCDEC_SOURCE_VALUE) POPUP_MENU_ADD_ITEM(STR_CONSTANT);
   for (const auto& category : sourceCategories) {
-    if (!firstSource(category.type, isAvailable).isNone())
+    if (!firstSource(category, isAvailable).isNone())
       POPUP_MENU_ADD_ITEM(category.title);
   }
   if (flags & INCDEC_SOURCE_INVERT) POPUP_MENU_ADD_ITEM(STR_MENU_INVERT);
@@ -172,7 +173,7 @@ static void takePopupSource(SourceRef& source)
     return;
   }
   // There is nothing to choose for MIN and MAX
-  if (source.type != SOURCE_TYPE_MIN && source.type != SOURCE_TYPE_MAX)
+  if (source.type != SOURCE_TYPE_CONSTANT)
     s_editMode = EDIT_MODIFY_FIELD;
   popupChoice = POPUP_CHOICE_NONE;
 }
@@ -255,7 +256,7 @@ static void onSwitchLongEnterPress(const char * result)
   } else {
     for (const auto& category : switchCategories) {
       if (result == category.title) {
-        popupSwitch = firstSwitch(category.type, popupSwitchAvailable);
+        popupSwitch = firstSwitch(category, popupSwitchAvailable);
         popupChoice = POPUP_CHOICE_REF;
       }
     }
@@ -268,7 +269,7 @@ static void openSwitchPopup(const SwitchRef& swtch, IsSwitchAvailable isAvailabl
   popupSwitchAvailable = isAvailable;
 
   for (const auto& category : switchCategories) {
-    if (!firstSwitch(category.type, isAvailable).isNone())
+    if (!firstSwitch(category, isAvailable).isNone())
       POPUP_MENU_ADD_ITEM(category.title);
   }
   SwitchRef inverted = swtch;

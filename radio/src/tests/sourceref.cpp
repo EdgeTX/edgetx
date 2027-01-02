@@ -29,8 +29,13 @@ TEST(SourceRef, Stepping)
     EXPECT_EQ(all.back(), ref);  // does not move at the end
 
     size_t expected = 0;
-    for (uint8_t type = 0; type < SOURCE_TYPE_LAST; type++)
-      expected += sourceTypeMaxCount(type) * sourceModifierCount(type);
+    for (uint8_t type = 0; type < SOURCE_TYPE_LAST; type++) {
+      for (uint16_t i = 0; i < sourceTypeMaxCount(type); i++) {
+        // not all radios have all the sources of a type
+        if (isSourceRefInRange(SourceRef_(type, i)))
+          expected += sourceModifierCount(type);
+      }
+    }
     EXPECT_EQ(expected, all.size());
 
     for (size_t i = all.size() - 1; i-- > 0;) {
@@ -40,6 +45,43 @@ TEST(SourceRef, Stepping)
     EXPECT_FALSE(prevSource(ref));
     EXPECT_TRUE(ref.isNone());
   }
+}
+
+// The indexes of these types are the same on all radios, but not all radios
+// have all of them
+TEST(SourceRef, SourcesOfOtherRadios)
+{
+  std::vector<SourceRef> missing;
+#if !defined(IMU)
+  missing.push_back(SourceRef_(SOURCE_TYPE_MOTION, MOTION_TILT_X));
+  missing.push_back(SourceRef_(SOURCE_TYPE_MOTION, MOTION_G_FORCE));
+#endif
+#if !defined(PCBHORUS)
+  missing.push_back(SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_A));
+  missing.push_back(SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_F));
+#endif
+#if !defined(LUMINOSITY_SENSOR)
+  missing.push_back(SourceRef_(SOURCE_TYPE_ONBOARD, ONBOARD_LIGHT));
+#endif
+#if !defined(VOICE_CONTROL_SENSOR)
+  missing.push_back(SourceRef_(SOURCE_TYPE_ONBOARD, ONBOARD_VOICE_VGR));
+  missing.push_back(SourceRef_(SOURCE_TYPE_ONBOARD, ONBOARD_VOICE_VFL));
+#endif
+#if !defined(MODULE_BATTERY_SENSOR)
+  missing.push_back(SourceRef_(SOURCE_TYPE_RADIO, RADIO_CURRENT));
+  missing.push_back(SourceRef_(SOURCE_TYPE_RADIO, RADIO_POWER));
+#endif
+  for (const auto& ref : missing) {
+    EXPECT_FALSE(isSourceRefInRange(ref)) << ref.toUint32();
+    EXPECT_FALSE(isSourceAvailable(ref)) << ref.toUint32();
+    EXPECT_STREQ("", getSourceString(ref)) << ref.toUint32();
+    bool valid = true;
+    EXPECT_EQ(0, getValue(ref, &valid)) << ref.toUint32();
+    EXPECT_FALSE(valid) << ref.toUint32();
+  }
+  // the ones around them are there
+  for (uint8_t i : {RADIO_VOLTAGE, RADIO_TIME, RADIO_GPS})
+    EXPECT_TRUE(isSourceRefInRange(SourceRef_(SOURCE_TYPE_RADIO, i))) << (int)i;
 }
 
 // The inverted switches come before NONE, the last one first
@@ -288,7 +330,7 @@ TEST(SourceRef, InvalidFlags)
   // flags other than inverted are not silently dropped
   const uint32_t src = SourceRef_(SOURCE_TYPE_CHANNEL, 1).toUint32();
   EXPECT_TRUE(SourceRef::fromUint32(src | 0x020000).isNone());
-  const uint32_t sw = SwitchRef_(SWITCH_TYPE_ON, 0).toUint32();
+  const uint32_t sw = SwitchRef_(SWITCH_TYPE_STATE, STATE_ON).toUint32();
   EXPECT_FALSE(isSwitchRefInRange(SwitchRef::fromUint32(sw | 0x020000)));
   EXPECT_FALSE(getSwitch(SwitchRef::fromUint32(sw | 0x020000)));
 }
@@ -447,7 +489,7 @@ class RefEditTest : public EdgeTxTest
 
 TEST_F(RefEditTest, StepsOverUnavailableSources)
 {
-  const SourceRef min = SourceRef_(SOURCE_TYPE_MIN), max = SourceRef_(SOURCE_TYPE_MAX);
+  const SourceRef min = SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MIN), max = SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MAX);
   EXPECT_EQ(max, edit(EVT_UP, min));
   EXPECT_EQ(1, checkIncDec_Ret);
   EXPECT_EQ(min, edit(EVT_DOWN, max));
@@ -466,19 +508,19 @@ TEST_F(RefEditTest, StepsOverUnavailableSources)
   EXPECT_EQ(0, checkIncDec_Ret);
 
   // an inverted source stays inverted
-  const SourceRef inv = SourceRef_(SOURCE_TYPE_MIN, 0, SOURCE_FLAG_INVERTED);
-  EXPECT_EQ(SourceRef_(SOURCE_TYPE_MAX, 0, SOURCE_FLAG_INVERTED), edit(EVT_UP, inv));
+  const SourceRef inv = SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MIN, SOURCE_FLAG_INVERTED);
+  EXPECT_EQ(SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MAX, SOURCE_FLAG_INVERTED), edit(EVT_UP, inv));
 }
 
 // A model of another radio can have a source that this one does not have
 TEST_F(RefEditTest, LeavesMissingSource)
 {
-  const SourceRef missing = SourceRef_(SOURCE_TYPE_SPACEMOUSE, 0);
+  const SourceRef missing = SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_A);
   ASSERT_FALSE(isSourceRefInRange(missing));
   // stays until it is changed
   EXPECT_EQ(missing, edit(0, missing));
   EXPECT_EQ(0, checkIncDec_Ret);
-  EXPECT_EQ(SourceRef_(SOURCE_TYPE_MIN), edit(EVT_UP, missing));
+  EXPECT_EQ(SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MIN), edit(EVT_UP, missing));
   SourceRef below = edit(EVT_DOWN, missing);
   EXPECT_TRUE(isSourceAvailable(below));
   EXPECT_TRUE(below < missing);
@@ -502,16 +544,16 @@ TEST_F(RefEditTest, StepsOverUnavailableSwitches)
 TEST_F(RefEditTest, Popup)
 {
   const event_t enter = EVT_KEY_LONG(KEY_ENTER);
-  SourceRef source = SourceRef_(SOURCE_TYPE_MIN);
+  SourceRef source = SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MIN);
   ASSERT_EQ(source, edit(enter, source));
   onSourceLongEnterPress(STR_MENU_MAX);
   source = edit(0, source);
-  EXPECT_EQ(SourceRef_(SOURCE_TYPE_MAX), source);
+  EXPECT_EQ(SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MAX), source);
   popupMenuItemsCount = 0;
   edit(enter, source);
   onSourceLongEnterPress(STR_MENU_INVERT);
   source = edit(0, source);
-  EXPECT_EQ(SourceRef_(SOURCE_TYPE_MAX, 0, SOURCE_FLAG_INVERTED), source);
+  EXPECT_EQ(SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MAX, SOURCE_FLAG_INVERTED), source);
   // only once
   EXPECT_EQ(source, edit(0, source));
   EXPECT_EQ(0, checkIncDec_Ret);
@@ -578,7 +620,7 @@ class TestPicker : public Picker
 TEST(RefPicker, Source)
 {
   MODEL_RESET();
-  SourceRef source = SourceRef_(SOURCE_TYPE_MAX, 0, SOURCE_FLAG_INVERTED);
+  SourceRef source = SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MAX, SOURCE_FLAG_INVERTED);
   auto picker = new TestPicker<SourceChoice>(
       MainWindow::instance(), rect_t{}, [&]() { return source; },
       [&](const SourceRef& newValue) { source = newValue; }, true);
@@ -588,18 +630,18 @@ TEST(RefPicker, Source)
   picker->openMenu();
   auto names = picker->offered();
   EXPECT_EQ(getSourceString(SourceRef{}), names.front());
-  SourceRef min = SourceRef_(SOURCE_TYPE_MIN, 0, SOURCE_FLAG_INVERTED);
+  SourceRef min = SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MIN, SOURCE_FLAG_INVERTED);
   EXPECT_TRUE(picker->choose(getSourceString(min)));
   EXPECT_EQ(min, source);
   Window::topWindow()->closeWindow();
 
   // long press inverts
   picker->onLongPress();
-  EXPECT_EQ(SourceRef_(SOURCE_TYPE_MIN), source);
+  EXPECT_EQ(SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MIN), source);
 
   picker->setAvailableHandler(isSourceAvailableForBacklightOrVolume);
   picker->openMenu();
-  EXPECT_FALSE(picker->choose(getSourceString(SourceRef_(SOURCE_TYPE_MAX))));
+  EXPECT_FALSE(picker->choose(getSourceString(SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MAX))));
   EXPECT_TRUE(picker->choose(getSourceString(SourceRef{})));
   EXPECT_TRUE(source.isNone());
   Window::topWindow()->closeWindow();
@@ -610,7 +652,7 @@ TEST(RefPicker, Source)
 TEST(RefPicker, MissingSource)
 {
   MODEL_RESET();
-  const SourceRef missing = SourceRef_(SOURCE_TYPE_TX_BATTERY, TX_BATTERY_POWER + 1);
+  const SourceRef missing = SourceRef_(SOURCE_TYPE_RADIO, RADIO_SOURCE_COUNT);
   ASSERT_FALSE(isSourceRefInRange(missing));
   SourceRef source = missing;
   auto picker = new TestPicker<SourceChoice>(
@@ -623,7 +665,7 @@ TEST(RefPicker, MissingSource)
   EXPECT_EQ(missing, source);
 
   picker->openMenu();
-  const SourceRef max = SourceRef_(SOURCE_TYPE_MAX);
+  const SourceRef max = SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MAX);
   EXPECT_TRUE(picker->choose(getSourceString(max)));
   EXPECT_EQ(max, source);
   Window::topWindow()->closeWindow();
@@ -642,7 +684,7 @@ TEST(RefPicker, Switch)
   picker->openMenu();
   const SwitchRef ls5 = SwitchRef_(SWITCH_TYPE_LOGICAL, 4);
   EXPECT_FALSE(picker->choose(getSwitchPositionName(SwitchRef_(SWITCH_TYPE_LOGICAL, 3))));
-  EXPECT_FALSE(picker->choose(getSwitchPositionName(SwitchRef_(SWITCH_TYPE_ON))));
+  EXPECT_FALSE(picker->choose(getSwitchPositionName(SwitchRef_(SWITCH_TYPE_STATE, STATE_ON))));
   EXPECT_TRUE(picker->choose(getSwitchPositionName(ls5)));
   EXPECT_EQ(ls5, swtch);
   Window::topWindow()->closeWindow();

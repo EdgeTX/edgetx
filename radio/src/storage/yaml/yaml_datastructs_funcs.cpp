@@ -142,26 +142,26 @@ static const struct {
   uint8_t type;
   uint8_t index;
 } sourceEnumTable[] = {
-  { "NONE",           SOURCE_TYPE_NONE,       0 },
-  { "MIN",            SOURCE_TYPE_MIN,        0 },
-  { "MAX",            SOURCE_TYPE_MAX,        0 },
-  { "TX_VOLTAGE",     SOURCE_TYPE_TX_VOLTAGE, 0 },
-  { "TX_TIME",        SOURCE_TYPE_TX_TIME,    0 },
-  { "TX_GPS",         SOURCE_TYPE_TX_GPS,     0 },
-  { "LIGHT",          SOURCE_TYPE_LIGHT,      0 },
-  { "TILT_X",         SOURCE_TYPE_IMU,        IMU_TILT_X },
-  { "TILT_Y",         SOURCE_TYPE_IMU,        IMU_TILT_Y },
-  { "G_FORCE",        SOURCE_TYPE_IMU,        IMU_G_FORCE },
-  { "SPACEMOUSE_A",   SOURCE_TYPE_SPACEMOUSE, 0 },
-  { "SPACEMOUSE_B",   SOURCE_TYPE_SPACEMOUSE, 1 },
-  { "SPACEMOUSE_C",   SOURCE_TYPE_SPACEMOUSE, 2 },
-  { "SPACEMOUSE_D",   SOURCE_TYPE_SPACEMOUSE, 3 },
-  { "SPACEMOUSE_E",   SOURCE_TYPE_SPACEMOUSE, 4 },
-  { "SPACEMOUSE_F",   SOURCE_TYPE_SPACEMOUSE, 5 },
-  { "TX_BAT_CURRENT", SOURCE_TYPE_TX_BATTERY, TX_BATTERY_CURRENT },
-  { "TX_BAT_POWER",   SOURCE_TYPE_TX_BATTERY, TX_BATTERY_POWER },
-  { "VGR",            SOURCE_TYPE_VOICE,      VOICE_VGR },
-  { "VFL",            SOURCE_TYPE_VOICE,      VOICE_VFL },
+  { "NONE",           SOURCE_TYPE_NONE,     0 },
+  { "MIN",            SOURCE_TYPE_CONSTANT, CONSTANT_MIN },
+  { "MAX",            SOURCE_TYPE_CONSTANT, CONSTANT_MAX },
+  { "TX_VOLTAGE",     SOURCE_TYPE_RADIO,    RADIO_VOLTAGE },
+  { "TX_TIME",        SOURCE_TYPE_RADIO,    RADIO_TIME },
+  { "TX_GPS",         SOURCE_TYPE_RADIO,    RADIO_GPS },
+  { "LIGHT",          SOURCE_TYPE_ONBOARD,  ONBOARD_LIGHT },
+  { "TILT_X",         SOURCE_TYPE_MOTION,   MOTION_TILT_X },
+  { "TILT_Y",         SOURCE_TYPE_MOTION,   MOTION_TILT_Y },
+  { "G_FORCE",        SOURCE_TYPE_MOTION,   MOTION_G_FORCE },
+  { "SPACEMOUSE_A",   SOURCE_TYPE_MOTION,   MOTION_SPACEMOUSE_A },
+  { "SPACEMOUSE_B",   SOURCE_TYPE_MOTION,   MOTION_SPACEMOUSE_B },
+  { "SPACEMOUSE_C",   SOURCE_TYPE_MOTION,   MOTION_SPACEMOUSE_C },
+  { "SPACEMOUSE_D",   SOURCE_TYPE_MOTION,   MOTION_SPACEMOUSE_D },
+  { "SPACEMOUSE_E",   SOURCE_TYPE_MOTION,   MOTION_SPACEMOUSE_E },
+  { "SPACEMOUSE_F",   SOURCE_TYPE_MOTION,   MOTION_SPACEMOUSE_F },
+  { "TX_BAT_CURRENT", SOURCE_TYPE_RADIO,    RADIO_CURRENT },
+  { "TX_BAT_POWER",   SOURCE_TYPE_RADIO,    RADIO_POWER },
+  { "VGR",            SOURCE_TYPE_ONBOARD,  ONBOARD_VOICE_VGR },
+  { "VFL",            SOURCE_TYPE_ONBOARD,  ONBOARD_VOICE_VFL },
 };
 
 static const char* sourceEnumName(const SourceRef& ref)
@@ -1412,15 +1412,16 @@ static const struct YamlNode struct_potConfig[] = {
 static const struct {
   const char* name;
   uint8_t type;
+  uint8_t index;
   uint8_t flags;
 } switchEnumTable[] = {
   { "NONE",                 SWITCH_TYPE_NONE },
-  { "ON",                   SWITCH_TYPE_ON },
-  { "ONE",                  SWITCH_TYPE_ONE },
-  { "TELEMETRY_STREAMING",  SWITCH_TYPE_TELEMETRY },
-  { "RADIO_ACTIVITY",       SWITCH_TYPE_RADIO_ACTIVITY },
-  { "TRAINER_CONNECTED",    SWITCH_TYPE_TRAINER },
-  { "OFF",                  SWITCH_TYPE_ON, SWITCH_FLAG_INVERTED },  // never on, not NONE
+  { "ON",                   SWITCH_TYPE_STATE, STATE_ON },
+  { "ONE",                  SWITCH_TYPE_STATE, STATE_ONE },
+  { "TELEMETRY_STREAMING",  SWITCH_TYPE_STATE, STATE_TELEMETRY },
+  { "RADIO_ACTIVITY",       SWITCH_TYPE_STATE, STATE_RADIO_ACTIVITY },
+  { "TRAINER_CONNECTED",    SWITCH_TYPE_STATE, STATE_TRAINER },
+  { "OFF",                  SWITCH_TYPE_STATE, STATE_ON, SWITCH_FLAG_INVERTED },  // never on, not NONE
 };
 
 // Trim switch names
@@ -1515,7 +1516,7 @@ static SwitchRef yaml_parse_switch(const char* val, uint8_t val_len)
     else {
         for (const auto& e : switchEnumTable) {
           if (val_len == strlen(e.name) && !strncmp(val, e.name, val_len)) {
-            ref = SwitchRef_(e.type, 0, e.flags);
+            ref = SwitchRef_(e.type, e.index, e.flags);
             break;
           }
         }
@@ -1559,26 +1560,23 @@ static bool yaml_write_switch(const SwitchRef& ref, yaml_writer_func wf, void* o
         if (!wf(opaque, "L", 1)) return false;
         str = yaml_unsigned2str(ref.index + 1);
         break;
-      case SWITCH_TYPE_ON:
-        return wf(opaque, "ON", 2);
-      case SWITCH_TYPE_ONE:
-        return wf(opaque, "ONE", 3);
       case SWITCH_TYPE_FLIGHT_MODE:
         if (!wf(opaque, "FM", 2)) return false;
         str = yaml_unsigned2str(ref.index);
         break;
-      case SWITCH_TYPE_TELEMETRY:
-        return wf(opaque, "TELEMETRY_STREAMING", 19);
       case SWITCH_TYPE_SENSOR:
         if (!wf(opaque, "T", 1)) return false;
         str = yaml_unsigned2str(ref.index + 1);
         break;
-      case SWITCH_TYPE_RADIO_ACTIVITY:
-        return wf(opaque, "RADIO_ACTIVITY", 14);
-      case SWITCH_TYPE_TRAINER:
-        return wf(opaque, "TRAINER_CONNECTED", 17);
       default:
-        return wf(opaque, "NONE", 4);
+        str = "NONE";
+        for (const auto& e : switchEnumTable) {
+          if (ref.is(e.type, e.index)) {
+            str = e.name;
+            break;
+          }
+        }
+        break;
     }
 
     if (str) return wf(opaque, str, strlen(str));

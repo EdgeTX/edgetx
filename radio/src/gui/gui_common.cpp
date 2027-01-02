@@ -242,22 +242,24 @@ bool checkSourceAvailable(const SourceRef& source, uint32_t sourceTypes)
       return (sourceTypes & SRC_STICK) && isSourceStickAvailable(index);
     case SOURCE_TYPE_POT:
       return (sourceTypes & SRC_POT) && isSourcePotAvailable(index);
+    case SOURCE_TYPE_MOTION:
 #if defined(IMU)
-    case SOURCE_TYPE_IMU:
-      return (sourceTypes & SRC_TILT) && (index != IMU_G_FORCE || imuHasGForce());
+      if (index < MOTION_SPACEMOUSE_A)
+        return (sourceTypes & SRC_TILT) && (index != MOTION_G_FORCE || imuHasGForce());
 #endif
 #if defined(PCBHORUS)
-    case SOURCE_TYPE_SPACEMOUSE:
       return (sourceTypes & SRC_SPACEMOUSE) && isSourceSpacemouseAvailable();
+#else
+      return false;
 #endif
-    case SOURCE_TYPE_MIN:
-    case SOURCE_TYPE_MAX:
+    case SOURCE_TYPE_CONSTANT:
       return sourceTypes & SRC_MINMAX;
-    case SOURCE_TYPE_LIGHT:
-      return sourceTypes & SRC_LIGHT;
+    case SOURCE_TYPE_ONBOARD:
+      if (index == ONBOARD_LIGHT) return sourceTypes & SRC_LIGHT;
 #if defined(VOICE_CONTROL_SENSOR)
-    case SOURCE_TYPE_VOICE:
       return (sourceTypes & SRC_VOICE) && CI1302_voiceIntegrationSourceAvailable(index);
+#else
+      return false;
 #endif
     case SOURCE_TYPE_HELI:
       return (sourceTypes & SRC_HELI) && isSourceHeliAvailable();
@@ -278,10 +280,7 @@ bool checkSourceAvailable(const SourceRef& source, uint32_t sourceTypes)
       return sourceTypes & SRC_CHANNEL_ALL;
     case SOURCE_TYPE_GVAR:
       return (sourceTypes & SRC_GVAR) && isSourceGvarAvailable();
-    case SOURCE_TYPE_TX_VOLTAGE:
-    case SOURCE_TYPE_TX_BATTERY:
-    case SOURCE_TYPE_TX_TIME:
-    case SOURCE_TYPE_TX_GPS:
+    case SOURCE_TYPE_RADIO:
       return sourceTypes & SRC_TX;
     case SOURCE_TYPE_TIMER:
       return (sourceTypes & SRC_TIMER) && isTimerSourceAvailable(index);
@@ -391,8 +390,8 @@ bool isSwitchAvailable(const SwitchRef& swtch, SwitchContext context)
       if (context == GeneralCustomFunctionsContext) return false;
       return context == LogicalSwitchesContext || isLogicalSwitchAvailable(swtch.index);
 
-    case SWITCH_TYPE_ON:
-    case SWITCH_TYPE_ONE:
+    case SWITCH_TYPE_STATE:
+      if (swtch.index > STATE_ONE) return true;
       return !swtch.isInverted() && (context == ModelCustomFunctionsContext ||
                                      context == GeneralCustomFunctionsContext);
 
@@ -427,11 +426,10 @@ bool checkSwitchAvailable(const SwitchRef& swtch, uint32_t swtchTypes)
       return (swtchTypes & SW_FLIGHT_MODE) && isSwitchFMAvailable(swtch.index);
     case SWITCH_TYPE_SENSOR:
       return (swtchTypes & SW_TELEM) && isTelemetryFieldAvailable(swtch.index);
-    case SWITCH_TYPE_ON:
-    case SWITCH_TYPE_ONE:
-      return (swtchTypes & SW_OTHER) && !swtch.isInverted();
+    case SWITCH_TYPE_STATE:
+      return (swtchTypes & SW_OTHER) && (swtch.index > STATE_ONE || !swtch.isInverted());
     default:
-      return swtchTypes & SW_OTHER;
+      return false;
   }
 }
 

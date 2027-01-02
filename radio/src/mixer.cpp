@@ -377,28 +377,14 @@ uint16_t sourceTypeMaxCount(uint8_t type)
       return MAX_STICKS;
     case SOURCE_TYPE_POT:
       return MAX_POTS;
-#if defined(IMU)
-    case SOURCE_TYPE_IMU:
-      return IMU_SOURCE_COUNT;
-#endif
-#if defined(PCBHORUS)
-    case SOURCE_TYPE_SPACEMOUSE:
-      return 6;
-#endif
-#if defined(LUMINOSITY_SENSOR)
-    case SOURCE_TYPE_LIGHT:
-#endif
     case SOURCE_TYPE_NONE:
-    case SOURCE_TYPE_MIN:
-    case SOURCE_TYPE_MAX:
-    case SOURCE_TYPE_TX_VOLTAGE:
-    case SOURCE_TYPE_TX_TIME:
-    case SOURCE_TYPE_TX_GPS:
       return 1;
-#if defined(VOICE_CONTROL_SENSOR)
-    case SOURCE_TYPE_VOICE:
-      return VOICE_SOURCE_COUNT;
-#endif
+    case SOURCE_TYPE_MOTION:
+      return MOTION_SOURCE_COUNT;
+    case SOURCE_TYPE_CONSTANT:
+      return CONSTANT_SOURCE_COUNT;
+    case SOURCE_TYPE_ONBOARD:
+      return ONBOARD_SOURCE_COUNT;
     case SOURCE_TYPE_HELI:
       return 3;
     case SOURCE_TYPE_TRIM:
@@ -417,10 +403,8 @@ uint16_t sourceTypeMaxCount(uint8_t type)
       return MAX_OUTPUT_CHANNELS;
     case SOURCE_TYPE_GVAR:
       return MAX_GVARS;
-#if defined(MODULE_BATTERY_SENSOR)
-    case SOURCE_TYPE_TX_BATTERY:
-      return TX_BATTERY_SOURCE_COUNT;
-#endif
+    case SOURCE_TYPE_RADIO:
+      return RADIO_SOURCE_COUNT;
     case SOURCE_TYPE_TIMER:
       return MAX_TIMERS;
     case SOURCE_TYPE_TELEMETRY:
@@ -430,13 +414,48 @@ uint16_t sourceTypeMaxCount(uint8_t type)
   }
 }
 
+// Sources of a type that not all radios have
+static bool isSourceMissing(const SourceRef& ref)
+{
+  switch (ref.type) {
+    case SOURCE_TYPE_MOTION:
+      if (ref.index < MOTION_SPACEMOUSE_A) {
+#if !defined(IMU)
+        return true;
+#endif
+      } else {
+#if !defined(PCBHORUS)
+        return true;
+#endif
+      }
+      return false;
+    case SOURCE_TYPE_ONBOARD:
+      if (ref.index == ONBOARD_LIGHT) {
+#if !defined(LUMINOSITY_SENSOR)
+        return true;
+#endif
+      } else {
+#if !defined(VOICE_CONTROL_SENSOR)
+        return true;
+#endif
+      }
+      return false;
+#if !defined(MODULE_BATTERY_SENSOR)
+    case SOURCE_TYPE_RADIO:
+      return ref.index == RADIO_CURRENT || ref.index == RADIO_POWER;
+#endif
+    default:
+      return false;
+  }
+}
+
 bool isSourceRefInRange(const SourceRef& ref)
 {
   return ref.index < sourceTypeMaxCount(ref.type) &&
-         ref.modifier < sourceModifierCount(ref.type);
+         ref.modifier < sourceModifierCount(ref.type) && !isSourceMissing(ref);
 }
 
-bool nextSource(SourceRef& ref)
+static bool stepSourceUp(SourceRef& ref)
 {
   if (ref.modifier + 1 < sourceModifierCount(ref.type)) {
     ref.modifier += 1;
@@ -456,7 +475,7 @@ bool nextSource(SourceRef& ref)
   return false;
 }
 
-bool prevSource(SourceRef& ref)
+static bool stepSourceDown(SourceRef& ref)
 {
   if (ref.modifier > 0) {
     ref.modifier -= 1;
@@ -475,6 +494,29 @@ bool prevSource(SourceRef& ref)
     }
   }
   return false;
+}
+
+// Goes on to the next source that this radio has
+static bool stepSource(SourceRef& ref, bool (*step)(SourceRef&))
+{
+  SourceRef next = ref;
+  while (step(next)) {
+    if (!isSourceMissing(next)) {
+      ref = next;
+      return true;
+    }
+  }
+  return false;
+}
+
+bool nextSource(SourceRef& ref)
+{
+  return stepSource(ref, stepSourceUp);
+}
+
+bool prevSource(SourceRef& ref)
+{
+  return stepSource(ref, stepSourceDown);
 }
 
 static getvalue_t invalidSource(bool* valid)
@@ -509,42 +551,33 @@ getvalue_t _getValue(const SourceRef& ref, bool* valid)
       if (i >= adcGetMaxInputs(ADC_INPUT_FLEX)) return invalidSource(valid);
       return calibratedAnalogs[i + adcGetInputOffset(ADC_INPUT_FLEX)];
 
+    case SOURCE_TYPE_MOTION:
 #if defined(IMU)
-    case SOURCE_TYPE_IMU:
-      if (i == IMU_TILT_X) return gyroScaledX();
-      if (i == IMU_TILT_Y) return gyroScaledY();
-      return gyroScaledG();
+      if (i == MOTION_TILT_X) return gyroScaledX();
+      if (i == MOTION_TILT_Y) return gyroScaledY();
+      if (i == MOTION_G_FORCE) return gyroScaledG();
 #endif
-
-#if defined(PCBHORUS)
-    case SOURCE_TYPE_SPACEMOUSE:
 #if defined(SPACEMOUSE)
-      return get_spacemouse_value(i);
+      return get_spacemouse_value(i - MOTION_SPACEMOUSE_A);
 #else
       return 0;
 #endif
-#endif
 
-#if defined(VOICE_CONTROL_SENSOR)
-    case SOURCE_TYPE_VOICE: {
+    case SOURCE_TYPE_CONSTANT:
+      return i == CONSTANT_MIN ? -RESX : RESX;
+
+    case SOURCE_TYPE_ONBOARD: {
+#if defined(LUMINOSITY_SENSOR)
+      if (i == ONBOARD_LIGHT) return getLuxSensorValue() - RESX;
+#endif
       getvalue_t voiceVal = 0;
+#if defined(VOICE_CONTROL_SENSOR)
       // false also means "configured as None" here, not just "unknown source".
       if (!CI1302_voiceIntegrationMixSrcValue(i, &voiceVal) && valid != nullptr)
         *valid = false;
+#endif
       return voiceVal;
     }
-#endif
-
-    case SOURCE_TYPE_MIN:
-      return -RESX;
-
-    case SOURCE_TYPE_MAX:
-      return RESX;
-
-#if defined(LUMINOSITY_SENSOR)
-    case SOURCE_TYPE_LIGHT:
-      return getLuxSensorValue() - RESX;
-#endif
 
 #if defined(HELI)
     case SOURCE_TYPE_HELI:
@@ -626,25 +659,24 @@ getvalue_t _getValue(const SourceRef& ref, bool* valid)
       return GVAR_VALUE(i, getGVarFlightMode(mixerCurrentFlightMode, i));
 #endif
 
-    case SOURCE_TYPE_TX_VOLTAGE:
-      return g_vbat100mV;
-
+    case SOURCE_TYPE_RADIO:
+      if (i == RADIO_VOLTAGE) return g_vbat100mV;
 #if defined(MODULE_BATTERY_SENSOR)
-    case SOURCE_TYPE_TX_BATTERY:
+      if (i == RADIO_CURRENT || i == RADIO_POWER) {
 #if defined(SIMU)
-      return 0;
+        return 0;
 #else
-      if (i == TX_BATTERY_CURRENT)
-        return divRoundClosest(batterySensorCurrent(), 100);
-      return divRoundClosest(batterySensorVoltage(), 100) *
-             divRoundClosest(batterySensorCurrent(), 100);
+        if (i == RADIO_CURRENT)
+          return divRoundClosest(batterySensorCurrent(), 100);
+        return divRoundClosest(batterySensorVoltage(), 100) *
+               divRoundClosest(batterySensorCurrent(), 100);
 #endif
+      }
 #endif
-
 #if defined(RTCLOCK)
-    case SOURCE_TYPE_TX_TIME:
-    case SOURCE_TYPE_TX_GPS:
       return (g_rtcTime % SECS_PER_DAY) / 60; // number of minutes from midnight
+#else
+      return invalidSource(valid);
 #endif
 
     case SOURCE_TYPE_TIMER:
@@ -1332,7 +1364,7 @@ bool evalMixes(uint8_t tick10ms)
     mixerPrimeTicks = min<uint16_t>(255, mixerPrimeTicks + tick10ms);
     if (!mixerPrimeStep()) return false;
     mixerPrimePending = false;
-    // SWITCH_TYPE_ONE (startup special functions) only lasts for this first real
+    // STATE_ONE (startup special functions) only lasts for this first real
     // pass, and special functions only run on 10ms ticks: this pass counts
     // as one, even when no 10ms tick elapsed since the flight reset
     tick10ms = max<uint8_t>(1, mixerPrimeTicks);

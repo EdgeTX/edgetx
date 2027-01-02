@@ -369,7 +369,7 @@ char *getSwitchPositionName(char *dest, SwitchRef swtch, bool defaultOnly)
 {
   if (swtch.isNone()) {
     return strcpy(dest, STR_EMPTY);
-  } else if (swtch == SwitchRef_(SWITCH_TYPE_ON, 0, SWITCH_FLAG_INVERTED)) {
+  } else if (swtch == SwitchRef_(SWITCH_TYPE_STATE, STATE_ON, SWITCH_FLAG_INVERTED)) {
     return getStringAtIndex(dest, STR_OFFON, 0);
   } else if (!isSwitchRefInRange(swtch)) {
     *dest = '\0';
@@ -395,21 +395,21 @@ char *getSwitchPositionName(char *dest, SwitchRef swtch, bool defaultOnly)
   } else if (swtch.type == SWITCH_TYPE_LOGICAL) {
     *s++ = 'L';
     strAppendUnsigned(s, swtch.index + 1, 2);
-  } else if (swtch.type == SWITCH_TYPE_ON) {
+  } else if (swtch.is(SWITCH_TYPE_STATE, STATE_ON)) {
     getStringAtIndex(s, STR_ON_ONE_SWITCHES, 0);
-  } else if (swtch.type == SWITCH_TYPE_ONE) {
+  } else if (swtch.is(SWITCH_TYPE_STATE, STATE_ONE)) {
     getStringAtIndex(s, STR_ON_ONE_SWITCHES, 1);
   } else if (swtch.type == SWITCH_TYPE_FLIGHT_MODE) {
     strAppendStringWithIndex(s, STR_FM, swtch.index);
-  } else if (swtch.type == SWITCH_TYPE_TELEMETRY) {
+  } else if (swtch.is(SWITCH_TYPE_STATE, STATE_TELEMETRY)) {
     strcpy(s, "Tele");
-  } else if (swtch.type == SWITCH_TYPE_RADIO_ACTIVITY) {
+  } else if (swtch.is(SWITCH_TYPE_STATE, STATE_RADIO_ACTIVITY)) {
     strcpy(s, "Act");
-  } else if (swtch.type == SWITCH_TYPE_TRAINER) {
+  } else if (swtch.is(SWITCH_TYPE_STATE, STATE_TRAINER)) {
     strcpy(s, "Trn");
   }
 #if defined(DEBUG_LATENCY)
-  else if (swtch.type == SWITCH_TYPE_LATENCY_TOGGLE) {
+  else if (swtch.is(SWITCH_TYPE_STATE, STATE_LATENCY_TOGGLE)) {
     strcpy(s, "Ltc");
   }
 #endif
@@ -624,27 +624,25 @@ char *getSourceString(char (&destRef)[L], const SourceRef& source, bool defaultO
     pos[dest_len - 1] = '\0';
   }
 #if defined(IMU)
-  else if (source.type == SOURCE_TYPE_IMU) {
+  else if (source.type == SOURCE_TYPE_MOTION && idx < MOTION_SPACEMOUSE_A) {
     getStringAtIndex(dest, STR_IMU_VSRCRAW, idx);
   }
 #endif
 #if defined(PCBHORUS)
-  else if (source.type == SOURCE_TYPE_SPACEMOUSE) {
-    getStringAtIndex(dest, STR_SM_VSRCRAW, idx);
+  else if (source.type == SOURCE_TYPE_MOTION) {
+    getStringAtIndex(dest, STR_SM_VSRCRAW, idx - MOTION_SPACEMOUSE_A);
   }
 #endif
-  else if (source.type == SOURCE_TYPE_MIN) {
-    strncpy(dest, STR_MENU_MIN, dest_len - 1);
-  } else if (source.type == SOURCE_TYPE_MAX) {
-    strncpy(dest, STR_MENU_MAX, dest_len - 1);
+  else if (source.type == SOURCE_TYPE_CONSTANT) {
+    strncpy(dest, idx == CONSTANT_MIN ? STR_MENU_MIN : STR_MENU_MAX, dest_len - 1);
   }
 #if defined(LUMINOSITY_SENSOR)
-  else if (source.type == SOURCE_TYPE_LIGHT) {
+  else if (source.is(SOURCE_TYPE_ONBOARD, ONBOARD_LIGHT)) {
     strncpy(dest, STR_SRC_LIGHT, dest_len - 1);
   }
 #endif
 #if defined(VOICE_CONTROL_SENSOR)
-  else if (source.type == SOURCE_TYPE_VOICE) {
+  else if (source.type == SOURCE_TYPE_ONBOARD) {
     const char* voiceName = CI1302_voiceIntegrationMixSrcName(idx);
     strncpy(dest, voiceName ? voiceName : "", dest_len - 1);
   }
@@ -683,22 +681,24 @@ char *getSourceString(char (&destRef)[L], const SourceRef& source, bool defaultO
 #else
     strAppendStringWithIndex(dest, STR_GV, idx + 1);
 #endif
-  } else if (source.type < SOURCE_TYPE_TIMER) {
-    // Built-in sources: TX Voltage (+ battery sensor current/power), Time, GPS (+ reserved)
+  } else if (source.type == SOURCE_TYPE_RADIO) {
     const char *src_str;
-    switch (source.type) {
-      case SOURCE_TYPE_TX_VOLTAGE:
+    switch (idx) {
+      case RADIO_VOLTAGE:
         src_str = STR_SRC_BATT;
         break;
 #if defined(MODULE_BATTERY_SENSOR)
-      case SOURCE_TYPE_TX_BATTERY:
-        src_str = idx == TX_BATTERY_CURRENT ? STR_SRC_BAT_CURRENT : STR_SRC_BAT_POWER;
+      case RADIO_CURRENT:
+        src_str = STR_SRC_BAT_CURRENT;
+        break;
+      case RADIO_POWER:
+        src_str = STR_SRC_BAT_POWER;
         break;
 #endif
-      case SOURCE_TYPE_TX_TIME:
+      case RADIO_TIME:
         src_str = STR_SRC_TIME;
         break;
-      case SOURCE_TYPE_TX_GPS:
+      case RADIO_GPS:
         src_str = STR_SRC_GPS;
         break;
       default:
@@ -840,31 +840,31 @@ char *getSourceCustomValueString(char (&dest)[L], const SourceRef& source, int32
   size_t len = L - 1;
   if (source.type == SOURCE_TYPE_TELEMETRY) {
     return getSensorCustomValueString(dest, source.index, val, flags);
-  } else if (source.type == SOURCE_TYPE_TIMER || source.type == SOURCE_TYPE_TX_TIME) {
+  } else if (source.type == SOURCE_TYPE_TIMER || source.is(SOURCE_TYPE_RADIO, RADIO_TIME)) {
     if (L < LEN_TIMER_STRING) return dest;
-    if (source.type == SOURCE_TYPE_TX_TIME) flags |= TIMEHOUR;
+    if (source.is(SOURCE_TYPE_RADIO, RADIO_TIME)) flags |= TIMEHOUR;
 
     TimerOptions timerOptions;
     timerOptions.options = SHOW_TIMER;
     if ((flags & TIMEHOUR) != 0) timerOptions.options = SHOW_TIME;
 
     return getTimerString(dest, val, timerOptions);
-  } else if (source.type == SOURCE_TYPE_TX_VOLTAGE) {
+  } else if (source.is(SOURCE_TYPE_RADIO, RADIO_VOLTAGE)) {
     formatNumberAsString(dest, len, val, flags | PREC1);
     return dest;
   }
 #if defined(MODULE_BATTERY_SENSOR)
-  else if (source.type == SOURCE_TYPE_TX_BATTERY && source.index == TX_BATTERY_CURRENT) {
+  else if (source.is(SOURCE_TYPE_RADIO, RADIO_CURRENT)) {
     getValueWithUnit(dest, len, val, UNIT_AMPS, flags | PREC1);
     return dest;
   }
-  else if (source.type == SOURCE_TYPE_TX_BATTERY) {
+  else if (source.is(SOURCE_TYPE_RADIO, RADIO_POWER)) {
     getValueWithUnit(dest, len, val, UNIT_WATTS, flags | PREC2);
     return dest;
   }
 #endif
 #if defined(INTERNAL_GPS)
-  else if (source.type == SOURCE_TYPE_TX_GPS) {
+  else if (source.is(SOURCE_TYPE_RADIO, RADIO_GPS)) {
     if (gpsData.fix) {
       std::string s = getGPSSensorValue(gpsData.longitude, gpsData.latitude, flags);
       strAppend(dest, s.c_str(), L);

@@ -367,12 +367,12 @@ void luaGetValueAndPush(lua_State* L, SourceRef ref)
       lua_pushinteger(L, (int)0);
     }
   }
-  else if (ref.type == SOURCE_TYPE_TX_VOLTAGE) {
+  else if (ref.is(SOURCE_TYPE_RADIO, RADIO_VOLTAGE)) {
     lua_pushnumber(L, float(value) * 0.1f);
   }
 #if defined(MODULE_BATTERY_SENSOR)
-  else if (ref.type == SOURCE_TYPE_TX_BATTERY) {
-    lua_pushnumber(L, float(value) * (ref.index == TX_BATTERY_CURRENT ? 0.1f : 0.01f));
+  else if (ref.is(SOURCE_TYPE_RADIO, RADIO_CURRENT) || ref.is(SOURCE_TYPE_RADIO, RADIO_POWER)) {
+    lua_pushnumber(L, float(value) * (ref.index == RADIO_CURRENT ? 0.1f : 0.01f));
   }
 #endif
   #if defined(GVARS)
@@ -396,38 +396,38 @@ struct LuaSingleField {
 
 constexpr LuaSingleField luaSingleFields[] = {
 #if defined(IMU)
-    {SourceRef_(SOURCE_TYPE_IMU, 0).toUint32(), "tiltx", "Tilt X"},
-    {SourceRef_(SOURCE_TYPE_IMU, 1).toUint32(), "tilty", "Tilt Y"},
-    {SourceRef_(SOURCE_TYPE_IMU, IMU_G_FORCE).toUint32(), "accl", "Acceleration"},
+    {SourceRef_(SOURCE_TYPE_MOTION, MOTION_TILT_X).toUint32(), "tiltx", "Tilt X"},
+    {SourceRef_(SOURCE_TYPE_MOTION, MOTION_TILT_Y).toUint32(), "tilty", "Tilt Y"},
+    {SourceRef_(SOURCE_TYPE_MOTION, MOTION_G_FORCE).toUint32(), "accl", "Acceleration"},
 #endif
 
 #if defined(LUMINOSITY_SENSOR)
-    {SourceRef_(SOURCE_TYPE_LIGHT, 0).toUint32(), "light", "Light Sensor"},
+    {SourceRef_(SOURCE_TYPE_ONBOARD, ONBOARD_LIGHT).toUint32(), "light", "Light Sensor"},
 #endif
 
 #if defined(VOICE_CONTROL_SENSOR)
-    {SourceRef_(SOURCE_TYPE_VOICE, VOICE_VGR).toUint32(), "vgr", "Voice control gear"},
-    {SourceRef_(SOURCE_TYPE_VOICE, VOICE_VFL).toUint32(), "vfl", "Voice control flaps"},
+    {SourceRef_(SOURCE_TYPE_ONBOARD, ONBOARD_VOICE_VGR).toUint32(), "vgr", "Voice control gear"},
+    {SourceRef_(SOURCE_TYPE_ONBOARD, ONBOARD_VOICE_VFL).toUint32(), "vfl", "Voice control flaps"},
 #endif
 
 #if defined(PCBHORUS)
-    {SourceRef_(SOURCE_TYPE_SPACEMOUSE, 0).toUint32(), "sma", "SpaceMouse A"},
-    {SourceRef_(SOURCE_TYPE_SPACEMOUSE, 1).toUint32(), "smb", "SpaceMouse B"},
-    {SourceRef_(SOURCE_TYPE_SPACEMOUSE, 2).toUint32(), "smc", "SpaceMouse C"},
-    {SourceRef_(SOURCE_TYPE_SPACEMOUSE, 3).toUint32(), "smd", "SpaceMouse D"},
-    {SourceRef_(SOURCE_TYPE_SPACEMOUSE, 4).toUint32(), "sme", "SpaceMouse E"},
-    {SourceRef_(SOURCE_TYPE_SPACEMOUSE, 5).toUint32(), "smf", "SpaceMouse F"},
+    {SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_A).toUint32(), "sma", "SpaceMouse A"},
+    {SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_B).toUint32(), "smb", "SpaceMouse B"},
+    {SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_C).toUint32(), "smc", "SpaceMouse C"},
+    {SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_D).toUint32(), "smd", "SpaceMouse D"},
+    {SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_E).toUint32(), "sme", "SpaceMouse E"},
+    {SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_F).toUint32(), "smf", "SpaceMouse F"},
 #endif
 
-    {SourceRef_(SOURCE_TYPE_MIN, 0).toUint32(), "min", "MIN"},
-    {SourceRef_(SOURCE_TYPE_MAX, 0).toUint32(), "max", "MAX"},
+    {SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MIN).toUint32(), "min", "MIN"},
+    {SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MAX).toUint32(), "max", "MAX"},
 
-    {SourceRef_(SOURCE_TYPE_TX_VOLTAGE, 0).toUint32(), "tx-voltage", "Transmitter battery voltage [volts]"},
+    {SourceRef_(SOURCE_TYPE_RADIO, RADIO_VOLTAGE).toUint32(), "tx-voltage", "Transmitter battery voltage [volts]"},
 #if defined(MODULE_BATTERY_SENSOR)
-    {SourceRef_(SOURCE_TYPE_TX_BATTERY, TX_BATTERY_CURRENT).toUint32(), "tx-current", "Transmitter battery current [amps]"},
-    {SourceRef_(SOURCE_TYPE_TX_BATTERY, TX_BATTERY_POWER).toUint32(), "tx-power", "Transmitter battery power [watts]"},
+    {SourceRef_(SOURCE_TYPE_RADIO, RADIO_CURRENT).toUint32(), "tx-current", "Transmitter battery current [amps]"},
+    {SourceRef_(SOURCE_TYPE_RADIO, RADIO_POWER).toUint32(), "tx-power", "Transmitter battery power [watts]"},
 #endif
-    {SourceRef_(SOURCE_TYPE_TX_TIME, 0).toUint32(), "clock", "RTC clock [minutes from midnight]"},
+    {SourceRef_(SOURCE_TYPE_RADIO, RADIO_TIME).toUint32(), "clock", "RTC clock [minutes from midnight]"},
 };
 
 // Legacy input names
@@ -917,14 +917,14 @@ static int luaGetSourceValue(lua_State * L)
       return 0;
     }
   }
-  else if (ref.type == SOURCE_TYPE_TX_VOLTAGE) {
+  else if (ref.is(SOURCE_TYPE_RADIO, RADIO_VOLTAGE)) {
     lua_pushnumber(L, float(value) * 0.1f);
     lua_pushboolean(L, true);
     lua_pushboolean(L, true);
   }
 #if defined(MODULE_BATTERY_SENSOR)
-  else if (ref.type == SOURCE_TYPE_TX_BATTERY) {
-    lua_pushnumber(L, float(value) * (ref.index == TX_BATTERY_CURRENT ? 0.1f : 0.01f));
+  else if (ref.is(SOURCE_TYPE_RADIO, RADIO_CURRENT) || ref.is(SOURCE_TYPE_RADIO, RADIO_POWER)) {
+    lua_pushnumber(L, float(value) * (ref.index == RADIO_CURRENT ? 0.1f : 0.01f));
     lua_pushboolean(L, true);
     lua_pushboolean(L, true);
   }
@@ -3629,8 +3629,8 @@ LROT_BEGIN(etxcst, NULL, 0)
   LROT_NUMENTRY( VALUE, INPUT_TYPE_VALUE )
   LROT_NUMENTRY( SOURCE, INPUT_TYPE_SOURCE )
   LROT_NUMENTRY( REPLACE, MLTPX_REPL )
-  LROT_NUMENTRY( MIXSRC_MIN, SourceRef_(SOURCE_TYPE_MIN, 0).toUint32() )
-  LROT_NUMENTRY( MIXSRC_MAX, SourceRef_(SOURCE_TYPE_MAX, 0).toUint32() )
+  LROT_NUMENTRY( MIXSRC_MIN, SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MIN).toUint32() )
+  LROT_NUMENTRY( MIXSRC_MAX, SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MAX).toUint32() )
   LROT_NUMENTRY( MIXSRC_FIRST_INPUT, SourceRef_(SOURCE_TYPE_INPUT, 0).toUint32() )
   #include "lua_mixsrc.inc"
   LROT_NUMENTRY( MIXSRC_CH1, SourceRef_(SOURCE_TYPE_CHANNEL, 0).toUint32() )

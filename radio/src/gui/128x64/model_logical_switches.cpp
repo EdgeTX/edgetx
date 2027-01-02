@@ -303,7 +303,7 @@ void menuModelLogicalSwitches(event_t event)
           drawSourceCustomValue(CSW_3RD_COLUMN, y, v1, calc100toRESX(cs->v2.value), LEFT);
         }
         else {
-          drawSourceCustomValue(CSW_3RD_COLUMN, y, v1, cs->v2.value, LEFT | (v1.type != SOURCE_TYPE_TX_TIME ? TIMEHOUR : 0));
+          drawSourceCustomValue(CSW_3RD_COLUMN, y, v1, cs->v2.value, LEFT | (!v1.is(SOURCE_TYPE_RADIO, RADIO_TIME) ? TIMEHOUR : 0));
         }
       }
 

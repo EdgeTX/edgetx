@@ -38,14 +38,7 @@ class SwitchChoiceMenuToolbar : public MenuToolbar
     addTypes("LS", bit(SWITCH_TYPE_LOGICAL), STR_MENU_LOGICAL_SWITCHES);
     addTypes("FM", bit(SWITCH_TYPE_FLIGHT_MODE), STR_FLIGHT_MODE);
     addTypes(CHAR_TELEMETRY, bit(SWITCH_TYPE_SENSOR), STR_MENU_TELEMETRY);
-    addTypes(CHAR_FUNCTION,
-             bit(SWITCH_TYPE_ON) | bit(SWITCH_TYPE_ONE) |
-                 bit(SWITCH_TYPE_TELEMETRY) | bit(SWITCH_TYPE_RADIO_ACTIVITY) |
-#if defined(DEBUG_LATENCY)
-                 bit(SWITCH_TYPE_LATENCY_TOGGLE) |
-#endif
-                 bit(SWITCH_TYPE_TRAINER),
-             STR_MENU_OTHER);
+    addTypes(CHAR_FUNCTION, bit(SWITCH_TYPE_STATE), STR_MENU_OTHER);
 
     if ((nxtBtnPos > filterColumns) && choice->isValueAvailable &&
         choice->isValueAvailable(0))

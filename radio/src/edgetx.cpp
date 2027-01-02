@@ -2249,20 +2249,20 @@ void getMixSrcRange(const SourceRef& source, int16_t & valMin, int16_t & valMax,
       *flags |= PREC1;
   }
 #endif
-  else if (source.type == SOURCE_TYPE_TX_VOLTAGE) {
+  else if (source.is(SOURCE_TYPE_RADIO, RADIO_VOLTAGE)) {
     valMax =  255;
     valMin = 0;
     if (flags)
       *flags |= PREC1;
   }
 #if defined(MODULE_BATTERY_SENSOR)
-  else if (source.type == SOURCE_TYPE_TX_BATTERY && source.index == TX_BATTERY_CURRENT) {
+  else if (source.is(SOURCE_TYPE_RADIO, RADIO_CURRENT)) {
     valMax = 330;
     valMin = -valMax;
     if (flags)
       *flags |= PREC1;
   }
-  else if (source.type == SOURCE_TYPE_TX_BATTERY) {
+  else if (source.is(SOURCE_TYPE_RADIO, RADIO_POWER)) {
     valMax = 30000;
     valMin = -valMax;
     if (flags)
@@ -2270,12 +2270,12 @@ void getMixSrcRange(const SourceRef& source, int16_t & valMin, int16_t & valMax,
   }
 #endif
 #if defined(LUMINOSITY_SENSOR)
-  else if (source.type == SOURCE_TYPE_LIGHT) {
+  else if (source.is(SOURCE_TYPE_ONBOARD, ONBOARD_LIGHT)) {
     valMax = 100;
     valMin = -valMax;
   }
 #endif
-  else if (source.type == SOURCE_TYPE_TX_TIME) {
+  else if (source.is(SOURCE_TYPE_RADIO, RADIO_TIME)) {
     valMax =  23 * 60 + 59;
     valMin = 0;
   }

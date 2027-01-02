@@ -74,11 +74,11 @@ bool inactivityCheckInputs()
 
 #if defined(IMU)
   for (uint8_t i = 0; i < 3; i++)
-    sum += getValue(SourceRef_(SOURCE_TYPE_IMU, i)) >> INAC_STICKS_SHIFT;
+    sum += getValue(SourceRef_(SOURCE_TYPE_MOTION, MOTION_TILT_X + i)) >> INAC_STICKS_SHIFT;
 #endif
 
 #if defined(SPACEMOUSE)
-  for (uint8_t i = 0; i < sourceTypeMaxCount(SOURCE_TYPE_SPACEMOUSE); i++)
+  for (uint8_t i = 0; i < MOTION_SOURCE_COUNT - MOTION_SPACEMOUSE_A; i++)
     sum += get_spacemouse_value(i) >> INAC_STICKS_SHIFT;
 #endif
 

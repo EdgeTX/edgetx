@@ -215,7 +215,7 @@ TEST(Model, limitInvertedSourceRoundTrip)
   memclear(&g_model, sizeof(g_model));
   ModelData src;
   memclear(&src, sizeof(src));
-  src.limitData[0].min = vosSource(SourceRef_(SOURCE_TYPE_MAX, 0, SOURCE_FLAG_INVERTED));
+  src.limitData[0].min = vosSource(SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MAX, SOURCE_FLAG_INVERTED));
   src.limitData[0].max = vosSource(SourceRef_(SOURCE_TYPE_GVAR, MAX_GVARS - 1, SOURCE_FLAG_INVERTED));
   src.limitData[0].offset = vosSource(SourceRef_(SOURCE_TYPE_GVAR, MAX_GVARS - 1));
 
@@ -263,7 +263,7 @@ TEST(Model, limitSourceExtremesRoundTrip)
       SourceRef_(SOURCE_TYPE_CHANNEL, MAX_OUTPUT_CHANNELS - 1),
       SourceRef_(SOURCE_TYPE_GVAR, 0),
       SourceRef_(SOURCE_TYPE_GVAR, MAX_GVARS - 1),
-      SourceRef_(SOURCE_TYPE_TX_VOLTAGE),
+      SourceRef_(SOURCE_TYPE_RADIO, RADIO_VOLTAGE),
       TelemetryRef_(0),
       TelemetryRef_(MAX_TELEMETRY_SENSORS - 1, TELEM_MAX)};
   for (SourceRef s : srcs) {
@@ -353,7 +353,7 @@ TEST(Model, sourceFieldsRoundTripAllSources)
       src.logicalSw[1].v1.source = v;
       src.logicalSw[1].v2.source = inv;
 
-      src.customFn[0].swtch = SwitchRef_(SWITCH_TYPE_ON);
+      src.customFn[0].swtch = SwitchRef_(SWITCH_TYPE_STATE, STATE_ON);
       src.customFn[0].func = FUNC_PLAY_VALUE;
       CFN_PARAM_SRC(&src.customFn[0]) = v;
 
@@ -422,7 +422,7 @@ TEST(Model, mixExpoAllFieldsRoundTrip)
   mix.weight = vosSource(TelemetryRef_(MAX_TELEMETRY_SENSORS - 1, TELEM_MAX, SOURCE_FLAG_INVERTED));
   mix.offset = vosNumber(-1023);
   mix.delayUp = 201;
-  mix.swtch = SwitchRef_(SWITCH_TYPE_ON, 0, SWITCH_FLAG_INVERTED);
+  mix.swtch = SwitchRef_(SWITCH_TYPE_STATE, STATE_ON, SWITCH_FLAG_INVERTED);
   mix.curve.type = 3;
   mix.curve.value = vosSource(TelemetryRef_(MAX_TELEMETRY_SENSORS - 1, TELEM_MAX));
   mix.delayDown = 202;
@@ -438,7 +438,7 @@ TEST(Model, mixExpoAllFieldsRoundTrip)
   expo.weight = vosNumber(1023);
   expo.trimSource = -32;
   expo.offset = vosSource(TelemetryRef_(MAX_TELEMETRY_SENSORS - 1, TELEM_MAX, SOURCE_FLAG_INVERTED));
-  expo.swtch = SwitchRef_(SWITCH_TYPE_ON, 0, SWITCH_FLAG_INVERTED);
+  expo.swtch = SwitchRef_(SWITCH_TYPE_STATE, STATE_ON, SWITCH_FLAG_INVERTED);
   expo.curve.type = 3;
   expo.curve.value = vosNumber(-1023);
   expo.chn = 31;

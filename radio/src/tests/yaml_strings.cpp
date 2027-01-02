@@ -337,8 +337,8 @@ TEST_F(YamlStringTest, WidgetOptionSwitch)
     {SwitchRef_(SWITCH_TYPE_LOGICAL, 63, INV), "\"!L64\""},
     {SwitchRef_(SWITCH_TYPE_FLIGHT_MODE, 1), "\"FM1\""},
     {SwitchRef_(SWITCH_TYPE_SENSOR, 59), "\"T60\""},
-    {SwitchRef_(SWITCH_TYPE_ON, 0), "\"ON\""},
-    {SwitchRef_(SWITCH_TYPE_TRAINER, 0, INV), "\"!TRAINER_CONNECTED\""},
+    {SwitchRef_(SWITCH_TYPE_STATE, STATE_ON), "\"ON\""},
+    {SwitchRef_(SWITCH_TYPE_STATE, STATE_TRAINER, INV), "\"!TRAINER_CONNECTED\""},
   };
 
   for (const auto& c : cases) {
@@ -377,7 +377,7 @@ TEST_F(YamlStringTest, ReadsLegacyWidgetOptionSwitch)
 {
   WidgetOption opt = {};
   opt.type = WidgetOption::Switch;
-  opt.deflt.unsignedValue = SwitchRef_(SWITCH_TYPE_ON, 0).toUint32();
+  opt.deflt.unsignedValue = SwitchRef_(SWITCH_TYPE_STATE, STATE_ON).toUint32();
 
   const int ls = NUM_TRIMS > 6 ? 173 : 169;  // number of L1
 #if defined(STM32H7)

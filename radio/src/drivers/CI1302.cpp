@@ -667,9 +667,9 @@ void CI1302_voiceIntegrationOnFlightReset()
 bool CI1302_voiceIntegrationMixSrcValue(uint8_t source, getvalue_t* val)
 {
   VoiceSwitchId id;
-  if (source == VOICE_VGR) {
+  if (source == ONBOARD_VOICE_VGR) {
     id = VSW_GEAR;
-  } else if (source == VOICE_VFL) {
+  } else if (source == ONBOARD_VOICE_VFL) {
     id = VSW_FLAP;
   } else {
     return false;
@@ -693,18 +693,18 @@ bool CI1302_voiceIntegrationMixSrcValue(uint8_t source, getvalue_t* val)
 
 bool CI1302_voiceIntegrationSourceAvailable(uint8_t source)
 {
-  if (source == VOICE_VGR) return voiceSwitchIsEnabled(VSW_GEAR);
-  if (source == VOICE_VFL) return voiceSwitchIsEnabled(VSW_FLAP);
+  if (source == ONBOARD_VOICE_VGR) return voiceSwitchIsEnabled(VSW_GEAR);
+  if (source == ONBOARD_VOICE_VFL) return voiceSwitchIsEnabled(VSW_FLAP);
   return false;
 }
 
 const char* CI1302_voiceIntegrationMixSrcName(uint8_t source)
 {
-  if (source == VOICE_VGR) {
+  if (source == ONBOARD_VOICE_VGR) {
     return "VGR";
   }
 
-  if (source == VOICE_VFL) {
+  if (source == ONBOARD_VOICE_VFL) {
     return "VFL";
   }
 

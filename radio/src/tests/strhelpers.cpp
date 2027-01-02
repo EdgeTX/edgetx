@@ -71,10 +71,10 @@ TEST(StrHelpers, SwitchPositionNameSpecial)
 
   const uint8_t inv = SWITCH_FLAG_INVERTED;
   EXPECT_STREQ(STR_EMPTY, getSwitchPositionName(s, SwitchRef{}));
-  EXPECT_STREQ("Act", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_RADIO_ACTIVITY, 0)));
-  EXPECT_STREQ("!Act", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_RADIO_ACTIVITY, 0, inv)));
-  EXPECT_STREQ("Trn", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_TRAINER, 0)));
-  EXPECT_STREQ("Tele", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_TELEMETRY, 0)));
+  EXPECT_STREQ("Act", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_STATE, STATE_RADIO_ACTIVITY)));
+  EXPECT_STREQ("!Act", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_STATE, STATE_RADIO_ACTIVITY, inv)));
+  EXPECT_STREQ("Trn", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_STATE, STATE_TRAINER)));
+  EXPECT_STREQ("Tele", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_STATE, STATE_TELEMETRY)));
   EXPECT_STREQ("L01", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_LOGICAL, 0)));
   EXPECT_STREQ("!L01", getSwitchPositionName(s, SwitchRef_(SWITCH_TYPE_LOGICAL, 0, inv)));
 }

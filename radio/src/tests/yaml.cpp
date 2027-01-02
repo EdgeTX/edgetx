@@ -132,10 +132,10 @@ TEST(Yaml, UnsignedReadsLegacyNegativeValues)
 TEST(Yaml, SwitchOffIsNotNone)
 {
   const struct { const char* name; SwitchRef ref; } cases[] = {
-    {"OFF", SwitchRef_(SWITCH_TYPE_ON, 0, SWITCH_FLAG_INVERTED)},
-    {"!ON", SwitchRef_(SWITCH_TYPE_ON, 0, SWITCH_FLAG_INVERTED)},
-    {"!OFF", SwitchRef_(SWITCH_TYPE_ON, 0)},
-    {"ON", SwitchRef_(SWITCH_TYPE_ON, 0)},
+    {"OFF", SwitchRef_(SWITCH_TYPE_STATE, STATE_ON, SWITCH_FLAG_INVERTED)},
+    {"!ON", SwitchRef_(SWITCH_TYPE_STATE, STATE_ON, SWITCH_FLAG_INVERTED)},
+    {"!OFF", SwitchRef_(SWITCH_TYPE_STATE, STATE_ON)},
+    {"ON", SwitchRef_(SWITCH_TYPE_STATE, STATE_ON)},
     {"NONE", SwitchRef_(SWITCH_TYPE_NONE, 0)},
   };
 

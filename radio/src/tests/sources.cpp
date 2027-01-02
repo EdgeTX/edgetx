@@ -86,22 +86,22 @@ TEST(Sources, getSourceString)
   loadRadioYamlStr(_radio_config);
 
 #if defined(IMU)
-  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_IMU, 0)), "TltX");
-  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_IMU, 1)), "TltY");
-  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_IMU, IMU_G_FORCE)), "Accl");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_TILT_X)), "TltX");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_TILT_Y)), "TltY");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_G_FORCE)), "Accl");
 #endif
 
 #if defined(PCBHORUS)
-  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_SPACEMOUSE, 0)), "smA");
-  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_SPACEMOUSE, 1)), "smB");
-  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_SPACEMOUSE, 2)), "smC");
-  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_SPACEMOUSE, 3)), "smD");
-  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_SPACEMOUSE, 4)), "smE");
-  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_SPACEMOUSE, 5)), "smF");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_A)), "smA");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_B)), "smB");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_C)), "smC");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_D)), "smD");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_E)), "smE");
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MOTION, MOTION_SPACEMOUSE_F)), "smF");
 #endif
 
-  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MIN, 0)), STR_MENU_MIN);
-  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_MAX, 0)), STR_MENU_MAX);
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MIN)), STR_MENU_MIN);
+  EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_CONSTANT, CONSTANT_MAX)), STR_MENU_MAX);
 
 #if defined(HELI)
   EXPECT_STREQ(getSourceString(SourceRef_(SOURCE_TYPE_HELI, 0)), "CYC1");

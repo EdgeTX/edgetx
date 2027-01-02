@@ -448,7 +448,7 @@ void drawTimerMode(coord_t x, coord_t y, uint8_t mode, LcdFlags att)
 #if defined(RTCLOCK)
 void drawRtcTime(coord_t x, coord_t y, LcdFlags att)
 {
-  drawTimer(x, y, getValue(SourceRef_(SOURCE_TYPE_TX_TIME, 0)), att, att);
+  drawTimer(x, y, getValue(SourceRef_(SOURCE_TYPE_RADIO, RADIO_TIME)), att, att);
 }
 #endif
 

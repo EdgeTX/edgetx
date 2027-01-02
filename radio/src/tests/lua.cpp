@@ -297,8 +297,8 @@ static std::string luaInvalidRoundTrips(const char* rt)
        {(int64_t)SwitchRef_(SWITCH_TYPE_LOGICAL, MAX_LOGICAL_SWITCHES).toUint32(),
         (int64_t)SwitchRef_(SWITCH_TYPE_SENSOR, MAX_TELEMETRY_SENSORS).toUint32(),
         (int64_t)SwitchRef_(SWITCH_TYPE_LAST, 0).toUint32(),
-        (int64_t)SwitchRef_(SWITCH_TYPE_ON, 1).toUint32(),
-        (int64_t)SwitchRef_(SWITCH_TYPE_ON, 0, 0x80).toUint32(),
+        (int64_t)SwitchRef_(SWITCH_TYPE_STATE, STATE_SWITCH_COUNT).toUint32(),
+        (int64_t)SwitchRef_(SWITCH_TYPE_STATE, STATE_ON, 0x80).toUint32(),
         (int64_t)307, (int64_t)-1, (int64_t)100000, (int64_t)-100000}) {
     s += fn + "({switch = " + std::to_string(sw) + "}, {switch = 0})\n";
   }
@@ -486,8 +486,8 @@ TEST(Lua, getChargingState)
 TEST(Lua, batterySensorFields)
 {
   char lua[256];
-  for (auto f : {std::make_pair("tx-current", SourceRef_(SOURCE_TYPE_TX_BATTERY, TX_BATTERY_CURRENT).toUint32()),
-                 std::make_pair("tx-power", SourceRef_(SOURCE_TYPE_TX_BATTERY, TX_BATTERY_POWER).toUint32())}) {
+  for (auto f : {std::make_pair("tx-current", SourceRef_(SOURCE_TYPE_RADIO, RADIO_CURRENT).toUint32()),
+                 std::make_pair("tx-power", SourceRef_(SOURCE_TYPE_RADIO, RADIO_POWER).toUint32())}) {
     snprintf(lua, sizeof(lua),
              "local info = getFieldInfo('%s')\n"
              "if info == nil or info.id ~= %u then error('id') end\n"
@@ -502,8 +502,8 @@ TEST(Lua, batterySensorFields)
 TEST(Lua, voiceControlFields)
 {
   char lua[128];
-  for (auto f : {std::make_pair("vgr", SourceRef_(SOURCE_TYPE_VOICE, VOICE_VGR).toUint32()),
-                 std::make_pair("vfl", SourceRef_(SOURCE_TYPE_VOICE, VOICE_VFL).toUint32())}) {
+  for (auto f : {std::make_pair("vgr", SourceRef_(SOURCE_TYPE_ONBOARD, ONBOARD_VOICE_VGR).toUint32()),
+                 std::make_pair("vfl", SourceRef_(SOURCE_TYPE_ONBOARD, ONBOARD_VOICE_VFL).toUint32())}) {
     snprintf(lua, sizeof(lua),
              "local info = getFieldInfo('%s')\n"
              "if info == nil or info.id ~= %u then error('id') end",

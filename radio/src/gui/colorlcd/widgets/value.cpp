@@ -165,11 +165,11 @@ class ValueWidget : public Widget
       std::string valueTxt;
 
       // Set value text
-      if (field.type == SOURCE_TYPE_TX_VOLTAGE) {
+      if (field.is(SOURCE_TYPE_RADIO, RADIO_VOLTAGE)) {
         valueTxt =
             getSourceCustomValueString(field, newValue, valueFlags);
         valueTxt += STR_V;
-      } else if (field.type == SOURCE_TYPE_TX_TIME) {
+      } else if (field.is(SOURCE_TYPE_RADIO, RADIO_TIME)) {
         TimerOptions timerOptions;
         timerOptions.options = SHOW_TIME;
         valueTxt = getTimerString(newValue, timerOptions);

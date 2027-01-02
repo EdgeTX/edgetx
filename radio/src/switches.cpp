@@ -711,15 +711,9 @@ uint16_t switchTypeMaxCount(uint8_t type)
       return MAX_FLIGHT_MODES;
     case SWITCH_TYPE_SENSOR:
       return MAX_TELEMETRY_SENSORS;
+    case SWITCH_TYPE_STATE:
+      return STATE_SWITCH_COUNT;
     case SWITCH_TYPE_NONE:
-    case SWITCH_TYPE_ON:
-    case SWITCH_TYPE_ONE:
-    case SWITCH_TYPE_TELEMETRY:
-    case SWITCH_TYPE_RADIO_ACTIVITY:
-    case SWITCH_TYPE_TRAINER:
-#if defined(DEBUG_LATENCY)
-    case SWITCH_TYPE_LATENCY_TOGGLE:
-#endif
       return 1;
     default:
       return 0;
@@ -801,14 +795,14 @@ bool getSwitch(const SwitchRef& swtch, uint8_t flags)
     // Out of range switches behave like a switch that doesn't exist
     result = false;
   }
-  else if (swtch.type == SWITCH_TYPE_ONE) {
+  else if (swtch.is(SWITCH_TYPE_STATE, STATE_ONE)) {
     result = !s_mixer_first_run_done;
   }
-  else if (swtch.type == SWITCH_TYPE_ON) {
+  else if (swtch.is(SWITCH_TYPE_STATE, STATE_ON)) {
     result = true;
   }
 #if defined(DEBUG_LATENCY)
-  else if (swtch.type == SWITCH_TYPE_LATENCY_TOGGLE) {
+  else if (swtch.is(SWITCH_TYPE_STATE, STATE_LATENCY_TOGGLE)) {
     result = latencyToggleSwitch;
   }
 #endif
@@ -844,16 +838,16 @@ bool getSwitch(const SwitchRef& swtch, uint8_t flags)
   else if (swtch.type == SWITCH_TYPE_TRIM) {
     result = trimDown((inputMappingConvertMode(idx) << 1) + pos);
   }
-  else if (swtch.type == SWITCH_TYPE_RADIO_ACTIVITY) {
+  else if (swtch.is(SWITCH_TYPE_STATE, STATE_RADIO_ACTIVITY)) {
     result = (inactivity.counter < 2);
   }
-  else if (swtch.type == SWITCH_TYPE_TRAINER) {
+  else if (swtch.is(SWITCH_TYPE_STATE, STATE_TRAINER)) {
     result = isTrainerConnected();
   }
   else if (swtch.type == SWITCH_TYPE_SENSOR) {
     result = !telemetryItems[idx].isOld();
   }
-  else if (swtch.type == SWITCH_TYPE_TELEMETRY) {
+  else if (swtch.is(SWITCH_TYPE_STATE, STATE_TELEMETRY)) {
     result = TELEMETRY_STREAMING();
   }
   else if (swtch.type == SWITCH_TYPE_FLIGHT_MODE) {

@@ -104,19 +104,19 @@ PLAY_FUNCTION(playValue, const SourceRef& src)
       flag = PLAY_LONG_TIMER;
     }
     PLAY_DURATION(val, flag);
-  } else if (src.type == SOURCE_TYPE_TX_TIME) {
+  } else if (src.is(SOURCE_TYPE_RADIO, RADIO_TIME)) {
     PLAY_DURATION(val * 60, PLAY_TIME);
-  } else if (src.type == SOURCE_TYPE_TX_VOLTAGE) {
+  } else if (src.is(SOURCE_TYPE_RADIO, RADIO_VOLTAGE)) {
     PLAY_NUMBER(val, UNIT_VOLTS, PREC1);
 #if defined(MODULE_BATTERY_SENSOR)
-  } else if (src.type == SOURCE_TYPE_TX_BATTERY && src.index == TX_BATTERY_CURRENT) {
+  } else if (src.is(SOURCE_TYPE_RADIO, RADIO_CURRENT)) {
     PLAY_NUMBER(val, UNIT_AMPS, PREC1);
-  } else if (src.type == SOURCE_TYPE_TX_BATTERY) {
+  } else if (src.is(SOURCE_TYPE_RADIO, RADIO_POWER)) {
     int32_t wattsDeci = (val >= 0) ? (val + 5) / 10 : (val - 5) / 10;
     PLAY_NUMBER(wattsDeci, UNIT_WATTS, PREC1);
 #endif
 #if defined(LUMINOSITY_SENSOR)
-  } else if (src.type == SOURCE_TYPE_LIGHT) {
+  } else if (src.is(SOURCE_TYPE_ONBOARD, ONBOARD_LIGHT)) {
     PLAY_NUMBER(val, UNIT_RAW, 0);
 #endif
   } else {

@@ -575,7 +575,7 @@ void HeaderDateTime::checkEvents()
 #endif
     lv_label_set_text(date, str);
 
-    getTimerString(str, getValue(SourceRef_(SOURCE_TYPE_TX_TIME, 0)), timerOptions);
+    getTimerString(str, getValue(SourceRef_(SOURCE_TYPE_RADIO, RADIO_TIME)), timerOptions);
     lv_label_set_text(time, str);
 
     lastTime = t;

@@ -39,16 +39,12 @@ class SourceChoiceMenuToolbar : public MenuToolbar
       addTypes(CHAR_LUA, bit(SOURCE_TYPE_LUA), STR_MENU_LUA);
 #endif
     addTypes(CHAR_STICK,
-             bit(SOURCE_TYPE_STICK) | bit(SOURCE_TYPE_IMU) |
-                 bit(SOURCE_TYPE_SPACEMOUSE),
+             bit(SOURCE_TYPE_STICK) | bit(SOURCE_TYPE_MOTION),
              STR_MENU_STICKS);
     addTypes(CHAR_POT, bit(SOURCE_TYPE_POT), STR_MENU_POTS);
     addTypes(CHAR_FUNCTION,
-             bit(SOURCE_TYPE_MIN) | bit(SOURCE_TYPE_MAX) |
-                 bit(SOURCE_TYPE_LIGHT) | bit(SOURCE_TYPE_VOICE) |
-                 bit(SOURCE_TYPE_TX_VOLTAGE) | bit(SOURCE_TYPE_TX_BATTERY) |
-                 bit(SOURCE_TYPE_TX_TIME) | bit(SOURCE_TYPE_TX_GPS) |
-                 bit(SOURCE_TYPE_TIMER),
+             bit(SOURCE_TYPE_CONSTANT) | bit(SOURCE_TYPE_ONBOARD) |
+                 bit(SOURCE_TYPE_RADIO) | bit(SOURCE_TYPE_TIMER),
              STR_MENU_OTHER);
 #if defined(HELI)
     if (modelHeliEnabled())

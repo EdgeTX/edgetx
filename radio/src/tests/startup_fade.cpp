@@ -92,7 +92,7 @@ static void centerSticks()
 static void addStartupFunction()
 {
   CustomFunctionData* cfn = &g_model.customFn[MAX_SPECIAL_FUNCTIONS - 1];
-  cfn->swtch = SwitchRef_(SWITCH_TYPE_ONE);
+  cfn->swtch = SwitchRef_(SWITCH_TYPE_STATE, STATE_ONE);
   cfn->func = FUNC_SET_TIMER;
   cfn->all.param = 2;  // Timer3
   cfn->all.val.value = 42;

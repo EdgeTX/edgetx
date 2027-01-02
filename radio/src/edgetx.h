@@ -286,7 +286,8 @@ extern uint8_t currentBacklightBright;
 void perMain();
 
 getvalue_t getValue(const SourceRef& ref, bool* valid = nullptr);
-// Number of indexes of a source type, 0 if this radio does not have it
+// Number of indexes of a source type, 0 if this radio does not have it. Not all
+// of them have to exist, see isSourceRefInRange().
 uint16_t sourceTypeMaxCount(uint8_t type);
 // True when the reference is a source this radio can have
 bool isSourceRefInRange(const SourceRef& ref);

@@ -426,20 +426,20 @@ void drawSourceCustomValue(coord_t x, coord_t y, const SourceRef& source, int32_
   if (source.type == SOURCE_TYPE_TELEMETRY) {
     drawSensorCustomValue(x, y, source.index, value, flags);
   }
-  else if (source.type == SOURCE_TYPE_TIMER || source.type == SOURCE_TYPE_TX_TIME) {
+  else if (source.type == SOURCE_TYPE_TIMER || source.is(SOURCE_TYPE_RADIO, RADIO_TIME)) {
     if (value < 0) flags |= BLINK|INVERS;
     drawTimer(x, y, value, flags);
   }
-  else if (source.type == SOURCE_TYPE_TX_VOLTAGE) {
+  else if (source.is(SOURCE_TYPE_RADIO, RADIO_VOLTAGE)) {
     lcdDrawNumber(x, y, value, flags|PREC1);
   }
 #if defined(LUMINOSITY_SENSOR)
-  else if (source.type == SOURCE_TYPE_LIGHT) {
+  else if (source.is(SOURCE_TYPE_ONBOARD, ONBOARD_LIGHT)) {
     lcdDrawNumber(x, y, value, flags);
   }
 #endif
 #if defined(INTERNAL_GPS)
-    else if (source.type == SOURCE_TYPE_TX_GPS) {
+    else if (source.is(SOURCE_TYPE_RADIO, RADIO_GPS)) {
     if (gpsData.fix) {
       drawGPSPosition(x, y, gpsData.longitude, gpsData.latitude, flags);
     }

@@ -43,12 +43,9 @@ enum SourceType : uint8_t {
   SOURCE_TYPE_LUA,            // Lua script outputs
   SOURCE_TYPE_STICK,          // Semantic sticks (0..MAX_STICKS-1)
   SOURCE_TYPE_POT,            // Pots and sliders (0..MAX_POTS-1)
-  SOURCE_TYPE_IMU,            // ImuSource
-  SOURCE_TYPE_SPACEMOUSE,     // Spacemouse A-F
-  SOURCE_TYPE_MIN,            // MIN constant
-  SOURCE_TYPE_MAX,            // MAX constant
-  SOURCE_TYPE_LIGHT,          // Luminosity sensor
-  SOURCE_TYPE_VOICE,          // Voice control sensor (VoiceSource)
+  SOURCE_TYPE_MOTION,         // Tilt, acceleration, spacemouse (MotionSource)
+  SOURCE_TYPE_CONSTANT,       // MIN and MAX (ConstantSource)
+  SOURCE_TYPE_ONBOARD,        // Light sensor, voice control (OnboardSource)
   SOURCE_TYPE_HELI,           // CYC1/2/3
   SOURCE_TYPE_TRIM,           // Trim values (0..MAX_TRIMS-1)
   SOURCE_TYPE_SWITCH,         // Physical switches (0..MAX_SWITCHES-1)
@@ -57,35 +54,52 @@ enum SourceType : uint8_t {
   SOURCE_TYPE_TRAINER,        // Trainer channels
   SOURCE_TYPE_CHANNEL,        // Output channels (0..MAX_OUTPUT_CHANNELS-1)
   SOURCE_TYPE_GVAR,           // Global variables (0..MAX_GVARS-1)
-  SOURCE_TYPE_TX_VOLTAGE,
-  SOURCE_TYPE_TX_BATTERY,     // TX battery current/power (TxBatterySource)
-  SOURCE_TYPE_TX_TIME,
-  SOURCE_TYPE_TX_GPS,
+  SOURCE_TYPE_RADIO,          // Battery, time and GPS of the radio (RadioSource)
   SOURCE_TYPE_TIMER,          // Timers (0..MAX_TIMERS-1)
   SOURCE_TYPE_TELEMETRY,      // Telemetry sensors, modifier: TelemetryModifier
   SOURCE_TYPE_LAST
 };
 
-// SOURCE_TYPE_IMU indexes
-enum ImuSource : uint8_t {
-  IMU_TILT_X = 0,
-  IMU_TILT_Y,
-  IMU_G_FORCE,
-  IMU_SOURCE_COUNT
+// The indexes of the next types are the same on all radios, also when a radio
+// has only some of them: see isSourceRefInRange()
+
+// SOURCE_TYPE_MOTION indexes
+enum MotionSource : uint8_t {
+  MOTION_TILT_X = 0,
+  MOTION_TILT_Y,
+  MOTION_G_FORCE,
+  MOTION_SPACEMOUSE_A,
+  MOTION_SPACEMOUSE_B,
+  MOTION_SPACEMOUSE_C,
+  MOTION_SPACEMOUSE_D,
+  MOTION_SPACEMOUSE_E,
+  MOTION_SPACEMOUSE_F,
+  MOTION_SOURCE_COUNT
 };
 
-// SOURCE_TYPE_TX_BATTERY indexes
-enum TxBatterySource : uint8_t {
-  TX_BATTERY_CURRENT = 0,
-  TX_BATTERY_POWER,
-  TX_BATTERY_SOURCE_COUNT
+// SOURCE_TYPE_CONSTANT indexes
+enum ConstantSource : uint8_t {
+  CONSTANT_MIN = 0,
+  CONSTANT_MAX,
+  CONSTANT_SOURCE_COUNT
 };
 
-// SOURCE_TYPE_VOICE indexes
-enum VoiceSource : uint8_t {
-  VOICE_VGR = 0,
-  VOICE_VFL,
-  VOICE_SOURCE_COUNT
+// SOURCE_TYPE_ONBOARD indexes
+enum OnboardSource : uint8_t {
+  ONBOARD_LIGHT = 0,
+  ONBOARD_VOICE_VGR,
+  ONBOARD_VOICE_VFL,
+  ONBOARD_SOURCE_COUNT
+};
+
+// SOURCE_TYPE_RADIO indexes
+enum RadioSource : uint8_t {
+  RADIO_VOLTAGE = 0,
+  RADIO_CURRENT,
+  RADIO_POWER,
+  RADIO_TIME,
+  RADIO_GPS,
+  RADIO_SOURCE_COUNT
 };
 
 enum SourceFlags : uint8_t {
@@ -120,6 +134,8 @@ struct SourceRef {
   uint16_t index : SOURCE_INDEX_BITS;        // Index within the type (0-based)
 
   bool isNone() const { return type == SOURCE_TYPE_NONE; }
+  // This source, inverted or not
+  bool is(uint8_t t, uint8_t i) const { return type == t && index == i; }
   bool isInverted() const { return flags & SOURCE_FLAG_INVERTED; }
 
   void clear() { type = SOURCE_TYPE_NONE; flags = 0; modifier = 0; index = 0; }
@@ -267,17 +283,23 @@ enum SwitchRefType : uint8_t {
   SWITCH_TYPE_MULTIPOS,       // Multipos pots, modifier: position
   SWITCH_TYPE_TRIM,           // Trims, modifier: direction
   SWITCH_TYPE_LOGICAL,        // Logical switches (0..MAX_LOGICAL_SWITCHES-1)
-  SWITCH_TYPE_ON,             // Always ON
-  SWITCH_TYPE_ONE,            // ON for one cycle
   SWITCH_TYPE_FLIGHT_MODE,    // Flight mode active
-  SWITCH_TYPE_TELEMETRY,      // Telemetry streaming
   SWITCH_TYPE_SENSOR,         // Sensor active
-  SWITCH_TYPE_RADIO_ACTIVITY, // Radio activity
-  SWITCH_TYPE_TRAINER,        // Trainer connected
-#if defined(DEBUG_LATENCY)
-  SWITCH_TYPE_LATENCY_TOGGLE,
-#endif
+  SWITCH_TYPE_STATE,          // States of the radio (StateSwitch)
   SWITCH_TYPE_LAST
+};
+
+// SWITCH_TYPE_STATE indexes
+enum StateSwitch : uint8_t {
+  STATE_ON = 0,               // Always ON
+  STATE_ONE,                  // ON for one cycle
+  STATE_TELEMETRY,            // Telemetry streaming
+  STATE_RADIO_ACTIVITY,       // Radio activity
+  STATE_TRAINER,              // Trainer connected
+#if defined(DEBUG_LATENCY)
+  STATE_LATENCY_TOGGLE,
+#endif
+  STATE_SWITCH_COUNT
 };
 
 enum SwitchRefFlags : uint8_t {
@@ -311,6 +333,8 @@ struct SwitchRef {
   uint16_t index : SWITCH_INDEX_BITS;        // Index within the type (0-based)
 
   bool isNone() const { return type == SWITCH_TYPE_NONE; }
+  // This switch, inverted or not
+  bool is(uint8_t t, uint8_t i) const { return type == t && index == i; }
   bool isInverted() const { return flags & SWITCH_FLAG_INVERTED; }
 
   void clear() { type = SWITCH_TYPE_NONE; flags = 0; modifier = 0; index = 0; }

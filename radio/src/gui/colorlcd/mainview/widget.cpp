@@ -90,19 +90,20 @@ static SwitchRef switchRefFromOldNumber(int32_t value)
   static const struct {
     uint8_t type;
     uint8_t count;
+    uint8_t first;
   } ranges[] = {
       {SWITCH_TYPE_NONE, 1},
       {SWITCH_TYPE_SWITCH, 20},
       {SWITCH_TYPE_MULTIPOS, 16},
       {SWITCH_TYPE_TRIM, OLD_TRIMS},
       {SWITCH_TYPE_LOGICAL, 64},
-      {SWITCH_TYPE_ON, 1},
-      {SWITCH_TYPE_ONE, 1},
+      {SWITCH_TYPE_STATE, 1, STATE_ON},
+      {SWITCH_TYPE_STATE, 1, STATE_ONE},
       {SWITCH_TYPE_FLIGHT_MODE, 9},
-      {SWITCH_TYPE_TELEMETRY, 1},
+      {SWITCH_TYPE_STATE, 1, STATE_TELEMETRY},
       {SWITCH_TYPE_SENSOR, OLD_SENSORS},
-      {SWITCH_TYPE_RADIO_ACTIVITY, 1},
-      {SWITCH_TYPE_TRAINER, 1},
+      {SWITCH_TYPE_STATE, 1, STATE_RADIO_ACTIVITY},
+      {SWITCH_TYPE_STATE, 1, STATE_TRAINER},
   };
 
   uint8_t flags = value < 0 ? SWITCH_FLAG_INVERTED : SWITCH_FLAG_NONE;
@@ -110,7 +111,7 @@ static SwitchRef switchRefFromOldNumber(int32_t value)
   for (const auto& range : ranges) {
     const uint32_t positions = switchModifierCount(range.type);
     if (number < range.count * positions)
-      return SwitchRef_(range.type, number / positions, flags, number % positions);
+      return SwitchRef_(range.type, range.first + number / positions, flags, number % positions);
     number -= range.count * positions;
   }
   return SwitchRef{};
