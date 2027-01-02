@@ -23,9 +23,10 @@
 
 #include <chrono>
 
+static auto _start = std::chrono::steady_clock::now();
+
 uint32_t time_get_ms()
 {
-  static auto _start = std::chrono::steady_clock::now();;
   auto now = std::chrono::steady_clock::now();
   auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(now - _start);
   return duration.count();
