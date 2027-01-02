@@ -74,6 +74,7 @@ class FunctionLineButton : public ListLineButton
   lv_obj_t *sfEnable = nullptr;
 
   virtual bool isActive() const override = 0;
+  virtual bool isAssignableFunctionAvailable(int function) const = 0;
 };
 
 //-----------------------------------------------------------------------------
