@@ -1403,3 +1403,5 @@
 #define TR_LONG_PRESS             "Presionar mantenido"
 #define TR_OPEN_QUICK_MENU        "Abrir Menú rápido"
 #define TR_QUICK_MENU_FAVORITES   "Favoritos del Menú rápido"
+
+#define TR_HRS_TOOLS              "HRS Tools"

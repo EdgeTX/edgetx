@@ -1411,3 +1411,5 @@
 #define TR_LONG_PRESS             "Dlhé stlačenie"
 #define TR_OPEN_QUICK_MENU        "Otvoriť rýchle menu"
 #define TR_QUICK_MENU_FAVORITES   "Obľúbené v rýchlom menu"
+
+#define TR_HRS_TOOLS              "HRS Tools"

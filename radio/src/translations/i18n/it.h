@@ -1407,3 +1407,5 @@
  * IT translations by: Romolo Manfredini <romolo.manfredini@gmail.com>
  * Update V2.12.x by: Marco Robustini <robustinimarco@gmail.com>
  */
+
+#define TR_HRS_TOOLS              "HRS Tools"

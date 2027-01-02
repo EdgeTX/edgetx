@@ -1411,3 +1411,5 @@
 #define TR_LONG_PRESS             "Langt tryk"
 #define TR_OPEN_QUICK_MENU        "Åbn kvikmenu"
 #define TR_QUICK_MENU_FAVORITES   "Kvikmenu favoritter "
+
+#define TR_HRS_TOOLS              "HRS Tools"

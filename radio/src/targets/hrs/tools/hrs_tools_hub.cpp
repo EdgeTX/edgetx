@@ -14,8 +14,7 @@
 #include "dshot_tester.h"
 #include "logic_measure.h"
 #include "auto_measure.h"
-
-namespace {
+#include "radio_tools.h"
 
 static const char TITLE_HUB[] = "HRS Tools";
 
@@ -82,9 +81,9 @@ class HrsToolsHubDialog : public HRSTool
   }
 };
 
-}  // namespace
-
-void v15HrsToolsOpen(void)
+static void run(const std::string&)
 {
   new HrsToolsHubDialog();
 }
+
+const BuiltinTool hrsToolsHubDialog(STR_DEF(STR_HRS_TOOLS), []() { return true; }, run);
