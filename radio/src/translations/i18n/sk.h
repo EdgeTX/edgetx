@@ -464,7 +464,7 @@
 #define TR_COPYINGMODEL                "Kopírujem model..."
 #define TR_MOVINGMODEL                 "Presúvam model..."
 #define TR_LOADINGMODEL                "Aktivujem model..."
-#define TR_UNLABELEDMODEL              "Bez názvu"
+#define TR_UNLABELEDMODEL              "Bez štítku"
 #define TR_NAME                        "Názov"
 #define TR_MODELNAME                   TR("Model", "Názov modelu")
 #define TR_PHASENAME                   "Názov"
@@ -753,7 +753,7 @@
 #define TR_LABEL_MODEL                 "Štítok modelu"
 #define TR_MOVE_UP                     "Posunúť hore"
 #define TR_MOVE_DOWN                   "Posunúť dole"
-#define TR_ENTER_LABEL                 "Vložiť názov"
+#define TR_ENTER_LABEL                 "Vložiť štítok"
 #define TR_LABELS                      "Štítky"
 #define TR_ACTIVE                      "Aktívny"
 #define TR_NEW                         "Nový"
