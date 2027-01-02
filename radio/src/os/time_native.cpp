@@ -23,7 +23,7 @@
 
 #include <chrono>
 
-static auto _start = std::chrono::steady_clock::now();;
+static auto _start = std::chrono::steady_clock::now();
 
 uint32_t time_get_ms()
 {
