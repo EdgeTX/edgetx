@@ -106,6 +106,14 @@ static int luaDestroyLvglWidget(lua_State *L)
   return 0;
 }
 
+bool isLvglValid(lua_State *L)
+{
+  if (luaScriptManager && luaScriptManager->useLvglLayout())
+    return true;
+  luaL_error(L, "'useLvgl' is not set for script");
+  return false;
+}
+
 /*luadoc
 @function lvgl.set(parent, params)
 
@@ -145,7 +153,7 @@ Delete LVGL objects.
 */
 static int luaLvglClear(lua_State *L)
 {
-  if (luaScriptManager) {
+  if (isLvglValid(L)) {
     if (lua_gettop(L) == 1) {
       auto p = LvglWidgetObjectBase::checkLvgl(L, 1, true);
       if (p) {
@@ -440,7 +448,7 @@ static int lvglBuildWithGroup(lua_State *L,
 // Create a new object in the appropriate parent LVGL group
 static int luaLvglObj(lua_State *L, std::function<LvglWidgetObjectBase*()> create, bool fullscreenOnly = false)
 {
-  if (luaScriptManager && (!fullscreenOnly || luaScriptManager->isFullscreenOrAppMode())) {
+  if (isLvglValid(L) && (!fullscreenOnly || luaScriptManager->isFullscreenOrAppMode())) {
     LvglWidgetObjectBase* p = nullptr;
     if (lua_gettop(L) == 2)
       p = LvglWidgetObjectBase::checkLvgl(L, 1, true);
@@ -466,7 +474,7 @@ static int luaLvglObj(lua_State *L, std::function<LvglWidgetObjectBase*()> creat
 // Create a popup window object (manages its own group, created with MainWindow::instance() as the parent)
 static int luaLvglPopupObj(lua_State *L, std::function<LvglWidgetObject*()> create, bool fullscreenOnly)
 {
-  if (luaScriptManager && (!fullscreenOnly || luaScriptManager->isFullscreenOrAppMode())) {
+  if (isLvglValid(L) && (!fullscreenOnly || luaScriptManager->isFullscreenOrAppMode())) {
     LvglWidgetParams params(L, 1);
 
     auto obj = create();
@@ -504,7 +512,7 @@ Build a complex UI in a single operation from a table of object definitions.
 */
 static int luaLvglBuild(lua_State *L)
 {
-  if (luaScriptManager) {
+  if (isLvglValid(L)) {
     LvglWidgetObjectBase* p = nullptr;
     if (lua_gettop(L) == 2)
       p = LvglWidgetObjectBase::checkLvgl(L, 1, true);
@@ -589,7 +597,7 @@ For a widget script, returns the local instance table created by (and returned f
 static int luaLvglGetContext(lua_State *L)
 {
   if (luaScriptManager && luaScriptManager->getContext() != LUA_REFNIL) {
-    // Push context tanle onto Lua stack (return object)
+    // Push context table onto Lua stack (return object)
     lua_rawgeti(L, LUA_REGISTRYINDEX, luaScriptManager->getContext());
   } else {
     lua_pushnil(L);
