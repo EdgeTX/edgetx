@@ -38,6 +38,7 @@
 #include "constants.h"
 #include "customdebug.h"
 #include "eeprominterface.h"
+#include "macoslocale.h"
 #include "simulator.h"
 #include "simulatormainwindow.h"
 #include "simulatorstartupdialog.h"
@@ -255,7 +256,9 @@ CommandLineParseResult cliOptions(SimulatorOptions * simOptions, int * profileId
 
 int main(int argc, char *argv[])
 {
+  NumericLocaleEnvGuard localeEnv;
   QApplication app(argc, argv);
+  localeEnv.restore();
   app.setApplicationName(APP_SIMULATOR);
   app.setApplicationVersion(VERSION);
   app.setOrganizationName(COMPANY);

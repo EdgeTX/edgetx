@@ -35,6 +35,7 @@
 #include <AppDebugMessageHandler>
 
 #include "customdebug.h"
+#include "macoslocale.h"
 #include "mainwindow.h"
 #include "version.h"
 #include "appdata.h"
@@ -138,7 +139,9 @@ void printHelpText()
 
 int main(int argc, char *argv[])
 {
+  NumericLocaleEnvGuard localeEnv;
   QApplication app(argc, argv);
+  localeEnv.restore();
   app.setApplicationName(APP_COMPANION);
   app.setOrganizationName(COMPANY);
   app.setOrganizationDomain(COMPANY_DOMAIN);
