@@ -91,6 +91,7 @@ AFHDS2ASettings::AFHDS2ASettings(Window* parent, const FlexGridLayout& g,
                                    [=](int32_t newValue) -> void {
                                      md->flysky.rfPower = newValue;
                                      resetPulsesAFHDS2();
+                                     SET_DIRTY();
                                    });
 #endif
 
