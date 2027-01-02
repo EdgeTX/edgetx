@@ -359,7 +359,8 @@ void generalDefault()
 
   adcCalibDefaults();
 
-  g_eeGeneral.potsConfig = adcGetDefaultPotsConfig();
+  for (uint8_t i = 0; i < adcGetMaxInputs(ADC_INPUT_FLEX); i++)
+    setPotType(i, adcGetDefaultPotType(i));
   generalDefaultSwitches();
 #if defined(COLORLCD)
   g_eeGeneral.defaultKeyShortcuts();

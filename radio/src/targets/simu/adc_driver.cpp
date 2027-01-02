@@ -103,7 +103,7 @@ extern const etx_hal_adc_driver_t simu_adc_driver;
 
 const etx_hal_adc_driver_t simu_adc_driver = {
   .inputs = _hal_inputs,
-  .default_pots_cfg = _pot_default_config,
+  .flex_default_types = _flex_default_types,
   .init = nullptr,
   .start_conversion = simu_start_conversion,
   .wait_completion = nullptr,

@@ -37,7 +37,8 @@
 
 #include "definitions.h"
 
-#include "myeeprom.h"
+#include "dataconstants.h"
+#include "edgetx_constants.h"
 #include "translations/translations.h"
 
 #include <string.h>
@@ -97,7 +98,7 @@ static void adc_wait_completion()
 const etx_hal_adc_driver_t _adc_driver = {
 #if !defined(BOOT)
   .inputs = _hal_inputs,
-  .default_pots_cfg = _pot_default_config,
+  .flex_default_types = _flex_default_types,
 #endif
   .init = adc_init,
   .deinit = adc_deinit,

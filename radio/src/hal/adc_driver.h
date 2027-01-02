@@ -75,8 +75,8 @@ struct etx_hal_adc_inputs_t {
 struct etx_hal_adc_driver_t {
 
   const etx_hal_adc_inputs_t* inputs; // ADC_INPUT_ALL + 1;
-  potconfig_t default_pots_cfg;
-  
+  const uint8_t* flex_default_types;  // FLEX_xxx, one for each flex input
+
   bool (*init)();
   void (*deinit)();
   bool (*start_conversion)();
@@ -125,7 +125,8 @@ void enableVBatBridge();
 void disableVBatBridge();
 bool isVBatBridgeEnabled();
 
-potconfig_t adcGetDefaultPotsConfig();
+// Default type (FLEX_xxx) of a flex input
+uint8_t adcGetDefaultPotType(uint8_t idx);
 
 uint8_t adcGetMaxInputs(uint8_t type);
 uint8_t adcGetInputOffset(uint8_t type);
