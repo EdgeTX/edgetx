@@ -28,6 +28,7 @@
 #include "storage/yaml/yaml_datastructs.h"
 #include "hal/adc_driver.h"
 #include "analogs.h"
+#include "widget.h"
 
 // User supplied strings stored via custom YAML writers must be emitted as
 // double-quoted, escaped scalars. Written raw, characters such as ': ', ' #'
@@ -320,6 +321,93 @@ TEST_F(YamlStringTest, ReadsLegacyUnquotedValues)
   readModel(model);
   EXPECT_STREQ("Text", g_model.getScreenLayoutData(0)->getWidgetName(0));
   EXPECT_EQ("Hello", g_model.getWidgetData(0, 0)->getString(0));
+}
+
+// Switch options are saved by name: the numbers may change between versions
+TEST_F(YamlStringTest, WidgetOptionSwitch)
+{
+  const struct { int32_t value; const char* name; } cases[] = {
+    {SWSRC_NONE, "\"NONE\""},
+    {SWSRC_FIRST_SWITCH, "\"SA0\""},
+    {-(SWSRC_FIRST_SWITCH + 2), "\"!SA2\""},
+    {SWSRC_FIRST_MULTIPOS_SWITCH + 1, "\"6P01\""},
+    {SWSRC_FIRST_LOGICAL_SWITCH + 11, "\"L12\""},
+    {-SWSRC_LAST_LOGICAL_SWITCH, "\"!L64\""},
+    {SWSRC_FIRST_FLIGHT_MODE + 1, "\"FM1\""},
+    {SWSRC_LAST_SENSOR, "\"T" },
+    {SWSRC_ON, "\"ON\""},
+  };
+
+  for (const auto& c : cases) {
+    SCOPED_TRACE(c.name);
+    // the main view and the top bar use different tree levels
+    for (bool topbar : {false, true}) {
+      SCOPED_TRACE(topbar);
+      resetStorage();
+
+      if (!topbar) g_model.setScreenLayoutId(0, "Layout1x1");
+      auto data = [=]() {
+        return topbar ? g_model.getTopbarData()->getWidgetData(0)
+                      : g_model.getWidgetData(0, 0);
+      };
+      if (topbar)
+        g_model.getTopbarData()->setWidgetName(0, "Text");
+      else
+        g_model.getScreenLayoutData(0)->setWidgetName(0, "Text");
+      data()->setType(0, WOV_Switch);
+      data()->setSignedValue(0, c.value);
+
+      auto yaml = writeModel();
+      auto name = yamlValue(yaml, topbar ? "topbarData:" : "screenData:", "swtch");
+      EXPECT_EQ(0u, name.find(c.name)) << name;
+
+      readModel(yaml);
+      EXPECT_EQ(WOV_Switch, data()->getType(0));
+      EXPECT_EQ(c.value, data()->getSignedValue(0));
+    }
+  }
+}
+
+// Files with a plain number keep their switch, and are saved by name afterwards
+TEST_F(YamlStringTest, ReadsLegacyWidgetOptionSwitch)
+{
+  WidgetOption opt = {};
+  opt.type = WidgetOption::Switch;
+  opt.deflt.signedValue = SWSRC_ON;
+
+  for (int32_t value : {(int32_t)SWSRC_NONE, SWSRC_FIRST_SWITCH + 1,
+                        -(SWSRC_FIRST_LOGICAL_SWITCH + 3)}) {
+    SCOPED_TRACE(value);
+    resetStorage();
+
+    g_model.setScreenLayoutId(0, "Layout1x1");
+    g_model.getScreenLayoutData(0)->setWidgetName(0, "Text");
+    auto wd = g_model.getWidgetData(0, 0);
+    wd->setType(0, WOV_Unsigned);
+    wd->setSignedValue(0, value);
+
+    auto yaml = writeModel();
+    EXPECT_EQ(std::to_string((uint32_t)value),
+              yamlValue(yaml, "screenData:", "unsignedValue"));
+
+    readModel(yaml);
+    wd = g_model.getWidgetData(0, 0);
+    wd->setDefault(0, &opt, false);
+    EXPECT_EQ(WOV_Switch, wd->getType(0));
+    EXPECT_EQ(value, wd->getSignedValue(0));
+
+    readModel(writeModel());
+    wd = g_model.getWidgetData(0, 0);
+    wd->setDefault(0, &opt, false);
+    EXPECT_EQ(value, wd->getSignedValue(0));
+  }
+
+  // any other type is replaced by the default, as before
+  auto wd = g_model.getWidgetData(0, 0);
+  wd->setType(0, WOV_Color);
+  wd->setDefault(0, &opt, false);
+  EXPECT_EQ(WOV_Switch, wd->getType(0));
+  EXPECT_EQ(SWSRC_ON, wd->getSignedValue(0));
 }
 
 #endif

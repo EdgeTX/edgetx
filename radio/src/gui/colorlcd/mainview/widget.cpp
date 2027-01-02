@@ -52,6 +52,9 @@ inline WidgetOptionValueEnum widgetValueEnumFromType(WidgetOption::Type type)
   case WidgetOption::Color:
     return WOV_Color;
 
+  case WidgetOption::Switch:
+    return WOV_Switch;
+
   default:
     return WOV_Unsigned;
   }
@@ -77,6 +80,11 @@ void WidgetPersistentData::setDefault(int idx, const WidgetOption* opt, bool for
 {
   addEntry(idx);
   auto optType = widgetValueEnumFromType(opt->type);
+  if (!forced && optType == WOV_Switch && options[idx].type == WOV_Unsigned) {
+    // Switch options used to be saved as plain numbers: keep the value, it is
+    // saved by name from now on
+    options[idx].type = WOV_Switch;
+  }
   if (forced || options[idx].type != optType) {
     // reset to default value
     options[idx].type = optType;

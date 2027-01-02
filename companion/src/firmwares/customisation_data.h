@@ -22,6 +22,7 @@
 #pragma once
 #include "constants.h"
 #include "rawsource.h"
+#include "rawswitch.h"
 
 #include <QtCore>
 
@@ -57,6 +58,7 @@ struct ZoneOptionValue  // union in radio/src/datastructs.h
   unsigned int boolValue;
   std::string stringValue;
   RawSource sourceValue;
+  RawSwitch switchValue;
   unsigned int colorValue;
 
   ZoneOptionValue();
@@ -75,7 +77,8 @@ enum ZoneOptionValueEnum {
   ZOV_String,
   ZOV_Source,
   ZOV_Color,
-  ZOV_LAST = ZOV_Color
+  ZOV_Switch,
+  ZOV_LAST = ZOV_Switch
 };
 
 enum ZoneOptionAlign
