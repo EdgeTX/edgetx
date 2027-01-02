@@ -219,6 +219,9 @@ uint16_t evalChkSum();
 
 void alert(const char * title, const char * msg, uint8_t sound);
 
+// Show the "failsafe not set" alert, naming the module it applies to
+void failsafeAlert(uint8_t moduleIdx);
+
 #if !defined(GUI)
 
   #define RAISE_ALERT(...)

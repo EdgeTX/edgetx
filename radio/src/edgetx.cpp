@@ -825,6 +825,17 @@ void checkSDfreeStorage() {
   }
 }
 
+void failsafeAlert(uint8_t moduleIdx)
+{
+  // longest translations: ~25 bytes module name, ~82 bytes message (UTF-8)
+  char msg[128];
+  char* s = strAppend(
+      msg, moduleIdx == INTERNAL_MODULE ? STR_INTERNALRF : STR_EXTERNALRF, 30);
+  s = strAppend(s, "\n");
+  strAppend(s, STR_NO_FAILSAFE, 96);
+  ALERT(STR_FAILSAFEWARN, msg, AU_ERROR);
+}
+
 static void checkFailsafe()
 {
   for (int i=0; i<NUM_MODULES; i++) {
@@ -835,8 +846,7 @@ static void checkFailsafe()
     if (isModuleFailsafeAvailable(i)) {
       ModuleData & moduleData = g_model.moduleData[i];
       if (moduleData.failsafeMode == FAILSAFE_NOT_SET) {
-        ALERT(STR_FAILSAFEWARN, STR_NO_FAILSAFE, AU_ERROR);
-        break;
+        failsafeAlert(i);
       }
     }
   }
