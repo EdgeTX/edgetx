@@ -8,7 +8,7 @@
 
 #define CFN_ONLY
 #define SKIP
-#include "../radio/src/dataconstants.h"
+#include "../radio/src/functions.h"
 
 #define LCD_W 480
 #define TR(a,b) b

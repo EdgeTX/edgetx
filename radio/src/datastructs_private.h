@@ -73,6 +73,7 @@
 #endif
 
 #include "storage/yaml/yaml_defs.h"
+#include "functions.h"
 
 PACK(union SourceNumVal {
   struct {
@@ -249,40 +250,6 @@ PACK(struct LogicalSwitchData {
   int16_t  v2 SKIP;
   uint8_t  delay;
   uint8_t  duration;
-});
-
-/*
- * SpecialFunction structure
- */
-
-PACK(struct CustomFunctionData {
-  int16_t  swtch:10 CUST(r_swtchSrc,w_swtchSrc);
-  uint16_t func:6 ENUM(Functions); // TODO: 6 bits for Functions?
-  CUST_ATTR(def,r_customFn,w_customFn);
-  PACK(union {
-    NOBACKUP(PACK(struct {
-      char name[LEN_FUNCTION_NAME];
-    }) play);
-
-    PACK(struct {
-      int16_t val;
-      uint8_t mode;
-      uint8_t param;
-      int32_t val2;
-    }) all;
-
-    NOBACKUP(PACK(struct {
-      int32_t val1;
-      int32_t val2;
-    }) clear);
-  }) NAME(fp) SKIP;
-  uint8_t active : 1 SKIP;
-  int8_t repeat:7 SKIP;
-
-  bool isEmpty() const
-  {
-    return swtch == 0;
-  }
 });
 
 /*

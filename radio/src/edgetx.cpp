@@ -101,10 +101,6 @@ uint32_t maxMixerDuration; // microseconds
 constexpr uint8_t HEART_TIMER_10MS = 0x01;
 uint8_t heartbeat;
 
-#if defined(OVERRIDE_CHANNEL_FUNCTION)
-safetych_t safetyCh[MAX_OUTPUT_CHANNELS];
-#endif
-
 union ReusableBuffer reusableBuffer __DMA;
 
 #if defined(DEBUG_LATENCY)
@@ -623,35 +619,6 @@ getvalue_t convert16bitsTelemValue(source_t channel, ls_telemetry_value_t value)
 ls_telemetry_value_t maxTelemValue(source_t channel)
 {
   return MIXSRC_MAX_VALUE;
-}
-
-void calcBacklightValue(int16_t source)
-{
-  getvalue_t raw = getValue(source);
-#if defined(COLORLCD)
-  requiredBacklightBright = BACKLIGHT_LEVEL_MAX - (g_eeGeneral.blOffBright +
-      ((1024 + raw) * ((BACKLIGHT_LEVEL_MAX - g_eeGeneral.backlightBright) - g_eeGeneral.blOffBright) / 2048));
-#elif OLED_SCREEN
-  requiredBacklightBright = (raw + 1024) * 254 / 2048;
-#else
-  requiredBacklightBright = (1024 - raw) * 100 / 2048;
-#endif
-}
-
-#define VOLUME_SOURCE_DEADZONE 10       // how much must a input value change to actually be considered for new volume setting
-
-void calcVolumeValue(int16_t source)
-{
-  int32_t shifted = 1024 + getValue(source);
-  int32_t v;
-  if (shifted < VOLUME_SOURCE_DEADZONE) {
-    v = 0;
-  } else {
-    v = 1 + ((shifted - VOLUME_SOURCE_DEADZONE) * (VOLUME_LEVEL_MAX - 1)) /
-            (2048 - VOLUME_SOURCE_DEADZONE);
-    if (v > VOLUME_LEVEL_MAX) v = VOLUME_LEVEL_MAX;
-  }
-  requiredSpeakerVolume = (int16_t)v;
 }
 
 #if defined(STATUS_LED_PWM)
@@ -1363,56 +1330,6 @@ void edgeTxResume()
   referenceSystemAudioFiles();
 
   suspendUISpecialFunctions(false);
-}
-
-#define INSTANT_TRIM_MARGIN 10 /* around 1% */
-
-void instantTrim()
-{
-  int16_t anas_0[MAX_INPUTS];
-  evalInputs(e_perout_mode_notrainer | e_perout_mode_nosticks);
-  memcpy(anas_0, anas, sizeof(anas_0));
-
-  evalInputs(e_perout_mode_notrainer);
-
-  auto controls = adcGetMaxInputs(ADC_INPUT_MAIN);
-  for (uint8_t st = 0; st < controls; st++) {
-    uint8_t stick = inputMappingConvertMode(st);
-    if (stick != inputMappingGetThrottle()) { // don't instant trim the throttle stick
-      bool addTrim = false;
-      int16_t delta = 0;
-      uint8_t trimFlightMode = getTrimFlightMode(mixerCurrentFlightMode, stick);
-      for (uint8_t i = 0; i < MAX_EXPOS; i++) {
-        ExpoData * expo = expoAddress(i);
-        if (!EXPO_VALID(expo))
-          break; // end of list
-        if (stick == expo->srcRaw - MIXSRC_FIRST_STICK) {
-          if (expo->trimSource < 0) {
-            // only default trims will be taken into account
-            continue;
-          }
-          auto newDelta = anas[expo->chn] - anas_0[expo->chn];
-          // trim is reversed along with the input, see getSourceTrimValue()
-          if (virtualInputsTrimsReversed[expo->chn]) newDelta = -newDelta;
-          if (addTrim && delta != newDelta) {
-            // avoid 2 different delta values
-            addTrim = false;
-            break;
-          }
-          addTrim = true;
-          delta = newDelta;
-        }
-      }
-      if (addTrim && abs(delta) >= INSTANT_TRIM_MARGIN) {
-        int16_t trim = limit<int16_t>(
-            TRIM_EXTENDED_MIN, (delta + trims[stick]) / 2, TRIM_EXTENDED_MAX);
-        setTrimValue(trimFlightMode, stick, trim);
-      }
-    }
-  }
-
-  storageDirty(EE_MODEL);
-  AUDIO_WARNING2();
 }
 
 void copySticksToOffset(uint8_t ch)
