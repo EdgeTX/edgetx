@@ -447,6 +447,17 @@ TEST(FlexSwitches, switchGetPosition)
   EXPECT_EQ(SWITCH_HW_DOWN, switchGetPosition(sw_idx));
 }
 
+TEST(FlexSwitches, outOfRange)
+{
+  if (adcGetMaxInputs(ADC_INPUT_FLEX) == 0) return;
+  switchInit();
+
+  g_eeGeneral.potsConfig = FLEX_SWITCH;
+  switchConfigFlex_raw(MAX_FLEX_SWITCHES, 0);
+  EXPECT_EQ(-1, switchGetFlexConfig_raw(MAX_FLEX_SWITCHES));
+  EXPECT_FALSE(switchIsFlexValid_raw(MAX_FLEX_SWITCHES));
+}
+
 TEST(FlexSwitches, getValue)
 {
   if (adcGetMaxInputs(ADC_INPUT_FLEX) == 0) return;
