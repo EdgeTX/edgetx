@@ -73,5 +73,7 @@ bool rambackupRestore()
   memset(&g_model, 0, sizeof(g_model));
   copyRadioData(&g_eeGeneral, &ramBackupUncompressed.radio);
   copyModelData(&g_model, &ramBackupUncompressed.model);
+
+  loadCurves();
   return true;
 }
