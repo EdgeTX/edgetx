@@ -128,7 +128,8 @@ void FullScreenDialog::closeDialog()
 
 bool FullScreenDialog::onLongPress()
 {
-  closeDialog();
+  if (type != WARNING_TYPE_CONFIRM)
+    closeDialog();
   lv_indev_wait_release(lv_indev_get_act());
   return false;
 }
