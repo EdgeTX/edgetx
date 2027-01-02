@@ -256,7 +256,9 @@ static bool yaml_writer(void* opaque, const char* str, size_t len)
 #endif
 
     ctx->result = f_write(ctx->file, str, len, &bytes_written);
-    return (ctx->result == FR_OK) && (bytes_written == len);
+    // On a full card, f_write() returns FR_OK and writes less than asked
+    if (ctx->result == FR_OK && bytes_written != len) ctx->result = FR_DENIED;
+    return ctx->result == FR_OK;
 }
 
 const char* writeFileYaml(const char* path, const YamlNode* root_node, uint8_t* data, uint16_t checksum)
@@ -276,24 +278,19 @@ const char* writeFileYaml(const char* path, const YamlNode* root_node, uint8_t* 
 
     // Try to add CRC
     if (checksum != 0) {
-      if (!yaml_writer(&ctx, YAMLFILE_CHECKSUM_TAG_NAME, strlen(YAMLFILE_CHECKSUM_TAG_NAME))) return NULL;
-      if (!yaml_writer(&ctx, ": ", 2)) return SDCARD_ERROR(FR_INVALID_PARAMETER);
-      const char* p_out = NULL;
-      p_out = yaml_unsigned2str((int)checksum);
-      if (p_out && !yaml_writer(&ctx, p_out, strlen(p_out))) return SDCARD_ERROR(FR_INVALID_PARAMETER);
-      yaml_writer(&ctx, "\r\n", 2);
+      const char* p_out = yaml_unsigned2str((int)checksum);
+      yaml_writer(&ctx, YAMLFILE_CHECKSUM_TAG_NAME, strlen(YAMLFILE_CHECKSUM_TAG_NAME)) &&
+        yaml_writer(&ctx, ": ", 2) &&
+        yaml_writer(&ctx, p_out, strlen(p_out)) &&
+        yaml_writer(&ctx, "\r\n", 2);
     }
 
+    if (ctx.result == FR_OK) tree.generate(yaml_writer, &ctx);
 
-    if (!tree.generate(yaml_writer, &ctx)) {
-        if (ctx.result != FR_OK) {
-            f_close(&file);
-            return SDCARD_ERROR(ctx.result);
-        }
-    }
-
-    f_close(&file);
-    return NULL;
+    // The last sector and the size of the file are only written here
+    result = f_close(&file);
+    if (ctx.result != FR_OK) result = ctx.result;
+    return (result == FR_OK) ? NULL : SDCARD_ERROR(result);
 }
 
 const char * writeGeneralSettings()
@@ -310,6 +307,8 @@ const char * writeGeneralSettings()
     TRACE("generalSettings written with checksum %u", file_checksum);
 
     if (p != NULL) {
+        // Keep the file in use, and give back the space of the incomplete one
+        f_unlink(RADIO_SETTINGS_TMPFILE_YAML_PATH);
         return p;
     }
     f_unlink(RADIO_SETTINGS_YAML_PATH);

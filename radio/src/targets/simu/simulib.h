@@ -63,6 +63,9 @@ bool WASM_EXPORT(simuIsRunning)();
 
 // Set SD card and settings paths before simuStart() to avoid STORAGE WARNING.
 void WASM_EXPORT(simuFatfsSetPaths)(const char * sdPath, const char * settingsPath);
+// Space left on the card for the tests: as with FatFs, a write that does not
+// fit stores what it can and returns FR_OK
+void simuFatfsSetFreeBytes(unsigned int bytes);
 
 // Input: keys use Board::Keys enum, switches use Board switch indices,
 // trims use Board::TrimSwitches enum (momentary press, not value).
