@@ -76,7 +76,10 @@ class DateNumberEdit : public NumberEdit
       isEditing = false;
       setValue(newValue);
     });
-}
+
+    // The get handler was not available to the NumberEdit constructor
+    update();
+  }
 
   static LAYOUT_ORIENTATION(DT_EDT_W, EdgeTxStyles::EDIT_FLD_WIDTH_NARROW, LAYOUT_SCALE(52))
 
