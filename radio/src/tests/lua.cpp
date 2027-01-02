@@ -112,6 +112,9 @@ TEST(Lua, testSwitchWarningByName)
 {
   RADIO_RESET();
   MODEL_RESET();
+  // on some radios (e.g. GX12) this is a customisable switch, whose type is
+  // stored in the model and was cleared by MODEL_RESET()
+  g_model.setSwitchType(0, SWITCH_2POS);
   ASSERT_TRUE(SWITCH_WARNING_ALLOWED(0));
 
   // first switch, by name and by number
