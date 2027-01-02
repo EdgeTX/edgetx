@@ -173,6 +173,8 @@ void Window::delayLoader(lv_event_t* e)
   if (w && !w->loaded) {
     w->loaded = true;
     w->delayedInit();
+    // Runs mid-render (invalidations dropped): resolve layout before children draw
+    lv_obj_update_layout(w->lvobj);
   }
 }
 

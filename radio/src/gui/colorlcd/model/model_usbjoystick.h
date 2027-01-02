@@ -21,6 +21,8 @@
 
 #pragma once
 
+#include <vector>
+
 #include "page.h"
 
 class USBChannelLineButton;
@@ -33,7 +35,7 @@ public:
 
 protected:
   void update();
-  void editChannel(uint8_t channel, USBChannelLineButton* btn);
+  void editChannel(uint8_t channel);
 
 protected:
   Window* _IfModeLabel;
@@ -42,4 +44,5 @@ protected:
   Window* _CircCoutout;
   TextButton* _ApplyBtn;
   Window* _ChannelsGroup;
+  std::vector<USBChannelLineButton*> _ChannelLines;
 };

@@ -27,6 +27,10 @@
 
 #include "hal/abnormal_reboot.h"
 
+#if defined(SIMU)
+extern bool simuCreateDefaultSettings;
+#endif
+
 #if defined(COLORLCD)
   #include "theme_manager.h"
 #endif
@@ -39,10 +43,40 @@ void getModelPath(char * path, const char * filename, const char* pathName)
   strcpy(&path[len + 1], filename);
 }
 
+#if defined(STORAGE_MODELSLIST)
 static void forceSave()
 {
   storageDirty(EE_GENERAL);
   storageDirty(EE_MODEL);
+  storageCheck(true);
+}
+#endif
+
+// Whether the file of the current model exists
+static bool currentModelFileExists()
+{
+#if defined(STORAGE_MODELSLIST)
+  char path[sizeof(MODELS_PATH) + LEN_MODEL_FILENAME + 1];
+  getModelPath(path, g_eeGeneral.currModelFilename, MODELS_PATH);
+  FILINFO fno;
+  return f_stat(path, &fno) == FR_OK;
+#else
+  return modelExists(g_eeGeneral.currModel);
+#endif
+}
+
+// After storageFormat(): write the default radio settings, and the default
+// model only where there is no model file yet. Radio settings that cannot be
+// read are no reason to lose a model: the current model is loaded from its
+// file afterwards.
+static void saveDefaults()
+{
+  storageDirty(EE_GENERAL);
+  if (currentModelFileExists()) {
+    storageDirtyMsk &= ~EE_MODEL;  // set by setModelDefaults()
+  } else {
+    storageDirty(EE_MODEL);
+  }
   storageCheck(true);
 }
 
@@ -74,7 +108,7 @@ static void storageEraseAll()
   ALERT(STR_STORAGE_WARNING, STR_STORAGE_FORMAT, AU_NONE);
 
   storageFormat();
-  forceSave();
+  saveDefaults();
 }
 
 void storageCheck(bool immediately)
@@ -209,12 +243,21 @@ void storageReadAll()
   g_eeGeneral.modelCustomScriptsDisabled = true;
   
   if (loadRadioSettings() != nullptr) {
+#if defined(SIMU)
+    if (simuCreateDefaultSettings) {
+      // Simulator/tests: silently create defaults without
+      // STORAGE WARNING alert or calibration screen.
+      simuCreateDefaultSettings = false;
+      storageFormat();
+      g_eeGeneral.chkSum = evalChkSum();
+      saveDefaults();
+    } else
+#endif
     storageEraseAll();
   }
 #if !defined(STORAGE_MODELSLIST)
-  else {
-    loadModelHeaders();
-  }
+  // also after new radio settings: the models are still there
+  loadModelHeaders();
 #endif
 
   if (g_eeGeneral.uiLanguage[0] == 0)

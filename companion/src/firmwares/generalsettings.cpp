@@ -516,9 +516,9 @@ QString GeneralSettings::serialModeToString(int value)
     case AUX_SERIAL_TELE_IN:
       return tr("Telemetry In");
     case AUX_SERIAL_SBUS_TRAINER:
-      return tr("SBUS Trainer");
-    case AUX_SERIAL_SBUS_TRAINER_INV:
       return tr("SBUS Trainer Inverted");
+    case AUX_SERIAL_SBUS_TRAINER_INV:
+      return tr("SBUS Trainer");
     case AUX_SERIAL_LUA:
       return tr("LUA");
     case AUX_SERIAL_CLI:
