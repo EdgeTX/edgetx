@@ -428,6 +428,7 @@ class SensorEditWindow : public SubPage
   uint8_t index;
   uint32_t lastRefresh = 0;
   StaticText* headerValue = nullptr;
+  NumberEdit* pOffset = nullptr;
 
   enum ParamTypes {
     P_FORMULA = 0,
@@ -464,12 +465,17 @@ class SensorEditWindow : public SubPage
 
     headerValue = header->setTitle2(title2);
 
-    etx_txt_color(headerValue->getLvObj(), COLOR_THEME_WARNING_INDEX,
-                  ETX_STATE_VALUE_STALE_WARN);
+    headerValue->setWidth(LV_SIZE_CONTENT);
+    etx_bg_color(headerValue->getLvObj(), COLOR_THEME_WARNING_INDEX,
+                 ETX_STATE_VALUE_STALE_WARN);
+    etx_obj_add_style(headerValue->getLvObj(), styles->bg_opacity_cover,
+                 ETX_STATE_VALUE_STALE_WARN);
   }
 
   void checkEvents() override
   {
+    SubPage::checkEvents();
+
     uint32_t now = lv_tick_get();
     TelemetryItem& telemetryItem = telemetryItems[index];
 
@@ -561,6 +567,11 @@ class SensorEditWindow : public SubPage
         paramLines[P_MULT]->show();
       } else {
         paramLines[P_OFFSET]->show();
+        if (pOffset) {
+          pOffset->clearTextFlag(PREC1|PREC2);
+          pOffset->setTextFlag((sensor->prec > 0) ? (sensor->prec == 2 ? PREC2 : PREC1) : 0);
+          pOffset->update();
+        }
       }
     }
 
@@ -748,7 +759,7 @@ class SensorEditWindow : public SubPage
         });
 
     paramLines[P_OFFSET] = setupLine(STR_OFFSET, [=](Window* parent, coord_t x, coord_t y) {
-          new NumberEdit(
+          pOffset = new NumberEdit(
               parent, {x, y, NUM_EDIT_W, 0}, -MIXSRC_MAX_VALUE, MIXSRC_MAX_VALUE,
               GET_SET_DEFAULT(sensor->custom.offset),
               (sensor->prec > 0) ? (sensor->prec == 2 ? PREC2 : PREC1) : 0);
