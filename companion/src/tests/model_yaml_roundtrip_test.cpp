@@ -34,6 +34,7 @@
 #include "gtests.h"
 
 #include <QByteArray>
+#include <QScopedValueRollback>
 #include <string>
 #include <vector>
 
@@ -67,6 +68,32 @@ class ModelYamlRoundTrip : public ::testing::Test
 };
 
 }  // namespace
+
+// Radios without global functions omit customFn. The slider must still decode
+// using the radio file version, regardless of which model was loaded last.
+TEST_F(ModelYamlRoundTrip, RadioVolumeSourceWithoutGlobalFunctions)
+{
+  const int slider = Boards::getInputIndex("SL2", Board::LVT_TAG);
+  ASSERT_GE(slider, 0);
+  QScopedValueRollback<SemanticVersion> radio(radioSettingsVersion);
+  QScopedValueRollback<SemanticVersion> model(modelSettingsVersion,
+                                              SemanticVersion());
+
+  GeneralSettings settings;
+  ASSERT_TRUE(loadRadioSettingsFromYaml(
+      settings, "board: tx16s\nsemver: 3.0.0\nvolumeSrc: SL2\n"));
+  EXPECT_EQ(settings.volumeSrc.type, SOURCE_TYPE_INPUT);
+  EXPECT_EQ(settings.volumeSrc.index, slider + 1);
+  EXPECT_TRUE(modelSettingsVersion.isEmpty());
+
+  modelSettingsVersion = SemanticVersion("3.0.0");
+  GeneralSettings legacy;
+  ASSERT_TRUE(loadRadioSettingsFromYaml(
+      legacy, "board: tx16s\nsemver: 2.9.0\nvolumeSrc: RS\n"));
+  EXPECT_EQ(legacy.volumeSrc.type, SOURCE_TYPE_INPUT);
+  EXPECT_EQ(legacy.volumeSrc.index, slider + 1);
+  EXPECT_EQ(modelSettingsVersion.toString(), QString("3.0.0"));
+}
 
 // Valid, in-limit header fields survive a round-trip unchanged, and writing
 // the reloaded model reproduces identical bytes (a deterministic fixed point).
