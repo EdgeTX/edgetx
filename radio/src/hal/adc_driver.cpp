@@ -493,10 +493,10 @@ void getADC()
   }
 }
 
-potconfig_t adcGetDefaultPotsConfig()
+uint8_t adcGetDefaultPotType(uint8_t idx)
 {
-  if (!_hal_adc_driver) return 0;
-  return _hal_adc_driver->default_pots_cfg;
+  if (!_hal_adc_driver || idx >= adcGetMaxInputs(ADC_INPUT_FLEX)) return FLEX_NONE;
+  return _hal_adc_driver->flex_default_types[idx];
 }
 
 uint8_t adcGetMaxInputs(uint8_t type)

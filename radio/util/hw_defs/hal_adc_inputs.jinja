@@ -67,10 +67,8 @@ static const etx_hal_adc_inputs_t _hal_inputs[] = {
   { {{ n_inputs }}, 0, nullptr },
 };
 
-constexpr potconfig_t _pot_default_config = (0)
+static const uint8_t _flex_default_types[] = {
 {% for flex in flex_inputs %}
-  {% if flex.default %}
-    | ((potconfig_t)FLEX_{{ flex.default }} << ({{ loop.index0 }} * POT_CFG_BITS))
-  {% endif %}
+    FLEX_{{ flex.default or 'NONE' }},
 {% endfor %}
-;
+};

@@ -556,3 +556,26 @@ TEST(FunctionSwitches, holdIsNotRepeatedToggle)
   }
 }
 #endif
+
+// New radio settings have the pot types of the hardware description
+TEST(Pots, DefaultTypes)
+{
+  const RadioData saved = g_eeGeneral;
+  g_eeGeneral.potsConfig = ~(potconfig_t)0;
+  generalDefault();
+
+  const uint8_t n_pots = adcGetMaxInputs(ADC_INPUT_FLEX);
+  for (uint8_t i = 0; i < MAX_POTS; i++) {
+    EXPECT_EQ(i < n_pots ? adcGetDefaultPotType(i) : FLEX_NONE, getPotType(i)) << (int)i;
+    EXPECT_FALSE(getPotInversion(i)) << (int)i;
+  }
+#if defined(RADIO_X10)
+  EXPECT_EQ(FLEX_MULTIPOS, getPotType(1));
+  EXPECT_EQ(FLEX_SLIDER, getPotType(3));
+#elif defined(RADIO_X9DP2019)
+  EXPECT_EQ(FLEX_POT_CENTER, getPotType(0));
+  EXPECT_EQ(FLEX_SLIDER, getPotType(2));
+#endif
+
+  g_eeGeneral = saved;
+}
