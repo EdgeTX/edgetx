@@ -1116,7 +1116,7 @@ bool AppData::exportSettingsToFile(const QString & expFile, QString & resultMsg)
 {
   QSettings toSettings(expFile, QSettings::IniFormat);
   if (exportSettings(&toSettings)) {
-    resultMsg = tr("Application Settings have been saved to\n %1").arg(expFile);
+    resultMsg = tr("Application Settings have been saved to\n%1").arg(expFile);
     return true;
   }
 

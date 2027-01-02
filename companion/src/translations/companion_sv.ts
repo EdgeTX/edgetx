@@ -62,7 +62,7 @@
     <message>
         <location filename="../storage/appdata.cpp" line="1119"/>
         <source>Application Settings have been saved to
- %1</source>
+%1</source>
         <translation>Programinställningar har sparats till
  %1</translation>
     </message>
@@ -5797,7 +5797,7 @@ Mode 4:
     </message>
     <message>
         <location filename="../generaledit/generalsetup.ui" line="1491"/>
-        <source>This is the switch selectrion for turning on the backlight (if installed).
+        <source>This is the switch selection for turning on the backlight (if installed).
 
 </source>
         <translation>Detta är brytarinställningen för att slå på bakgrundsbelysningen (om installerad).
@@ -11147,7 +11147,7 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <location filename="../prefsedit/prefs_app.cpp" line="166"/>
-        <source>B&amp;W remove empty slot on delete)</source>
+        <source>B&amp;W remove empty slot on delete</source>
         <translation>Ta bort tom plats vid radering (svartvita radior)</translation>
     </message>
     <message>

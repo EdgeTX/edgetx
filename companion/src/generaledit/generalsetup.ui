@@ -1488,7 +1488,7 @@ p, li { white-space: pre-wrap; }
         <string/>
        </property>
        <property name="whatsThis">
-        <string>This is the switch selectrion for turning on the backlight (if installed).
+        <string>This is the switch selection for turning on the backlight (if installed).
 
 </string>
        </property>
