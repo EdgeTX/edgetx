@@ -43,7 +43,7 @@ class ModelMixesPage : public InputMixPageBase
   void newMix();
   void editMix(uint8_t input, uint8_t index);
   void insertMix(uint8_t input, uint8_t index);
-  void deleteMix(uint8_t index);
+  void deleteMix(uint8_t index, bool confirm = true);
 
   void pasteMix(uint8_t dst_idx, uint8_t channel);
   void pasteMixBefore(uint8_t dst_idx);

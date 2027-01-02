@@ -41,7 +41,7 @@ class ModelInputsPage : public InputMixPageBase
   void newInput();
   void editInput(uint8_t input, uint8_t index);
   void insertInput(uint8_t input, uint8_t index);
-  void deleteInput(uint8_t index);
+  void deleteInput(uint8_t index, bool confirm = true);
 
   void pasteInput(uint8_t dst_idx, uint8_t input);
   void pasteInputBefore(uint8_t dst_idx);

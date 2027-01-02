@@ -304,7 +304,7 @@ void ModelMixesPage::insertMix(uint8_t channel, uint8_t index)
   editMix(channel, index);
 }
 
-void ModelMixesPage::deleteMix(uint8_t index)
+void ModelMixesPage::deleteMix(uint8_t index, bool confirm)
 {
   auto group = getGroupByIndex(index);
   if (!group) return;
@@ -322,7 +322,7 @@ void ModelMixesPage::deleteMix(uint8_t index)
     s += std::to_string(group->getLineNumber(index));
   }
 
-  if (confirmationDialog(STR_DELETE_MIX_LINE, s.c_str())) {
+  if (!confirm || confirmationDialog(STR_DELETE_MIX_LINE, s.c_str())) {
     _copyMode = 0;
 
     ::deleteMix(index);
@@ -348,7 +348,7 @@ void ModelMixesPage::pasteMix(uint8_t dst_idx, uint8_t channel)
 
   if (_copyMode == MOVE_MODE) {
     src_idx = _copySrc->getIndex();
-    deleteMix(src_idx);
+    deleteMix(src_idx, false);
   }
 
   _copyMode = 0;
