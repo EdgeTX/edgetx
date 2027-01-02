@@ -1858,3 +1858,20 @@ TEST_F(MixerTest, SequencerSlowRampThroughCurve)
   EXPECT_NEAR(channelOutputs[0], -1024, 20) << "Timebase should return to -100%";
   EXPECT_NEAR(channelOutputs[1], -1024, 40) << "Servo should return to start via reversed curve";
 }
+
+// A model of another radio can have a source that this one does not have: it
+// is 0, and the mixes after it still work
+TEST_F(MixerTest, MissingSource)
+{
+  const SourceRef missing = SourceRef_(SOURCE_TYPE_TX_BATTERY, TX_BATTERY_POWER + 1);
+  ASSERT_FALSE(isSourceRefInRange(missing));
+  g_model.mixData[0].destCh = 0;
+  g_model.mixData[0].srcRaw = missing;
+  g_model.mixData[0].weight = vosNumber(100);
+  g_model.mixData[1].destCh = 1;
+  g_model.mixData[1].srcRaw = SourceRef_(SOURCE_TYPE_MAX);
+  g_model.mixData[1].weight = vosNumber(100);
+  evalFlightModeMixes(e_perout_mode_normal, 0);
+  EXPECT_EQ(0, chans[0]);
+  EXPECT_EQ(CHANNEL_MAX, chans[1]);
+}

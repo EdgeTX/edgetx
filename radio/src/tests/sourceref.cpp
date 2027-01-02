@@ -470,6 +470,21 @@ TEST_F(RefEditTest, StepsOverUnavailableSources)
   EXPECT_EQ(SourceRef_(SOURCE_TYPE_MAX, 0, SOURCE_FLAG_INVERTED), edit(EVT_UP, inv));
 }
 
+// A model of another radio can have a source that this one does not have
+TEST_F(RefEditTest, LeavesMissingSource)
+{
+  const SourceRef missing = SourceRef_(SOURCE_TYPE_SPACEMOUSE, 0);
+  ASSERT_FALSE(isSourceRefInRange(missing));
+  // stays until it is changed
+  EXPECT_EQ(missing, edit(0, missing));
+  EXPECT_EQ(0, checkIncDec_Ret);
+  EXPECT_EQ(SourceRef_(SOURCE_TYPE_MIN), edit(EVT_UP, missing));
+  SourceRef below = edit(EVT_DOWN, missing);
+  EXPECT_TRUE(isSourceAvailable(below));
+  EXPECT_TRUE(below < missing);
+  EXPECT_FALSE(below.isNone());
+}
+
 TEST_F(RefEditTest, StepsOverUnavailableSwitches)
 {
   g_model.logicalSw[4].func = LS_FUNC_AND;
@@ -587,6 +602,30 @@ TEST(RefPicker, Source)
   EXPECT_FALSE(picker->choose(getSourceString(SourceRef_(SOURCE_TYPE_MAX))));
   EXPECT_TRUE(picker->choose(getSourceString(SourceRef{})));
   EXPECT_TRUE(source.isNone());
+  Window::topWindow()->closeWindow();
+  picker->closeWindow();
+}
+
+// A model of another radio can have a source that this one does not have
+TEST(RefPicker, MissingSource)
+{
+  MODEL_RESET();
+  const SourceRef missing = SourceRef_(SOURCE_TYPE_TX_BATTERY, TX_BATTERY_POWER + 1);
+  ASSERT_FALSE(isSourceRefInRange(missing));
+  SourceRef source = missing;
+  auto picker = new TestPicker<SourceChoice>(
+      MainWindow::instance(), rect_t{}, [&]() { return source; },
+      [&](const SourceRef& newValue) { source = newValue; }, true);
+
+  // opening and closing the menu changes nothing
+  picker->openMenu();
+  Window::topWindow()->closeWindow();
+  EXPECT_EQ(missing, source);
+
+  picker->openMenu();
+  const SourceRef max = SourceRef_(SOURCE_TYPE_MAX);
+  EXPECT_TRUE(picker->choose(getSourceString(max)));
+  EXPECT_EQ(max, source);
   Window::topWindow()->closeWindow();
   picker->closeWindow();
 }

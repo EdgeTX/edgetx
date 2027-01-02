@@ -205,7 +205,7 @@ static SourceRef yaml_parse_source(const char* val, uint8_t val_len)
 {
     if (val_len > 0 && val[0] == '!') {
         SourceRef ref = yaml_parse_source(val + 1, val_len - 1);
-        ref.flags ^= SOURCE_FLAG_INVERTED;
+        if (!ref.isNone()) ref.flags ^= SOURCE_FLAG_INVERTED;
         return ref;
     }
 
@@ -332,6 +332,12 @@ static SourceRef yaml_parse_source(const char* val, uint8_t val_len)
       return SourceRef_(SOURCE_TYPE_TRIM, val[1] - '1');
     }
 
+    // Before the switches: VGR and VFL are also the names of switches
+    for (const auto& e : sourceEnumTable) {
+      if (val_len == strlen(e.name) && !strncmp(val, e.name, val_len))
+        return SourceRef_(e.type, e.index);
+    }
+
     auto idx = analogLookupCanonicalIdx(ADC_INPUT_MAIN, val, val_len);
     if (idx >= 0) return SourceRef_(SOURCE_TYPE_STICK, idx);
 
@@ -344,11 +350,6 @@ static SourceRef yaml_parse_source(const char* val, uint8_t val_len)
     auto legacy = _legacy_mix_src(val, val_len);
     if (!legacy.isNone()) return legacy;
     
-    for (const auto& e : sourceEnumTable) {
-      if (val_len == strlen(e.name) && !strncmp(val, e.name, val_len))
-        return SourceRef_(e.type, e.index);
-    }
-
     return {};
 }
 
@@ -1520,7 +1521,7 @@ static SwitchRef yaml_parse_switch(const char* val, uint8_t val_len)
         }
     }
 
-    if (neg) ref.flags ^= SWITCH_FLAG_INVERTED;
+    if (neg && !ref.isNone()) ref.flags ^= SWITCH_FLAG_INVERTED;
     return ref;
 }
 
