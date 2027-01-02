@@ -123,6 +123,42 @@ TEST_F(MixerTest, throttleInvert)
   EXPECT_EQ(channelOutputs[THR_CHAN], -1024);
 }
 
+// In the test build, getADC() in isThrottleWarningAlertNeeded() reads every
+// stick and pot at the bottom of its travel. With "Reverse throttle" the
+// bottom is full throttle, so the warning is expected for every source.
+TEST_F(MixerTest, throttleWarningReversedSources)
+{
+  extern bool isThrottleWarningAlertNeeded();
+
+  g_eeGeneral.stickMode = 1;
+  g_model.disableThrottleWarning = 0;
+  g_model.throttleReversed = 1;
+
+  // throttle stick as source: the stick is already reversed in evalInputs()
+  g_model.thrTraceSrc = 0;
+  EXPECT_TRUE(isThrottleWarningAlertNeeded());
+
+  // first pot as source: reversed in isThrottleWarningAlertNeeded()
+  g_model.thrTraceSrc = 1;
+  EXPECT_TRUE(isThrottleWarningAlertNeeded());
+
+  // CH3 as source: the throttle stick is checked, same answer as the stick
+  g_model.thrTraceSrc = source2ThrottleSource(MIXSRC_FIRST_CH + THR_CHAN);
+  EXPECT_TRUE(isThrottleWarningAlertNeeded());
+  // and the throttle channel is at full
+  evalMixes(1);
+  EXPECT_EQ(channelOutputs[THR_CHAN], +1024);
+
+  // without "Reverse throttle" the bottom is idle: no warning
+  g_model.throttleReversed = 0;
+  g_model.thrTraceSrc = 0;
+  EXPECT_FALSE(isThrottleWarningAlertNeeded());
+  g_model.thrTraceSrc = 1;
+  EXPECT_FALSE(isThrottleWarningAlertNeeded());
+  g_model.thrTraceSrc = source2ThrottleSource(MIXSRC_FIRST_CH + THR_CHAN);
+  EXPECT_FALSE(isThrottleWarningAlertNeeded());
+}
+
 TEST_F(TrimsTest, throttleTrim)
 {
   g_model.thrTrim = 1;
