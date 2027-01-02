@@ -40,8 +40,9 @@ SetupTopBarWidgetsPage::SetupTopBarWidgetsPage() :
 
   auto viewMain = ViewMain::instance();
 
-  // save current view & switch to 1st one
-  viewMain->setCurrentMainView(0);
+  // Ensure top bar is visible
+  viewMain->setTopbarVisible(1.0f);
+  viewMain->setEdgeTxButtonVisible(1.0f);
 
   // adopt the dimensions of the main view
   setRect(viewMain->getRect());

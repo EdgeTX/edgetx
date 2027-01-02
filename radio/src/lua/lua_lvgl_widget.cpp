@@ -2581,7 +2581,6 @@ class WidgetPage : public NavWindow, public LuaEventHandler
 
   void onEvent(event_t evt) override
   {
-    LuaEventHandler::onLuaEvent(evt);
     parent->onEvent(evt);
   }
 
