@@ -206,6 +206,7 @@ void drawSleepBitmap()
   shutdownWindow = new Window(MainWindow::instance(), {0, 0, LCD_W, LCD_H});
   shutdownWindow->setWindowFlag(OPAQUE);
   etx_solid_bg(shutdownWindow->getLvObj(), COLOR_THEME_PRIMARY1_INDEX);
+  shutdownWindow->onClosing([]() { shutdownWindow = nullptr; });
 
   shutdownIcon();
 

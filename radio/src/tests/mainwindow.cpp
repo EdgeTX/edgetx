@@ -18,6 +18,7 @@
 #if defined(COLORLCD)
 
 #include "mainwindow.h"
+#include "startup_shutdown.h"
 #include "view_main.h"
 
 // MainWindow::blockUntilClose() runs a nested UI loop, typically from inside
@@ -71,6 +72,35 @@ TEST(MainWindow, blockUntilCloseDefersWindowDestruction)
   // Top-level loop is now free to destroy it
   MainWindow::instance()->run();
   EXPECT_TRUE(selfClosingDestroyed);
+}
+
+// The window of drawSleepBitmap() is destroyed at power off. It must not be
+// taken for an open one when the shutdown screen is needed again, as when the
+// simulator is restarted.
+TEST(MainWindow, shutdownScreenAfterSleepBitmap)
+{
+  // drawSleepBitmap() forces a refresh, no simulator front end to complete it
+  lcdSetFlushCb([](lv_disp_drv_t* disp, uint16_t*, const rect_t&) {
+    lv_disp_flush_ready(disp);
+  });
+  initMainView();
+  lcdFlushed();
+
+  auto window = MainWindow::instance();
+  const auto children = lv_obj_get_child_cnt(window->getLvObj());
+
+  drawSleepBitmap();
+  cancelShutdownAnimation();
+  window->run();
+  EXPECT_EQ(lv_obj_get_child_cnt(window->getLvObj()), children);
+
+  drawShutdownAnimation(0, 1, nullptr);
+  EXPECT_EQ(lv_obj_get_child_cnt(window->getLvObj()), children + 1);
+  cancelShutdownAnimation();
+  window->run();
+
+  // Restore simulator LCD callbacks
+  lcdInit();
 }
 
 // Moves a switch from within the blocking loop, simulating the user
