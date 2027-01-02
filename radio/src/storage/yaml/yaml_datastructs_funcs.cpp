@@ -1271,12 +1271,8 @@ static void sl_type_read(void* user, uint8_t* data, uint32_t bitoffs,
   auto tw = reinterpret_cast<YamlTreeWalker*>(user);
   uint16_t idx = tw->getElmts(1);
 
-  bitoffs += POT_CFG_BITS * idx;
-  data += bitoffs >> 3UL;
-  bitoffs &= 7;
-
-  auto cfg = yaml_parse_enum(enum_SliderConfig, val, val_len);
-  yaml_put_bits(data, cfg, bitoffs, POT_CFG_BITS);
+  // There is no data for the sliders at this offset, they are in potsConfig
+  setPotType(idx, yaml_parse_enum(enum_SliderConfig, val, val_len));
 }
 
 static void sl_name_read(void* user, uint8_t* data, uint32_t bitoffs,

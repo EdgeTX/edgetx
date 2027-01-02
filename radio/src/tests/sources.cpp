@@ -21,6 +21,8 @@
 
 #include "gtests.h"
 
+#include "hal/adc_driver.h"
+#include "analogs.h"
 #include "storage/yaml/yaml_tree_walker.h"
 #include "storage/yaml/yaml_parser.h"
 #include "storage/yaml/yaml_datastructs.h"
@@ -80,6 +82,70 @@ static void loadRadioYamlStr(const char* str)
   size_t len = strlen(str);
   yp.parse(str, len);
 }
+
+// Up to 2.9, sliders had a section of their own
+#if defined(RADIO_X10) || defined(RADIO_X9DP2019)
+TEST(Sources, SlidersOfOlderVersions)
+{
+  const RadioData saved = g_eeGeneral;
+  g_eeGeneral.potsConfig = 0;
+  g_eeGeneral.stickInvert = 0;
+
+#if defined(RADIO_X10)
+  loadRadioYamlStr(
+      "potsConfig: \n"
+      "   S1:\n"
+      "      type: with_detent\n"
+      "      name: \"\"\n"
+      "   6POS:\n"
+      "      type: multipos_switch\n"
+      "      name: \"\"\n"
+      "   S2:\n"
+      "      type: without_detent\n"
+      "      name: \"\"\n"
+      "slidersConfig: \n"
+      "   LS:\n"
+      "      type: with_detent\n"
+      "      name: \"lft\"\n"
+      "   RS:\n"
+      "      type: with_detent\n"
+      "      name: \"\"\n"
+      "   EXT1:\n"
+      "      type: none\n"
+      "      name: \"\"\n");
+  const uint8_t expected[] = {FLEX_POT_CENTER, FLEX_MULTIPOS, FLEX_POT,
+                              FLEX_SLIDER, FLEX_SLIDER, FLEX_NONE};
+  const uint8_t named = 3;
+#else
+  loadRadioYamlStr(
+      "slidersConfig: \n"
+      "   SLIDER1:\n"
+      "      type: with_detent\n"
+      "      name: \"lft\"\n"
+      "   SLIDER2:\n"
+      "      type: with_detent\n"
+      "      name: \"\"\n"
+      "potsConfig: \n"
+      "   POT1:\n"
+      "      type: with_detent\n"
+      "      name: \"\"\n"
+      "   POT2:\n"
+      "      type: without_detent\n"
+      "      name: \"\"\n");
+  const uint8_t expected[] = {FLEX_POT_CENTER, FLEX_POT, FLEX_SLIDER,
+                              FLEX_SLIDER};
+  const uint8_t named = 2;
+#endif
+
+  for (uint8_t i = 0; i < DIM(expected); i++)
+    EXPECT_EQ(expected[i], getPotType(i)) << (int)i;
+  EXPECT_STREQ("lft", analogGetCustomLabel(ADC_INPUT_FLEX, named));
+  EXPECT_EQ(0, g_eeGeneral.stickInvert);
+
+  analogSetCustomLabel(ADC_INPUT_FLEX, named, "", 0);
+  g_eeGeneral = saved;
+}
+#endif
 
 TEST(Sources, getSourceString)
 {
