@@ -31,7 +31,10 @@
 
 // Claim the SBUS trainer receiver for a serial port.
 // Returns false if the port cannot be used as SBUS trainer input.
-bool sbusTrainerAcquire(void* ctx, const etx_serial_driver_t* drv);
+// Require consecutive valid frames before forwarding input on a newly opened
+// port.
+bool sbusTrainerAcquire(void* ctx, const etx_serial_driver_t* drv,
+                        uint8_t requiredFrames = 1);
 
 // Release the SBUS trainer receiver (no-op if nothing is claimed)
 void sbusTrainerRelease();

@@ -41,24 +41,39 @@
 // USART IRQ, hence no atomics: what makes this safe is the arm/disarm order.
 static const etx_serial_driver_t* _sbus_drv = nullptr;
 static void* _sbus_ctx = nullptr;
+static uint8_t _sbus_frames_remaining = 0;
+static uint8_t _sbus_frames_required = 1;
 
-static void sbusProcessFrame(int16_t* pulses, uint8_t* sbus, uint32_t size);
+static void sbusProcessFrame(int16_t* pulses, const uint8_t* sbus);
 
 static void sbusFrameReceived(void*)
 {
-  if (_sbus_drv->getBufferedBytes(_sbus_ctx) != SBUS_FRAME_SIZE) {
+  const int buffered = _sbus_drv->getBufferedBytes(_sbus_ctx);
+  if (buffered == 0) return;
+  if (buffered != SBUS_FRAME_SIZE) {
     _sbus_drv->clearRxBuffer(_sbus_ctx);
+    if (_sbus_frames_remaining) _sbus_frames_remaining = _sbus_frames_required;
     return;
   }
 
   uint8_t frame[SBUS_FRAME_SIZE];
-  int received = _sbus_drv->copyRxBuffer(_sbus_ctx, frame, SBUS_FRAME_SIZE);
-  if (received < 0) return;
+  const int received =
+      _sbus_drv->copyRxBuffer(_sbus_ctx, frame, SBUS_FRAME_SIZE);
+  constexpr uint8_t errorFlags =
+      (1 << SBUS_FAILSAFE_BIT) | (1 << SBUS_FRAMELOST_BIT);
+  if (received != SBUS_FRAME_SIZE || frame[0] != SBUS_START_BYTE ||
+      frame[SBUS_FRAME_SIZE - 1] != SBUS_END_BYTE ||
+      (frame[SBUS_FLAGS_IDX] & errorFlags)) {
+    if (_sbus_frames_remaining) _sbus_frames_remaining = _sbus_frames_required;
+    return;
+  }
 
-  sbusProcessFrame(trainerInput, frame, received);
+  if (_sbus_frames_remaining && --_sbus_frames_remaining) return;
+  sbusProcessFrame(trainerInput, frame);
 }
 
-bool sbusTrainerAcquire(void* ctx, const etx_serial_driver_t* drv)
+bool sbusTrainerAcquire(void* ctx, const etx_serial_driver_t* drv,
+                        uint8_t requiredFrames)
 {
   sbusTrainerRelease();
 
@@ -69,6 +84,7 @@ bool sbusTrainerAcquire(void* ctx, const etx_serial_driver_t* drv)
 
   _sbus_ctx = ctx;
   _sbus_drv = drv;
+  _sbus_frames_remaining = _sbus_frames_required = requiredFrames;
 
   // Arm last: the IDLE IRQ may fire as soon as this returns
   drv->setIdleCb(ctx, sbusFrameReceived, nullptr);
@@ -96,17 +112,8 @@ void sbusTrainerReleaseCtx(void* ctx)
 bool sbusTrainerActive() { return _sbus_ctx != nullptr; }
 
 // Range for pulses (ppm input) is [-512:+512]
-static void sbusProcessFrame(int16_t* pulses, uint8_t* sbus, uint32_t size)
+static void sbusProcessFrame(int16_t* pulses, const uint8_t* sbus)
 {
-  if (size != SBUS_FRAME_SIZE || sbus[0] != SBUS_START_BYTE ||
-      sbus[SBUS_FRAME_SIZE - 1] != SBUS_END_BYTE) {
-    return;  // not a valid SBUS frame
-  }
-  if ((sbus[SBUS_FLAGS_IDX] & (1 << SBUS_FAILSAFE_BIT)) ||
-      (sbus[SBUS_FLAGS_IDX] & (1 << SBUS_FRAMELOST_BIT))) {
-    return;  // SBUS invalid frame or failsafe mode
-  }
-
   sbus++;  // skip start byte
 
   uint32_t inputbitsavailable = 0;
