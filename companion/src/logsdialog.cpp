@@ -616,7 +616,7 @@ void LogsDialog::fileOpen()
       ui->logTable->clear();
       ui->FieldsTW->setShowGrid(false);
       ui->FieldsTW->setContentsMargins(0, 0, 0, 0);
-      ui->FieldsTW->setRowCount(csvlog.at(0).count() - 2);
+      ui->FieldsTW->setRowCount(csvlog.at(0).count() - 3);
       ui->FieldsTW->setColumnCount(1);
       ui->FieldsTW->setHorizontalHeaderLabels(QStringList(tr("Available fields")));
       ui->logTable->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -697,7 +697,7 @@ void LogsDialog::saveSession()
       QTextStream output(&data);
       int numRecords = sessionCsvLog.count();
       for(int i = 0; i < numRecords; i++){
-        output << sessionCsvLog[i].join(",") << '\n';
+        output << sessionCsvLog[i].mid(1).join(",") << '\n';  // skip epoch
       }
     }
     sessionCsvLog.clear();
@@ -916,7 +916,7 @@ std::pair<double, double> LogsDialog::GetMinMaxY() const
 
   // iterate over selected fields and rows to compute global min/max Y
   for (QTableWidgetItem *fieldItem : ui->FieldsTW->selectedItems()) {
-    const int col = fieldItem->row() + 2;  // Date and Time are first two columns
+    const int col = fieldItem->row() + 3;  // Epoch, Date and Time first
     const int rows = hasSelection ? selectedRows.length() : ui->logTable->rowCount();
 
     for (int r = 0; r < rows; ++r) {
