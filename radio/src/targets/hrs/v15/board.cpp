@@ -59,7 +59,7 @@
 #include "colors.h"
 
 
-#include "touch_driver.h"
+#include "drivers/gt911.h"
 
 #if defined(IMU_ICM4207C)
 #include "drivers/icm42607C.h"
@@ -104,10 +104,21 @@ static int imuReadSwapXY(etx_imu_data_t* data)
   return ret;
 }
 
+static etx_imu_driver_t _imuDriverSwapXY;
+static etx_imu_t _imuSwapXY;
+
 static void gyroInit()
 {
-  _imuRead = imuDetect(_imu_candidates, DIM(_imu_candidates));
-  gyroStart(_imuRead ? imuReadSwapXY : nullptr);
+  const etx_imu_t* imu = imuDetect(_imu_candidates, DIM(_imu_candidates));
+  if (imu) {
+    _imuRead = imu->driver->read;
+    _imuDriverSwapXY = *imu->driver;
+    _imuDriverSwapXY.read = imuReadSwapXY;
+    _imuSwapXY = *imu;
+    _imuSwapXY.driver = &_imuDriverSwapXY;
+    imu = &_imuSwapXY;
+  }
+  gyroStart(imu);
 }
 
 #if defined(SIXPOS_SWITCH_INDEX)
@@ -304,6 +315,21 @@ void boardBLInit()
   flashRegisterDriver(FLASH_BANK1_BASE, BOOTLOADER_SIZE, &stm32_flash_driver);
   flashRegisterDriver(QSPI_BASE, 8 * 1024 * 1024, &extflash_driver);
 }
+
+#if defined(TOUCH_PANEL_INVERTED)
+  #define GT911_CONFIG_INVERTED true
+#else
+  #define GT911_CONFIG_INVERTED false
+#endif
+#if !defined(SIMU)
+static const gt911_t _gt911 = {
+  TOUCH_I2C_BUS, TOUCH_RST_GPIO, TOUCH_INT_GPIO,
+  LCD_W, LCD_H, 0,  // screen size, panel rotation
+  gt911_config_default, 0x6F, GT911_CONFIG_INVERTED,  // config, version, inverted
+};
+
+bool touchPanelInit() { return gt911_init(&_gt911); }
+#endif
 
 void boardInit()
 {

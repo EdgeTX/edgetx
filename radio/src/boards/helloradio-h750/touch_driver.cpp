@@ -244,7 +244,7 @@ void handleTouch()
 
 bool touchPanelEventOccured() { return touchEventOccured; }
 
-TouchState touchPanelRead()
+static TouchState _touchPanelRead()
 {
   if (!touchEventOccured) return internalTouchState;
 
@@ -285,6 +285,16 @@ TouchState touchPanelRead()
   if (internalTouchState.event == TE_UP ||
       internalTouchState.event == TE_SLIDE_END)
     internalTouchState.event = TE_NONE;
+  return ret;
+}
+
+TouchState touchPanelRead()
+{
+  if (!touchEventOccured) return internalTouchState;
+
+  i2c_lock(TOUCH_I2C_BUS);
+  TouchState ret = _touchPanelRead();
+  i2c_unlock(TOUCH_I2C_BUS);
   return ret;
 }
 

@@ -52,7 +52,7 @@
 #include "timers_driver.h"
 
 #if defined(TOUCH_PANEL_GT911)
-  #include "tp_gt911.h"
+  #include "drivers/gt911.h"
 #else
   #include "touch_driver.h"
 #endif
@@ -118,6 +118,16 @@ void boardBLInit()
   flashRegisterDriver(FLASH_BANK1_BASE, BOOTLOADER_SIZE, &stm32_flash_driver);
   flashRegisterDriver(QSPI_BASE, 8 * 1024 * 1024, &extflash_driver);
 }
+
+#if defined(TOUCH_PANEL_GT911) && !defined(SIMU)
+static const gt911_t _gt911 = {
+  TOUCH_I2C_BUS, TOUCH_RST_GPIO, TOUCH_INT_GPIO,
+  LCD_W, LCD_H, 0,  // screen size, panel rotation
+  gt911_config_t18, 0x6D, false,  // config, version, inverted
+};
+
+bool touchPanelInit() { return gt911_init(&_gt911); }
+#endif
 
 void boardInit()
 {

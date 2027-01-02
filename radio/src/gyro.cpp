@@ -21,14 +21,17 @@
 
 #include "edgetx.h"
 #include "hal.h"
+#include "hal/i2c_driver.h"
 #include "hal/usb_driver.h"
+#include "os/timer.h"
 
 #define _USE_MATH_DEFINES
 #include <math.h>
 
 #define COMPLEMENTARY_ALPHA  0.92f
 #define LP_FILTER_ALPHA      0.9f
-#define SAMPLE_TIME_S        0.005f
+#define SAMPLE_TIME_S        0.01f
+#define GYRO_POLL_PERIOD_MS  10
 #define G_FILTER_ALPHA       0.5f
 #define G_BASE_ALPHA         0.98f    // 1 g reference, only tracked at rest
 #define G_BASE_GATE          0.08f    // rest window, fraction of 1 g
@@ -38,6 +41,7 @@
 int16_t gyroOutputs[2];
 
 static imu_read_fn readFn;
+static etx_i2c_bus_t i2cBus;
 static uint8_t errors;
 static int16_t offset_x, offset_y;
 static int16_t range_x = 8192, range_y = 8192;
@@ -45,6 +49,8 @@ static int16_t raw_ax, raw_ay;
 static float gForce;
 static float gBase;
 static uint16_t gOutside;
+
+static timer_handle_t _gyro_timer = TIMER_INITIALIZER;
 
 // filter state
 static bool filterInitialized;
@@ -145,24 +151,21 @@ static bool imuAxisInverted(uint8_t axis)
   return (effective >> axis) & 1;
 }
 
-void gyroStart(imu_read_fn fn)
+static void gyroTimerCb(timer_handle_t* timer)
 {
-  readFn = fn;
-}
+  (void)timer;
 
-void gyroWakeup()
-{
-  static tmr10ms_t gyroWakeupTime = 0;
-
-  tmr10ms_t now = get_tmr10ms();
-  if (!readFn || errors >= 100 || now < gyroWakeupTime ||
-      usbPluggedInStorageMode())
+  if (!readFn || errors >= 100 || usbPluggedInStorageMode())
     return;
 
-  gyroWakeupTime = now + 1; /* 10ms default */
+  if (!i2c_trylock(i2cBus))
+    return;
 
   etx_imu_data_t raw;
-  if (readFn(&raw) < 0) {
+  int rc = readFn(&raw);
+  i2c_unlock(i2cBus);
+
+  if (rc < 0) {
     ++errors;
     return;
   }
@@ -208,6 +211,26 @@ int16_t gyroScaledG()
   // |dynamic g|: 0 g -> -RESX, G_FULL_SCALE g -> +RESX
   float v = fabsf(gForce) * 2.0f * float(RESX) / (gBase * G_FULL_SCALE) - RESX;
   return limit<int16_t>(-RESX, v, RESX);
+}
+
+void gyroStart(const etx_imu_t* imu)
+{
+  if (imu) {
+    readFn = imu->driver->read;
+    i2cBus = imu->bus;
+
+    timer_create(&_gyro_timer, gyroTimerCb, "gyro",
+                 GYRO_POLL_PERIOD_MS, true);
+    timer_start(&_gyro_timer);
+  } else {
+    readFn = nullptr;
+  }
+}
+
+void gyroStop()
+{
+  timer_stop(&_gyro_timer);
+  readFn = nullptr;
 }
 
 int16_t gyroScaledX()

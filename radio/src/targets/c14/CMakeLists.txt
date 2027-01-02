@@ -154,7 +154,8 @@ set(CMSIS_SRC ${TARGET_SRC_DIR}/system_clock.c)
 add_library(board OBJECT EXCLUDE_FROM_ALL
   ${BOARD_COMMON_SRC}
   ${TARGET_SRC_DIR}/led_driver.cpp
-  ${TARGET_SRC_DIR}/tp_gt911.cpp
+  drivers/gt911.cpp
+  drivers/gt911_config.cpp
   ${TARGET_SRC_DIR}/battery_driver.cpp
   targets/common/arm/stm32/heartbeat_driver.cpp
   drivers/icm42607C.cpp

@@ -24,6 +24,13 @@ void v15BatterySensorInit(void);
 void v15BatterySensorResumeAfterExtPort(void);
 void v15BatterySensorTask(void);
 
+// CSD203 on the EXT battery port. It answers only while the port is powered:
+// probed again at most every second after an error (or now after Reprobe).
+void v15Csd203Reprobe(void);
+bool v15Csd203Ready(void);
+bool v15Csd203ReadVoltage(uint16_t* mv);  // false on error
+bool v15Csd203ReadCurrent(int16_t* ma);   // false on error
+
 uint16_t Getbatsenservol(void);
 int16_t Getbatsensercurrent(void);
 
