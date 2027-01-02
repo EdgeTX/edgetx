@@ -439,12 +439,14 @@ class LvglWidgetLine : public LvglSimpleWidgetObject, public LvglRoundedParam, p
   bool callRefs(lua_State *L) override;
   void clearRefs(lua_State *L) override;
 
-  bool isVisible() override;
-
  protected:
+  coord_t px = 0;
+  coord_t py = 0;
+  bool posChanged = false;
   size_t ptCnt = 0;
   size_t ptAlloc = 0;
   lv_point_t* pts = nullptr;
+  lv_point_t* oldPts = nullptr;
   uint32_t ptsHash = -1;
   lv_obj_t* parent = nullptr;
   LvglFuncRef getPointsFunction;

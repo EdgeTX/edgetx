@@ -1029,9 +1029,10 @@ LvglWidgetLine::LvglWidgetLine() : LvglSimpleWidgetObject()
 
 LvglWidgetLine::~LvglWidgetLine()
 {
+  if (oldPts)
+    delete[] oldPts;
   if (pts)
-    delete pts;
-  pts = nullptr;
+    delete[] pts;
 }
 
 void LvglWidgetLine::getPt(lua_State* L, int n)
@@ -1040,9 +1041,11 @@ void LvglWidgetLine::getPt(lua_State* L, int n)
   luaL_checktype(L, -1, LUA_TTABLE);
   lua_rawgeti(L, -1, 1);
   pts[n].x = luaL_checkunsigned(L, -1);
+  if (pts[n].x < x) x = pts[n].x;
   lua_pop(L, 1);
   lua_rawgeti(L, -1, 2);
   pts[n].y = luaL_checkunsigned(L, -1);
+  if (pts[n].y < y) y = pts[n].y;
   lua_pop(L, 2);
 }
 
@@ -1052,14 +1055,19 @@ uint32_t LvglWidgetLine::getPts(lua_State* L)
   size_t newPtCnt = lua_rawlen(L, -1);
   if (newPtCnt > 1) {
     ptCnt = newPtCnt;
-    if (pts && ptCnt > ptAlloc) {
-      delete pts;
-      pts = nullptr;
-    }
-    if (!pts) {
+    if (pts && ptCnt <= ptAlloc) {
+      // Re-using existing points array
+      oldPts = nullptr;
+    } else {
+      // Defer deletion of previous points array until
+      // LVGL line has been updated in case of error while
+      // extracting points from the Lua table
+      oldPts = pts;
       pts = new lv_point_t[ptCnt];
       ptAlloc = ptCnt;
     }
+    x = INT_MAX;
+    y = INT_MAX;
     for (size_t i = 0; i < ptCnt; i += 1)
       getPt(L, i);
     return hash(pts, ptCnt * sizeof(lv_point_t));
@@ -1089,23 +1097,45 @@ bool LvglWidgetLine::callRefs(lua_State *L)
 {
   if (!LvglSimpleWidgetObject::callRefs(L)) return false;
 
+  bool firstPts = (pts == nullptr);
+  uint32_t oldHash = ptsHash;
+
   if (isVisible()) {
-    int t = lua_gettop(L);
     if (canCall(getPointsFunction)) {
+      int t = lua_gettop(L);
       if (getPointsFunction.pcallFunc(L, 1)) {
-        bool firstPts = (pts == nullptr);
-        uint32_t h = getPts(L);
-        if (h != ptsHash) {
-          ptsHash = h;
-          setLine();
-        }
-        if (firstPts) {
-          setColor(color.flags);
-          setOpacity(opacity.value);
-        }
+        ptsHash = getPts(L);
         lua_settop(L, t);
       } else {
         return false;
+      }
+    }
+
+    if (pts) {
+      // Was 'pos' function called?
+      if (posChanged) {
+        posChanged = false;
+        coord_t dx = px - x;
+        coord_t dy = py - y;
+        // Check if position changed
+        if (dx || dy) {
+          for (size_t i = 0; i < ptCnt; i += 1) {
+            pts[i].x += dx;
+            pts[i].y += dy;
+          }
+          x = px;
+          y = py;
+          ptsHash = hash(pts, ptCnt * sizeof(lv_point_t));
+        }
+      }
+
+      // Update line if any points changed
+      if (oldHash != ptsHash)
+        setLine();
+
+      if (firstPts) {
+        setColor(color.flags);
+        setOpacity(opacity.value);
       }
     }
   }
@@ -1135,17 +1165,11 @@ void LvglWidgetLine::setOpacity(uint8_t newOpa)
       lv_obj_set_style_line_opa(lvobj, opacity.value, LV_PART_MAIN);
 }
 
-void LvglWidgetLine::setPos(coord_t x, coord_t y)
+void LvglWidgetLine::setPos(coord_t nx, coord_t ny)
 {
-  if (pts) {
-    coord_t dx = this->x - x;
-    coord_t dy = this->y - y;
-    for (size_t i = 0; i < ptCnt; i += 1) {
-      pts[i].x += dx;
-      pts[i].y += dy;
-    }
-    setLine();
-  }
+  px = nx;
+  py = ny;
+  posChanged = true;
 }
 
 void LvglWidgetLine::setSize(coord_t w, coord_t h)
@@ -1155,24 +1179,22 @@ void LvglWidgetLine::setSize(coord_t w, coord_t h)
 void LvglWidgetLine::setLine()
 {
   if (pts) {
-    if (!lvobj)
-      lvobj = lv_line_create(parent);
-
-    x = pts[0].x;
-    y = pts[0].y;
-    for (size_t i = 1; i < ptCnt; i += 1) {
-      if (pts[i].x < x) x = pts[i].x;
-      if (pts[i].y < y) y = pts[i].y;
-    }
-
     lv_line_set_points(lvobj, pts, ptCnt);
     lv_obj_set_style_line_width(lvobj, thickness, LV_PART_MAIN);
     lv_obj_set_style_line_rounded(lvobj, rounded, LV_PART_MAIN);
+  }
+  if (oldPts) {
+    // Delete old points array
+    delete[] oldPts;
+    oldPts = nullptr;
   }
 }
 
 void LvglWidgetLine::build(lua_State *L)
 {
+  if (!lvobj)
+    lvobj = lv_line_create(parent);
+
   if (pts) {
     setLine();
     setColor(color.flags);
@@ -1185,11 +1207,6 @@ void LvglWidgetLine::refresh()
 {
   color.currVal = -1;
   build(nullptr);
-}
-
-bool LvglWidgetLine::isVisible()
-{
-  return !lvobj || !lv_obj_has_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
 }
 
 //-----------------------------------------------------------------------------
